@@ -894,8 +894,8 @@ address,file,name
 029DA348,,_ZN12dMenu_Fmap_c15howl_demo2_moveEv
 029DA370,,_ZN12dMenu_Fmap_c15howl_demo3_moveEv
 029D13F0,,_ZN12dMenu_Fmap_c16readFieldMapDataEPPvPKcbb
-029D15DC,,_ZN12dMenu_Fmap_c12setTitleNameEj
-029D15E4,,_ZN12dMenu_Fmap_c11setAreaNameEj
+029D15DC,,_ZN12dMenu_Fmap_c12setTitleNameEm
+029D15E4,,_ZN12dMenu_Fmap_c11setAreaNameEm
 029D15F8,,_ZN12dMenu_Fmap_c18decodeFieldMapDataEv
 029D1864,,_ZN12dMenu_Fmap_c16decodePortalDataEv
 029D19BC,,_ZN12dMenu_Fmap_c13onRoomDataBitEi
