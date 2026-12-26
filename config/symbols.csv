@@ -123,8 +123,7 @@ address,file,name
 02A71594,,_ZN17dMsgScrn3Select_c13isTouchSelectEi
 02BDE9B0,,_Z13func_02BDE9B0v
 02BDE9F8,,_Z13func_02BDE9F8v
-0290E7E4,,_ZN13dHdTouchMgr_c5isHitEP7J2DPane
-10124EE0,,g_dHdTouchMgr
+10124EE0,,g_touchCsr
 02A8784C,,_ZN14dMsgScrnTalk_c13isPointSelectEv
 02A87878,,_ZN14dMsgScrnTalk_c13isTouchSelectEi
 02A80DDC,,_ZN14dMsgScrnItem_c13isPointSelectEv
@@ -756,8 +755,6 @@ address,file,name
 02A69DB0,,_ZL18dMsgObject_ExecuteP12dMsgObject_c
 02A69FD8,,_ZL17dMsgObject_DeleteP12dMsgObject_c
 02A6A5EC,,_ZN20dMsgObject_HowlHIO_cC1Ev
-02A18A50,,_Z19dHdPad_isMenuAcceptv
-02A195D0,,_Z17dHdPad_isMenuBackv
 02A6C130,,_ZN12dMsgObject_c17isButtonWaitLocalEv
 02A6C1E4,,_ZN12dMsgObject_c12isButtonWaitEv
 02A6C1F0,,_ZN12dMsgObject_c13isTouchSelectEv

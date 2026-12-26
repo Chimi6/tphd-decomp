@@ -4348,6 +4348,13 @@ bool jmessage_string_tMeasureProcessor::do_tag(u32 i_tag, void const* i_data, u3
         break;
     }
     case MSGTAG_GROUP(7):  // HD: new
+        if ((i_tag & 0xFF00FFFF) == 14) {
+            // this icon is wider than high
+            J2DPicture* icon = mpReference->getOutFontPtr()->getPane(77);
+            if (icon != NULL) {
+                fontsize.mSizeX *= icon->getWidth() / icon->getHeight();
+            }
+        }
         fontsize.mSizeX += var_f30;
         mpReference->addLineLength(mpReference->getLineCountNowPage(), fontsize.mSizeX);
         mpReference->setOutfontLength(mpReference->getLineCountNowPage(), fontsize.mSizeX);
@@ -5189,6 +5196,13 @@ void jmessage_string_tRenderingProcessor::do_outfont(u8 i_iconNo) {
 
             f32 stack_2c = fontSize.mSizeX;
             f32 stack_28 = fontSize.mSizeY;
+            if (i_iconNo == 77) {
+                // HD: this icon is wider than high
+                J2DPicture* icon = mpReference->getOutFontPtr()->getPane(i_iconNo);
+                if (icon != NULL) {
+                    fontSize.mSizeX *= icon->getWidth() / icon->getHeight();
+                }
+            }
             f32 posX = 0.0f;
             f32 posY = 0.0f;
             if (mpReference->isFlag(4)) {

@@ -497,7 +497,7 @@ void dMsgScrnExplain_c::move_select_proc() {
 
         // HD: an answer can be touched where the text asks about the warp
         if (field_0x64 == 2 &&
-            (dHdPad_isMenuAccept() || mpSelect_c->isTouchSelect(mSelCursor)))
+            (dMw_A_TRIGGER() || mpSelect_c->isTouchSelect(mSelCursor)))
         {
             if (mSelCursor == 0) {
                 if (mpSelect_c->isTouchSelect(0)) {
@@ -640,7 +640,7 @@ f32 dMsgScrnExplain_c::getAlphaRatio() {
 }
 
 bool dMsgScrnExplain_c::checkTriggerA() {
-    if (dHdPad_isMenuAccept()) {
+    if (dMw_A_TRIGGER()) {
         return true;
     } else {
         return false;
@@ -648,7 +648,7 @@ bool dMsgScrnExplain_c::checkTriggerA() {
 }
 
 bool dMsgScrnExplain_c::checkTriggerB() {
-    if (dHdPad_isMenuBack()) {
+    if (dMw_B_TRIGGER()) {
         return true;
     } else {
         return false;

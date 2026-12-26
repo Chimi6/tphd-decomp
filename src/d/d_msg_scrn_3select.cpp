@@ -12,6 +12,7 @@
 #include "JSystem/J2DGraph/J2DTextBox.h"
 #include <cstring>
 #include "d/d_com_inf_game.h"
+#include "d/d_cursor_mng.h"
 #include "d/d_select_cursor.h"
 #include "d/d_msg_object.h"
 #include "d/d_pane_class.h"
@@ -20,11 +21,7 @@
 bool func_02BDE9B0();
 bool func_02BDE9F8();
 
-class dHdTouchMgr_c {
-public:
-    bool isHit(J2DPane*);
-};
-extern dHdTouchMgr_c* g_dHdTouchMgr;
+extern dCsr_mng_c::csr_c* g_touchCsr;
 
 typedef void (dMsgScrn3Select_c::*processFn)();
 processFn process[] = {
@@ -278,7 +275,7 @@ bool dMsgScrn3Select_c::isTouchOn() {
 
 bool dMsgScrn3Select_c::isTouchSelect(int i_no) {
     if (i_no < mSelNum && isTouchOn()) {
-        return g_dHdTouchMgr->isHit(mpTouchArea[i_no - mSelNum + 3]->getPanePtr());
+        return g_touchCsr->isTouchEnd(mpTouchArea[i_no - mSelNum + 3]->getPanePtr());
     }
     return false;
 }

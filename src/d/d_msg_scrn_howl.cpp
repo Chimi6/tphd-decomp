@@ -335,7 +335,7 @@ void dMsgScrnHowl_c::guide_on_proc() {
         if (field_0x2195 == 1) {
             field_0x2195 = 2;
         }
-        if (dHdPad_isMenuBack() && field_0x2195 == 2) {
+        if (dMw_B_TRIGGER() && field_0x2195 == 2) {
             resetLine();
         }
     } else {
@@ -371,7 +371,7 @@ void dMsgScrnHowl_c::guide_stop_proc() {
         resetLine();
         field_0x2798 = 1;
     } else {
-        if (dHdPad_isMenuBack()) {
+        if (dMw_B_TRIGGER()) {
             resetLine();
             field_0x2798 = 3;
         }

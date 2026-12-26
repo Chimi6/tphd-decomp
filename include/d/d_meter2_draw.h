@@ -151,6 +151,7 @@ public:
 
     virtual ~dMeter2Draw_c();
 
+    u8 getInsideObjCheck() { return mTouchStatus; }  // 1: a finger is on one of the GamePad's buttons
     J2DScreen* getMainScreenPtr() { return mpScreen; }
     bool isEmphasisA() { return mEmphasisA == 7 ? true : false; }
     bool isEmphasisB() { return mEmphasisB == 7 ? true : false; }

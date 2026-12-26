@@ -237,7 +237,7 @@ index 39b8e50..866ab01 100644
    llvm::Instruction *VTable = Builder.CreateLoad(VTablePtrSrc, "vtable");
    TBAAAccessInfo TBAAInfo = CGM.getTBAAVTablePtrAccessInfo(VTableTy);
 diff --git a/clang/lib/CodeGen/CGExpr.cpp b/clang/lib/CodeGen/CGExpr.cpp
-index d642d46..7ea464f 100644
+index d642d46..060e6b7 100644
 --- a/clang/lib/CodeGen/CGExpr.cpp
 +++ b/clang/lib/CodeGen/CGExpr.cpp
 @@ -4982,6 +4982,12 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
@@ -253,6 +253,22 @@ index d642d46..7ea464f 100644
      QualType IdxTy = E->getIdx()->getType();
      bool IdxSigned = IdxTy->isSignedIntegerOrEnumerationType();
      SignedIndices |= IdxSigned;
+@@ -5172,6 +5178,15 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
+ 
+   LValue LV = MakeAddrLValue(Addr, E->getType(), EltBaseInfo, EltTBAAInfo);
+ 
++  // GHS: a constant table with a variable index is read, not folded, whatever
++  // it holds.
++  if (const auto *Ref = dyn_cast<DeclRefExpr>(E->getBase()->IgnoreParenImpCasts()))
++    if (const auto *Var = dyn_cast<VarDecl>(Ref->getDecl()))
++      if (Var->hasGlobalStorage() && Var->getType()->isArrayType() &&
++          E->getType()->isScalarType() && E->getType().isConstQualified() &&
++          !E->getIdx()->isEvaluatable(getContext()))
++        LV.getQuals().addVolatile();
++
+   if (getLangOpts().ObjC &&
+       getLangOpts().getGC() != LangOptions::NonGC) {
+     LV.setNonGC(!E->isOBJCGCCandidate(getContext()));
 diff --git a/clang/lib/CodeGen/CGExprCXX.cpp b/clang/lib/CodeGen/CGExprCXX.cpp
 index 1769ab0..f9689ec 100644
 --- a/clang/lib/CodeGen/CGExprCXX.cpp

@@ -60,6 +60,7 @@ public:
     virtual void setAlphaRatio(f32);
 
     void setRupeeColor(u8 color) { mRupeeColor = color; }
+    J2DPicture* getPane(int i_no) { return mpPane[i_no]; }
 
 private:
     /* 0x000 */ COutFontSet_c* mpOfs[OUTFONT_SET_MAX_e];

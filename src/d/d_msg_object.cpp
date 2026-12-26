@@ -790,13 +790,13 @@ void dMsgObject_c::openProc() {
             pRef->setStopFlag(0);
         } else {
             // HD: an answer can be touched on the GamePad
-            if (dHdPad_isMenuAccept() || mpScrnDraw->isTouchSelect(getSelectCursorPosLocal())) {
+            if (dMw_A_TRIGGER() || mpScrnDraw->isTouchSelect(getSelectCursorPosLocal())) {
                 if (getSelectCursorPosLocal() != 0xff) {
                     field_0x166 = 9;
                     field_0x19f = 1;
                     mTouchSelect = mpScrnDraw->isTouchSelect(getSelectCursorPosLocal());
                 }
-            } else if (dHdPad_isMenuBack() && getSelectCancelPos() != 0) {
+            } else if (dMw_B_TRIGGER() && getSelectCancelPos() != 0) {
                 setSelectCursorPosLocal(getSelectCancelPos() - 1);
                 uVar12 = 1;
                 field_0x19f = 2;
@@ -891,7 +891,7 @@ void dMsgObject_c::outnowProc() {
     jmessage_tReference* pRef =
         (jmessage_tReference*)mpRenProc->getReference();
     if (pRef->getCharAllAlphaRate() < 1.0f) {
-        if (dHdPad_isMenuAccept()) {
+        if (dMw_A_TRIGGER()) {
             pRef->setCharAllAlphaRate(1.0f);
         } else {
             pRef->addCharAllAlphaRate();
@@ -995,7 +995,7 @@ void dMsgObject_c::continueProc() {
     {
         mpScrnDraw->arwAnimeMove();
     }
-    if (((!dHdPad_isMenuAccept() && !dHdPad_isMenuBack()) || !isHowlMessage()) &&
+    if (((!dMw_A_TRIGGER() && !dMw_B_TRIGGER()) || !isHowlMessage()) &&
         isSend())
     {
         mpCtrl->render_synchronize();
@@ -1043,12 +1043,12 @@ void dMsgObject_c::selectProc() {
             dComIfGp_setAStatusForce(0x2a, 0);
         }
     }
-    if (dHdPad_isMenuAccept() || mpScrnDraw->isTouchSelect(getSelectCursorPosLocal())) {
+    if (dMw_A_TRIGGER() || mpScrnDraw->isTouchSelect(getSelectCursorPosLocal())) {
         if (getSelectCursorPosLocal() != 0xff) {
             field_0x19f = 1;
             mTouchSelect = mpScrnDraw->isTouchSelect(getSelectCursorPosLocal());
         }
-    } else if (dHdPad_isMenuBack() &&
+    } else if (dMw_B_TRIGGER() &&
                (((mpScrnDraw->isSelect() || getStatusLocal() == 20) && getSelectCancelPos() != 0)))
     {
         setSelectCursorPosLocal(getSelectCancelPos() - 1);
@@ -1118,7 +1118,7 @@ void dMsgObject_c::selectProc() {
     field_0xfc->select_idx = pRef->getSelectPos();
     if (isSend() && field_0x19f != 0 && iVar8) {
         field_0x19f = 0;
-        if (dHdPad_isMenuBack()) {
+        if (dMw_B_TRIGGER()) {
             mSelectPushFlag = 2;
         } else {
             mSelectPushFlag = 1;
@@ -1148,7 +1148,7 @@ void dMsgObject_c::inputProc() {
     mpRefer->inputNumber();
     if (isSend()) {
         field_0x195 = 0;
-        if (dHdPad_isMenuAccept()) {
+        if (dMw_A_TRIGGER()) {
                          /* dSv_event_tmp_flag_c::T_0080 - Kakariko Village - Put money in fundraiser box */
             BOOL iVar2 = dComIfGs_isTmpBit(dSv_event_tmp_flag_c::tempBitLabels[80]);
                                         /* dSv_event_flag_c::F_0802 - Faron Woods - Trill attacks when stealing */
@@ -1186,7 +1186,7 @@ void dMsgObject_c::inputProc() {
             }
             dMeter2Info_offShopTalkFlag();
             setStatusLocal(14);
-        } else if (dHdPad_isMenuBack()) {
+        } else if (dMw_B_TRIGGER()) {
             /* dSv_event_tmp_flag_c::T_0080 - Kakariko Village - Put money in fundraiser box */
             dComIfGs_offTmpBit(dSv_event_tmp_flag_c::tempBitLabels[80]);
             dMeter2Info_offShopTalkFlag();
@@ -1206,12 +1206,12 @@ void dMsgObject_c::finishProc() {
     {
         mpScrnDraw->dotAnimeMove();
     }
-    if (isHowlMessage() && ((dMsgScrnHowl_c*)mpScrnDraw)->isKeyCheck() && dHdPad_isMenuBack()) {
+    if (isHowlMessage() && ((dMsgScrnHowl_c*)mpScrnDraw)->isKeyCheck() && dMw_B_TRIGGER()) {
         dMsgObject_onMsgSend();
     }
     u8 sendRes = isSend();
-    if (((!dHdPad_isMenuAccept() &&
-         (!dHdPad_isMenuBack() || ((dMsgScrnHowl_c*)mpScrnDraw)->isKeyCheck())) ||
+    if (((!dMw_A_TRIGGER() &&
+         (!dMw_B_TRIGGER() || ((dMsgScrnHowl_c*)mpScrnDraw)->isKeyCheck())) ||
         !isHowlMessage()) && sendRes != 0)
     {
         if (mpRefer->getMsgID() == 0xc4e) {
@@ -1575,7 +1575,7 @@ u8 dMsgObject_c::isSend() {
         if (pRef->getSendFlag() == 5) {
             if (getStatusLocal() == 21) {
                 setButtonStatusLocal();
-                if (dHdPad_isMenuAccept() || dHdPad_isMenuBack()) {
+                if (dMw_A_TRIGGER() || dMw_B_TRIGGER()) {
                     return 2;
                 }
                 return 0;
@@ -1594,7 +1594,7 @@ u8 dMsgObject_c::isSend() {
         }
         if (pRef->getSendFlag() == 2) {
             setButtonStatusLocal();
-            if (dHdPad_isMenuAccept() || dHdPad_isMenuBack()) {
+            if (dMw_A_TRIGGER() || dMw_B_TRIGGER()) {
                 return 2;
             }
         }
@@ -1607,7 +1607,7 @@ u8 dMsgObject_c::isSend() {
                 return 2;
             }
         } else {
-            if (dHdPad_isMenuAccept() || dHdPad_isMenuBack()) {
+            if (dMw_A_TRIGGER() || dMw_B_TRIGGER()) {
                 return 2;
             }
             if (mesgCancelButton) {
