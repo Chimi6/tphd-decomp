@@ -318,10 +318,11 @@ void start(Machine& m, const Fn& fn) {
     const Input& in = m.in; for (int k = 0; k < 32; k++) m.r[k] = 0xBAD00000 + k; m.r[1] = STACK_TOP; m.r[2] = 0x70000000; m.r[13] = 0x70008000; for (int k = 0; k < 32; k++) m.f[k] = {-5555.5 - k, -5555.5 - k};
     bool dtor = fn.name.find("D0Ev") != std::string::npos || fn.name.find("D1Ev") != std::string::npos || fn.name.find("D2Ev") != std::string::npos || fn.name.find("C1E") != std::string::npos || fn.name.find("C2E") != std::string::npos;  // never called for null
     int g = 3, f = 1; auto put = [&](u32 v) { if (g > 10) return; auto q = in.set.find({2, (u32)g}); m.r[g] = q == in.set.end() ? v : q->second; m.og[g].kind = 2; m.og[g].a = g; g++; };
+    auto keep = [&](int less, u32 v) { int at = g; put(v); if (at <= 10) m.r[at] = less == 1 ? m.r[at] != 0 : Machine::narrow(m.r[at], less); };  // small types stay small when steered
     for (size_t i = 0; i < fn.args.size(); i++) { u64 h = mix(in.seed * 77 + i); switch (fn.args[i]) {
         case 'r': m.r[g++] = HEAP + 0x800000 + (u32)i * 0x10000; break;  // where a returned object goes: never null
         case 'p': if (i == 0 && dtor) { m.r[g] = HEAP + 0x800000; g++; break; } put(i == 0 || h % 12 ? HEAP + 0x800000 + (u32)i * 0x10000 : 0); break; case 'f': case 'd': if (f <= 8) { auto q = in.set.find({4, (u32)f}); double v = q == in.set.end() ? nice(h) : u2f(q->second); m.f[f] = {v, v}; m.of[f].kind = 4; m.of[f].a = f; f++; } break;
-        case 'b': { int at = g; put(h & 1); if (at <= 10) m.r[at] = m.r[at] != 0; break; } case 'c': put((u32)(int8_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'C': put(h % 5 ? h >> 8 & 15 : h >> 8 & 255); break; case 's': put((u32)(int16_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'S': put(h % 5 ? h >> 8 & 15 : h >> 8 & 65535); break;
+        case 'b': keep(1, h & 1); break; case 'c': keep(2, (u32)(int8_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'C': keep(3, h % 5 ? h >> 8 & 15 : h >> 8 & 255); break; case 's': keep(4, (u32)(int16_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'S': keep(5, h % 5 ? h >> 8 & 15 : h >> 8 & 65535); break;
         case 'l': if (!(g & 1)) g++; put(0); put(h >> 8 & 0xFFFF); break; default: put(h % 4 ? (u32)(h >> 8) % 20 : plausible(h >> 3)); } }
     // destructors have a hidden argument in the original: 3 to free the object too, 2 not to
     if (fn.name.ends_with("D0Ev")) m.r[4] = 3; else if (fn.name.ends_with("D1Ev") || fn.name.ends_with("D2Ev")) m.r[4] = 2;

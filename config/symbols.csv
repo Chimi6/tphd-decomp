@@ -93,3 +93,4 @@ address,file,name
 1012B3A8,,_ZN13mDoGph_gInf_c8m_widthFE
 02A93B28,src/d/d_pane_class.cpp,_ZN10JASMemPoolI17Z2SoundHandlePoolED1Ev
 02A95FF8,src/d/d_pane_class_alpha.cpp,_ZN10JASMemPoolI17Z2SoundHandlePoolED1Ev
+024941A4,,_ZN16daNpcT_Hermite_c3SetEf
