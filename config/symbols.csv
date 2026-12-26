@@ -1063,3 +1063,17 @@ address,file,name
 02A89AFC,,_ZN10dMsgUnit_c6setTagEiiPcb
 02A54E3C,,_ZL13setPlayerNamePc
 02A54FB0,,_ZL12setHorseNamePc
+02014878,,_ZN9daAlink_c16initInputActionsEv
+02028DEC,,_ZNK9daAlink_c11getDoActionEv
+0203A794,,_ZN9daAlink_c13doTriggerKeepEv
+0203A95C,,_ZNK9daAlink_c14checkSpinStickEv
+0203C56C,,_ZN9daAlink_c15itemSlotTriggerEi
+0203B35C,,_ZN9daAlink_c14itemSlotButtonEi
+0203D608,,_ZN9daAlink_c11itemTriggerEv
+0203CC50,,_ZN9daAlink_c19checkSetItemTriggerEi
+0202D1A4,,_ZN9daAlink_c12lockonButtonEv
+0206E79C,,_ZN9daAlink_c11swordButtonEv
+0208BAA0,,_ZN9daAlink_c13cancelTriggerEv
+0208BB0C,,_ZN9daAlink_c20boomerangLockTriggerEv
+02063468,,_ZN9daAlink_c12setStickDataEv
+0206E810,,_ZN9daAlink_c13setItemActionEv
