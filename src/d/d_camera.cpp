@@ -39,6 +39,31 @@ float fmaxf(float, float);
 
 namespace {
 
+// HD: ranges of the zoom with the right stick
+static const dCamZoomParam l_zoomNormal[] = {
+    {2, 300.0f, 500.0f}, {2, 400.0f, 500.0f}, {3, 30.0f, 20.0f}, {3, 15.0f, 40.0f}, {1, 60.0f, -4.0f},
+};
+
+static const dCamZoomParam l_zoomWolf[] = {
+    {2, 400.0f, 500.0f}, {2, 450.0f, 500.0f}, {5, 40.0f, 120.0f}, {3, 15.0f, 40.0f}, {1, 60.0f, -4.0f},
+};
+
+static const dCamZoomParam l_zoomRide[] = {
+    {2, 550.0f, 650.0f}, {2, 550.0f, 650.0f}, {0, -100.0f, -50.0f}, {3, 15.0f, 27.0f}, {1, 65.0f, 7.0f},
+};
+
+static const dCamZoomParam l_zoomCanoe[] = {
+    {5, 450.0f, 250.0f}, {5, 450.0f, 250.0f}, {3, 0.0f, -115.0f}, {3, 15.0f, 45.0f}, {1, 60.0f, 7.0f},
+};
+
+static const dCamZoomParam l_zoomLockon[] = {
+    {4, 0.0f, 400.0f}, {4, 0.0f, 400.0f}, {3, -60.0f, 20.0f}, {3, 15.0f, 40.0f}, {4, 0.0f, -5.0f},
+};
+
+static const dCamZoomParam l_zoomLockonWolf[] = {
+    {4, 0.0f, 400.0f}, {4, 0.0f, 400.0f}, {3, 0.0f, -40.0f}, {3, 15.0f, 40.0f}, {4, 0.0f, -5.0f},
+};
+
 static f32 limitf(f32 value, f32 min, f32 max) {
     if (value > max) {
         return max;
@@ -3808,12 +3833,69 @@ bool dCamera_c::chaseCamera(s32 param_0) {
         chase->field_0x9c = 0xff;
     }
 
+    f32 zoom_move = 0.0f;
+    f32 height_cushion = 0.08f;
+
     if (mGear == 1) {
         val7 = val9;
         val8 = val9 - val9 * 0.2f;
         val2 = val3 = val4;
         val12= val13 = val14;
         val17 = val18 = val19;
+    } else if (mGear == 2) {
+        const dCamZoomParam* zoom = player->checkWolf() ? l_zoomWolf : l_zoomNormal;
+
+        switch (mZoomState) {
+        case 0:
+            if (mCurCamStyleTimer == 0) {
+                setZoomValue(zoom, ZOOM_DIST_MIN_e, val8);
+                setZoomValue(zoom, ZOOM_DIST_MAX_e, val7);
+                setZoomValue(zoom, ZOOM_CENTER_HEIGHT_e, val2);
+                setZoomValue(zoom, ZOOM_LATITUDE_e, val12 + mForwardTiltOffset.Degree());
+                setZoomValue(zoom, ZOOM_FOVY_e, val17);
+            } else {
+                setZoomValue(zoom, ZOOM_DIST_MIN_e, chase->field_0x28);
+                setZoomValue(zoom, ZOOM_DIST_MAX_e, chase->field_0x2c);
+                setZoomValue(zoom, ZOOM_CENTER_HEIGHT_e, chase->field_0x3c);
+                setZoomValue(zoom, ZOOM_LATITUDE_e, chase->field_0x50 + mForwardTiltOffset.Degree());
+                setZoomValue(zoom, ZOOM_FOVY_e, mViewCache.mFovy);
+            }
+            mZoomValues[ZOOM_FOVY_e] = limitf(mZoomValues[ZOOM_FOVY_e], -1.25f, 1.25f);
+            val9 = val7;
+            mZoomState = 1;
+            break;
+        case 1:
+            if (mZoomChanged) {
+                f32 diff = mZoomValues[ZOOM_LATITUDE_e] - mZoomValues[ZOOM_CENTER_HEIGHT_e];
+                if (std::fabsf(diff) > 0.01f) {
+                    mZoomValues[ZOOM_CENTER_HEIGHT_e] += diff * 0.1f;
+                }
+            }
+            // fallthrough
+        case 2:
+            zoom_move = (getZoomDelta(zoom, ZOOM_DIST_MIN_e) + getZoomDelta(zoom, ZOOM_DIST_MAX_e)) * 0.5f;
+            val9 = zoom[ZOOM_DIST_MAX_e].mBase + zoom[ZOOM_DIST_MAX_e].mRange;
+            val8 = getZoomValue(zoom, ZOOM_DIST_MIN_e);
+            val7 = getZoomValue(zoom, ZOOM_DIST_MAX_e);
+            val2 = val3 = getZoomValue(zoom, ZOOM_CENTER_HEIGHT_e);
+            val17 = val18 = getZoomValue(zoom, ZOOM_FOVY_e);
+            mForwardTiltOffset.Val((s16)0);
+            val12 = val13 = getZoomValue(zoom, ZOOM_LATITUDE_e);
+            break;
+        }
+
+        adjustZoomCushion(&val11, 0.8f);
+        adjustZoomCushion(&val5, 0.8f);
+        adjustZoomCushion(&height_cushion, 0.8f);
+        adjustZoomCushion(&val15, 5.0f);
+        adjustZoomCushion(&val21, 0.8f);
+        chase->field_0x80 = val21;
+        if (val8 < 200.0f) {
+            val8 = 200.0f;
+            if (val7 < 200.0f) {
+                val7 = 200.0f;
+            }
+        }
     }
 
     bool sp1E = true;
@@ -4064,6 +4146,8 @@ bool dCamera_c::chaseCamera(s32 param_0) {
     }
 
     sp1CC = 0.05f;
+    adjustZoomCushion(&val16, 0.7f);
+    adjustZoomCushion(&sp1CC, 0.2f);
     if (mCurCamStyleTimer == 0) {
         chase->field_0x38 = val0;
     } else if (chkFlag(0x100000) && !check_owner_action1(mPadID, 0x2000000)
@@ -4103,7 +4187,7 @@ bool dCamera_c::chaseCamera(s32 param_0) {
     if (mCurCamStyleTimer == 0) {
         chase->field_0x3c = tmp;
     } else {
-        chase->field_0x3c += (tmp - chase->field_0x3c) * 0.08f;
+        chase->field_0x3c += (tmp - chase->field_0x3c) * height_cushion;
     }
 
     cXyz vec(chase->field_0x38, chase->field_0x3c, val1);
@@ -4437,7 +4521,7 @@ bool dCamera_c::chaseCamera(s32 param_0) {
         sp13 = false;
     }
 
-    if (sp12 && mMonitor.field_0xc < 0.1f && !chkFlag(0x100000)
+    if (sp12 && mMonitor.field_0xc < 0.1f && !chkFlag(0x100000) && !mZoomChanged
         && !check_owner_action(mPadID, 0x2800108) && !check_owner_action1(mPadID, 0x2110000))
     {
         sp14 = true;
@@ -4485,6 +4569,8 @@ bool dCamera_c::chaseCamera(s32 param_0) {
         f32 rate = dCamMath::rationalBezierRatio(sp168, charge_b_ratio);
         chase->field_0x70 = true;
         chase->field_0x48 = (1.0f - chase->field_0x48) * rate;
+    // HD, still missing here: with the action "DiveControl" held or moved while diving the stick
+    // turns the camera up to 45 degrees, and the latitude below follows at 0.04 a frame
     } else if (bVar6) {
         f32 sp160 = 0.2f;
         f32 target = 1.0f;
@@ -4718,6 +4804,7 @@ bool dCamera_c::chaseCamera(s32 param_0) {
     f32 sp110 = chase->field_0x2c;
     chase->field_0x28 += (val8 - chase->field_0x28) * val11;
     chase->field_0x2c += (val7 - chase->field_0x2c) * val11;
+    fVar55 += zoom_move;
 
     bool bVar6a = false;
     bool bVar2a = false;
@@ -4956,6 +5043,51 @@ bool dCamera_c::lockonCamera(s32 param_0) {
     if (dComIfGp_getAttention()->LockEdge()) {
         field_0x160 = mCurCamStyleTimer = 0;
         lockon->field_0x2a = false;
+    }
+
+    f32 zoom_move = 0.0f;
+    if (mGear == 2) {
+        const dCamZoomParam* zoom = player->checkWolf() ? l_zoomLockonWolf : l_zoomLockon;
+
+        switch (mZoomState) {
+        case 0:
+            setZoomValue(zoom, ZOOM_DIST_MIN_e, 0.0f);
+            setZoomValue(zoom, ZOOM_DIST_MAX_e, 0.0f);
+            setZoomValue(zoom, ZOOM_CENTER_HEIGHT_e, val25);
+            setZoomValue(zoom, ZOOM_LATITUDE_e, val15);
+            setZoomValue(zoom, ZOOM_FOVY_e, 0.0f);
+            mZoomState = 1;
+            break;
+        case 1:
+            if (mZoomChanged) {
+                f32 diff = mZoomValues[ZOOM_LATITUDE_e] - mZoomValues[ZOOM_CENTER_HEIGHT_e];
+                if (std::fabsf(diff) > 0.01f) {
+                    mZoomValues[ZOOM_CENTER_HEIGHT_e] += diff * 0.1f;
+                }
+            }
+            // fallthrough
+        case 2:
+            zoom_move = (getZoomDelta(zoom, ZOOM_DIST_MIN_e) + getZoomDelta(zoom, ZOOM_DIST_MAX_e)) * 0.5f;
+            val10 += getZoomValue(zoom, ZOOM_DIST_MIN_e);
+            val11 += getZoomValue(zoom, ZOOM_DIST_MAX_e);
+            f32 fovy = getZoomValue(zoom, ZOOM_FOVY_e);
+            val20 += fovy;
+            val21 += fovy;
+            f32 range = val26 - val25;
+            val25 = getZoomValue(zoom, ZOOM_CENTER_HEIGHT_e);
+            val26 = val25 + range;
+            mForwardTiltOffset.Val((s16)0);
+            range = val16 - val15;
+            // the index is the curve's number, which happens to be the same
+            f32 value = mZoomValues[zoom[ZOOM_LATITUDE_e].mCurve];
+            if (val16 < val15 && value < 0.0f) {
+                range *= fmaxf(0.0f, value + 1.0f);
+            }
+            val15 = getZoomValue(zoom, ZOOM_LATITUDE_e);
+            val16 = val15 + range;
+            adjustZoomCushion(&sp200, 0.8f);
+            break;
+        }
     }
 
     cSGlobe globe;
@@ -5305,7 +5437,7 @@ bool dCamera_c::lockonCamera(s32 param_0) {
     if (sp0C) {
         r2 += (280.0f - r2) * 0.05f;
     } else {
-        sp160 = globe2.R();
+        sp160 = globe2.R() + zoom_move;
         if (defaultRadius(val10, val11, &sp160)) {
             r2 = sp160 + (rangef(val10, val11, sp1A0) - sp160) * 0.02f;
         } else {
@@ -7604,6 +7736,8 @@ bool dCamera_c::towerCamera(s32 param_0) {
     f32 val14 = mCamParam.Val(param_0, 14);
     f32 val19 = mCamParam.Val(param_0, 19);
 
+    TowerData* tower = (TowerData*)mWork;
+
     if (mGear == 1) {
         val7 = val9;
         val8 = val9 * 0.9f;
@@ -7611,8 +7745,6 @@ bool dCamera_c::towerCamera(s32 param_0) {
         val12 = val13 = val14;
         val17 = val18 = val19;
     }
-
-    TowerData* tower = (TowerData*)mWork;
 
     daAlink_c* player = (daAlink_c*)mpPlayerActor;
     dAttention_c* sp1B4 = dComIfGp_getAttention();
@@ -7632,6 +7764,52 @@ bool dCamera_c::towerCamera(s32 param_0) {
 
         param_0 = mCamTypeData[specialType[CAM_TYPE_FIELD_S]].field_0x18[mIsWolf][mCurMode];
         return chaseCamera(param_0);
+    }
+
+    if (mGear == 2) {
+        switch (mZoomState) {
+        case 0:
+            if (mCurCamStyleTimer == 0) {
+                setZoomValue(l_zoomNormal, ZOOM_DIST_MIN_e, val8);
+                setZoomValue(l_zoomNormal, ZOOM_DIST_MAX_e, val7);
+                setZoomValue(l_zoomNormal, ZOOM_CENTER_HEIGHT_e, val2);
+                setZoomValue(l_zoomNormal, ZOOM_LATITUDE_e, val12 + mForwardTiltOffset.Degree());
+                setZoomValue(l_zoomNormal, ZOOM_FOVY_e, val17);
+            } else {
+                setZoomValue(l_zoomNormal, ZOOM_DIST_MIN_e, tower->field_0x1c);
+                setZoomValue(l_zoomNormal, ZOOM_DIST_MAX_e, tower->field_0x20);
+                setZoomValue(l_zoomNormal, ZOOM_CENTER_HEIGHT_e, tower->field_0x34);
+                setZoomValue(l_zoomNormal, ZOOM_LATITUDE_e, tower->field_0x40 + mForwardTiltOffset.Degree());
+                setZoomValue(l_zoomNormal, ZOOM_FOVY_e, mFovy);
+            }
+            mZoomState = 1;
+            break;
+        case 1:
+            if (mZoomChanged) {
+                f32 diff = mZoomValues[ZOOM_LATITUDE_e] - mZoomValues[ZOOM_CENTER_HEIGHT_e];
+                if (std::fabsf(diff) > 0.01f) {
+                    mZoomValues[ZOOM_CENTER_HEIGHT_e] += diff * 0.1f;
+                }
+            }
+            // fallthrough
+        case 2:
+            val8 = getZoomValue(l_zoomNormal, ZOOM_DIST_MIN_e);
+            val7 = getZoomValue(l_zoomNormal, ZOOM_DIST_MAX_e);
+            val2 = val3 = getZoomValue(l_zoomNormal, ZOOM_CENTER_HEIGHT_e);
+            val17 = val18 = getZoomValue(l_zoomNormal, ZOOM_FOVY_e);
+            mForwardTiltOffset.Val((s16)0);
+            val12 = val13 = getZoomValue(l_zoomNormal, ZOOM_LATITUDE_e);
+            break;
+        }
+
+        adjustZoomCushion(&val11, 0.8f);
+        adjustZoomCushion(&val5, 0.8f);
+        if (val8 < 200.0f) {
+            val8 = 200.0f;
+            if (val7 < 200.0f) {
+                val7 = 200.0f;
+            }
+        }
     }
 
     if (check_owner_action(mPadID, 0x8100000)) {
@@ -7893,7 +8071,8 @@ bool dCamera_c::towerCamera(s32 param_0) {
 
             if (tower->field_0x64 == 0) {
                 cSAngle stack_480 = cSAngle::_180 - sp104;
-                tower->field_0x28 = stack_41c.U().Inv() - stack_480 * tower->field_0x44;
+                cSAngle offset = stack_480 * tower->field_0x44;
+                tower->field_0x28 = stack_41c.U().Inv() - offset;
             } else {
                 cSAngle stack_484 = sp104;
                 tower->field_0x28 = stack_41c.U() - stack_484 * tower->field_0x44;
@@ -9082,6 +9261,64 @@ bool dCamera_c::rideCamera(s32 param_0) {
         }
     }
 
+    if (mGear == 2) {
+        const dCamZoomParam* zoom;
+        if (player->checkWolfRope()) {
+            zoom = l_zoomWolf;
+        } else {
+            zoom = l_zoomRide;
+            if (player->checkCanoeRide()) {
+                zoom = l_zoomCanoe;
+                val10 = -120.0f;
+                val25 = 60.0f;
+                val15 = -15.0f;
+            }
+        }
+
+        switch (mZoomState) {
+        case 0:
+            if (mCurCamStyleTimer == 0) {
+                setZoomValue(zoom, ZOOM_DIST_MIN_e, val7);
+                setZoomValue(zoom, ZOOM_CENTER_HEIGHT_e, val2);
+                setZoomValue(zoom, ZOOM_LATITUDE_e, val12 + mForwardTiltOffset.Degree());
+                setZoomValue(zoom, ZOOM_FOVY_e, val17);
+            } else {
+                setZoomValue(zoom, ZOOM_DIST_MIN_e, wk->field_0x4c);
+                setZoomValue(zoom, ZOOM_DIST_MAX_e, wk->field_0x4c);
+                setZoomValue(zoom, ZOOM_CENTER_HEIGHT_e, wk->field_0x68.y);
+                setZoomValue(zoom, ZOOM_LATITUDE_e, wk->field_0x54 + mForwardTiltOffset.Degree());
+                setZoomValue(zoom, ZOOM_FOVY_e, mViewCache.mFovy);
+            }
+            mZoomValues[ZOOM_FOVY_e] = limitf(mZoomValues[ZOOM_FOVY_e], -1.25f, 1.25f);
+            mZoomState = 1;
+            break;
+        case 1:
+            if (mZoomChanged) {
+                f32 diff = mZoomValues[ZOOM_LATITUDE_e] - mZoomValues[ZOOM_CENTER_HEIGHT_e];
+                if (std::fabsf(diff) > 0.01f) {
+                    mZoomValues[ZOOM_CENTER_HEIGHT_e] += diff * 0.1f;
+                }
+            }
+            // fallthrough
+        case 2:
+            val7 = getZoomValue(zoom, ZOOM_DIST_MIN_e);
+            val2 = getZoomValue(zoom, ZOOM_CENTER_HEIGHT_e);
+            val17 = getZoomValue(zoom, ZOOM_FOVY_e);
+            val12 = getZoomValue(zoom, ZOOM_LATITUDE_e);
+            break;
+        }
+
+        adjustZoomCushion(&wk->field_0x5c.z, 0.8f);
+        adjustZoomCushion(&sp1F8, 0.8f);
+        adjustZoomCushion(&wk->field_0x7c, 0.8f);
+        adjustZoomCushion(&val27, 0.8f);
+        adjustZoomCushion(&wk->field_0x74, 0.8f);
+        adjustZoomCushion(&val5, 0.8f);
+        if (val7 < 200.0f) {
+            val7 = 200.0f;
+        }
+    }
+
     wk->field_0x74 += (val5 - wk->field_0x74) * 0.05f;
     wk->field_0x74 += (1.0f - wk->field_0x74) * wk->field_0x78;
 
@@ -9274,7 +9511,41 @@ bool dCamera_c::rideCamera(s32 param_0) {
     f32 sp164 = 8.0f;
     var_f31 *= wk->field_0x80;
     f32 sp160 = 0.05f;
-    if (!mCamParam.Flag(param_0, 0x40) && (fabsf(sp174) > sp160 || wk->field_0x90 != 0)) {
+    if (player->checkBoardRide()) {
+        // HD: on a board the stick only turns the camera away from its place up to a limit
+        cSAngle diff = sp260.U() - mViewCache.mDirection.U();
+        if (fabsf(sp174) > sp160) {
+            f32 rate = (f32)diff.Val() / (f32)cSAngle::_90.Val();
+            rate *= rate;
+            f32 stick_x = sp174;
+            if (diff.Val() < 0) {
+                f32 limit = 1.0f - rate;
+                if (stick_x >= limit) {
+                    stick_x = limit;
+                }
+            } else {
+                f32 limit = rate - 1.0f;
+                if (stick_x <= limit) {
+                    stick_x = limit;
+                }
+            }
+
+            cSAngle move = cSAngle(dCamMath::rationalBezierRatio(stick_x, 0.5f) * sp164);
+            cSAngle target = mViewCache.mDirection.U() + move;
+            var_f31 = fabsf(stick_x) - sp160;
+            sp11C.Val(mViewCache.mDirection.U() + (target - mViewCache.mDirection.U()) * var_f31);
+            wk->field_0x80 = 0.0f;
+            wk->field_0x90 = 1;
+            sp0B = true;
+        } else {
+            var_f31 *= 2.5f;
+            if (var_f31 > 1.0f) {
+                var_f31 = 1.0f;
+            }
+            wk->field_0x90 = 0;
+            sp11C.Val(mViewCache.mDirection.U() + diff * var_f31);
+        }
+    } else if (!mCamParam.Flag(param_0, 0x40) && (fabsf(sp174) > sp160 || wk->field_0x90 != 0)) {
         cSAngle sp8C = mViewCache.mDirection.U() + (cSAngle)(sp164 * dCamMath::rationalBezierRatio(sp174, 0.5f));
         var_f31 = fabsf(sp174) - sp160;
         sp11C.Val(mViewCache.mDirection.U() +

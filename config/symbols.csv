@@ -124,3 +124,13 @@ address,file,name
 028E3E30,,_ZN9dCamera_c12setZoomValueEPK13dCamZoomParamif
 028E3E98,,_ZN9dCamera_c12getZoomValueEPK13dCamZoomParami
 028D8CB4,,_ZN9dCamera_c10updateZoomEv
+10145294,src/d/d_camera.cpp,_ZGVZN9dCamera_c11chaseCameraElE16LatitudeLimitMax
+1014517C,src/d/d_camera.cpp,_ZZN9dCamera_c11chaseCameraElE16LatitudeLimitMax
+101452BC,src/d/d_camera.cpp,_ZGVZN9dCamera_c10rideCameraElE6LatMin
+10145182,src/d/d_camera.cpp,_ZZN9dCamera_c10rideCameraElE6LatMin
+101452C0,src/d/d_camera.cpp,_ZGVZN9dCamera_c10rideCameraElE6LatMax
+10145184,src/d/d_camera.cpp,_ZZN9dCamera_c10rideCameraElE6LatMax
+101452C8,src/d/d_camera.cpp,_ZGVZN9dCamera_c14paraRailCameraElE4_120
+10145180,src/d/d_camera.cpp,_ZZN9dCamera_c14paraRailCameraElE4_120
+101452C4,src/d/d_camera.cpp,_ZGVZN9dCamera_c10railCameraElE4_120
+1014517E,src/d/d_camera.cpp,_ZZN9dCamera_c10railCameraElE4_120
