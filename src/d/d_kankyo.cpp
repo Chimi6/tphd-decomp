@@ -10316,6 +10316,10 @@ void dKy_twilight_camelight_set() {
 
                     #else
 
+                    if (kankyo->field_0x0c18[i].mRefDistance <= 0.0f) {
+                        kankyo->field_0x0c18[i].mRefDistance = 0.000001f;
+                    }
+
                     kankyo->field_0x0c18[i].mAngleAttenuation = GX_SP_COS;
                     kankyo->field_0x0c18[i].mDistAttenuation = GX_DA_STEEP;
                     kankyo->field_0x0c18[i].field_0x26 = 1;
