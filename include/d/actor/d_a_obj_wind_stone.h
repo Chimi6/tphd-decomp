@@ -31,6 +31,8 @@ public:
     bool chkMapDispMode();
     u8 getGoldWolfIdx();
     int startHowl();
+    void orderTalk();
+    void exeTalk();
 
     s8 getTuneId() { return fopAcM_GetParamBit(this, 4, 4); }
     s8 getNextSceneId() { return fopAcM_GetParamBit(this, 0, 4); }
@@ -47,7 +49,7 @@ private:
     /* 0x5C0 */ u32 field_0x5c0;
     /* 0x5C4 */ u8 field_0x5c4;
     /* 0x5C8 */ dMsgFlow_c mMsgFlow;  // HD
-    /* 0x614 */ u16 field_0x614;  // HD: state of the talk with Midna
+    /* 0x614 */ u16 mTalkState;  // HD: talk with Midna: 0 none, 1 ordered, 2 running, 3 ended
 };
 
 STATIC_ASSERT(sizeof(daWindStone_c) == 0x5C8);

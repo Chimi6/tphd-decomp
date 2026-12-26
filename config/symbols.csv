@@ -4342,7 +4342,6 @@ address,file,name
 02416090,src/d/actor/d_a_horse.cpp,_ZN13daHorseRein_c10setReinPosEi
 0241E258,src/d/actor/d_a_hozelda.cpp,_ZN11daHoZelda_c7executeEv
 0242B348,src/d/actor/d_a_kago.cpp,_ZN8daKago_c7executeEv
-0247C114,src/d/actor/d_a_midna.cpp,_ZN9daMidna_c4drawEv
 0247D51C,src/d/actor/d_a_mirror.cpp,_ZN10daMirror_c7executeEv
 0247D5B8,src/d/actor/d_a_mirror.cpp,_ZL13daMirror_drawP10daMirror_c
 0249060C,src/d/actor/d_a_no_chg_room.cpp,_ZL14daNocrm_createP9daNocrm_c
@@ -5712,3 +5711,9 @@ address,file,name
 0286F220,,_ZN13daWindStone_c10createHeapEv
 020136A0,,_ZN12dAttention_cD1Ev
 020136A0,,_ZN12dAttention_cD2Ev
+100E49D4,src/d/actor/d_a_midna.cpp,_ZZN9daMidna_c12setHairAngleEvE10hairOffset
+020CE078,,_ZNK9daAlink_c18getWolfTagJumpTimeEv
+0247B900,,_ZN9daMidna_c4drawEv
+0286FAAC,,_ZN13daWindStone_c9orderTalkEv
+0286FAC4,,_ZN13daWindStone_c7exeTalkEv
+10138FAC,src/d/actor/d_a_midna.cpp,_ZGVZN9daMidna_c12setHairAngleEvE10hairOffset

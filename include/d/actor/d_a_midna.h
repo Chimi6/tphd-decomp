@@ -106,7 +106,6 @@ struct daMidna_texData_s {
 };
 
 class daMidna_c;
-typedef int (daMidna_c::*daMidna_func)();
 
 /**
  * @ingroup actors-unsorted
@@ -167,6 +166,7 @@ public:
     };
 
     enum daMidna_FLG1 {
+        FLG1_UNK_2000 = 0x2000,  // HD: back to the player instead of to the waiting place
         FLG1_SHADOW_NO_DRAW = 0x1000,
         FLG1_UNK_800 = 0x800,
         FLG1_UNK_400 = 0x400,
@@ -313,7 +313,7 @@ public:
     u32 checkNoDraw() const { return checkStateFlg0(FLG0_NO_DRAW); }
     BOOL checkNoInput() const { return checkStateFlg0(FLG0_NO_INPUT); }
     BOOL checkWolfNoPos() const { return checkStateFlg0(FLG0_WOLF_NO_POS); }
-    int checkMetamorphoseEnable() { return (this->*mpFunc)(); }
+    int checkMetamorphoseEnable() { return checkMetamorphoseEnableBase(); }
     u32 checkShadowModelDrawDemoForce() const { return checkStateFlg1(FLG1_SHADOW_MODEL_DRAW_DEMO_FORCE); }
     
     void setForceNeckAimPos(const cXyz& i_pos) {
@@ -387,7 +387,8 @@ public:
     BOOL checkDemoPortalWarpWait() const { return mDemoMode == 11; }
 
     static BOOL checkMidnaRealBody() {
-        return dKy_darkworld_check() == TRUE || dComIfGs_isTransformLV(3);
+        return dKy_darkworld_check() == TRUE || dComIfGs_isTransformLV(3) ||
+               dComIfG_getHdTrial() != NULL;  // HD: also in the Cave of Shadows
     }
 
     static bool checkMidnaTired() {
@@ -402,6 +403,8 @@ public:
         return (u16)mBckHeap[0].getIdx() == 0x1CB || ((u16)mBckHeap[0].getIdx() == 0x1C7
             || (u16)mBckHeap[0].getIdx() == 0x1C8 || (u16)mBckHeap[0].getIdx() == 0x1C9);
     }
+
+    void setFlowID(int i_flowID) { mFlowID = i_flowID; }
 
     void onForceMorfCancel() { onEndResetStateFlg0(ERFLG0_FORCE_MORF_CANCEL); }
 
@@ -485,7 +488,7 @@ private:
     /* 0x6F8 */ NPC_MIDNA_HIO_CLASS* mpHIO;
     /* 0x6FC */ Z2Creature mSound;
     /* 0x78C */ dMsgFlow_c mMsgFlow;
-    u8 field_hd_0x7dc[0x4];  // HD: not named yet, the place is only known roughly
+    int mFlowID;  // HD: the text of the next talk instead of the usual one; 0: none
     /* 0x7D8 */ dBgS_LinkLinChk mLinChk;
     /* 0x848 */ u8 mMotionNum;
     /* 0x849 */ u8 mFaceNum;
@@ -536,9 +539,8 @@ private:
     /* 0x9B8 */ cXyz mDemoPos;
     /* 0x9C4 */ cXyz mForceNeckAimPos;
     /* 0x9D0 */ daKago_c* mpKago;
-    /* 0x9D4 */ daMidna_func mpFunc;
 };
 
-STATIC_ASSERT(sizeof(daMidna_c) == 0x9E0);
+STATIC_ASSERT(sizeof(daMidna_c) == 0x9DC);
 
 #endif /* D_A_MIDNA_H */
