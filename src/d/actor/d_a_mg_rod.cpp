@@ -23,18 +23,91 @@
 #include "c/c_damagereaction.h"
 #include "SSystem/SComponent/c_counter.h"
 #include "Z2AudioLib/Z2Instances.h"
-#include <cmath>
 #include <cstring>
 #include "d/d_input_action.h"
+#include "d/d_cursor_mng.h"
+#include "d/d_map_gx.h"
+#include "d/d_msg_scrn_base.h"
 #include "m_Re/m_Re_controller_pad.h"
 
+extern "C" {
+float fmaxf(float, float);
+float tanf(float);
+}
+
+// HD: movement of the GamePad
+BOOL dHdPad_isMotionEnable(int i_pad);
+const Vec2& dHdPad_getMotion(int i_pad);
 
 // HD: the rod is used with named inputs
+static dInputSetRef_c l_fishingRodSet;
+static dInputSetRef_c l_fishingCastingSet;
 static dInputAction_c l_fishingRod;
 static dInputAction_c l_castLure;
 static dInputAction_c l_fishingLure;
 static dInputAction_c l_lureFishingCamera;
 static dInputAction_c l_setHook;
+
+static void setHdStatus(u8 i_status) {
+    g_dComIfG_gameInfo.play.mItemInfo.mHdStatus = i_status;
+    g_dComIfG_gameInfo.play.mItemInfo.mHdSetFlag = 0;
+}
+
+static void initInputActions() {
+    l_fishingRodSet = dInputSetRef_c("FishingRod");
+    l_fishingCastingSet = dInputSetRef_c("FishingCasting");
+    l_fishingRod = dInputAction_c("FishingRod");
+    l_castLure = dInputAction_c("CastLure");
+    l_fishingLure = dInputAction_c("FishingLure");
+    l_lureFishingCamera = dInputAction_c("LureFishingCamera");
+    l_setHook = dInputAction_c("Set Hook");
+}
+
+static s16 getPadRoll(int i_pad) {
+    return l_fishingRod.get()->getStick().x * 16384.0f;
+}
+
+static s16 getPadPitch(int i_pad) {
+    return l_fishingRod.get()->getStick().y * 32768.0f;
+}
+
+static s16 getPadYaw(int i_pad) {
+    return l_fishingRod.get()->getStick().x * 16384.0f;
+}
+
+// HD: the rod is swung back by holding the button and thrown by letting it go
+static void setCastStick(dmg_rod_class* i_this) {
+    f32 stickY = fabsf(l_fishingRod.get()->getStick().y);
+    f32 diff = fabsf(stickY - i_this->field_hd_0x14ec);
+    f32 swing = stickY + diff * 2.0f;
+
+    if (i_this->kind == MG_ROD_KIND_LURE) {
+        if (i_this->timers[5] == 7 && l_castLure.get()->checkHold()) {
+            i_this->prev_rod_substick_y = fmaxf(1.55f, 0.2f * (30 - i_this->timers[8]));
+        } else {
+            i_this->prev_rod_substick_y = 0.0f;
+        }
+    } else {
+        if (i_this->kind == MG_ROD_KIND_UKI) {
+            swing = 0.0f;
+            if (l_castLure.get()->checkHold()) {
+                swing = l_castLure.get()->getStick().x;
+            }
+            swing *= 1.5f;
+
+            if ((stickY > 0.9f && i_this->field_hd_0x14ec > 0.9f) ||
+                (stickY < -0.9f && i_this->field_hd_0x14ec < -0.9f))
+            {
+                if (i_this->prev_rod_substick_y > swing) {
+                    swing = i_this->prev_rod_substick_y - 0.1f;
+                }
+            }
+        }
+        i_this->prev_rod_substick_y = swing;
+    }
+
+    i_this->field_hd_0x14ec = stickY;
+}
 
 class dmg_rod_HIO_c : public JORReflexible {
 public:
@@ -1107,6 +1180,8 @@ static void lure_onboat(dmg_rod_class* i_this) {
     }
 }
 
+static s16 l_padPitch;  // HD: last angle of the raised GamePad
+
 static int lure_standby(dmg_rod_class* i_this) {
     fopAc_ac_c* actor = (fopAc_ac_c*)&i_this->actor;
     fopAc_ac_c* player = (fopAc_ac_c*)dComIfGp_getPlayer(0);
@@ -1115,6 +1190,12 @@ static int lure_standby(dmg_rod_class* i_this) {
 
     int sp14 = 0;
     int sp10 = 0;
+
+    if (i_this->timers[1] != 0) {
+        i_this->field_hd_0xf73 = 0;
+    } else if (l_fishingRod.get()->checkTrig()) {
+        i_this->field_hd_0xf73 = 1;
+    }
     i_this->field_0x10a6 = 0;
     i_this->is_hook_in_water = 0;
 
@@ -1147,10 +1228,21 @@ static int lure_standby(dmg_rod_class* i_this) {
         dComIfGp_setDoStatusForce(42, 0);
     }
 
-    i_this->rod_stick_x = mDoCPd_c::getStickX3D(PAD_1) * mDoCPd_c::getStickX3D(PAD_1);
-    if (mDoCPd_c::getStickX3D(PAD_1) < 0.0f) {
-        i_this->rod_stick_x *= -1.0f;
+    f32 motionX = 0.0f;
+    if (mReCPd::getHoldZ1(PAD_1)) {
+        motionX = i_this->field_hd_0x14f4;
     }
+    motionX *= -0.005f;
+    if (i_this->field_hd_0xf73 != 0) {
+        motionX = 0.0f;
+    }
+    i_this->rod_stick_x = motionX;
+
+    f32 stickX = l_fishingRod.get()->getStick().x;
+    if (!g_mapNotMirrored) {
+        stickX = -stickX;
+    }
+    i_this->rod_stick_x += stickX * fabsf(stickX);
 
     if (i_this->rod_stick_x > 1.0f) {
         i_this->rod_stick_x = 1.0f;
@@ -1158,27 +1250,97 @@ static int lure_standby(dmg_rod_class* i_this) {
         i_this->rod_stick_x = -1.0f;
     }
 
-    s16 sp8 = (i_this->rod_substick_y * (-14000.0f + JREG_F(18))) - 7000.0f;
+    s16 sp8 = -7000;
+    if (i_this->timers[0] == 0 && i_this->field_hd_0xf73 != 0) {
+        if (i_this->timers[5] != 0 && (u16)i_this->field_hd_0x14fc < 0xC000 && i_this->prev_rod_substick_y > 1.5f) {
+            sp10 = 1;
+        } else if (i_this->timers[9] != 0 && i_this->prev_rod_substick_y > 1.5f) {
+            sp10 = 2;
+        }
+
+        if (sp10 != 0) {
+            i_this->cast_power = i_this->prev_rod_substick_y - 1.5f;
+            if (i_this->cast_power > 1.0f) {
+                i_this->cast_power = 1.0f;
+            } else if (i_this->cast_power < 0.6f) {
+                i_this->cast_power = 0.6f;
+            }
+        }
+    }
+
+    // HD: the GamePad is raised to swing the rod back
+    u16 pitch = getPadPitch(PAD_1);
+    if (pitch > 0x9000 || pitch < 0x3000) {
+        l_padPitch = pitch;
+    }
+    if (i_this->field_hd_0xf73 == 0) {
+        l_padPitch = 0;
+    }
+
+    if (i_this->play_cam_mode == 2) {
+        if (!(fabsf(l_fishingRod.get()->getStick().y) < 0.15f)) {
+            i_this->field_0x1514 = 10;
+            if (i_this->field_hd_0x14ff == 0 && i_this->timers[8] == 0) {
+                i_this->field_hd_0x14ff = 1;
+                daAlink_getAlinkActorClass()->seStartOnlyReverb(Z2SE_AL_REEL_CRATCH_OFF);
+                dComIfGp_getVibration().StartShock(2, 1, cXyz(0.0f, 1.0f, 0.0f));
+                i_this->timers[8] = 30;
+            }
+            if ((u16)l_padPitch > 0x9000 && (u16)l_padPitch < 0xE000) {
+                i_this->field_hd_0x14fe = 8;
+            }
+        } else {
+            i_this->field_hd_0x14ff = 0;
+        }
+    }
+
+    if (i_this->field_hd_0x14fe != 0) {
+        i_this->field_hd_0x14fe--;
+    }
+
+    if (i_this->field_hd_0xf73 != 0 && (u16)l_padPitch > 0x9000 && (u16)l_padPitch < 0xF000) {
+        sp8 = getPadPitch(PAD_1) * -1.0f + -12000.0f;
+        i_this->field_hd_0x14fc = l_padPitch;
+        if (i_this->timers[9] == 0) {
+            i_this->field_0x6e8 = 0;
+            i_this->timers[5] = 7;
+        }
+    } else {
+        s16 roll = getPadRoll(PAD_1);
+        if (i_this->timers[5] == 0 && i_this->field_hd_0xf73 != 0 && (roll < -0x1000 || roll > 0x1000)) {
+            i_this->timers[9] = 4;
+            if (l_castLure.get()->getStick().x > 0.0f) {
+                i_this->field_0x6e8 = 1;
+            } else {
+                i_this->field_0x6e8 = 2;
+            }
+        }
+    }
+
     if (sp8 > 7000) {
         sp8 = 7000;
     } else if (sp8 < -7000) {
         sp8 = -7000;
     }
 
-    cLib_addCalcAngleS2(&i_this->field_0x14f8, sp8, 2, (JREG_S(9) + 4000));
+    cLib_addCalcAngleS2(&i_this->field_0x14f8, sp8, 2, 0x4000);
 
-    if (i_this->prev_rod_substick_y < 0.0f) {
-        if ((i_this->rod_substick_y - i_this->prev_rod_substick_y) >= 0.5f) {
-            sp10 = 1;
-            i_this->cast_power = fabsf(i_this->prev_rod_substick_y);
-            i_this->cast_power *= i_this->cast_power;
-            if (i_this->cast_power < 0.6f) {
-                i_this->cast_power = 0.6f;
-            }
-        }
+    if (i_this->field_hd_0xf73 != 0) {
+        cLib_addCalc2(&i_this->field_0x150c, cM_ssin(getPadYaw(PAD_1)) * -0.4f, 0.2f, 0.2f);
+    } else {
+        cLib_addCalc2(&i_this->field_0x150c, 0.0f, 0.2f, 0.1f);
     }
 
-    daAlink_getAlinkActorClass()->setFishingArnmAngle(i_this->field_0x14f8);
+    s16 swingAngle = 0;
+    if (i_this->field_0x14f8 > -4000) {
+        f32 swing = (s16)(i_this->field_0x14f8 + 4000) * 3.0f;
+        if (swing > 12000.0f) {
+            swing = 12000.0f;
+        }
+        swingAngle = -(i_this->field_0x150c * swing);
+    }
+
+    daAlink_getAlinkActorClass()->setFishingArm2Angle(csXyz(swingAngle, 0, i_this->field_0x14f8));
     work = actor->current.pos - actor->old.pos;
 
     f32 var_f29 = (0.005f + NREG_F(9)) * work.abs();
@@ -1218,7 +1380,7 @@ static int lure_standby(dmg_rod_class* i_this) {
             i_this->field_0x10a8 = 0;
             i_this->play_cam_timer = 0;
 
-            actor->current.angle.y = i_this->rod_angle_y + NREG_S(6) + (0x8000 - 500);
+            actor->current.angle.y = i_this->rod_angle_y + NREG_S(6) + (0x8000 + 300);
             OS_REPORT(" CAST POWER %f\n", i_this->cast_power);
 
             f32 castPower = i_this->cast_power;
@@ -1255,6 +1417,7 @@ static int lure_standby(dmg_rod_class* i_this) {
             i_this->field_0xf64 = KREG_F(8);
             i_this->field_0x14f8 = XREG_S(8) - 5000;
             i_this->cast_momentum = i_this->field_0x594 = 0.0f;
+            dComIfGp_getVibration().StartQuake(3, 1, cXyz(0.0f, 1.0f, 0.0f));
         }
     } else if (sp10 != 0) {
         if (sp10 == 1) {
@@ -1267,11 +1430,9 @@ static int lure_standby(dmg_rod_class* i_this) {
         daAlink_getAlinkActorClass()->seStartOnlyReverb(Z2SE_AL_REEL_ROLL_THROW);
         i_this->field_0x1514 = 30;
     }
-    #if VERSION != VERSION_SHIELD_DEBUG
     else if (i_this->field_0x14f8 < 5000) {
-        dComIfGp_setCStickStatusForce(80, 2, 0);
+        dComIfGp_setAStatusForce(80, 0);
     }
-    #endif
 
     i_this->field_0x6f8 = (500.0f + NREG_F(19)) * i_this->cast_momentum;
 
@@ -1319,11 +1480,17 @@ static void lure_cast(dmg_rod_class* i_this) {
         camera->mCamera.SetTrimSize(0);
 
         dMw_onMenuRing();
+        dComIfGp_getVibration().StopQuake(0x1F);
         return;
     }
 
     cLib_addCalcAngleS2(&i_this->field_0x14f8, (VREG_S(5) - 7000), 8, (VREG_S(6) + 200));
-    daAlink_getAlinkActorClass()->setFishingArnmAngle(i_this->field_0x14f8);
+    if (i_this->field_0x6e8 != 0) {
+        cLib_addCalcAngleS2(&i_this->field_0x14fa, i_this->field_0x6e8 == 1 ? -2000 : 2000, 8, 500);
+        daAlink_getAlinkActorClass()->setFishingArm2Angle(csXyz(0, i_this->field_0x14fa, i_this->field_0x14f8));
+    } else {
+        daAlink_getAlinkActorClass()->setFishingArnmAngle(i_this->field_0x14f8);
+    }
 
     sp4C = actor->current.pos - i_this->rod_tip_pos;
 
@@ -1438,7 +1605,7 @@ static void lure_cast(dmg_rod_class* i_this) {
         i_this->action = ACTION_LURE_ACTION;
         i_this->timers[3] = 30;
         i_this->timers[4] = 5;
-        i_this->timers[6] = WREG_S(6) + 25;
+        i_this->timers[5] = WREG_S(6) + 25;
         i_this->play_cam_mode = 5;
         i_this->camera_morf_rate = 0.0f;
 
@@ -1461,6 +1628,7 @@ static void lure_cast(dmg_rod_class* i_this) {
         i_this->field_0x100b = 0;
 
         Z2GetAudioMgr()->changeFishingBgm(1);
+        dComIfGp_getVibration().StopQuake(0x1F);
     }
 
     cLib_addCalcAngleS2(&actor->current.angle.x, 0, 2, 0x1000);
@@ -3155,6 +3323,8 @@ static void lure_main(dmg_rod_class* i_this) {
     cXyz sp68;
     cXyz sp5C;
 
+    l_fishingRodSet.get()->enable(l_fishingRod.get()->checkHold());
+
     fopAc_ac_c* mgfish_a = fopAcM_SearchByID(i_this->mg_fish_id);
     mg_fish_class* mgfish = (mg_fish_class*)mgfish_a;
 
@@ -3162,6 +3332,10 @@ static void lure_main(dmg_rod_class* i_this) {
     int sp1C = 1;
     int sp18 = 0;
     int sp14 = 1;
+
+    if (i_this->action != ACTION_LURE_STANDBY) {
+        i_this->field_hd_0xf73 = 0;
+    }
 
     switch (i_this->action) {
     case ACTION_LURE_ONBOAT:
@@ -3171,23 +3345,27 @@ static void lure_main(dmg_rod_class* i_this) {
         break;
     case ACTION_LURE_STANDBY:
         sp14 = lure_standby(i_this);
+        dCsr_mng_c::offCsr();
         sp1C = 0;
         dMeter2Info_onGameStatus(1);
         break;
     case ACTION_LURE_CAST:
         lure_cast(i_this);
+        dCsr_mng_c::offCsr();
         sp20 = 1;
         dMeter2Info_onGameStatus(1);
         break;
     case ACTION_LURE_ACTION:
         lure_action(i_this);
+        dCsr_mng_c::offCsr();
         sp20 = 1;
-        dComIfGp_setCStickStatusForce(91, 2, 0);
+        setHdStatus(91);
         dMeter2Info_onGameStatus(1);
         sp18 = 1;
         break;
     case ACTION_LURE_HIT:
         lure_hit(i_this, mgfish);
+        dCsr_mng_c::offCsr();
         sp20 = 1;
         sp1C = 0;
         dMeter2Info_onGameStatus(1);
@@ -3195,17 +3373,20 @@ static void lure_main(dmg_rod_class* i_this) {
         break;
     case ACTION_LURE_CATCH:
         lure_catch(i_this);
+        dCsr_mng_c::offCsr();
         sp20 = 1;
         sp1C = 0;
         dMeter2Info_onGameStatus(1);
         break;
     case ACTION_LURE_BARE:
         lure_bare(i_this);
+        dCsr_mng_c::offCsr();
         sp1C = 0;
         dMeter2Info_onGameStatus(1);
         break;
     case ACTION_LURE_HEART:
         lure_heart(i_this);
+        dCsr_mng_c::offCsr();
         sp20 = 1;
         sp1C = 0;
         dMeter2Info_onGameStatus(1);
@@ -3347,8 +3528,8 @@ static void lure_main(dmg_rod_class* i_this) {
         i_this->is_hook_in_water = 1;
         sp68 = i_this->rod_tip_pos - actor->current.pos;
 
-        sp50.x = actor->current.pos.x + ((i_this->water_surface_y - actor->current.pos.y) / std::tan(cM_atan2f(sp68.y, sp68.x)));
-        sp50.z = actor->current.pos.z + ((i_this->water_surface_y - actor->current.pos.y) / std::tan(cM_atan2f(sp68.y, sp68.z)));
+        sp50.x = actor->current.pos.x + ((i_this->water_surface_y - actor->current.pos.y) / tanf(cM_atan2f(sp68.y, sp68.x)));
+        sp50.z = actor->current.pos.z + ((i_this->water_surface_y - actor->current.pos.y) / tanf(cM_atan2f(sp68.y, sp68.z)));
         sp50.y = i_this->water_surface_y;
         fopAcM_effHamonSet(&i_this->emitter_id, &sp50, 0.3f + KREG_F(12), 0.3f + KREG_F(13));
     }
@@ -3366,6 +3547,7 @@ static void lure_main(dmg_rod_class* i_this) {
         line_control2(i_this);
         cXyz sp44 = i_this->mg_line.pos[0] - i_this->mg_line.pos[1];
         i_this->field_0xf60 = sp44.abs();
+        JUTReport(350, 400, "TENSION %d", (int)sp44.abs());
     }
 }
 
@@ -3536,7 +3718,7 @@ static void uki_ready(dmg_rod_class* i_this) {
 
     cLib_addCalc2(&i_this->field_0x6f8, sp18.z, 1.0f, sp18.y);
 
-    MTXCopy(daAlink_getAlinkActorClass()->getLeftItemMatrix(), *calc_mtx);
+    MTXCopy(daAlink_getAlinkActorClass()->getRightItemMatrix(), *calc_mtx);
     sp24.set(0.0f, 0.0f, 0.0f);
     MtxPosition(&sp24, &sp18);
 
@@ -3557,15 +3739,6 @@ static void uki_ready(dmg_rod_class* i_this) {
 
     if (i_this->timers[0] != 0 || dComIfGp_event_runCheck() || i_this->play_cam_mode >= 1000 || (henna != NULL && henna->cam_mode != 0) || dComIfGp_checkPlayerStatus0(0, 0x100000)) {
         return;
-    }
-
-    if (daAlink_getAlinkActorClass()->checkFishingRodUseAccept() && player->speedF < 1.0f && i_this->rod_substick_y < -0.9f) {
-        i_this->field_0x14e4++;
-        if (i_this->field_0x14e4 > 6) {
-            i_this->play_cam_mode = 1;
-        }
-    } else {
-        i_this->field_0x14e4 = 0;
     }
 
     if (sp8 != 0) {
@@ -3637,18 +3810,17 @@ static void uki_pl_arm_calc(dmg_rod_class* i_this) {
     }
 
     sp8.x = 0;
-    sp8.y = ((1000.0f + (6000.0f + WREG_S(1))) - 300.0f) + (5.0f * i_this->field_0x1504);
-    sp8.z = (300.0f + ((-3500.0f + WREG_S(2)) - 1000.0f)) - (3.0f * i_this->field_0x1504);
+    sp8.y = -8000.0f - (5.0f * i_this->field_0x1504);
+    sp8.z = -5500.0f - (3.0f * i_this->field_0x1504);
 
-    sp10.x = 0;
-    sp10.y = WREG_S(4) - 5000;
-    sp10.z = WREG_S(5) + 2000;
+    sp10.x = -2000;
+    sp10.y = 2000;
+    sp10.z = 3000;
 
-    ANGLE_ADD(sp8.y, -15000.0f * i_this->field_0x1508);
-    ANGLE_ADD(sp8.z,   3500.0f * i_this->field_0x1508);
+    ANGLE_ADD(sp8.y, 15833.0f * i_this->field_0x1508);
+    ANGLE_ADD(sp8.z, 4166.0f * i_this->field_0x1508);
 
-    ANGLE_ADD(sp10.y, -4000.0f * i_this->field_0x1508);
-    ANGLE_ADD(sp10.z, (3500.0f * i_this->field_0x1508) + ((-11000.0f + WREG_F(8)) * (i_this->field_0x150c * i_this->field_0x1508)));
+    ANGLE_ADD(sp10.z, (3750.0f * i_this->field_0x1508) + ((-13000.0f + WREG_F(8)) * (i_this->field_0x150c * i_this->field_0x1508)));
 
     if (i_this->action == ACTION_UKI_HIT && i_this->field_0xf60 > 140.0f + JREG_F(14)) {
         ANGLE_ADD(sp8.y, (50.0f + nREG_F(0)) * cM_ssin(i_this->counter * 0x6200));
@@ -3660,6 +3832,28 @@ static void uki_pl_arm_calc(dmg_rod_class* i_this) {
     daAlink_getAlinkActorClass()->setFishingArm2Angle(sp10);
 }
 
+static s16 l_ukiPadPitch;
+static s16 l_hitPadPitch;
+
+// HD: how far the rod is raised with the GamePad
+static inline f32 getRodRaise(s16 i_pitch) {
+    f32 raise = 0.0f;
+    f32 pitchSin = cM_ssin(i_pitch);
+    if (pitchSin < 0.0f) {
+        if ((u16)i_pitch < 0xC000) {
+            pitchSin = -1.0f - (pitchSin + 1.0f);
+        }
+        raise = -0.2f + pitchSin * -1.2f;
+        if (raise < 0.0f) {
+            raise = 0.0f;
+        } else if (raise > 1.2f) {
+            raise = 1.2f;
+        }
+    }
+
+    return raise;
+}
+
 static void uki_standby(dmg_rod_class* i_this) {
     fopAc_ac_c* actor = &i_this->actor;
     fopAc_ac_c* player = dComIfGp_getPlayer(0);
@@ -3668,17 +3862,22 @@ static void uki_standby(dmg_rod_class* i_this) {
 
     dComIfGp_setDoStatusForce(42, 0);
 
-    f32 substickYAdj = -(i_this->rod_substick_y * (1.05f + AREG_F(13)));
-    f32 substickX = i_this->rod_substick_x;
-    if (substickYAdj < 0.0f) {
-        substickYAdj = 0.0f;
+    // HD: the rod follows the angle of the GamePad
+    u16 pitch = getPadPitch(PAD_1);
+    if (pitch < 0x3000 || pitch > 0x8000) {
+        l_ukiPadPitch = pitch;
     }
-
-    cLib_addCalc2(&i_this->field_0x1508, substickYAdj, 0.5f, 0.2f);
-    cLib_addCalc2(&i_this->field_0x150c, substickX, 0.5f, 0.2f);
+    f32 raise = getRodRaise(l_ukiPadPitch);
+    f32 turn = cM_ssin(getPadYaw(PAD_1)) * -0.4f;
+    cLib_addCalc2(&i_this->field_0x1508, raise, 0.4f, 0.4f);
+    cLib_addCalc2(&i_this->field_0x150c, turn, 0.2f, 0.3f);
 
     if (i_this->field_0x1508 > 0.3f && i_this->play_cam_mode < 5) {
-        ANGLE_ADD(i_this->field_0x1418, (-500.0f + VREG_F(3)) * mDoCPd_c::getStickX3D(PAD_1));
+        f32 stickX = l_fishingRod.get()->getStick().x;
+        if (!g_mapNotMirrored) {
+            stickX = -stickX;
+        }
+        ANGLE_ADD(i_this->field_0x1418, (-500.0f + VREG_F(3)) * stickX);
     }
 
     cMtx_YrotS(*calc_mtx, i_this->field_0x1418);
@@ -3723,20 +3922,32 @@ static void uki_standby(dmg_rod_class* i_this) {
     actor->eyePos = i_this->hook_pos;
 
     BOOL sp8 = 0;
-    if (i_this->prev_rod_substick_y < 0.0f) {
-        if (i_this->rod_substick_y - i_this->prev_rod_substick_y >= 0.2f) {
+    f32 power = 0.0f;
+    if (i_this->field_0x1508 > 0.5f && i_this->field_hd_0x152c > i_this->field_0x1508 && !(i_this->prev_rod_substick_y < 1.35f)) {
+        power = (i_this->prev_rod_substick_y - 1.35f) * 1.5f;
+        if (power > 1.0f) {
+            power = 1.0f;
+        }
+
+        if (!(i_this->field_hd_0x1504 > power)) {
             sp8 = 1;
-            i_this->cast_power = fabsf(i_this->prev_rod_substick_y);
-            i_this->cast_power *= i_this->cast_power;
-            if (i_this->cast_power < 0.2f) {
+            i_this->cast_power = power;
+            if (i_this->cast_power > 1.0f) {
+                i_this->cast_power = 1.0f;
+            } else if (i_this->cast_power < 0.2f) {
                 i_this->cast_power = 0.2f;
             }
 
-            if (i_this->field_0x1508 > 0.7f) {
+            if (i_this->timers[6] == 0 && i_this->prev_rod_substick_y > 2.5f && i_this->field_0x1508 > 0.7f) {
                 daAlink_getAlinkActorClass()->seStartOnlyReverb(Z2SE_AL_ROD_SWING_UKI);
+                i_this->timers[6] = 20;
             }
         }
     }
+
+    i_this->field_hd_0x14fc = l_ukiPadPitch;
+    i_this->field_hd_0x152c = i_this->field_0x1508;
+    i_this->field_hd_0x1504 = power;
 
     if (sp8 != 0) {
         i_this->cast_momentum = i_this->cast_power;
@@ -3763,7 +3974,8 @@ static void uki_standby(dmg_rod_class* i_this) {
         Z2GetAudioMgr()->changeFishingBgm(0);
     }
 
-    if (mDoCPd_c::getTrigA(PAD_1)) {
+    static dInputAction_c stop_fishing("StopFishing");
+    if (stop_fishing.get()->checkTrig()) {
         i_this->play_cam_mode = 90;
         Z2GetAudioMgr()->changeFishingBgm(0);
     }
@@ -3796,14 +4008,22 @@ static void uki_hit(dmg_rod_class* i_this) {
     int sp18 = 0;
     int sp14 = 0;
 
-    f32 substickY = -i_this->rod_substick_y;
-    f32 substickX = i_this->rod_substick_x;
-    if (substickY < 0.0f) {
-        substickY = 0.0f;
+    u16 pitch = getPadPitch(PAD_1);
+    if (pitch < 0x3000 || pitch > 0x8000) {
+        l_hitPadPitch = pitch;
+    }
+    f32 raise = getRodRaise(l_hitPadPitch);
+    if (i_this->field_0x14e4 != 0) {
+        i_this->field_0x14e4--;
+        if (raise < 1.0f) {
+            raise = 1.0f;
+        }
     }
 
-    cLib_addCalc2(&i_this->field_0x1508, substickY, 0.5f, 0.2f);
-    cLib_addCalc2(&i_this->field_0x150c, substickX, 0.5f, 0.2f);
+    f32 turn = cM_ssin(getPadYaw(PAD_1)) * -0.4f;
+    cLib_addCalc2(&i_this->field_0x1508, raise, 0.2f, 0.2f);
+    cLib_addCalc2(&i_this->field_0x150c, turn, 0.2f, 0.2f);
+    dCsr_mng_c::offCsr();
 
     i_this->rod_stick_x = 0.0f;
     i_this->rod_stick_y = 0.0f;
@@ -3897,8 +4117,8 @@ static void uki_hit(dmg_rod_class* i_this) {
 
     cXyz sp3C;
     sp54 = i_this->rod_tip_pos - actor->current.pos;
-    sp3C.x = actor->current.pos.x + ((i_this->water_surface_y - actor->current.pos.y) / std::tan(cM_atan2f(sp54.y, sp54.x)));
-    sp3C.z = actor->current.pos.z + ((i_this->water_surface_y - actor->current.pos.y) / std::tan(cM_atan2f(sp54.y, sp54.z)));
+    sp3C.x = actor->current.pos.x + ((i_this->water_surface_y - actor->current.pos.y) / tanf(cM_atan2f(sp54.y, sp54.x)));
+    sp3C.z = actor->current.pos.z + ((i_this->water_surface_y - actor->current.pos.y) / tanf(cM_atan2f(sp54.y, sp54.z)));
     sp3C.y = i_this->water_surface_y;
     fopAcM_effHamonSet(&i_this->emitter_id, &sp3C, 0.3f + KREG_F(12), 0.3f + KREG_F(13));
 
@@ -3972,10 +4192,10 @@ static void uki_catch(dmg_rod_class* i_this) {
     i_this->rod_stick_y = 0.0f;
 
     if (i_this->play_cam_mode == 20 && i_this->play_cam_timer < 26) {
-        cLib_addCalc2(&i_this->field_0x1508, 1.2f, 0.5f, 0.3f);
+        cLib_addCalc2(&i_this->field_0x1508, 1.3f, 0.5f, 0.3f);
         cLib_addCalcAngleS2(&i_this->field_0x14fc, -700, 2, 200);
     } else {
-        cLib_addCalc2(&i_this->field_0x1508, 0.8f, 0.3f, 0.15f);
+        cLib_addCalc2(&i_this->field_0x1508, 1.0f, 0.3f, 0.15f);
         cLib_addCalcAngleS2(&i_this->field_0x14fc, 0, 1, 100);
     }
 
@@ -5736,38 +5956,26 @@ static void play_camera_u(dmg_rod_class* i_this) {
     }
 }
 
+static dHdUiHandle_c getFishingUi() {
+    dHdUiHandle_c handle;
+    handle.mpName = "Fishing";
+    handle.field_0x08 = 0;
+    g_dHdUiMgr->find(&handle, handle.mpName);
+    return handle;
+}
+
 static int dmg_rod_Execute(dmg_rod_class* i_this) {
     fopAc_ac_c* actor = &i_this->actor;
 
-    //TODO: It seems possible that dComIfGs_getPalLanguage returns a constant value for non-PAL
-    //      versions (causing the first block to be elided), and it's also possible that the value
-    //      being compared against is an enum value with per-version definitions.
-    #if VERSION == VERSION_SHIELD_DEBUG
-    if (dComIfGs_getPalLanguage() == 1) {
+    if (dComIfGp_getLanguage() == 1) {
         data_804BBBD4 = 2;
     } else {
         data_804BBBD4 = 0;
     }
-    #elif VERSION == VERSION_SHIELD
-    data_804BBBD4 = 0;
-    #elif REGION_PAL || VERSION >= VERSION_WII_USA_R2
-    if (dComIfGs_getPalLanguage() == 0) {
-        data_804BBBD4 = 2;
-    } else {
-        data_804BBBD4 = 0;
-    }
-    #elif REGION_JPN
-    data_804BBBD4 = 0;
-    #else
-    data_804BBBD4 = 1;
-    #endif
 
     if (i_this->vib_timer != 0) {
         i_this->vib_timer--;
         dComIfGp_getVibration().StartShock(i_this->vibmode, 1, cXyz(0.0f, 1.0f, 0.0f));
-    }
-
-    if (strcmp(dComIfGp_getStartStageName(), "F_SP127") == 0 && i_this->kind == 0) {
     }
 
     henna = (npc_henna_class*)fopAcM_SearchByName(fpcNm_NPC_HENNA_e);
@@ -5777,16 +5985,99 @@ static int dmg_rod_Execute(dmg_rod_class* i_this) {
 
     actor->eyePos = actor->current.pos;
 
-    i_this->rod_stick_x = mDoCPd_c::getStickX3D(PAD_1);
-    i_this->rod_stick_y = mDoCPd_c::getStickY(PAD_1);
-    i_this->rod_substick_x = mDoCPd_c::getSubStickX(PAD_1);
-    i_this->prev_rod_substick_y = i_this->rod_substick_y;
-    i_this->rod_substick_y = mDoCPd_c::getSubStickY(PAD_1);
+    if (i_this->kind == MG_ROD_KIND_LURE) {
+        dMeter2Info_onUseButton(2);
+    }
+    dCsr_mng_c::onCsr();
 
-    i_this->reel_speed = 5.0f;
-    i_this->reel_btn_flags = mDoCPd_c::getHoldB(PAD_1) | mDoCPd_c::getHoldDown(PAD_1);
-    if (mDoCPd_c::getHoldDown(PAD_1)) {
-        i_this->reel_speed = 15.0f;
+    const dInputStick_c& stick = l_fishingRod.get()->getStick();
+    i_this->rod_stick_x = stick.x;
+    i_this->rod_stick_y = stick.y;
+    if (!g_mapNotMirrored) {
+        i_this->rod_stick_x = -i_this->rod_stick_x;
+    }
+
+    bool canCast = true;
+    if (i_this->kind == MG_ROD_KIND_LURE) {
+        if (i_this->action == ACTION_LURE_ACTION || i_this->action == ACTION_LURE_HIT) {
+            canCast = false;
+        }
+    } else if (i_this->kind != MG_ROD_KIND_UKI) {
+        canCast = false;
+    }
+    l_fishingCastingSet.get()->enable(canCast);
+
+    setCastStick(i_this);
+
+    // HD: the lure is moved by pushing the stick and letting it go again
+    i_this->rod_substick_y = 0.0f;
+    if (i_this->field_hd_0x14e0 == 0) {
+        if (l_fishingLure.get()->getStick().x > 1.5f) {
+            i_this->field_hd_0x14e0 = 4;
+        }
+    } else {
+        i_this->field_hd_0x14e0--;
+        if (i_this->field_hd_0x14e0 == 0) {
+            f32 push = l_fishingLure.get()->getStick().x;
+            if (push < 1.0f) {
+                push = 1.0f;
+            }
+            push = 0.4f + (push - 1.0f) * 0.5f;
+            if (push > 1.0f) {
+                push = 1.0f;
+            }
+            i_this->rod_substick_y = push;
+        }
+    }
+
+    static dInputAction_c lure_reel("LureReel");
+    if (lure_reel.get()->checkHold()) {
+        f32 reel = lure_reel.get()->getStick().x;
+        if (reel < 1.0f) {
+            reel = 1.0f;
+        }
+        reel = 0.3f + (reel - 1.0f) * 0.5f;
+        if (reel > 0.3f) {
+            u8 time = reel * 10.0f;
+            if (time > 12) {
+                time = 12;
+            }
+            i_this->field_hd_0x14f0 = time;
+        }
+    } else if (i_this->field_0x10a9 != 0 && i_this->field_hd_0x14f0 < 5) {
+        i_this->field_hd_0x14f0 = 5;
+    }
+
+    if (dHdPad_isMotionEnable(PAD_1)) {
+        Vec2 motion = dHdPad_getMotion(PAD_1);
+        motion.x *= 100.0f;
+        motion.y *= 100.0f;
+        i_this->field_hd_0x14f8 = motion.y;
+        if (motion.x + motion.y != 0.0f) {
+            i_this->field_hd_0x14f4 = motion.x;
+        } else {
+            i_this->field_hd_0x14f4 = 0.1f;
+        }
+    } else {
+        i_this->field_hd_0x14f8 = 0.0f;
+        i_this->field_hd_0x14f4 = 0.0f;
+    }
+
+    getPadRoll(PAD_1);
+    getPadPitch(PAD_1);
+
+    if (i_this->field_hd_0x14f0 == 0) {
+        i_this->reel_btn_flags = 0;
+        cLib_addCalc2(&i_this->reel_speed, 5.0f, 1.0f, 1.0f);
+    } else {
+        i_this->field_hd_0x14f0--;
+        if (i_this->field_hd_0x14f0 >= 5) {
+            i_this->reel_btn_flags = 2;
+            cLib_addCalc2(&i_this->reel_speed, 15.0f, 1.0f, 3.0f);
+        } else {
+            i_this->reel_btn_flags = 1;
+            cLib_addCalc2(&i_this->reel_speed, 5.0f, 1.0f, 1.0f);
+        }
     }
 
     if (i_this->rod_stick_x > 1.0f) {
@@ -5956,13 +6247,16 @@ static int dmg_rod_Execute(dmg_rod_class* i_this) {
     actor->health = 0;
     i_this->sound.framework(0, dComIfGp_getReverb(fopAcM_GetRoomNo(actor)));
 
+    static dHdUiHandle_c fishing_ui = getFishingUi();
     if (i_this->play_cam_mode != 0) {
         if (i_this->field_0x168c == 0) {
+            g_dHdUiMgr->regist(&fishing_ui);
             i_this->field_0x168c = 1;
             dMeter2Info_offWindowAccept(2);
             dMeter2Info_offWindowAccept(3);
         }
     } else if (i_this->field_0x168c != 0) {
+        g_dHdUiMgr->release(&fishing_ui);
         i_this->field_0x168c = 0;
         dMeter2Info_onWindowAccept(2);
         dMeter2Info_onWindowAccept(3);
@@ -6271,6 +6565,13 @@ static int useHeapInit(fopAc_ac_c* i_this) {
 
 static int dmg_rod_Create(fopAc_ac_c* i_this) {
     dmg_rod_class* rod = (dmg_rod_class*)i_this;
+
+    if (l_fishingRod.mState == NULL) {
+        initInputActions();
+    }
+    l_fishingRodSet.get()->enable(false);
+    l_fishingCastingSet.get()->enable(true);
+
     fopAcM_ct(&rod->actor, dmg_rod_class);
 
     rod->arg0 = fopAcM_GetParam(i_this);
@@ -6308,25 +6609,13 @@ static int dmg_rod_Create(fopAc_ac_c* i_this) {
         heap_size = 0xC9A0;
     }
 
-    #if VERSION == VERSION_SHIELD_DEBUG
-    if (dComIfGs_getPalLanguage() == 1) {
+    if (dComIfGp_getLanguage() == 1) {
         data_804BBBD4 = 2;
     } else {
         data_804BBBD4 = 0;
     }
-    #elif VERSION == VERSION_SHIELD
-    data_804BBBD4 = 0;
-    #elif REGION_PAL || VERSION >= VERSION_WII_USA_R2
-    if (dComIfGs_getPalLanguage() == 0) {
-        data_804BBBD4 = 2;
-    } else {
-        data_804BBBD4 = 0;
-    }
-    #elif REGION_JPN
-    data_804BBBD4 = 0;
-    #else
-    data_804BBBD4 = 1;
-    #endif
+
+    rod->field_hd_0x14ec = 0.0f;
 
     int phase_state = dComIfG_resLoad(&rod->phase, rod->arcname);
     if (phase_state == cPhs_COMPLEATE_e) {
