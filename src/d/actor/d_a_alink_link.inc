@@ -363,7 +363,9 @@ u32 daAlink_c::checkPlayerNoDraw() {
 }
 
 daAlink_c::daAlink_c()
-    : mAnmHeap3(0),
+    : mAimCursor("AimCursor"),
+      mSight("AimCursor"),
+      mAnmHeap3(0),
       mAnmHeap4(0),
       mFaceBtpHeap(0x800),
       mFaceBtkHeap(0x400),
