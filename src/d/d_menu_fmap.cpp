@@ -42,6 +42,29 @@ static dInputAction_c l_fmapCursor;
 static dHdUiHandle_c l_fmapUi;
 static dInputAction_c l_portals;
 
+// HD: the position that inputs without one of their own give
+const f32* dHd_getNullValue();
+extern const f32 dHd_zeroValue[];
+
+static const dInputStick_c* getCursorPos(dInputState_c* i_state) {
+    if (i_state->field_0xa & 1) {
+        if (i_state->mStick != NULL) {
+            if (i_state->mButton & 2) {
+                return i_state->mStick;
+            }
+            if (i_state->mButton & 4) {
+                return (const dInputStick_c*)((const f32*)i_state->mStick + i_state->field_0x9);
+            }
+        }
+        return (const dInputStick_c*)dHd_getNullValue();
+    }
+    return (const dInputStick_c*)dHd_zeroValue;
+}
+
+static bool checkCursorRelease() {
+    return (l_fmapCursor.get()->mButton & 4) != 0;
+}
+
 static dMenu_Fmap_c::process init_process[30] = {
     &dMenu_Fmap_c::all_map_init,
     &dMenu_Fmap_c::portal_demo2_init,
@@ -675,9 +698,7 @@ void dMenu_Fmap_c::all_map_init() {
 void dMenu_Fmap_c::all_map_proc() {
     mpStick->checkTrigger();
 
-    #if PLATFORM_WII
         int flag = 0;
-    #endif
 
     u8 region = mpDraw2DBack->getSelectRegion();
     bool region_change = false;
@@ -687,27 +708,15 @@ void dMenu_Fmap_c::all_map_proc() {
     }
 
     if (region != 0xff && mpDraw2DBack->isShowRegion(region)) {
-        #if PLATFORM_WII
             mpDraw2DTop->setAButtonString(0x527, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
             if (region_change) {
-                if(dComIfGs_getOptPointer()) {
+                if (l_fmapCursor.get()->checkHold()) {
                     flag = 1;
                     dMeter2Info_set2DVibration();
                 }
                 Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_AREA_SELECT, NULL, flag, 0,
                                          1.0f, 1.0f, -1.0f, -1.0f, 0);
             }
-        #else
-            if (getRegionStageNum(region + 1) == 0) {
-                mpDraw2DTop->setAButtonString(0, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
-            } else {
-                mpDraw2DTop->setAButtonString(0x527, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
-            }
-            if (region_change) {
-                Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_AREA_SELECT, NULL, 0, 0,
-                                         1.0f, 1.0f, -1.0f, -1.0f, 0);
-            }
-        #endif
     } else {
         mpDraw2DTop->setAButtonString(0, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
     }
@@ -720,13 +729,11 @@ void dMenu_Fmap_c::all_map_proc() {
                 Z2GetAudioMgr()->seStart(Z2SE_SYS_ERROR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
                 mErrorSound = true;
 
-                #if PLATFORM_WII
-                    if(dComIfGs_getOptPointer()) {
+                    if (l_fmapCursor.get()->checkHold()) {
                         field_0x311 = 1;
                     }
 
                     return;
-                #endif
             }
         } else {
             mpDraw2DBack->setRegionCursor(region);
@@ -736,13 +743,11 @@ void dMenu_Fmap_c::all_map_proc() {
                                              1.0f, 1.0f, -1.0f, -1.0f, 0);
                     mErrorSound = true;
 
-                    #if PLATFORM_WII
-                        if(dComIfGs_getOptPointer()) {
+                        if (l_fmapCursor.get()->checkHold()) {
                             field_0x311 = 1;
                         }
 
                         return;
-                    #endif
                 }
             } else {
                 mpDraw2DBack->calcDrawPriority();
@@ -758,7 +763,7 @@ void dMenu_Fmap_c::all_map_proc() {
         if (mErrorSound == true) {
             mErrorSound = false;
         }
-    } else if (dMw_Z_TRIGGER() && mpDraw2DTop->isWarpAccept()) {
+    } else if (l_portals.get()->checkTrig() && mpDraw2DTop->isWarpAccept()) {
             /* dSv_event_flag_c::F_0265 - Arbiter's Grounds - Arbiter's Grounds clear */
         if (dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[0x109])
                 /* dSv_event_flag_c::F_0361 - Arbiter's Grounds - Spun the spinning pillars */
@@ -901,9 +906,8 @@ void dMenu_Fmap_c::region_map_init() {
 }
 
 void dMenu_Fmap_c::region_map_proc() {
-    #if PLATFORM_WII
         bool r29 = false;
-        if(dComIfGs_getOptPointer()) {
+        if (l_fmapCursor.get()->checkHold()) {
             u32 selectRegion = mpDraw2DBack->mSelectRegion;
             if(mStageCursor >= 0 || selectRegion != 0xFF) {
                 mpDraw2DTop->setAButtonString(0x527, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
@@ -917,11 +921,6 @@ void dMenu_Fmap_c::region_map_proc() {
             mpDraw2DTop->setAButtonString(0x527, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
             r29 = true;
         }
-    #else
-        bool r29 = false;
-        mpDraw2DTop->setAButtonString(0x527, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
-        r29 = true;
-    #endif
 
 
     if (dMw_B_TRIGGER() && !dMeter2Info_isTouchKeyCheck(0xc)
@@ -941,13 +940,11 @@ void dMenu_Fmap_c::region_map_proc() {
                 mErrorSound = true;
             }
 
-            #if PLATFORM_WII
-                if(dComIfGs_getOptPointer()) {
+                if (l_fmapCursor.get()->checkHold()) {
                     field_0x311 = 1;
                 }
-            #endif
         }
-    } else if (dMw_Z_TRIGGER() && mpDraw2DTop->isWarpAccept()) {
+    } else if (l_portals.get()->checkTrig() && mpDraw2DTop->isWarpAccept()) {
             /* dSv_event_flag_c::F_0265 - Arbiter's Grounds - Arbiter's Grounds clear */
         if (dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[0x109])
                 /* dSv_event_flag_c::F_0361 - Arbiter's Grounds - Spun the spinning pillars */
@@ -992,25 +989,24 @@ void dMenu_Fmap_c::region_map_proc() {
         }
         mpDraw2DBack->regionMapMove(mpStick);
         int stage_no, room_no;
-        #if PLATFORM_WII
             f32 pos_x;
             f32 pos_y;
-            if(dComIfGs_getOptPointer()) {
-                Vec2& pos = mReCPd::getDpd2DPos(0);
-                pos_x = mpDraw2DBack->getMirrorPosX(pos.x, 0.0f) - mDoGph_gInf_c::getMinXF()
+            if (l_fmapCursor.get()->checkHold()) {
+                const dInputStick_c* pos = getCursorPos(l_fmapCursor.get());
+                f32 cursor_x = pos->x;
+                f32 cursor_y = pos->y;
+                if (!g_mapNotMirrored) {
+                    cursor_x = mpDraw2DBack->getMirrorPosX(cursor_x, 0.0f);
+                }
+                pos_x = cursor_x - mDoGph_gInf_c::getMinXF()
                                                             - mDoGph_gInf_c::getWidthF() * 0.5f;
-                pos_y = pos.y - mDoGph_gInf_c::getHeightF() * 0.5f;
+                pos_y = cursor_y - mDoGph_gInf_c::getHeightF() * 0.5f;
             }
             else {
                 pos_x = mpDraw2DBack->getArrowPos2DX() - mDoGph_gInf_c::getMinXF()
                                                             - mDoGph_gInf_c::getWidthF() * 0.5f;
                 pos_y = mpDraw2DBack->getArrowPos2DY() - mDoGph_gInf_c::getHeightF() * 0.5f;
             }
-        #else
-            f32 pos_x = mpDraw2DBack->getArrowPos2DX() - mDoGph_gInf_c::getMinXF()
-                                                        - mDoGph_gInf_c::getWidthF() * 0.5f;
-            f32 pos_y = mpDraw2DBack->getArrowPos2DY() - mDoGph_gInf_c::getHeightF() * 0.5f;
-        #endif
         mpMenuFmapMap[0]->getPointStagePathInnerNo(getNowFmapRegionData(), pos_x, pos_y,
                                                 mStayStageNo, &stage_no, &room_no);
         if (mStageCursor != stage_no || mRoomCursor != room_no || mResetAreaName) {
@@ -1081,7 +1077,9 @@ void dMenu_Fmap_c::portal_warp_map_proc() {
         if (mErrorSound == true) {
             mErrorSound = false;
         }
-    } else if (dMw_A_TRIGGER() && !dMeter2Info_isTouchKeyCheck(0xc)
+    } else if ((dMw_A_TRIGGER()
+                || (mPortalNo != 0xff && mPortalNo == mTouchPortalNo && checkCursorRelease()))
+               && !dMeter2Info_isTouchKeyCheck(0xc)
         && dMeter2Info_getMeterClass()->getMeterDrawPtr()->getInsideObjCheck() != 1)
     {
         if (mPortalNo != 0xff) {
@@ -1136,7 +1134,7 @@ void dMenu_Fmap_c::portal_warp_map_proc() {
         } else {
             Z2GetAudioMgr()->seStart(Z2SE_SYS_ERROR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
         }
-    } else if (dMw_Z_TRIGGER()) {
+    } else if (l_portals.get()->checkTrig()) {
         mIsWarpMap = false;
         setProcess(PROC_REGION_MAP);
         mpDraw2DTop->setZButtonString(0x529, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
@@ -1275,22 +1273,13 @@ void dMenu_Fmap_c::spot_map_init() {
 }
 
 void dMenu_Fmap_c::spot_map_proc() {
-    #if PLATFORM_WII
         f32 t1 = mpDraw2DBack->getMapScissorAreaLX();
         f32 t2 = t1 + mpDraw2DBack->getMapScissorAreaSizeRealX();
         f32 t3 = mpDraw2DBack->getMapScissorAreaLY();
         f32 t4 = t3 + mpDraw2DBack->getMapScissorAreaSizeRealY();
-        Vec2& pos = mReCPd::getDpd2DPos(0);
-
-        if(dComIfGs_getOptPointer()) {
-            if(pos.x < t1 || pos.x > t2 || pos.y < t3 || pos.y > t4) {
-                mpDraw2DTop->setAButtonString(0, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
-            }
-            else {
-                mpDraw2DTop->setAButtonString(0x536, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
-            }
-        }
-    #endif
+        const dInputStick_c* pos = getCursorPos(l_fmapCursor.get());
+        f32 cursor_x = pos->x;
+        f32 cursor_y = pos->y;
 
     if (dMw_B_TRIGGER() && !dMeter2Info_isTouchKeyCheck(0xc)
         && dMeter2Info_getMeterClass()->getMeterDrawPtr()->getInsideObjCheck() != 1)
@@ -1301,13 +1290,20 @@ void dMenu_Fmap_c::spot_map_proc() {
         }
     }
     else if (dMw_A_TRIGGER() && !dMeter2Info_isTouchKeyCheck(0xc)
+        && ((l_fmapCursor.get()->checkHold()
+             && (cursor_x < t1 || cursor_x > t2 || cursor_y < t3 || cursor_y > t4))
+            || !l_fmapCursor.get()->checkHold())
         && dMeter2Info_getMeterClass()->getMeterDrawPtr()->getInsideObjCheck() != 1)
     {
+        if (l_fmapCursor.get()->checkHold()) {
+            if (!mErrorSound) {
+                Z2GetAudioMgr()->seStart(Z2SE_SYS_ERROR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+                mErrorSound = true;
+            }
+            field_0x311 = 1;
+        }
         mpDraw2DBack->stageMapMove(mpStick, 1, true);
-    } else if (dMw_Z_TRIGGER() && mpDraw2DTop->isWarpAccept()) {
-#if VERSION >= VERSION_GCN_JPN
-        //! JPN version added a check to make sure if Arbiter's Grounds is cleared that
-        //! the Mirror Chamber Statue has been spun before allowing portal warping from the map screen.
+    } else if (l_portals.get()->checkTrig() && mpDraw2DTop->isWarpAccept()) {
         if (dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[265]) && !dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[361])) {
             mpDraw2DTop->createExplain(mpTalkHeap, mpStick);
             mpDraw2DTop->getScrnExplainPtr()->openExplain(0x8B4, 0, 0, 0xff, true);
@@ -1316,7 +1312,6 @@ void dMenu_Fmap_c::spot_map_proc() {
             setProcess(PROC_PORTAL_WARP_FORBID);
             Z2GetAudioMgr()->seStart(Z2SE_SYS_ERROR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
         } else 
-#endif
         if (mpDraw2DTop->checkPlayerWarpAccept()) {
             mIsWarpMap = true;
             setProcess(PROC_ZOOM_SPOT_TO_REGION);
@@ -1354,23 +1349,22 @@ void dMenu_Fmap_c::spot_map_proc() {
         mpDraw2DBack->stageMapMove(mpStick, 1, true);
 
         f32 pos_x, pos_y;
-        #if PLATFORM_WII
-        if(dComIfGs_getOptPointer()) {
-            Vec2& pos = mReCPd::getDpd2DPos(0);
-            pos_x = mpDraw2DBack->getMirrorPosX(pos.x, 0.0f) - mDoGph_gInf_c::getMinXF()
+        if (l_fmapCursor.get()->checkHold()) {
+            const dInputStick_c* pos = getCursorPos(l_fmapCursor.get());
+            f32 cursor_x = pos->x;
+            f32 cursor_y = pos->y;
+            if (!g_mapNotMirrored) {
+                cursor_x = mpDraw2DBack->getMirrorPosX(cursor_x, 0.0f);
+            }
+            pos_x = cursor_x - mDoGph_gInf_c::getMinXF()
                                                         - mDoGph_gInf_c::getWidthF() * 0.5f;
-            pos_y = pos.y - mDoGph_gInf_c::getHeightF() * 0.5f;
+            pos_y = cursor_y - mDoGph_gInf_c::getHeightF() * 0.5f;
         }
         else {
             pos_x = mpDraw2DBack->getMapAreaGlobalCenterPosX() - mDoGph_gInf_c::getMinXF()
                                                                     - mDoGph_gInf_c::getWidthF() * 0.5f;
             pos_y = mpDraw2DBack->getMapAreaGlobalCenterPosY() - mDoGph_gInf_c::getHeightF() * 0.5f;
         }
-        #else
-            pos_x = mpDraw2DBack->getMapAreaGlobalCenterPosX() - mDoGph_gInf_c::getMinXF()
-                                                                    - mDoGph_gInf_c::getWidthF() * 0.5f;
-            pos_y = mpDraw2DBack->getMapAreaGlobalCenterPosY() - mDoGph_gInf_c::getHeightF() * 0.5f;
-        #endif
         int stage_no, room_no;
         mpMenuFmapMap[0]->getPointStagePathInnerNo(getNowFmapRegionData(), pos_x, pos_y,
                                                 mStayStageNo, &stage_no, &room_no);
@@ -1518,7 +1512,7 @@ void dMenu_Fmap_c::portal_demo5_init() {
 void dMenu_Fmap_c::portal_demo5_move() {
     mpStick->checkTrigger();
 
-    if (dMw_B_TRIGGER() || dMw_Z_TRIGGER() || dMw_START_TRIGGER() || dMw_UP_TRIGGER()
+    if (dMw_B_TRIGGER() || l_portals.get()->checkTrig() || dMw_START_TRIGGER() || dMw_UP_TRIGGER()
         || dMw_DOWN_TRIGGER() || dMw_LEFT_TRIGGER() || dMw_RIGHT_TRIGGER()
         || dMeter2Info_isTouchKeyCheck(0xc))
     {
@@ -2601,20 +2595,20 @@ void dMenu_Fmap_c::portalWarpMapMove(STControl* i_stick) {
     dMenu_Fmap_portal_data_c* portal_dat = mpPortalDat;
     dMenu_Fmap_portal_data_c::data* portals = portal_dat->mData;
     f32 arrow_x, arrow_y;
-    #if PLATFORM_WII
-        if(dComIfGs_getOptPointer()) {
-            Vec2& pos = mReCPd::getDpd2DPos(0);
-            arrow_x = mpDraw2DBack->getMirrorPosX(pos.x, 0.0f);
-            arrow_y = pos.y;
+    if (l_fmapCursor.get()->checkHold()) {
+        const dInputStick_c* pos = getCursorPos(l_fmapCursor.get());
+        arrow_x = pos->x;
+        arrow_y = pos->y;
+        if (!g_mapNotMirrored) {
+            arrow_x = mpDraw2DBack->getMirrorPosX(arrow_x, 0.0f);
         }
-        else {
-            arrow_x = mpDraw2DBack->getArrowPos2DX();
-            arrow_y = mpDraw2DBack->getArrowPos2DY();
-        }
-    #else
+    } else {
         arrow_x = mpDraw2DBack->getArrowPos2DX();
         arrow_y = mpDraw2DBack->getArrowPos2DY();
-    #endif
+        if (g_mapNotMirrored) {
+            arrow_x = mpDraw2DBack->getMirrorPosX(arrow_x, 0.0f);
+        }
+    }
     u8 uVar6 = 0xff;
 
     for (int i = 0; i < portal_dat->mCount; i++) {
@@ -2638,19 +2632,22 @@ void dMenu_Fmap_c::portalWarpMapMove(STControl* i_stick) {
 
     if (uVar6 != 0xff) {
         if (uVar6 != mPortalNo) {
-            #if PLATFORM_WII
-                int flag = 0;
-                if(dComIfGs_getOptPointer()) {
-                    flag = 1;
-                    dMeter2Info_set2DVibration();
-                }
-
-                Z2GetAudioMgr()->seStart(Z2SE_WARP_MAP_CURSOR, NULL, flag, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
-            #else
-                Z2GetAudioMgr()->seStart(Z2SE_WARP_MAP_CURSOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
-            #endif
+            int flag = 0;
+            if (l_fmapCursor.get()->checkHold()) {
+                flag = 1;
+                dMeter2Info_set2DVibration();
+            }
+            Z2GetAudioMgr()->seStart(Z2SE_WARP_MAP_CURSOR, NULL, flag, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
         }
         mPortalNo = uVar6;
+    }
+
+    // HD: a portal is chosen by touching it and letting go on it again
+    mpDraw2DTop->setAButtonString(mPortalNo != 0xff ? 0x533 : 0, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
+    if (l_fmapCursor.get()->checkTrig()) {
+        mTouchPortalNo = uVar6;
+    } else if (l_fmapCursor.get()->checkHold() && uVar6 != mTouchPortalNo) {
+        mTouchPortalNo = 0xff;
     }
 }
 
