@@ -1082,8 +1082,10 @@ void dMw_c::dmap_close_proc() {
 
 void dMw_c::collect_save_open_proc() {
     if (mpMenuSave->getSaveStatus() == 1 &&
-        // TODO HD: not asked when the use type of dMenu_save_c is 2 (it needs a getter)
-        mDoGph_gInf_c::getFader()->getStatus() == 0 && mpMenuSave->_open())
+        // HD: not asked for the use type 2
+        (mpMenuSave->getUseType() == dMenu_save_c::TYPE_ENDING ||
+         mDoGph_gInf_c::getFader()->getStatus() == 0) &&
+        mpMenuSave->_open())
     {
         dMw_fade_in();
     }
@@ -1107,8 +1109,8 @@ void dMw_c::collect_save_close_proc() {
     if (mDoGph_gInf_c::getFader()->getStatus() == 0) {
         mpMenuSave->_move();
 
-        // TODO HD: only with the use type 2 of dMenu_save_c (it needs a getter)
-        if (mpMenuSave->getSaveStatus() == 3) {
+        // HD: only with the use type 2
+        if (mpMenuSave->getUseType() == dMenu_save_c::TYPE_ENDING && mpMenuSave->getSaveStatus() == 3) {
             mMenuProc = COLLECT_MOVE;
         } else {
             mMenuProc = NO_MENU;
@@ -1144,8 +1146,8 @@ void dMw_c::save6_move_proc() {
         mpMenuSave->_move();
     }
 
-    // TODO HD: also waits for a new member of dMenu_save_c, 0x24E == 1
-    if (mpMenuSave->getSaveStatus() == 3 || mpMenuSave->getSaveStatus() == 4) {
+    // HD: also waits for the end status
+    if ((mpMenuSave->getSaveStatus() == 3 || mpMenuSave->getSaveStatus() == 4) && mpMenuSave->getEndStatus() == 1) {
         mMenuProc = SAVE6_CLOSE;
         Z2GetSeqMgr()->bgmStreamStop(0);
         Z2GetSoundMgr()->getSeqMgr()->getParams()->moveVolume(l_bgmVolume, 0);
@@ -2200,8 +2202,8 @@ int dMw_c::_draw() {
                 mpMenuDmap->_draw();
             }
         } else if (dMeter2Info_getWindowStatus() == 10) {
-            // TODO HD: also with the use type 2 of dMenu_save_c (it needs a getter)
             if (mMenuProc != SAVE_OPEN ||
+                mpMenuSave->getUseType() == dMenu_save_c::TYPE_ENDING ||
                 mDoGph_gInf_c::getFader()->getStatus() != 3)
             {
                 dHdScreen_setMenuOnly(1);

@@ -364,7 +364,7 @@ public:
     bool getTouchTag(u64* o_tag);
     void setTouchYesNo(u64 i_tag);
     void setTouchFile(u64 i_tag);
-    void errMsgNone();
+    void errMsgClose();
     static bool isTouch();
     void _draw();
     void _draw2();
@@ -502,6 +502,7 @@ public:
     /* 0x105D */ u8 field_hd_0x105d;
     /* 0x105E */ u8 field_0x2195;
     /* 0x1060 */ int mCmdState;
+    /* 0x1064 */ u8 field_hd_0x1064[2];
     /* 0x1066 */ u8 field_0x21a0;
     /* 0x1067 */ u8 field_0x21a1;
     /* 0x1068 */ u8 mTouchNum;

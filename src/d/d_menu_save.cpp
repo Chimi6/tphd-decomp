@@ -894,7 +894,7 @@ menuProcFunc MenuSaveProc[82] = {
 void dMenu_save_c::_move() {
     if (!mDoRst::isReset() || field_0x21a0 != 0) {
         if (mpDialog != NULL) {
-            mpDialog->move(mMenuProc == PROC_REPORT_SEND);
+            mpDialog->move(mMenuProc == PROC_REPORT_WAIT_NONE);
         }
 
         // HD: the menu waits for the window of the system
@@ -1256,6 +1256,7 @@ void dMenu_save_c::makeGameFileSelDisp() {
 void dMenu_save_c::memCardMakeGameFileSel() {
     if (errYesNoSelect(1, 0)) {
         if (mYesNoCursor != CURSOR_NO) {
+            field_0x1bf = 1;
             errorTxtSet(0xEEC);  // Creating a file...
             ketteiTxtDispAnmInit(0);
             field_0x9e = 0;
@@ -1311,7 +1312,7 @@ void dMenu_save_c::memCardMakeGameFileWait() {
 void dMenu_save_c::memCardCommandEnd() {
     if (errorTxtChangeAnm() == true) {
         mpErrFunc = NULL;
-        mErrProc = PROC_MEMCARD_CHECK;
+        mErrProc = PROC_NAND_STATE_CHECK;
         mMenuProc = PROC_MEMCARD_ERRMSG_WAIT_KEY;
         field_0x1bf = 0;
     }
@@ -1325,7 +1326,7 @@ void dMenu_save_c::memCardCommandEnd2() {
 
     if (headerTxtChanged == true && ketteiDispAnm == true && modoruDispAnm == true && check == 1) {
         mpErrFunc = NULL;
-        mErrProc = PROC_MEMCARD_CHECK;
+        mErrProc = PROC_NAND_STATE_CHECK;
         mMenuProc = PROC_MEMCARD_ERRMSG_WAIT_KEY;
         field_0x1bf = 0;
     }
@@ -1700,6 +1701,7 @@ void dMenu_save_c::openSaveSelect3() {
             mpSelData[mSelectedFile]->getPanePtr()->setAnimation((J2DAnmTransform*)NULL);
             selFileCursorShow();
         }
+        mTouchNum = 0xFF;
         mMenuProc = PROC_SAVE_SELECT;
     }
 }
@@ -1759,9 +1761,10 @@ void dMenu_save_c::selectDataOpenMove() {
     bool selDataAnmComplete = selectDataMoveAnm();
     bool yesnoAnmComplete = yesnoMenuMoveAnm();
     bool wakuAnmComplete = selectWakuAlpahAnm(mSelectedFile);
+    bool bookAnmComplete = mpBookWaku[mSelectedFile]->alphaAnime(g_msHIO.mEffectDispFrames, 0, 255, 1);
 
     if (headerTxtChanged == true && selDataAnmComplete == true && yesnoAnmComplete == true &&
-        wakuAnmComplete == true) {
+        wakuAnmComplete == true && bookAnmComplete == true) {
         yesnoCursorShow();
         mMenuProc = PROC_SAVE_YES_NO_SELECT;
     }
@@ -1917,9 +1920,10 @@ void dMenu_save_c::saveMoveDisp2() {
     bool ketteiAnmComplete = ketteiTxtDispAnm();
     bool modoruAnmComplete = modoruTxtDispAnm();
     u32 check = mWarning->getStatus();
+    bool bookAnmComplete = mpBookWaku[mSelectedFile]->alphaAnime(g_msHIO.mEffectDispFrames, 0, 255, 1);
 
     if (headerTxtChanged == true && dataMoveAnm == true && wakuAnmComplete == true &&
-        ketteiAnmComplete == true && modoruAnmComplete == 1 && check == 1) {
+        ketteiAnmComplete == true && modoruAnmComplete == true && check != 0 && bookAnmComplete == true) {
         mWaitTimer = g_msHIO.mCardWaitFrames;
         dataWrite();
         mMenuProc = PROC_MEMCARD_DATA_SAVE_WAIT;
@@ -1969,8 +1973,10 @@ void dMenu_save_c::saveYesNoCancelMove() {
     bool headerTxtChanged = headerTxtChangeAnm();
     bool yesnoAnmComplete = yesnoMenuMoveAnm();
     bool dataAnmComplete = selectDataMoveAnm();
+    bool questionAnmComplete = questionMoveAnm();
 
-    if (headerTxtChanged == true && yesnoAnmComplete == true && dataAnmComplete == true) {
+    if (headerTxtChanged == true && yesnoAnmComplete == true && dataAnmComplete == true &&
+        questionAnmComplete == true) {
         selFileCursorShow();
         mMenuProc = PROC_SAVE_SELECT;
     }
@@ -2330,13 +2336,13 @@ bool dMenu_save_c::selectDataMoveAnm() {
         }
 
         field_0x40->setFrame(field_0x74[mSelectedFile]);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 5; i++) {
             mpSelData[i]->getPanePtr()->animationTransform();
         }
 
         return false;
     } else {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 5; i++) {
             mpSelData[i]->getPanePtr()->setAnimation((J2DAnmTransform*)NULL);
         }
         return true;
@@ -2487,9 +2493,9 @@ void dMenu_save_c::yesnoCursorShow() {
         mNoYesGold2[mYesNoCursor]->setAlpha(255);
 
         Vec pos = mpNoYes[mYesNoCursor]->getGlobalVtxCenter(mpNoYes[mYesNoCursor]->getPanePtr(), true, 0);
-        mSelIcon->setPos(pos.x, pos.y, mpNoYes[mYesNoCursor]->getPanePtr(), true);
+        mSelIcon->setPos(pos.x - 1.5f, pos.y - 1.5f, mpNoYes[mYesNoCursor]->getPanePtr(), true);
         mSelIcon->setAlphaRate(1.0f);
-        mSelIcon->setParam(0.96f, 0.84f, 0.06f, 0.5f, 0.5f);
+        mSelIcon->setParam(0.98f, 0.84f, 0.07f, 0.7f, 0.7f);
     }
 }
 
@@ -2784,7 +2790,7 @@ void dMenu_save_c::nandStateCheck() {
     case 5:
         errDispInitSet(0xF01);
         field_0x9e = 0;
-        mpErrFunc = &dMenu_save_c::errMsgNone;
+        mpErrFunc = &dMenu_save_c::errMsgClose;
         field_0x1b4 = PROC_MEMCARD_ERRMSG_WAIT_KEY;
         mErrProc = PROC_DATA_ERROR;
         break;
@@ -2858,7 +2864,9 @@ void dMenu_save_c::dataInitEnd() {
 
 void dMenu_save_c::dataError() {}
 
-void dMenu_save_c::errMsgNone() {}
+void dMenu_save_c::errMsgClose() {
+    closeSelect();
+}
 
 void dMenu_save_c::overwriteDisp() {
     bool headerTxtChanged = headerTxtChangeAnm();
