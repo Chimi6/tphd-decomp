@@ -67,7 +67,7 @@ u32 plausible(u64 h) { u32 k = h % 100; u64 v = h >> 8;
 struct Origin { u8 kind = 0; u8 size = 4, x = 0; u32 a = 0, k = 0, m = 0; };  // x: 1 add k, 2 rotate k and mask m, 3 sign-extended
 struct Page { u8 d[4096]; u8 dirty[4096]; };
 struct Cmp { u8 type = 0; Origin l, r; double fl = 0, fr = 0; s64 il = 0, ir = 0; };  // 1 integer, 2 float
-struct Call { u32 target; bool indirect; u32 r[8]; double f[8]; u8 written; u32 at; size_t log; int hint; vector<u32> stack; vector<u8> seen; };
+struct Call { u32 target; bool indirect; u32 r[8]; double f[8]; u8 written; u32 at; size_t log; int hint; vector<u32> stack; vector<u8> seen; vector<std::pair<int, u32>> fills; };
 struct FP { double a, b; };
 
 struct Machine {
@@ -76,7 +76,7 @@ struct Machine {
     u32 r[32] = {}, lr = RETURN, ctr = 0, xer_ca = 0; u8 cr[8] = {}; FP f[32] = {}; u32 pc = 0;
     Origin og[32], of[32]; std::unordered_map<u32, Origin> spill; Cmp cmp[8];
     vector<Call> calls; vector<std::pair<u32, u8>> log;  // writes outside the stack, in order
-    u8 wrote = 0xFF; int hint = -1; std::string fault; u64 steps = 0; int depth = 0;
+    u8 wrote = 0xFF; int hint = -1; vector<std::pair<int, u32>> hints; std::string fault; u64 steps = 0; int depth = 0;
     std::set<std::pair<u32, int>>* edges = nullptr; std::set<u32>* seen = nullptr;
     struct Want { std::pair<u32, int> edge; Key key; u32 value; }; vector<Want> wants;
 
@@ -129,7 +129,7 @@ struct Machine {
     void call(u32 target, bool indirect) {
         auto bi = builtins.find(target);
         if (bi != builtins.end()) { u32 keep = r[3]; builtin(bi->second); if (bi->second == "strlen" || bi->second == "strcmp") keep = r[3]; clobber(target); r[3] = keep; og[3] = {}; return; }
-        Call c; c.target = target; c.indirect = indirect; c.written = wrote; c.at = pc; c.log = log.size(); c.hint = hint; hint = -1;
+        Call c; c.target = target; c.indirect = indirect; c.written = wrote; c.at = pc; c.log = log.size(); c.hint = hint; if (hint >= 0) c.fills = hints; hint = -1;
         for (int k = 0; k < 8; k++) { c.r[k] = r[3 + k]; c.f[k] = f[1 + k].a; }
         u32 n = calls.size(); calls.push_back(c); u64 h = mix(in.seed * 1000003 + n);
         auto s = sigs.find(target);
@@ -137,6 +137,7 @@ struct Machine {
             for (int k = 8; k < s->second.g; k++) calls.back().stack.push_back(rd(r[1] + 8 + 4 * (k - 8), 4));
             for (auto [reg, bytes] : s->second.in) for (int k = 0; k < bytes; k++) calls.back().seen.push_back(in_stack(c.r[reg]) ? rd8(c.r[reg] + k) : 0); }
         if (s != sigs.end()) for (auto [reg, bytes] : s->second.out) { u32 p = c.r[reg % 200]; if (reg >= 200 && !in_stack(p)) continue; /* this: only a local object */ for (int k = 0; k < bytes; k += 4) { u32 v = f2u(nice(mix(h + 77 * reg + k))); for (int j = 0; j < std::min(4, bytes - k); j++) wr8(p + k + j, v >> (24 - 8 * j), true); if (in_stack(p)) spill.erase((p + k) & ~3); } }
+        if (s == sigs.end()) for (auto [reg, bytes] : ours && n < ours->size() ? (*ours)[n].fills : c.fills) if (u32 p = c.r[reg - 3]; in_stack(p)) for (u32 k = 0; k < bytes; k += 4) { u32 v = f2u(nice(mix(h + 77 * reg + k))); for (u32 j = 0; j < std::min(4u, bytes - k); j++) wr8(p + k + j, v >> (24 - 8 * j), true); spill.erase((p + k) & ~3); }
         if (in.mutate) for (auto& [p, q] : pages) if (!in_stack(p << 12)) for (u32 k = 0; k < 4096; k += 4) if (changes((p << 12) + k, n)) { u32 a = (p << 12) + k, v = changed(a, n); for (int j = 0; j < 4; j++) q->d[k + j] = v >> (24 - 8 * j); }
         clobber(0x55);
         auto res = [&](u8 kind, u32 dflt) { auto q = in.set.find({kind, n}); return q == in.set.end() ? dflt : q->second; };
@@ -257,7 +258,8 @@ bool Machine::step() {
     case 20: { u32 m = mask(C, w >> 1 & 31); setg(A, (r[A] & ~m) | (rotl(r[D], B) & m)); RC; break; }
     case 21: { u32 m = mask(C, w >> 1 & 31); Origin o = og[D]; if (o.x == 3 && !B && !(m & ~(o.size == 1 ? 0xFFu : 0xFFFFu))) o.x = 0; if (o.x) o = {}; else { o.x = 2; o.k = B; o.m = m; } setg(A, rotl(r[D], B) & m, o); RC; break; }
     case 23: { u32 m = mask(C, w >> 1 & 31); setg(A, rotl(r[D], r[B] & 31) & m); RC; break; }
-    case 24: if (sideB && w >> 16 == 0x6000 && ui) { hint = ui; break; } setg(A, r[D] | ui, ui ? Origin{} : og[D]); break;
+    case 3: if (!sideB || w >> 21 != 3 << 5) return bad(w); if (A) hints.push_back({A, ui}); else { hint = ui; hints.clear(); } break;  // put there by check.py: about the call through a pointer that follows
+    case 24: setg(A, r[D] | ui, ui ? Origin{} : og[D]); break;
     case 25: setg(A, r[D] | ui << 16); break; case 26: setg(A, r[D] ^ ui); break; case 27: setg(A, r[D] ^ ui << 16); break;
     case 28: case 29: { u32 m = op == 28 ? ui : ui << 16; Origin o = og[D]; if (o.x) o = {}; else { o.x = 2; o.k = 0; o.m = m; } setg(A, r[D] & m, o); rec(r[A], og[A]); break; }
     case 32: load(ea(), 4, false, false); break; case 33: load(ea(), 4, false, true); break; case 34: load(ea(), 1, false, false); break; case 35: load(ea(), 1, false, true); break;

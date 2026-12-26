@@ -25,7 +25,7 @@ from rpx import ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 26  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 27  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport"}  # debug messages: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen"}  # done by the engine itself: often built into the caller
 
@@ -157,18 +157,45 @@ def small(head):
     return 0 if not m else 1 if m[2] == "i1" else SMALL.get(f"{m[1]} {m[2]}", 0)
 
 
+def extent(t, named):
+    """size and alignment of an LLVM type"""
+    t = t.strip()
+    if t in named:
+        return extent(named[t], named)
+    m = re.match(r"\[(\d+) x (.*)\]$", t)
+    if m:
+        size, align = extent(m[2], named)
+        return int(m[1]) * size, align
+    if t.startswith(("{", "<{")):
+        packed, at, most = t[0] == "<", 0, 1
+        for x in Types.split(t.strip("<>")[1:-1]):
+            size, align = extent(x, named)
+            align = 1 if packed else align
+            at, most = (at + align - 1) // align * align + size, max(most, align)
+        return (at + most - 1) // most * most, most
+    size = {"i1": 1, "i8": 1, "i16": 2, "i64": 8, "double": 8, "opaque": 0}.get(t, 4)
+    return size, size or 1
+
+
 def mark_calls(path):
     """an instruction without effect in front of each call through a pointer tells the engine its arguments"""
     out = []
     text = open(path, errors="replace").read()
     bools = set(re.findall(r"^(!\d+) = !{i8 0, i8 2}$", text, re.M))
+    named, local = dict(re.findall(r'^(%\S+) = type (.*)$', text, re.M)), {}
     for x in text.splitlines(True):
+        if x.startswith("define"):
+            local = {}
+        m = re.match(r"\s+(%\S+) = alloca (.*?), align", x)
+        if m:
+            local[m[1]] = extent(m[2], named)[0]
         m = re.match(r"\s+%\S+ = load i8, ptr ([%@][^,]+), .*!range (!\d+)", x)
         if m and m[2] in bools:  # and one in front of each read of a bool, which only ever holds 0 or 1
             out.append(f'  call void asm sideeffect "dcbt 0,$0", "r"(ptr {m[1]})\n')
         m = re.match(r"\s+(?:%\S+ = )?(?:tail |notail )?call (.*?)(%[\w.]+)\((.*)\)[^()]*$", x) if "call " in x else None
         if m and "..." not in m[1]:
             g = f = gaps = 0
+            outs = []  # local variables whose address the callee gets, and the place for what it returns: it fills them
             for q in Types.split(m[3]):
                 if q.startswith(("float", "double")):
                     f += 1
@@ -177,9 +204,14 @@ def mark_calls(path):
                         gaps |= 0x1000 << (g >> 1)
                     g += (g & 1) + 2
                 else:
+                    s = re.search(r"sret\((.*?)\) ", q)
+                    size = extent(s[1], named)[0] if s else local.get(q.split()[-1], 0) if q.startswith("ptr") and "byval" not in q else 0
+                    if g < 8 and 0 < size <= 0x800:
+                        outs.append((g + 3, size))
                     g += 1
             code = gaps | 0x800 | small(m[1]) << 8 | min(f, 8) << 4 | min(g, 8)
-            out.append(f'  call void asm sideeffect "ori 0,0,{code}", ""()\n')
+            out.append(f'  call void asm sideeffect "twi 0,0,{code}", ""()\n')
+            out += [f'  call void asm sideeffect "twi 0,{r},{size}", ""()\n' for r, size in outs]
         out.append(x)
     open(path, "w").writelines(out)
 
