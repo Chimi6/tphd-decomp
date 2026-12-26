@@ -68,6 +68,7 @@ public:
     void resetFloatingMessage();
     void decMsgKeyWaitTimer();
     void getString(u32 i_stringID, char* o_string, JMSMesgEntry_c* i_msgEntry);
+    u32 getShownMessageID(u32 i_stringID, u8* i_msgRes);  // HD: new, the name is ours
     void getStringKana(u32 i_stringID, char* o_string, JMSMesgEntry_c* i_msgEntry);
     void getStringKanji(u32 i_stringID, char* o_string, JMSMesgEntry_c* i_msgEntry);
     f32 getStringLength(J2DTextBox* i_textbox, char* i_string);
@@ -298,7 +299,7 @@ public:
     /* 0xE1 */ char mSaveStageName[8];
     /* 0xE9 */ bool mFloatingMessageWakuVisible;
     /* 0xEA */ bool mMapDrugFlag;
-    /* 0xEB */ u8 unk_0xf3[5];
+    /* 0xEB */ u8 unk_0xf3;
 };
 
 extern dMeter2Info_c g_meter2_info;
@@ -309,7 +310,7 @@ void dMeter2Info_setShield(u8 i_itemId, bool i_offItemBit);
 void dMeter2Info_set2DVibration();
 void dMeter2Info_set2DVibrationM();
 void dMeter2Info_offUseButton(int pButton);
-bool dMeter2Info_is2DActiveTouchArea();
+u8 dMeter2Info_is2DActiveTouchArea();
 u8 dMeter2Info_getRecieveLetterNum();
 u8 dMeter2Info_getPixel(f32 i_posX, f32 i_posY, f32 param_2, f32 param_3, f32 i_sizeX,
                           f32 i_sizeY, struct ResTIMG const* i_resTimg);
