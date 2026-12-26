@@ -7,6 +7,7 @@
 #include "d/actor/d_a_player.h"
 #include "d/actor/d_a_tag_mmsg.h"
 #include "d/d_eye_hl.h"
+#include "d/d_input_action.h"
 #include "d/d_jnt_col.h"
 #include "d/d_msg_flow.h"
 #include "d/d_particle_copoly.h"
@@ -1580,11 +1581,29 @@ public:
     BOOL checkSlope() const;
     BOOL itemTriggerCheck(u8 i_btnFlag);
     BOOL itemButtonCheck(u8 i_btnFlag);
+
+    // HD: buttons are named actions of the input map
+    static void initInputActions();
+    dInputAction_c* getDoAction() const;
+    BOOL itemSlotTrigger(int i_slot);
+    BOOL itemSlotButton(int i_slot);
+    BOOL doTriggerKeep();
+    BOOL doTriggerLate();
+    BOOL checkSpinStick() const;
+    static BOOL lockonButton();
+    static BOOL cancelTrigger();
+    static BOOL boomerangLockTrigger();
+    static BOOL arrowChangeTrigger();
+    BOOL swordButton();
+
+    u8 getHdStatus() const;
+    u8 getHdStatusForce() const;
+    void setHdStatusForce(u8 i_status, u8 i_flag);
     BOOL itemButton();
     BOOL itemTrigger();
     BOOL spActionButton();
     BOOL spActionTrigger();
-    BOOL midnaTalkTrigger() const;
+    static BOOL midnaTalkTrigger();
     BOOL swordSwingTrigger();
     void setItemActionButtonStatus(u8 i_status);
     BOOL itemActionTrigger();
@@ -3539,15 +3558,16 @@ public:
     int checkWolfEyeUp() const { return mWolfEyeUp; }
     void onModeFlg(u32 flag) { mModeFlg |= flag; }
     void offModeFlg(u32 flag) { mModeFlg &= ~flag; }
-    BOOL swordButton() { return itemButtonCheck(BTN_B); }
     daPy_actorKeep_c* getThrowBoomerangAcKeep() { return &mThrowBoomerangAcKeep; }
     int getStartRoomNo() { return fopAcM_GetParam(this) & 0x3F; }
     bool checkFisingRodLure() const { return mEquipItem == 0x105; }
-    BOOL doTrigger() const { return mItemTrigger & BTN_A; }
-    BOOL swordTrigger() { return itemTriggerCheck(BTN_B); }
-    BOOL grassCancelTrigger() { return itemTriggerCheck(BTN_B); }
-    BOOL arrowChangeTrigger() { return itemActionTrigger(); }
-    BOOL peepSubjectCancelTrigger() { return itemTriggerCheck(BTN_B); }
+    BOOL doTrigger() const { return getDoAction()->get()->checkTrig(); }
+    BOOL swordTrigger() {
+        mUseButtonFlags |= (u8)BTN_B;
+        return mSwordTrigger;
+    }
+    BOOL grassCancelTrigger() { return cancelTrigger(); }
+    BOOL peepSubjectCancelTrigger() { return cancelTrigger(); }
     int getStartMode() { return (fopAcM_GetParam(this) >> 0xC) & 0x1F; }
     bool checkInputOnR() const { return mMoveValue > 0.05f; }
     static u16 getSightBti() { return 0x5B; }
@@ -3764,11 +3784,11 @@ public:
 
     BOOL checkSwimDashMode() const { return checkNoResetFlg1(FLG1_DASH_MODE); }
 
-    BOOL talkTrigger() const { return mItemTrigger & BTN_A; }
+    BOOL talkTrigger() { return doTriggerKeep(); }
     J3DAnmTransform* getNowAnmPackUnder(daAlink_UNDER i_idx) {
         return mNowAnmPackUnder[i_idx].getAnmTransform();
     }
-    BOOL doButton() const { return mItemButton & BTN_A; }
+    BOOL doButton() const { return getDoAction()->get()->checkHold(); }
     void setGrassCancelStatus(u8 i_status) { setBStatus(i_status); }
 
     void seStartSystem(u32 i_soundID) { mDoAud_seStart(i_soundID, NULL, 0, 0); }
@@ -3859,7 +3879,6 @@ public:
     BOOL checkStartFall() { return getStartMode() == 3; }
 
     u8 getBStatus() { return dComIfGp_getAStatus(); }
-    void setRStatus(u8 i_status, u8 i_flag) { dComIfGp_setRStatus(i_status, i_flag); }
 
     BOOL checkWindSpeedMoveXZ() const { return mWindSpeed.abs2XZ() > 1.0f; }
 
@@ -3877,7 +3896,6 @@ public:
 
     cXyz* getBoomerangLockPosP() { return &mHeldItemRootPos; }
 
-    BOOL boomerangLockTrigger() { return itemActionTrigger(); }
 
     bool checkBoomerangChargeNow() { return FALSE; }
 
@@ -4047,7 +4065,7 @@ public:
 #if PLATFORM_WII
     u8 unk_0x20f0[4];
 #endif
-    /* 0x02104 */ u8 field_hd_0x2104[0x20];  // new in HD: the sight is two objects made with "AimCursor"
+    /* 0x02104 */ u8 field_hd_0x2104[0x20];  // new in HD: the sight starts at 0x20A0 there, with another layout
     /* 0x020F0 */ daPy_anmHeap_c mAnmHeap3;
     /* 0x02104 */ daPy_anmHeap_c mAnmHeap4;
     /* 0x02118 */ daPy_anmHeap_c mFaceBtpHeap;
@@ -4113,7 +4131,7 @@ public:
     /* 0x02D78 */ u8* field_0x2d78;
     /* 0x02D7C */ daPy_frameCtrl_c* m_basFrameCtrl;
     /* 0x02D80 */ void* field_0x2d80;
-    /* 0x02DB8 */ u8 field_hd_0x2db8[0x20];  // new in HD, maybe a part of mZ2Link
+    /* 0x02DB8 */ u8 field_hd_0x2db8[0x20];  // new in HD, part of mZ2Link before mLinkState
     /* 0x02D84 */ Z2WolfHowlMgr mZ2WolfHowlMgr;
     /* 0x02E98 */ u32 field_hd_0x2e98;  // new in HD
     /* 0x02E44 */ dJntCol_c field_0x2e44;
@@ -4204,13 +4222,16 @@ public:
     /* 0x02FD6 */ u8 mSwordChangeWaitTimer;
     /* 0x02FD7 */ u8 field_0x2fd7;
     /* 0x02FD8 */ u8 field_0x2fd8;
-    /* 0x02FD9 */ u8 field_0x2fd9[3];
+    /* 0x03049 */ u8 field_hd_0x3049;  // new in HD: item buttons are ignored
+    /* 0x0304A */ u8 field_hd_0x304a;  // new in HD: guarding, the interact button is another one
+    /* 0x0304B */ s8 mItemChangeType;  // new in HD: the change is done at the next check
     /* 0x02FDC */ u16 mEquipItem;
     /* 0x02FDE */ u16 field_0x2fde;
     /* 0x02FE0 */ s16 mStickAngle;
     /* 0x02FE2 */ s16 mMoveAngle;  // related to current stick angle
+    /* 0x03054 */ s16 field_hd_0x3054;  // new in HD: the ladder keeps the angle below while this is set
+    /* 0x03056 */ s16 field_hd_0x3056;  // new in HD
     /* 0x02FE4 */ s16 field_0x2fe4;
-    /* 0x03056 */ s16 field_hd_0x3056[2];  // new in HD
     /* 0x02FE6 */ s16 mPrevAngleY;
     /* 0x02FE8 */ u16 mProcID;
     /* 0x02FEA */ u16 field_0x2fea;
@@ -4331,9 +4352,10 @@ public:
     /* 0x030D4 */ s16 mMidnaProcNeckY;
     /* 0x030D6 */ s16 field_0x30d6;
     /* 0x030D8 */ u8 field_0x30d8[0x14];
-    /* 0x03160 */ u8 field_hd_0x3160[4];  // new in HD
+    /* 0x03160 */ u8 field_hd_0x3160[2];  // new in HD
     /* 0x030EC */ s16 field_0x30ec;
     /* 0x030EE */ s16 mRollJumpAngle;
+    /* 0x03166 */ s16 mDoTriggerTimer;  // new in HD: the do button counts for 3 frames
     /* 0x030F0 */ u16 field_0x30f0;
     /* 0x030F2 */ u8 field_0x30f2[2];
     /* 0x030F4 */ s16 mSwordFlourishTimer;
@@ -4423,8 +4445,25 @@ public:
     /* 0x032CC */ uintptr_t field_0x32cc;
     /* 0x032D0 */ u32 field_0x32d0;
     /* 0x032D4 */ u32 field_0x32d4;
-    /* 0x0335C */ u32 field_hd_0x335c[3];  // new in HD
-    /* 0x032D8 */ firePointEff_c field_0x32d8[5];
+    /* 0x032D8 */ firePointEff_c field_0x32d8[4];
+    /* 0x0341C */ u8 field_hd_0x341c;  // from here to 0x3457: new in HD
+    /* 0x0341D */ u8 mSpinDirection;  // of the turned stick: 2 is none
+    /* 0x0341E */ u8 field_hd_0x341e;
+    /* 0x0341F */ u8 field_hd_0x341f;
+    /* 0x03420 */ u8 field_hd_0x3420[8];
+    /* 0x03428 */ s16 field_hd_0x3428;
+    /* 0x0342A */ u8 field_hd_0x342a[2];
+    /* 0x0342C */ s16 field_hd_0x342c;
+    /* 0x0342E */ s16 field_hd_0x342e;
+    /* 0x03430 */ u16 mCutTurnWaitTimer;
+    /* 0x03432 */ s16 field_hd_0x3432;
+    /* 0x03434 */ u32 field_hd_0x3434;
+    /* 0x03438 */ u32 mHdTrigger;  // BTN_A for the shield bash
+    /* 0x0343C */ u32 mHdButton;
+    /* 0x03440 */ BOOL mSwordTrigger;
+    /* 0x03444 */ int field_hd_0x3444;
+    /* 0x03448 */ f32 field_hd_0x3448;
+    /* 0x0344C */ cXyz field_hd_0x344c;
     /* 0x03398 */ f32 mNormalSpeed;
     /* 0x0339C */ f32 mSpeedModifier;
     /* 0x033A0 */ f32 mFootSpeed;
@@ -4522,6 +4561,7 @@ public:
     /* 0x03618 */ cXyz field_0x3618;
     /* 0x03624 */ cXyz field_0x3624;
     /* 0x03630 */ cXyz field_0x3630;
+    /* 0x03704 */ cXyz field_hd_0x3704[5];  // new in HD: flame positions like the five of the lantern above
     /* 0x0363C */ cXyz field_0x363c[4];
     /* 0x0366C */ cXyz field_0x366c[4];
     /* 0x0369C */ cXyz field_0x369c;
@@ -4531,7 +4571,6 @@ public:
     /* 0x036F0 */ cXyz field_0x36f0[4];
     /* 0x03720 */ cXyz field_0x3720;
     /* 0x0372C */ cXyz field_0x372c;
-    /* 0x03800 */ cXyz field_hd_0x3800[5];  // new in HD
     /* 0x03738 */ cXyz field_0x3738;
     /* 0x03744 */ cXyz field_0x3744;
     /* 0x03750 */ cXyz field_0x3750;
