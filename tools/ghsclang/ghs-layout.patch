@@ -129,8 +129,24 @@ index 3c05d4b..edc9829 100644
  }
  
  void
+diff --git a/clang/lib/CodeGen/CGCXX.cpp b/clang/lib/CodeGen/CGCXX.cpp
+index 8112783..a33ea95 100644
+--- a/clang/lib/CodeGen/CGCXX.cpp
++++ b/clang/lib/CodeGen/CGCXX.cpp
+@@ -32,6 +32,11 @@ using namespace CodeGen;
+ /// Try to emit a base destructor as an alias to its primary
+ /// base-class destructor.
+ bool CodeGenModule::TryEmitBaseDestructorAsAlias(const CXXDestructorDecl *D) {
++  // GHS: each class keeps a destructor of its own, it writes the pointers to
++  // the tables of its further bases.
++  if (D->getParent()->isDynamicClass())
++    return true;
++
+   if (!getCodeGenOpts().CXXCtorDtorAliases)
+     return true;
+ 
 diff --git a/clang/lib/CodeGen/CGClass.cpp b/clang/lib/CodeGen/CGClass.cpp
-index 39b8e50..b1a022c 100644
+index 39b8e50..866ab01 100644
 --- a/clang/lib/CodeGen/CGClass.cpp
 +++ b/clang/lib/CodeGen/CGClass.cpp
 @@ -15,6 +15,7 @@
@@ -141,7 +157,41 @@ index 39b8e50..b1a022c 100644
  #include "CodeGenFunction.h"
  #include "TargetInfo.h"
  #include "clang/AST/Attr.h"
-@@ -2278,6 +2279,12 @@ void CodeGenFunction::destroyCXXObject(CodeGenFunction &CGF, Address addr,
+@@ -1399,15 +1400,9 @@ static bool CanSkipVTablePointerInitialization(CodeGenFunction &CGF,
+   if (ClassDecl->isEffectivelyFinal())
+     return true;
+ 
+-  if (!Dtor->hasTrivialBody())
+-    return false;
+-
+-  // Check the fields.
+-  for (const auto *Field : ClassDecl->fields())
+-    if (!FieldHasTrivialDestructorBody(CGF.getContext(), Field))
+-      return false;
+-
+-  return true;
++  // GHS: with nothing to run in the body only the class's own pointer is left
++  // out, whatever the members are; see the caller for those of other bases.
++  return Dtor->hasTrivialBody();
+ }
+ 
+ static void EmitConditionalArrayDtorCall(const CXXDestructorDecl *DD,
+@@ -1618,6 +1613,14 @@ void CodeGenFunction::EmitDestructorBody(FunctionArgList &Args) {
+           CGM.getCodeGenOpts().OptimizationLevel > 0)
+         CXXThisValue = Builder.CreateLaunderInvariantGroup(LoadCXXThis());
+       InitializeVTablePointers(Dtor->getParent());
++    } else if (Dtor->getParent()->isDynamicClass() &&
++               !Dtor->getParent()->isEffectivelyFinal()) {
++      bool Own = true; // the first is the class's own (primary) one
++      for (const VPtr &Vptr : getVTablePointers(Dtor->getParent())) {
++        if (!Own)
++          InitializeVTablePointer(Vptr);
++        Own = false;
++      }
+     }
+ 
+     if (isTryBody)
+@@ -2278,6 +2281,12 @@ void CodeGenFunction::destroyCXXObject(CodeGenFunction &CGF, Address addr,
                              /*Delegating=*/false, addr, type);
  }
  
@@ -154,7 +204,7 @@ index 39b8e50..b1a022c 100644
  void CodeGenFunction::EmitCXXConstructorCall(
      const CXXConstructorDecl *D, CXXCtorType Type, bool ForVirtualBase,
      bool Delegating, AggValueSlot ThisAVS, const CXXConstructExpr *E) {
-@@ -2317,8 +2324,11 @@ void CodeGenFunction::EmitCXXConstructorCall(
+@@ -2317,8 +2326,11 @@ void CodeGenFunction::EmitCXXConstructorCall(
    EvaluationOrder Order = E->isListInitialization()
                                ? EvaluationOrder::ForceLeftToRight
                                : EvaluationOrder::Default;
@@ -168,7 +218,7 @@ index 39b8e50..b1a022c 100644
  
    EmitCXXConstructorCall(D, Type, ForVirtualBase, Delegating, This, Args,
                           ThisAVS.mayOverlap(), E->getExprLoc(),
-@@ -2736,6 +2746,8 @@ void CodeGenFunction::InitializeVTablePointer(const VPtr &Vptr) {
+@@ -2736,6 +2748,8 @@ void CodeGenFunction::InitializeVTablePointer(const VPtr &Vptr) {
    llvm::Type *PtrTy = llvm::PointerType::get(CGM.getLLVMContext(), GlobalsAS);
    // vtable field is derived from `this` pointer, therefore they should be in
    // the same addr space. Note that this might not be LLVM address space 0.
@@ -177,7 +227,7 @@ index 39b8e50..b1a022c 100644
    VTableField = VTableField.withElementType(PtrTy);
  
    if (auto AuthenticationInfo = CGM.getVTablePointerAuthInfo(
-@@ -2835,6 +2847,8 @@ void CodeGenFunction::InitializeVTablePointers(const CXXRecordDecl *RD) {
+@@ -2835,6 +2849,8 @@ void CodeGenFunction::InitializeVTablePointers(const CXXRecordDecl *RD) {
  llvm::Value *CodeGenFunction::GetVTablePtr(Address This, llvm::Type *VTableTy,
                                             const CXXRecordDecl *RD,
                                             VTableAuthMode AuthMode) {
@@ -186,6 +236,23 @@ index 39b8e50..b1a022c 100644
    Address VTablePtrSrc = This.withElementType(VTableTy);
    llvm::Instruction *VTable = Builder.CreateLoad(VTablePtrSrc, "vtable");
    TBAAAccessInfo TBAAInfo = CGM.getTBAAVTablePtrAccessInfo(VTableTy);
+diff --git a/clang/lib/CodeGen/CGExpr.cpp b/clang/lib/CodeGen/CGExpr.cpp
+index d642d46..7ea464f 100644
+--- a/clang/lib/CodeGen/CGExpr.cpp
++++ b/clang/lib/CodeGen/CGExpr.cpp
+@@ -4982,6 +4982,12 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
+       Idx = EmitScalarExpr(E->getIdx());
+     }
+ 
++    // GHS: a variable that is an array of one has only that element.
++    if (const auto *Ref = dyn_cast<DeclRefExpr>(E->getBase()->IgnoreParenImpCasts()))
++      if (const auto *One = getContext().getAsConstantArrayType(Ref->getType()))
++        if (One->getSize() == 1)
++          Idx = llvm::Constant::getNullValue(Idx->getType());
++
+     QualType IdxTy = E->getIdx()->getType();
+     bool IdxSigned = IdxTy->isSignedIntegerOrEnumerationType();
+     SignedIndices |= IdxSigned;
 diff --git a/clang/lib/CodeGen/CGExprCXX.cpp b/clang/lib/CodeGen/CGExprCXX.cpp
 index 1769ab0..f9689ec 100644
 --- a/clang/lib/CodeGen/CGExprCXX.cpp

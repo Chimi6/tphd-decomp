@@ -17,7 +17,7 @@ NAMES = {0: "GZ2E01", 4: "RZDE01_02", 10: "Shield"}
 VERSION = int(os.environ.get("REF_VERSION", "4"))  # the reference's own version that is closest to HD
 FLAGS = ("--target=powerpc-unknown-eabi -mcpu=750 -O2 -finline-hint-functions -fno-exceptions -fno-rtti -ffreestanding "
          "-fno-unwind-tables -fno-asynchronous-unwind-tables -fno-strict-aliasing -fwrapv -ffp-contract=on -fsigned-char "
-         "-fno-threadsafe-statics -fkeep-persistent-storage-variables -fno-sized-deallocation -fcheck-new -fno-delete-null-pointer-checks -fno-strict-return -fno-vectorize -fno-slp-vectorize -fno-builtin -ffunction-sections -w -ferror-limit=5 "
+         "-fno-threadsafe-statics -fkeep-persistent-storage-variables -fno-sized-deallocation -fcheck-new -fno-delete-null-pointer-checks -fno-strict-return -fno-lifetime-dse -fno-vectorize -fno-slp-vectorize -fno-builtin -ffunction-sections -w -ferror-limit=5 "
          "-fms-extensions -Wno-narrowing -Wno-register -Wno-everything -D__GEKKO__").split()
 
 

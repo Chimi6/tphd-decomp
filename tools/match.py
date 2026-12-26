@@ -14,6 +14,7 @@ import struct
 
 import refbuild
 from objfile import Obj
+from check import pair_up
 from rpx import ROOT, R_ADDR16_LO, Rpx
 
 BUILD = os.path.join(ROOT, "build")
@@ -357,6 +358,7 @@ def main():
     if os.path.exists(os.path.join(BUILD, "proved.json")):  # from the last tools/check.py --all
         proved = {n: int(a, 16) for n, a in json.load(open(os.path.join(BUILD, "proved.json"))).items() if not n.startswith("_ZL")}
     proved.update(rpx.imports())
+    pair_up(proved)
     loose = by_callers(files, base, first, index, proved)
     # files are linked in the order of their names in capitals ("_" comes after the letters), src/d and src/d/actor as
     # one list: an unplaced file lies between its placed neighbours

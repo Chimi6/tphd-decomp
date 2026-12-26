@@ -55,6 +55,10 @@ def one(path):
             places = []
             for p in range(at - check.OURS, at - check.OURS + z, 4):
                 b = broken(int.from_bytes(image[p:p + 4], "big"), rng)
+                if b and b[0] == "call left out":  # a debug message is no part of the comparison
+                    d = int.from_bytes(image[p:p + 4], "big") & 0x03FFFFFC
+                    if p + check.OURS + d - ((d & 0x02000000) << 1) in {u.where[m] for m in check.MESSAGES if m in u.where}:
+                        continue
                 if b:
                     places.append((p, *b))
             if places:

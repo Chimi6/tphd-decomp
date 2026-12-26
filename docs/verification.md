@@ -11,8 +11,8 @@
 4. When a branch has gone only one way, the next inputs are made to send it the other way.
 5. The game's constants are as they are after start-up: the original's 1,063 start-up functions are run first, and so are ours.
 6. Compared: the return value, memory written between calls and at the end, and each call's target, order and arguments,
-   including those on the stack and structs the callee only reads. Floats may differ in the last digits. Debug messages are
-   compared by their values, not their wording, as HD's were partly translated into English; the result then says `text`.
+   including those on the stack and structs the callee only reads. Floats may differ in the last digits. Debug messages
+   are no part of it: HD left some out and translated others.
 
 | State in `config/progress.csv` | Means |
 |---|---|
@@ -26,7 +26,10 @@ It is a test, not a proof. `tools/check_selftest.py` breaks single instructions 
 mistakes were noticed (60 files). Most of the rest changed something that is not compared, see below.
 
 Not compared: the contents of a buffer on the stack that the callee may write to (it could be uninitialised), and the
-number of arguments of indirect calls. An argument that the called function never reads may differ too. Paired loads work for floats and the four integer formats the game sets up; its other formats are not supported.
+number of arguments of indirect calls. The buffer for a returned struct is compared only at the end. An argument that the called function never reads may differ too. Paired loads work for floats and the four integer formats the game sets up; its other formats are not supported.
+
+Left out, because the game never gets there: runs in which a pointer to a member of an object would be null, or in which
+the function writes through null. What our source reads as a `bool` holds 0 or 1.
 
 ## What the original's compiler does differently
 
@@ -37,6 +40,8 @@ Our clang is changed to do the same (`tools/ghsclang/ghs-layout.patch`), so that
   ask for the memory itself. An array with a constructor or destructor starts with 8 bytes: its size in bytes and `~count`.
 - A small struct without constructor is returned through a hidden first argument, before `this`; any other class after it.
 - A float becomes a small integer by way of `int`.
+- A destructor leaves out storing its class's own table when its body is empty, but always stores those of second bases.
+- `a[i]` of an array variable with one element reads element 0. The square of a constant is worked out by the compiler.
 - Values may stay in registers over a call to a function of the same file that is known not to touch them.
 
 ## Which function is which

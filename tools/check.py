@@ -25,8 +25,9 @@ from rpx import ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 16  # of the cached units: raise it when compile_unit or Types changes
-RUNTIME = {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen"}  # done by the engine itself: often built into the caller
+FORMAT = 23  # of the cached units: raise it when compile_unit or Types changes
+MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport"}  # debug messages: no part of the comparison
+RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen"}  # done by the engine itself: often built into the caller
 
 
 ENGINE = None
@@ -34,6 +35,7 @@ SIZE, BUILTINS = {}, {}  # the original's functions; its memcpy and the like
 HOMES = {}  # function -> the object file of the reference that has it
 SIZES = {}  # function -> how long the reference is, over all files
 USES = {}  # function of the original -> the argument registers it reads (r3-r10: bits 0-7, f1-f8: bits 8-15)
+TWINS = set()  # names several files give to different things
 IMPORTS = {}  # the system's functions -> the stubs the original calls them through
 HINTS = {}  # (file, name) -> address the matcher is not sure of: used last, where calls do not say otherwise
 
@@ -41,6 +43,27 @@ HINTS = {}  # (file, name) -> address the matcher is not sure of: used last, whe
 # the compiler's routines for arrays of objects and for clearing memory: run as a part of their caller
 NEVER = "_Znwm", "_Znwmi", "_ZnwmP7JKRHeapi", "_Znam", "_Znami", "_ZnamP7JKRHeapi", "_ZdlPv", "_ZdaPv"
 INLINE = 0x02C3C6E4, 0x02C3C570, 0x02C3C81C, 0x02C3C734, 0x02C42908
+
+
+def pair_up(code):
+    """the original has one constructor and one destructor a class: both of our variants have its address"""
+    for n in list(code):
+        for one, two in (("C1E", "C2E"), ("D1E", "D2E")):
+            if two in n:
+                code[n.replace(two, one)] = code[n]
+            elif one in n:
+                code.setdefault(n.replace(one, two), code[n])
+
+
+PINNED = set()  # names from config/symbols.csv
+
+
+def pair(n):
+    """a constructor's or destructor's other name"""
+    for x, y in (("C1E", "C2E"), ("D1E", "D2E")):
+        if x in n or y in n:
+            return n.replace(x, y) if x in n else n.replace(y, x)
+    return n
 
 
 def names():
@@ -67,10 +90,13 @@ def names():
                 data[n] = a
     p = os.path.join(ROOT, "build", "learned.json")
     if os.path.exists(p):  # variables several files placed at the same address
-        data.update({n: int(a, 16) for n, a in json.load(open(p)).items()})
+        found = {n: int(a, 16) for n, a in json.load(open(p)).items()}
+        data = {n: a for n, a in data.items() if a not in found.values()}
+        data.update(found)
     with open(os.path.join(ROOT, "config", "symbols.csv")) as f:
         for r in csv.DictReader(f):
             a = int(r["address"], 16)
+            PINNED.update((r["name"], pair(r["name"])))
             for n in [n for n, x in code.items() if x == a]:  # what we know beats what the matcher voted for
                 del code[n]
             for n in [n for n, x in HINTS.items() if x == a]:
@@ -81,6 +107,9 @@ def names():
                 local[r["file"], r["name"]] = a
             else:
                 (code if 0x02000000 <= a < 0x10000000 else data)[r["name"]] = a
+    pair_up(code)
+    for n in MESSAGES:
+        code.pop(n, None)
     for n, a in IMPORTS.items():
         for x in [x for x, y in code.items() if y == a]:
             del code[x]
@@ -131,18 +160,25 @@ def small(head):
 def mark_calls(path):
     """an instruction without effect in front of each call through a pointer tells the engine its arguments"""
     out = []
-    for x in open(path, errors="replace"):
+    text = open(path, errors="replace").read()
+    bools = set(re.findall(r"^(!\d+) = !{i8 0, i8 2}$", text, re.M))
+    for x in text.splitlines(True):
+        m = re.match(r"\s+%\S+ = load i8, ptr ([%@][^,]+), .*!range (!\d+)", x)
+        if m and m[2] in bools:  # and one in front of each read of a bool, which only ever holds 0 or 1
+            out.append(f'  call void asm sideeffect "dcbt 0,$0", "r"(ptr {m[1]})\n')
         m = re.match(r"\s+(?:%\S+ = )?(?:tail |notail )?call (.*?)(%[\w.]+)\((.*)\)[^()]*$", x) if "call " in x else None
         if m and "..." not in m[1]:
-            g = f = 0
+            g = f = gaps = 0
             for q in Types.split(m[3]):
                 if q.startswith(("float", "double")):
                     f += 1
                 elif q.startswith("i64"):
+                    if g & 1 and g < 8:  # it starts at an odd register: the one before is not used
+                        gaps |= 0x1000 << (g >> 1)
                     g += (g & 1) + 2
                 else:
                     g += 1
-            code = 0x800 | small(m[1]) << 8 | min(f, 8) << 4 | min(g, 8)
+            code = gaps | 0x800 | small(m[1]) << 8 | min(f, 8) << 4 | min(g, 8)
             out.append(f'  call void asm sideeffect "ori 0,0,{code}", ""()\n')
         out.append(x)
     open(path, "w").writelines(out)
@@ -163,6 +199,10 @@ class Types:
                 m = re.search(r'@("[^"]+"|[\w.$]+)\(', x)
                 if m and not m[1].startswith("llvm."):
                     self.sigs[m[1].strip('"')] = self.signature(x, m)
+        for x in lines:  # a constructor that is another one under a second name
+            m = re.match(r'@("[^"]+"|[\w.$]+) = .*\balias .*@("[^"]+"|[\w.$]+)$', x)
+            if m and m[2].strip('"') in self.sigs:
+                self.sigs.setdefault(m[1].strip('"'), self.sigs[m[2].strip('"')])
 
     def field(self, node, name):
         m = re.search(rf"\b{name}: (![0-9]+|\d+|\"[^\"]*\"|\w+)", self.meta.get(node, ""))
@@ -232,11 +272,13 @@ class Types:
                     p = self.pointee(node)
                     if p and 0 < p[0] <= 0x40 and not p[1] and not p[2]:
                         outs.append((g, p[0]))
+                    elif p and 0 < p[0] <= 0x40 and not p[1]:  # this: only when the object is a local variable
+                        outs.append((200 + g, p[0]))
                     # what the callee only reads (100 + register): const, or a class passed by value
                     size = p[0] if p and p[1] and not p[2] else 0 if p else self.size(node)
                     if 0 < size <= 0x40 and g < 8:
                         outs.append((100 + g, size))
-                kinds, g = kinds + "p", g + 1
+                kinds, g = kinds + ("r" if sret else "p"), g + 1
             elif q.startswith("i64"):
                 g += g & 1
                 kinds, g = kinds + "l", g + 2
@@ -251,6 +293,23 @@ class Types:
         return kinds, "v" if r == "void" else "f" if r in ("float", "double") else "i", size, g, f, outs, small(head)
 
 
+def twin_tables(a, b, size):
+    """are two tables of virtual functions the same class's: as many slots, and functions as long in each?"""
+    def slots(at):
+        out = []
+        while len(out) < 400:
+            raw = DATA.get(at + 8 * len(out), 8)
+            if raw is None:
+                break
+            adj, _, to = struct.unpack(">hhI", raw)
+            if out and to not in size and to:
+                break
+            out.append((adj, size.get(to, 0)))
+        return out
+    x, y = slots(a), slots(b)
+    return len(x) > 2 and x == y
+
+
 def touched(code, how=None):
     """data addresses in a function, from the constants it builds; how: gets address -> the kinds of access"""
     reg, out = {}, set()
@@ -259,7 +318,7 @@ def touched(code, how=None):
         if op == 15 and (a == 0 or a in reg):
             reg[d] = (reg.get(a, 0) if a else 0) + (v << 16) & 0xFFFFFFFF
             continue
-        if a in reg and a and (op in (12, 14) or 32 <= op <= 55):
+        if a in reg and (a or op == 12) and (op in (12, 14) or 32 <= op <= 55):  # addic really adds r0
             at = reg[a] + v & 0xFFFFFFFF
             if at >= 0x03000000:
                 out.add(at)
@@ -289,15 +348,46 @@ class Unit:
         self.out, self.obj, self.sigs = compile_unit(path, extra)
         self.code, self.data, self.local = known
         self.bind = {}  # learned while checking
+        self.tabled = set()  # named by a class's table
+        self.wrong = set()  # names that turned out to be something else's here
         self.own, self.guests = {f[0] for f in self.obj.functions()}, {}
         self.named = {a: n for n, a in self.code.items()}
+        mine = {f[0] for f in self.obj.functions()}
+        self.likely = {a: n for (p, n), a in HINTS.items() if p == path and n in mine}
+        self.known = {a for n, a in self.data.items() if not n.startswith('_ZTV')}  # taken by variables all files share
         # tables of classes that are whole in a header: the original has a copy in every file
         self.copies = {x[0] for x in self.obj.symbols if x[0].startswith("_ZTV") and 0 < x[1] < 0xFF00 and x[5] == 2}
+        self.copies |= {x[0] for x in self.obj.symbols if x[0] in TWINS and 0 < x[1] < 0xFF00}  # each file has a different one by this name
         self.shared = {x[0] for x in self.obj.symbols if x[5] != 0 and x[4] in (0, 1)} - self.copies  # variables other files see too
 
+    def really_derived(self, results):
+        """a constructor that sets the table of a class derived from ours is that class's, with ours built in"""
+        out = {}
+        for n, (state, text, _) in list(results.items()):
+            k = re.match(r"_ZN(\w+?)([CD])2E", n)
+            m = re.search(r"memory [0-9A-F]{8} is (1[0-9A-F]{7}), ours ([0-9A-F]{8})", text) if k and state == "DIFF" else None
+            more = k and k[2] == "C" and state == "DIFF" and re.search(r"goes to 0[23]\w+ .*ours to 00000000", text)  # it goes on after ours
+            if n not in self.mine or not more and (not m or int(m[2], 16) != self.where.get("_ZTV" + k[1])):
+                continue
+            sec = {q: s for q, s, *_ in self.obj.functions()}
+            up = [q for q in self.mine if re.match(rf"_ZN\w+?{k[2]}2E", q) and q != n and any(
+                self.obj.symbols[sym][0].replace(k[2] + "1E", k[2] + "2E") == n for _, _, sym, _ in self.obj.relocs.get(sec[q], ()))]
+            if len(up) != 1 or self.address(up[0]):
+                continue
+            a = self.address(n)
+            for x in (n, n.replace(k[2] + "2E", k[2] + "1E")):
+                results.pop(x, None)
+                self.wrong.add(x)
+                self.bind.pop(x, None)
+            for x in (up[0], up[0].replace(k[2] + "2E", k[2] + "1E")):
+                out[x] = a
+        return out
+
     def address(self, name):
-        for at in (self.bind.get(name), self.local.get((self.path, name)), self.code.get(name),
-                   None if name in self.copies else self.data.get(name)):
+        if name in self.wrong:
+            return None
+        for at in (self.bind.get(name), self.local.get((self.path, name)),
+                   None if name in self.copies else self.code.get(name) or self.data.get(name)):
             if at:
                 return at
         return None
@@ -428,7 +518,6 @@ class Unit:
             lines.append(f"builtin {self.code['PSMTXCopy']:X} PSMTXCopy")
             lines.append("builtin 2C3682C PSMTXCopy")  # the library has a second one
         lines += [f"inline {x:X}" for x in INLINE]
-        lines += [f"report {IMPORTS[n]:X}" for n in ("OSReport",) if n in IMPORTS]
         lines += [f"never {self.where[n]:X}" for n in NEVER if n in self.where]
         for n in RUNTIME:
             if n in self.where:
@@ -438,8 +527,11 @@ class Unit:
                 back = 1 if ret == "v" else 2 if ret == "f" else 4 if size_ == 8 else 3
                 lines.append(f"sig {self.where[n]:X} {g} {f} {less} {back} {USES.get(self.where[n], 0xFFFF)} " + " ".join(f"{r} {z}" for r, z in outs if z))
         lines += [f"gap {x:X} {y:X}" for x, y in self.gaps]
+        lines += [f"object {self.base[q] + v:X} {z:X}" for n, q, v, z, kind, _ in self.obj.symbols if kind == 1 and z and q in self.base]
         todo = []
         for n, (at, z) in self.mine.items():
+            if any(x in n and n.replace(x, y) in self.mine for x, y in (("C1E", "C2E"), ("D1E", "D2E"))):
+                continue  # the same function under its second name
             a = self.address(n)
             if not a or a not in size:
                 lines.append(f"local {at:X} {z:X}")
@@ -489,33 +581,114 @@ class Unit:
         out = {}
         for i, v in votes.items():
             at, z, n, s = spots[i]
-            top = sorted(((len(w), a) for a, w in v.items()), reverse=True)
-            if top[0][0] < 2 or len(top) > 1 and top[1][0] * 1.5 > top[0][0] or top[0][1] in taken:
+            v = {q: w for q, w in v.items() if q not in self.known}
+            if not v:
                 continue
-            if self.obj.data[s] and not n.startswith("_ZTV") and not self.like(top[0][1], at, z):
+            if self.obj.data[s] and not n.startswith("_ZTV"):  # its contents rule out most, and may single out one
+                v = {q: w for q, w in v.items() if self.like(q, at, z)}
+                told = {q: self.evidence(q, at, z) for q in v if q not in taken}
+                sure = [q for q, k in told.items() if k >= 2]
+                if len(sure) == 1:
+                    out[n] = sure[0]
+                    taken.add(sure[0])
+                    continue
+            top = sorted(((len(w), a) for a, w in v.items()), reverse=True)
+            if not top or top[0][0] < 2 or len(top) > 1 and top[1][0] * 1.5 > top[0][0] or top[0][1] in taken:
                 continue
             out[n] = top[0][1]
             taken.add(top[0][1])
         return out or self.place_alone(spots, starts, pairs, taken)
 
+    def follow_pointers(self, size, taken):
+        """what a placed table points to: the original's own pointers say where it is"""
+        found, bad = {}, set()
+        sizes = {n: (s, v, z, kind) for n, s, v, z, kind, _ in self.obj.symbols if n and kind in (1, 2) and s in self.base}
+        for n, (s, v, z, kind) in sizes.items():
+            at = self.address(n)
+            if kind != 1 or not at or not self.obj.data[s] or not self.obj.relocs.get(s) or DATA.get(at, z) is None \
+                    or not self.like(at, self.base[s] + v, z):
+                continue
+            for off, t, sym, add in self.obj.relocs[s]:
+                m = self.obj.symbols[sym][0]
+                if t != 1 or add or not m or not v <= off < v + z or self.address(m):
+                    continue
+                to = int.from_bytes(DATA.get(at + off - v, 4), "big")
+                if m in sizes and sizes[m][3] == 1:
+                    ok = 0x10000000 <= to < 0x10300000 and (m.startswith("_ZTV") or self.like(to, self.base[sizes[m][0]] + sizes[m][1], sizes[m][2]))
+                elif m in self.sigs or m in self.mine:
+                    y = self.mine[m][1] if m in self.mine else SIZES.get(m, size.get(to, 0))
+                    ok = to in size and self.named.get(to, m) == m and \
+                        not (abs(y - size[to]) > 64 and max(y, size[to]) > 3 * min(y, size[to]))
+                else:
+                    ok = 0x10000000 <= to < 0x10300000
+                if not ok or to in taken or found.setdefault(m, to) != to:
+                    bad.add(m)
+        out = {}
+        for m, to in found.items():
+            if m not in bad and to not in out.values():
+                out[m] = to
+        return out or self.from_tables(size)
+
+    def from_tables(self, size):
+        """a class's table names its functions better than the matcher does"""
+        out = {}
+        for n, s, v, z, kind, _ in self.obj.symbols:
+            at = self.address(n) if n.startswith("_ZTV") and kind == 1 and s in self.base else None
+            if not at or DATA.get(at, z) is None:
+                continue
+            slots = [(self.obj.symbols[sym][0], int.from_bytes(DATA.get(at + off - v, 4), "big"))
+                     for off, t, sym, add in self.obj.relocs.get(s, ()) if t == 1 and v <= off < v + z]
+            slots = [(m, to) for m, to in slots if m in self.mine and to in size]
+            good = sum(self.address(m) == to for m, to in slots)
+            against = sum(self.address(m) not in (None, to) and not re.search(r"D[12]E", m) for m, to in slots)
+            if not good or against and (good < 2 or good < against):
+                continue
+            for m, to in slots:
+                y, now = self.mine[m][1], self.address(m)
+                if now == to or m in self.tabled or m in self.wrong or \
+                        self.code.get(m) and (m in PINNED or not re.search(r"D[12]E", m)) or self.named.get(to, m) != m:
+                    continue
+                if abs(y - size[to]) > 64 and max(y, size[to]) > 3 * min(y, size[to]):
+                    continue
+                if now and not re.search(r"[CD][12]E", m):
+                    continue
+                out[m] = to
+        for m, to in list(out.items()):  # who had the address before
+            for q in self.mine:
+                if q != m and q not in out and self.address(q) == to and pair(q) != m:
+                    self.wrong.add(q)
+                    self.bind.pop(q, None)
+            out[pair(m)] = to
+        self.tabled.update(out)
+        return out
+
     def place_alone(self, spots, starts, pairs, taken):
         """variables that are the only one used in their way by a function, on both sides"""
         known = {a for a in self.where.values() if a >= 0x10000000} | taken
         votes = collections.defaultdict(collections.Counter)
+
+        def kind(k):  # a constant of 4 bytes may be stored from either kind of register
+            return tuple(sorted({str({48: 32, 52: 36}.get(x, x)) for x in k} - ({"addr"} if len(k) > 1 else set())))
         for f, theirs, own in pairs:
             left, right = collections.defaultdict(list), collections.defaultdict(list)
             for x, k in own.items():
                 i = bisect.bisect_right(starts, x) - 1
                 if i >= 0 and x < spots[i][0] + spots[i][1]:
-                    left[tuple(sorted(map(str, k))), bool(self.obj.flags[spots[i][3]] & 1)].append((i, x - spots[i][0]))
+                    left[kind(k), bool(self.obj.flags[spots[i][3]] & 1)].append((i, x - spots[i][0]))
                 elif x < 0x10000000 and x >= OURS:
-                    left[tuple(sorted(map(str, k))), True].append((None, 0))
+                    q = next((q for q, b in self.base.items() if b <= x < b + self.obj.size[q]), None)
+                    left[kind(k), q is None or bool(self.obj.flags[q] & 1)].append((None, 0))
             for y, k in theirs.items():
                 if y >= 0x100D3B00 and y not in known and y not in own:
-                    right[tuple(sorted(map(str, k))), True].append(y)
+                    right[kind(k), True].append(y)
             for k, l in left.items():
                 if len(l) == 1 and len(right[k]) == 1 and l[0][0] is not None:
                     votes[l[0][0]][right[k][0] - l[0][1]] += 1
+            guards = [i for (k, _), l in left.items() if "32" in k for i, o in l if i is not None and spots[i][2].startswith("_ZGV")]
+            if len(set(guards)) == 1:
+                near = [y for (k, _), l in right.items() if k == ("32", "36") for y in l]
+                if len(near) == 1:
+                    votes[guards[0]][near[0]] += 1
         out = {}
         for i, v in votes.items():
             at, z, n, s = spots[i]
@@ -539,6 +712,21 @@ class Unit:
                 return False
         return raw[z - z % 4:] == own[z - z % 4:]
 
+    def evidence(self, a, b, z):
+        """how many words of our data, or strings it points to, are found at the original's address too"""
+        raw, own, k = DATA.get(a, z), self.image[b - OURS:b - OURS + z], 0
+        if raw is None:
+            return 0
+        for i in range(0, z - 3, 4):
+            x, y = int.from_bytes(raw[i:i + 4], "big"), int.from_bytes(own[i:i + 4], "big")
+            if x == y:
+                k += x not in (0, 1, 0xFFFFFFFF)
+            elif OURS <= y < UNKNOWN_CODE:
+                p, q = DATA.get(x, 64), self.image[y - OURS:y - OURS + 64]
+                if p and len(p.split(b"\0")[0]) > 1 and p.split(b"\0")[0] == q.split(b"\0")[0]:
+                    k += 1
+        return k
+
     def learn(self, text, size, taken):
         """(name, address) when a difference is only that our symbol sits elsewhere than the original's"""
         c = re.search(r"goes to ([0-9A-F]{8}).*ours to ([0-9A-F]{8})", text) or \
@@ -554,7 +742,20 @@ class Unit:
             for n, s, v, z, kind, _ in self.obj.symbols:
                 if n and kind == 1 and s in self.base and self.base[s] + v <= b < self.base[s] + v + z:
                     a, b = a - (b - self.base[s] - v), self.base[s] + v
+        for n, x in self.where.items():  # a class's table: the original has a copy in every file that needs one
+            if x == b >= 0x10000000 and n.startswith("_ZTV") and n not in self.bind and n not in self.fake:
+                return (n, a) if a != b and a not in taken and twin_tables(a, b, size) else None
         name = next((n for n, x in self.fake.items() if x == b), None)
+        if name in self.sigs and name not in self.mine and not name.startswith("_ZTh"):  # of another file: not between ours
+            here = [x for (p, _), x in self.local.items() if p == self.path]
+            if here and min(here) < a < max(here):
+                return None
+        if name is None and UNKNOWN_DATA <= b < 0x10000000:  # the inside of a variable of another file
+            name, x = next(((n, x) for n, x in self.fake.items() if x >= UNKNOWN_DATA and x < b < x + 0x4000), (None, 0))
+            if name is None or name in self.sigs:
+                return None
+            a -= b - x
+            return (name, a) if 0x10000000 <= a < 0x10300000 and a not in taken and a not in self.known else None
         if name is None:
             found = [(n, z, kind) for n, s, v, z, kind, _ in self.obj.symbols if n and s in self.base and self.base[s] + v == b
                      and kind in (1, 2)]
@@ -562,7 +763,7 @@ class Unit:
                 return None
             name, z, kind = found[0]
             if name.startswith("_ZTV"):
-                return (name, a) if a >= 0x10000000 and a not in taken else None
+                return (name, a) if 0x10000000 <= a < 0x10300000 and a not in taken and a not in self.known else None
             if kind == 1:  # data: ours must hold the same, apart from addresses
                 if not 1 <= z <= 0x4000 or not self.like(a, b, z):
                     return None
@@ -576,14 +777,19 @@ class Unit:
             return None
         if self.named.get(a, name) != name:  # known as something else: the original just has our function built in
             return None
+        likely = self.likely.get(a)  # as before, less surely: the matcher's guess, if its size fits better
+        if likely and likely != name and abs(self.mine[likely][1] - size[a]) <= abs(z - size[a]):
+            return None
         return name, a
 
     def check(self, size, builtins, only=None, runs=200, verbose=False):
         results, hinted, quick = {}, False, True  # quick: a few runs are enough to see where things are
         for _ in range(40):
             self.link()
-            placed = self.place_data(size, set(self.bind.values()))
-            if placed:
+            for _ in range(30):  # each one placed makes others unmistakable
+                placed = self.place_data(size, set(self.bind.values())) or self.follow_pointers(size, set(self.bind.values()))
+                if not placed:
+                    break
                 self.bind.update(placed)
                 self.link()
             todo = self.job(size, only, min(runs, 12) if quick else runs, verbose, builtins)
@@ -618,6 +824,11 @@ class Unit:
                     done, last = True, None
                 elif text is not None:
                     text.append(x)
+            moved = self.really_derived(results)
+            if moved:
+                learned.update(moved)
+                self.bind.update(moved)
+                continue
             # a small variable holds too little to tell it apart: two functions must agree
             few = {n for n, _, _, z, kind, _ in self.obj.symbols if kind == 1 and z < 4}
             for counted in (votes, guesses):
@@ -703,16 +914,22 @@ def prepare():
         if not os.path.exists(p):
             open(p, "wb").write(rpx.by_name["." + s].data)
     size = dict(json.load(open(os.path.join(ROOT, "build", "functions.json"))))
-    out = os.path.join(WORK, "homes.json")
+    out = os.path.join(WORK, "homes2.json")
     matched = os.path.join(ROOT, "build", "matches.csv")
     if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(matched):
-        found, top = {}, os.path.join(ROOT, "build", "ref", str(refbuild.VERSION))
+        found, seen, twins, top = {}, set(), set(), os.path.join(ROOT, "build", "ref", str(refbuild.VERSION))
         for d, _, names in os.walk(top):
             for n in names:
                 if n.endswith(".o"):
-                    found.update((x[0], (x[3], os.path.relpath(os.path.join(d, n), ROOT))) for x in Obj(os.path.join(d, n)).functions() if x[4])
-        json.dump(found, open(out, "w"))
-    for n, (z, p) in json.load(open(out)).items():
+                    o = Obj(os.path.join(d, n))
+                    found.update((x[0], (x[3], os.path.relpath(os.path.join(d, n), ROOT))) for x in o.functions() if x[4])
+                    strong = {x[0] for x in o.symbols if x[5] == 1 and 0 < x[1] < 0xFF00 and x[4] in (1, 2)}
+                    twins |= strong & seen
+                    seen |= strong
+        json.dump([found, sorted(twins)], open(out, "w"))
+    found, twins = json.load(open(out))
+    TWINS.update(twins)
+    for n, (z, p) in found.items():
         SIZES[n], HOMES[n] = z, os.path.join(ROOT, p)
     src = os.path.join(ROOT, "tools", "check", "args.cpp")
     out = os.path.join(WORK, "args-" + hashlib.sha1(open(src, "rb").read()).hexdigest()[:10])
