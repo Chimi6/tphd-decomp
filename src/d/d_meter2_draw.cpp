@@ -226,13 +226,13 @@ dMeter2Draw_c::~dMeter2Draw_c() {
         delete mpZText[i];
         mpZText[i] = NULL;
     }
-    for (int i = 0; i < mXYTextNum[SELECT_R_e]; i++) {
-        delete mpXYText[i][SELECT_R_e];
-        mpXYText[i][SELECT_R_e] = NULL;
-    }
     for (int i = 0; i < mXYTextNum[SELECT_X_e]; i++) {
         delete mpXYText[i][SELECT_X_e];
         mpXYText[i][SELECT_X_e] = NULL;
+    }
+    for (int i = 0; i < mXYTextNum[SELECT_R_e]; i++) {
+        delete mpXYText[i][SELECT_R_e];
+        mpXYText[i][SELECT_R_e] = NULL;
     }
     for (int i = 0; i < mXYTextNum[SELECT_Y_e]; i++) {
         delete mpXYText[i][SELECT_Y_e];
@@ -805,7 +805,7 @@ void dMeter2Draw_c::draw() {
     }
 
     if (field_0x854 > 0.0f) {
-        drawPikari(mpButtonMidona, &field_0x854, g_drawHIO.mMidnaIconPikariScale,
+        drawPikari(mpMidona, &field_0x854, g_drawHIO.mMidnaIconPikariScale,
                    g_drawHIO.mMidnaIconPikariFrontOuter, g_drawHIO.mMidnaIconPikariFrontInner,
                    g_drawHIO.mMidnaIconPikariBackOuter, g_drawHIO.mMidnaIconPikariBackInner,
                    g_drawHIO.mMidnaIconPikariAnimSpeed, 3);
@@ -830,7 +830,7 @@ void dMeter2Draw_c::drawItemBMove() {
         pane->resize(width, height);
         pane->rotate(width * 0.5f, height * 0.5f, ROTATE_Z, rotation);
         pane->setAlpha(mpButtonB->getAlphaRate() * 255.0f);
-        pane->draw(pos_x, pos_y, width, height, false, false, false);
+        pane->draw(pos_x - width * 0.5f, pos_y - height * 0.5f, width, height, false, false, false);
     }
 }
 
@@ -893,6 +893,7 @@ void dMeter2Draw_c::initLife() {
     }
 
     mpGanonHeart = new CPaneMgr(mpScreen, MULTI_CHAR('n_ganon0'), 2, NULL);  // HD: new
+    mpGanonHeart->hide();
     mpBigHeart = new CPaneMgr(mpScreen, MULTI_CHAR('bigh_n'), 2, NULL);
     JUT_ASSERT(0, mpBigHeart != NULL);
 
@@ -1539,7 +1540,7 @@ void dMeter2Draw_c::drawPikari(CPaneMgr* i_pane, f32* i_framep, f32 i_scale,
                                JUtility::TColor i_moyaBlack, JUtility::TColor i_moyaWhite,
                                JUtility::TColor i_moyabsBlack, JUtility::TColor i_moyabsWhite,
                                f32 param_7, u8 param_8) {
-    Vec pos = i_pane->getGlobalVtxCenter(false, 0);
+    Vec pos = i_pane->getGlobalVtxCenter(true, 0);
     drawPikari(pos.x, pos.y, i_framep, i_scale, i_moyaBlack, i_moyaWhite, i_moyabsBlack,
                i_moyabsWhite, param_7, param_8);
 }
@@ -1547,7 +1548,9 @@ void dMeter2Draw_c::drawPikari(CPaneMgr* i_pane, f32* i_framep, f32 i_scale,
 void dMeter2Draw_c::drawPikari(f32 i_posX, f32 i_posY, f32* i_framep, f32 i_scale,
                                JUtility::TColor i_moyaBlack, JUtility::TColor i_moyaWhite,
                                JUtility::TColor i_moyabsBlack, JUtility::TColor i_moyabsWhite,
-                               f32 param_8, u8 param_9, bool param_10) {
+                               f32 param_8, u8 param_9, bool i_playSound) {
+    dMeter2Info_getWide2DPosX(&i_posX);
+
     f32 var_f31 = 28.0f;
 
     if (param_9 == 4) {
@@ -1581,10 +1584,12 @@ void dMeter2Draw_c::drawPikari(f32 i_posX, f32 i_posY, f32* i_framep, f32 i_scal
             }
         }
 
-        if (*i_framep == 18.0f && param_9 == 1) {
-            mDoAud_seStart(Z2SE_NAVI_BLINK, NULL, 0, 0);
-        } else if (*i_framep == 18.0f && param_9 == 2) {
-            mDoAud_seStart(Z2SE_SY_ITEM_COMBINE_ICON, NULL, 0, 0);
+        if (i_playSound && *i_framep == 18.0f) {
+            if (param_9 == 1) {
+                mDoAud_seStart(Z2SE_NAVI_BLINK, NULL, 0, 0);
+            } else if (param_9 == 2) {
+                mDoAud_seStart(Z2SE_SY_ITEM_COMBINE_ICON, NULL, 0, 0);
+            }
         }
 
         playPikariBckAnimation(*i_framep);
@@ -1620,6 +1625,8 @@ void dMeter2Draw_c::drawPikariHakusha(f32 i_posX, f32 i_posY, f32 i_frame, f32 i
                                       JUtility::TColor i_moyaBlack, JUtility::TColor i_moyaWhite,
                                       JUtility::TColor i_moyabsBlack,
                                       JUtility::TColor i_moyabsWhite) {
+    dMeter2Info_getWide2DPosX(&i_posX);
+
     playPikariBckAnimation(i_frame);
     playPikariBpkAnimation(i_frame);
 
@@ -1714,6 +1721,23 @@ void dMeter2Draw_c::drawLife(s16 i_maxLife, s16 i_life, f32 i_posX, f32 i_posY) 
     }
 
     mpLifeParent->paneTrans(i_posX, i_posY);
+
+    // HD: the hearts can have another color
+    JUtility::TColor color;
+    if (dComIfGp_isHeartColorChange()) {
+        color.set(0, 25, 231, 0);
+    } else {
+        color.set(231, 25, 0, 0);
+    }
+
+    for (int i = 0; i < 20; i++) {
+        static_cast<J2DPicture*>(mpLifeTexture[i][1]->getPanePtr())->setBlack(color);
+    }
+
+    static_cast<J2DPicture*>(mpScreen->search(MULTI_CHAR('bigh_00')))->setBlack(color);
+    static_cast<J2DPicture*>(mpScreen->search(MULTI_CHAR('bigh_01')))->setBlack(color);
+    static_cast<J2DPicture*>(mpScreen->search(MULTI_CHAR('bigh_02')))->setBlack(color);
+    static_cast<J2DPicture*>(mpScreen->search(MULTI_CHAR('bigh_03')))->setBlack(color);
 }
 
 void dMeter2Draw_c::setAlphaLifeChange(bool param_0) {
@@ -2122,7 +2146,7 @@ void dMeter2Draw_c::setAlphaLightDropAnimeMin() {
                                         mpLightDropParent->getAlphaRate());
         }
 
-        for (int i = 0; i < 16; i++) {
+        for (int i = 0; i < 12; i++) {
             if (i < dComIfGs_getLightDropNum(dComIfGp_getStartStageDarkArea())) {
                 mpSIParts[i][1]->setAlphaRate(mpSIParent[1]->getAlphaRate());
                 mpSIParts[i][2]->setAlphaRate(mpSIParent[1]->getAlphaRate());
@@ -3364,7 +3388,7 @@ void dMeter2Draw_c::setButtonIconAAlpha(u8 unused0, u32 unused1, bool unused2) {
     }
 }
 
-void dMeter2Draw_c::setButtonIconBAlpha(u8 unused0, u32 unused1, bool param_2) {
+void dMeter2Draw_c::setButtonIconBAlpha(u8 unused0, u32 unused1, bool unused2) {
     if (mpItemB->isVisible() || mpLightB->isVisible() || mpButtonB->isVisible()) {
         f32 temp_f30 =
             g_drawHIO.mButtonBAlpha * (g_drawHIO.mParentAlpha * g_drawHIO.mMainHUDButtonsAlpha);
@@ -3381,28 +3405,18 @@ void dMeter2Draw_c::setButtonIconBAlpha(u8 unused0, u32 unused1, bool param_2) {
         u8 var_r27 = temp_f30 * (f32)mpButtonB->getInitAlpha();
         f32 temp_f31 = mpButtonParent->getAlphaRate();
 
-        if (!(dMeter2Info_isUseButton(2) & 1) && !dMeter2Info_isSub2DStatus(1)) {
+        if (!dMeter2Info_isUseButton(2)) {
             var_r25 = g_drawHIO.mButtonXYItemDimAlpha;
             var_r26 = g_drawHIO.mButtonXYItemDimAlpha;
             var_r27 = g_drawHIO.mButtonXYBaseDimAlpha;
         }
 
-        if (!param_2) {
-            var_r26 = 0;
-        }
+        mpItemB->setAlpha((f32)var_r25 * temp_f31);
+        mpLightB->setAlpha((f32)var_r26 * temp_f31);
 
-        mpItemB->setAlpha(var_r25 * temp_f31);
-        mpLightB->setAlpha(var_r26 * temp_f31);
-        mpButtonB->setAlpha(var_r27 * temp_f31);
-
-        for (int i = 0; i < mBTextNum; i++) {
-            u8 alpha = mpBText[i]->getInitAlpha();
-            if (!dMeter2Info_isUseButton(2) && !dMeter2Info_isSub2DStatus(1)) {
-                alpha = (f32)alpha * ((f32)g_drawHIO.field_0x42c / 255.0f);
-            }
-
-            mpBText[i]->setAlpha(alpha * temp_f31);
-        }
+        u8 button_alpha = (f32)var_r27 * temp_f31;
+        mpButtonB->setAlpha(button_alpha);
+        mpButtonBPane->setAlpha(button_alpha);  // HD: the button's letter
     }
 }
 
@@ -3414,7 +3428,7 @@ void dMeter2Draw_c::setButtonIconMidonaAlpha(u32 param_0) {
         f32 temp_f30 =
             g_drawHIO.mMidnaIconAlpha * (g_drawHIO.mParentAlpha * g_drawHIO.mMainHUDButtonsAlpha);
         f32 var_f29 = (f32)mpButtonMidona->getInitAlpha() / 255.0f;
-        f32 temp_f31 = mpButtonParent->getAlphaRate();
+        f32 temp_f31 = mpButtonCrossParent->getAlphaRate();
         bool var_r31 = 1;
 
         if (getCanoeFishing() ||
@@ -3431,7 +3445,7 @@ void dMeter2Draw_c::setButtonIconMidonaAlpha(u32 param_0) {
             var_f29 = 0.0f;
         } else if (!dMeter2Info_isUseButton(0x800)) {
             var_f29 = g_drawHIO.mButtonXYItemDimAlpha / 255.0f;
-        } else if (isEmphasisZ() && !(param_0 & 0x40000000) && temp_f31 > 0.0f) {
+        } else if (isEmphasisZ() && !(param_0 & 0x40000000)) {
             if (field_0x854 == 0.0f) {
                 field_0x854 = 18.0f;
             }
@@ -3463,31 +3477,14 @@ void dMeter2Draw_c::setButtonIconMidonaAlpha(u32 param_0) {
     } else {
         mButtonZAlpha = 0.0f;
     }
-
-    f32 var_f29_2 =
-        (g_drawHIO.mButtonZAlpha * (g_drawHIO.mParentAlpha * g_drawHIO.mMainHUDButtonsAlpha) *
-         (f32)mpButtonXY[2]->getInitAlpha()) /
-        255.0f;
-    f32 temp_f30_2 = mpButtonParent->getAlphaRate();
-    if (param_0 & 0x1000000) {
-        var_f29_2 = 0.0f;
-    } else if (!dMeter2Info_isUseButton(0x800)) {
-        var_f29_2 = (f32)g_drawHIO.mButtonXYBaseDimAlpha / 255.0f;
-    }
-
-    if (field_0x840 != var_f29_2) {
-        cLib_addCalc2(&field_0x840, var_f29_2, 0.4f, 0.5f);
-
-        if (fabsf(field_0x840 - var_f29_2) < 0.1f) {
-            field_0x840 = var_f29_2;
-        }
-    }
-
-    mpButtonXY[2]->setAlpha(255.0f * field_0x840 * temp_f30_2);
 }
 
-void dMeter2Draw_c::setButtonIconAlpha(int i_no, u8 unused0, u32 unused1, bool unused2) {
+void dMeter2Draw_c::setButtonIconAlpha(int i_no, u8 unused0, u32 unused1, bool i_swapYR) {
+    static const int swapped[4] = {0, 2, 1, 3};
     JUT_ASSERT(0, i_no < SELECT_MAX_e);
+
+    // HD: the panes of Y and R can change places
+    int pane_no = i_swapYR ? swapped[i_no] : i_no;
 
     if (mpItemXY[i_no]->isVisible() || mpLightXY[i_no]->isVisible() ||
         mpButtonXY[i_no]->isVisible())
@@ -3510,7 +3507,8 @@ void dMeter2Draw_c::setButtonIconAlpha(int i_no, u8 unused0, u32 unused1, bool u
             var_f30 = g_drawHIO.mButtonYItemBaseAlpha[var_r26];
         } else {
             var_f2 =
-                g_drawHIO.mButtonZAlpha * (g_drawHIO.mParentAlpha * g_drawHIO.mMainHUDButtonsAlpha);
+                g_drawHIO.field_0x168 * (g_drawHIO.mParentAlpha * g_drawHIO.mMainHUDButtonsAlpha);
+            var_f30 = g_drawHIO.mButtonZWiiItemBaseAlpha[var_r26];
         }
 
         u8 var_r28 = mpItemXY[i_no]->getInitAlpha();
@@ -3518,52 +3516,37 @@ void dMeter2Draw_c::setButtonIconAlpha(int i_no, u8 unused0, u32 unused1, bool u
         u8 var_r26_2 = var_f2 * (f32)mpButtonXY[i_no]->getInitAlpha();
         f32 temp_f31 = mpButtonParent->getAlphaRate();
 
+        bool is_usable = true;
         if (i_no == 0) {
-            if (!dMeter2Info_isUseButton(4)) {
-                if (getFishingType()) {
-                    var_r28 = 0;
-                } else {
-                    var_r28 = g_drawHIO.mButtonXYItemDimAlpha;
-                }
-
-                var_r27 = g_drawHIO.mButtonXYItemDimAlpha;
-                var_r26_2 = g_drawHIO.mButtonXYBaseDimAlpha;
-            }
+            is_usable = dMeter2Info_isUseButton(4);
+        } else if (i_no == 2) {
+            is_usable = dMeter2Info_isUseButton(8);
         } else if (i_no == 1) {
-            if (!dMeter2Info_isUseButton(8)) {
-                if (getFishingType()) {
-                    var_r28 = 0;
-                } else {
-                    var_r28 = g_drawHIO.mButtonXYItemDimAlpha;
-                }
-
-                var_r27 = g_drawHIO.mButtonXYItemDimAlpha;
-                var_r26_2 = g_drawHIO.mButtonXYBaseDimAlpha;
-            }
+            is_usable = dMeter2Info_isUseButton(0x10);
         }
 
-        mpItemXY[i_no]->setAlpha((f32)var_r28 * temp_f31);
-        mpLightXY[i_no]->setAlpha((f32)var_r27 * temp_f31);
-        mpButtonXY[i_no]->setAlpha((f32)var_r26_2 * temp_f31);
+        if (!is_usable) {
+            if (getFishingType()) {
+                var_r28 = 0;
+            } else {
+                var_r28 = g_drawHIO.mButtonXYItemDimAlpha;
+            }
 
-        int var_r26_3 = 1;
-        if (i_no == 0) {
-            if (!dMeter2Info_isUseButton(4)) {
-                var_r26_3 = 0;
-            }
-        } else if (i_no == 1) {
-            if (!dMeter2Info_isUseButton(8)) {
-                var_r26_3 = 0;
-            }
+            var_r27 = g_drawHIO.mButtonXYItemDimAlpha;
+            var_r26_2 = g_drawHIO.mButtonXYBaseDimAlpha;
         }
 
-        for (int i = 0; i < mXYTextNum[i_no]; i++) {
-            u8 var_r0 = mpXYText[i][i_no]->getInitAlpha();
-            if (!var_r26_3) {
+        mpItemXY[pane_no]->setAlpha((f32)var_r28 * temp_f31);
+        mpLightXY[pane_no]->setAlpha((f32)var_r27 * temp_f31);
+        mpButtonXY[pane_no]->setAlpha((f32)var_r26_2 * temp_f31);
+
+        for (int i = 0; i < mXYTextNum[pane_no]; i++) {
+            u8 var_r0 = mpXYText[i][pane_no]->getInitAlpha();
+            if (!is_usable) {
                 var_r0 = (f32)var_r0 * (g_drawHIO.field_0x42c / 255.0f);
             }
 
-            mpXYText[i][i_no]->setAlpha((f32)var_r0 * temp_f31);
+            mpXYText[i][pane_no]->setAlpha((f32)var_r0 * temp_f31);
         }
     }
 }
@@ -3853,8 +3836,8 @@ void dMeter2Draw_c::drawItemNum(u8 i_button, f32 i_alpha) {
 void dMeter2Draw_c::drawKanteraMeter(u8 i_button, f32 i_alphaRate) {
     JUT_ASSERT(0, i_button < SELECT_MAX_e);
 
-    f32 sp10[SELECT_MAX_e] = {0.0f};
-    f32 sp8[SELECT_MAX_e] = {0.0f};
+    f32 offset_x[4] = {-87.5f, -97.0f, -81.0f, -81.0f};
+    f32 offset_y[4] = {1.0f, 1.5f, 1.0f, 1.0f};
 
     // HD: the B button has an item too; nothing is shown for a hidden item
     CPaneMgr* pane = i_button == SELECT_B_e ? mpItemB : mpItemXY[i_button];
@@ -3869,9 +3852,11 @@ void dMeter2Draw_c::drawKanteraMeter(u8 i_button, f32 i_alphaRate) {
     Vec vtx0 = pane->getPanePtr()->getGlbVtx(0);
     Vec vtx3 = pane->getPanePtr()->getGlbVtx(3);
 
-    mpKanteraMeter[i_button]->setPos(((vtx0.x + vtx3.x) * 0.5f) + 9.0f + sp10[i_button],
-                                     vtx3.y + sp8[i_button]);
-    mpKanteraMeter[i_button]->setScale(0.6f, 0.6f);
+    mpKanteraMeter[i_button]->setPos(((vtx0.x + vtx3.x) * 0.5f) + 9.0f + offset_x[i_button],
+                                     vtx3.y + offset_y[i_button]);
+
+    f32 scale = 0.5f * mpTouchArea[2]->getPanePtr()->getScaleX() / mTouchButtonScale[2];
+    mpKanteraMeter[i_button]->setScale(scale, scale);
     mpKanteraMeter[i_button]->setNowGauge(dComIfGs_getMaxOil(), dComIfGs_getOil());
     mpKanteraMeter[i_button]->setAlphaRate(i_alphaRate);
 }

@@ -29,7 +29,7 @@ static int dTimer_createStart2D(s32 param_0, u16 i_msgID);
 
 // The three 4:3 icon positions follow each other, one for each HIO type
 static f32 getIconPosX4x3(u8 i_type) {
-    return (&g_drawHIO.mMiniGame.mIconPosX_4x3)[i_type];
+    return g_drawHIO.mMiniGame.mIconPosX_4x3[i_type];
 }
 
 int dTimer_c::_create() {
@@ -552,7 +552,7 @@ void dDlst_TimerScrnDraw_c::setHIO() {
             setParentPos(g_drawHIO.mMiniGame.field_0x14[mHIOType],
                          g_drawHIO.mMiniGame.field_0x20[mHIOType]);
         } else {
-            setParentPos(g_drawHIO.mMiniGame.mRiverRideIconPosX_4x3,
+            setParentPos(g_drawHIO.mMiniGame.mIconPosX_4x3[1],
                          g_drawHIO.mMiniGame.field_0x20[mHIOType]);
         }
 
