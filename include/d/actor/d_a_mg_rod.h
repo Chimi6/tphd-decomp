@@ -114,6 +114,7 @@ public:
     /* 0x06E0 */ f32 cast_momentum;
     /* 0x06E4 */ f32 field_0x6e4;
     /* 0x06E8 */ s8 field_0x6e8;
+                 s8 field_hd_0x6ed;  // HD: frames the float is held back after the hook was set
     /* 0x06EC */ cXyz field_0x6ec;
     /* 0x06F8 */ f32 field_0x6f8;
     /* 0x06FC */ f32 cast_power;
@@ -139,7 +140,8 @@ public:
     /* 0x0F68 */ f32 field_0xf68;
     /* 0x0F6C */ u8 field_0xF6C[0x0F6E - 0x0F6C];
     /* 0x0F6E */ s8 field_0xf6e;
-    /* 0x0F6F */ u8 field_0xF6F[0x0F74 - 0x0F6F];
+                 u8 field_hd_0xf73;  // HD: the rod is ready to be cast
+    /* 0x0F70 */ u8 field_0xF70[0x0F74 - 0x0F70];
     /* 0x0F74 */ f32 field_0xf74;
     /* 0x0F78 */ f32 field_0xf78;
     /* 0x0F7C */ s16 kind;
