@@ -15382,6 +15382,8 @@ void daAlink_c::commonProcInit(daAlink_c::daAlink_PROC i_procID) {
     field_0x2b98 = 0.0f;
     mSpeedModifier = 0.0f;
     field_0x2fb3 = 0;
+    mSight.mAimState = 1;
+    mSight.mAimTimer = 0;
     mEffProc = EFFPROC_NONE;
 
     clearCutTurnEffectID();
@@ -15403,6 +15405,8 @@ void daAlink_c::commonProcInit(daAlink_c::daAlink_PROC i_procID) {
     }
 
     initGravity();
+    field_hd_0x342c = 0;
+    field_hd_0x342e = 0;
 
     field_0x308c = 0;
     field_0x33f0 = 0.0f;
@@ -15471,6 +15475,8 @@ void daAlink_c::commonProcInit(daAlink_c::daAlink_PROC i_procID) {
     field_0x28f8 = -1;
     mSight.offDrawFlg();
     mSight.offLockFlg();
+    mSight.enableStickAim(0);
+    mSight.mHideFlag = 0;
 
     if (mWolfLockNum != 0 && mProcID != PROC_WOLF_LOCK_ATTACK_TURN && mProcID != PROC_WOLF_LOCK_ATTACK) {
         for (i = 0; i < mWolfLockNum; i++) {
@@ -15524,6 +15530,8 @@ void daAlink_c::commonProcInit(daAlink_c::daAlink_PROC i_procID) {
         dComIfGp_clearPlayerStatus0(0, 0xfeb5ab0f);
     } else {
         dComIfGp_clearPlayerStatus0(0, 0xffbfffcf);
+        offNoResetFlg2(FLG2_AIM_STARTED);
+        mAimStartTimer = 0;
     }
 
     dComIfGp_clearPlayerStatus1(0, 0x7fb7b78);
