@@ -922,8 +922,41 @@ int daAlink_c::procIronBallSubject() {
 
     setShapeAngleToAtnActor(0);
 
-    if (!checkNextAction(0) && itemButton() && mItemVar0.field_0x3018 == 2) {
-        setBodyAngleToCamera();
+    field_0x2fe4 = shape_angle.y;
+
+    if (!checkNextAction(0)) {
+        if (checkIronBallPreSwingAnime()) {
+            mNormalSpeed = 0.0f;
+        }
+
+        if (checkZeroSpeedF()) {
+            onModeFlg(1);
+
+            if (field_0x2f98 != 2) {
+                field_0x2f98 = 2;
+            }
+
+            mSpeedModifier = 0.0f;
+            current.angle.y = shape_angle.y + 0x4000;
+            setIronBallBaseAnime();
+        } else {
+            offModeFlg(1);
+            setBlendAtnMoveAnime(-1.0f);
+        }
+
+        shape_angle.y += mBodyAngle.y;
+
+        if (itemButton() && mItemVar0.field_0x3018 == 2) {
+            mSight.setPos(&mSightPos);
+            mSight.setDraw(true, 0);
+            setBodyAngleToCamera();
+        } else {
+            mSight.offDrawFlg();
+        }
+
+        keepSubjectAngle();
+    } else {
+        mSight.offDrawFlg();
     }
 
     return 1;

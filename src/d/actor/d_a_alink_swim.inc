@@ -1263,6 +1263,16 @@ int daAlink_c::procSwimHookshotSubject() {
         return procSwimWaitInit(0);
     }
 
+    // HD: Link swims along the camera while he aims
+    s16 angle = shape_angle.y;
+    field_0x2fe4 = dCam_getControledAngleY(dComIfGp_getCamera(field_0x317c));
+    if (mItemVar0.field_0x3018 == 0) {
+        shape_angle.y = field_0x2fe4;
+        setSpeedAndAngleSwim();
+        setSwimMoveAnime();
+    }
+    shape_angle.y = angle;
+
     if (!checkNextActionHookshot()) {
         if (checkHookshotWait()) {
             if (setBodyAngleToCamera()) {

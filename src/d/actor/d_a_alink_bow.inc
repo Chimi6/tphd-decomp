@@ -576,8 +576,33 @@ int daAlink_c::procBowSubjectInit() {
 
 int daAlink_c::procBowSubject() {
     setDoStatus(BUTTON_STATUS_BACK);
-    if (!checkNextAction(0) && setBodyAngleToCamera()) {
-        setBowSight();
+    s16 cameraAngle = shape_angle.y;
+    field_0x2fe4 = shape_angle.y;
+
+    if (checkMagneBootsOn()) {
+        camera_process_class* view = dComIfGp_getCamera(field_0x317c);
+        cXyz direction = view->view.lookat.center - view->view.lookat.eye;
+        mDoMtx_multVecSR(mMagneBootInvMtx, &direction, &direction);
+        cameraAngle = direction.atan2sX_Z();
+        mMoveAngle = mStickAngle + cameraAngle;
+    }
+
+    if (!checkNextAction(0)) {
+        setSubjectMoveAnime(5.0f);
+        shape_angle.y += mBodyAngle.y;
+
+        if (setBodyAngleToCamera()) {
+            setBowSight();
+        }
+
+        bool isLockon = l_lockonAction.get()->checkHold();
+        if (checkMagneBootsOn() && !isLockon) {
+            s16 angle = shape_angle.y;
+            shape_angle.y = cameraAngle;
+            mBodyAngle.y = angle - cameraAngle;
+        } else {
+            keepSubjectAngle();
+        }
     }
 
     return 1;

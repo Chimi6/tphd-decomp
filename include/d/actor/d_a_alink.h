@@ -1868,6 +1868,8 @@ public:
     s16 checkBodyAngleX(s16 i_angle);
     BOOL setBodyAngleToCamera();
     void setSubjectMode();
+    void setSubjectMoveAnime(f32 i_stillMorf);
+    void keepSubjectAngle();
     BOOL subjectCancelTrigger();
     BOOL checkSubjectEnd(BOOL i_isPlaySe);
     void searchPeepObj(fopAc_ac_c* i_actor, void* i_data);

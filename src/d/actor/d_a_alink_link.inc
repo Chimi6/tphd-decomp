@@ -153,6 +153,33 @@ void daAlink_c::setSubjectMode() {
     field_hd_0x3432 = 30;
 }
 
+// HD: Link can walk while he aims from his eyes
+void daAlink_c::setSubjectMoveAnime(f32 i_stillMorf) {
+    if (checkZeroSpeedF()) {
+        onModeFlg(1);
+
+        if (field_0x2f98 != 3) {
+            field_0x2f98 = 3;
+        }
+
+        current.angle.y = shape_angle.y - 0x4000;
+
+        if (field_0x2f8c != 0) {
+            setSingleAnimeBaseSpeed(ANM_ATN_WAIT_RIGHT, 0.0f, i_stillMorf);
+        }
+    } else {
+        offModeFlg(1);
+        setBlendAtnMoveAnime(-1.0f);
+    }
+}
+
+// HD: the body turns towards the camera, the feet keep their direction
+void daAlink_c::keepSubjectAngle() {
+    s16 angle = shape_angle.y;
+    shape_angle.y = mCameraAngleY;
+    mBodyAngle.y = angle - mCameraAngleY;
+}
+
 BOOL daAlink_c::subjectCancelTrigger() {
     return false;  // HD: only the do button and the item leave the view
 }

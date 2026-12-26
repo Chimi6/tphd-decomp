@@ -400,18 +400,37 @@ int daAlink_c::procBoomerangSubject() {
         return 1;
     }
 
+    // HD: the button calls the flying boomerang back
+    daBoomerang_c* thrownBoomerang = (daBoomerang_c*)mThrowBoomerangAcKeep.getActor();
+    if (thrownBoomerang != NULL && !thrownBoomerang->checkStateFlg0(daBoomerang_c::FLG0_1) && itemTrigger()) {
+        thrownBoomerang->onStateFlg0(daBoomerang_c::daBoomerang_FLG0(8));
+    }
+
     if (checkBoomerangReadyAnime()) {
         setDoStatus(BUTTON_STATUS_BACK);
     }
 
     setShapeAngleToAtnActor(0);
+    field_0x2fe4 = shape_angle.y;
 
     if (!checkNextAction(0)) {
+        setSubjectMoveAnime(3.0f);
+
+        daBoomerang_c* boomerang = (daBoomerang_c*)mItemAcKeep.getActor();
+        if (!checkModeFlg(1) && boomerang != NULL) {
+            boomerang->onLockDistanceCancel();
+        }
+
+        shape_angle.y += mBodyAngle.y;
+
         if (setBodyAngleToCamera()) {
             setBoomerangSight();
         }
+
+        keepSubjectAngle();
     } else {
-        mSight.offDrawFlg();
+        mSight.setDraw(false, 0);
+        mSight.enableStickAim(0);
     }
 
     return 1;
