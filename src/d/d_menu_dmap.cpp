@@ -59,6 +59,9 @@ static dInputAction_c l_dmapRight;
 // HD: 0 while the TV picture is drawn, 1 for the GamePad
 int dHd_getDrawScreen();
 
+// HD: length and angle of a stick, 0 if it is not moved
+int dInputStick_toPolar(s16* o_angle, f32* o_value, f32 i_x, f32 i_y);
+
 // HD: how many souls of a stage are found
 void dHd_getStagePoeCount(const char* i_stage, int* o_found, int* o_all);
 
@@ -713,58 +716,91 @@ void dMenu_DmapBg_c::setFloorMessage() {
 }
 
 bool dMenu_DmapBg_c::dpdMove(s8 param_0, s8 param_1, s8 param_2, u8* param_3, u8 param_4) {
+    static const u64 floor_tag[8] = {
+        MULTI_CHAR('N_floor7'), MULTI_CHAR('N_floor0'), MULTI_CHAR('N_floor1'), MULTI_CHAR('N_floor2'),
+        MULTI_CHAR('N_floor3'), MULTI_CHAR('N_floor4'), MULTI_CHAR('N_floor5'), MULTI_CHAR('N_floor6'),
+    };
+
     bool ret = false;
-#if PLATFORM_WII
     field_0xdd3 = 0xFF;
-    field_0xdd4 = -0x63;
-    field_0xdd5 = 0xFF;
 
-    if(!dComIfGs_getOptPointer()) {
+    if (!dComIfGs_getOptPointer() || mpItemExplain != NULL) {
+        field_0xdd4 = -99;
+        field_0xdd5 = 0xFF;
         return false;
     }
-    if(!dComIfGs_getOptPointer() || mpItemExplain) {
-        return false;
+    if (l_bloCsr[1]->m_touch_pane == NULL) {
+        field_0xdd4 = -99;
+        field_0xdd5 = 0xFF;
     }
 
-    Vec2& pos = mReCPd::getDpd2DPos(0);
+    dInputStick_c pos = l_bloCsr[1]->m_action.get()->getStick();
+    mDoGph_touchToScreen(&pos.x, &pos.y);
 
     J2DPane* pPane = mMapScreen[0]->search(MULTI_CHAR('center_n'));
     CPaneMgr mgr;
+    Mtx mtx;
+    Vec min = mgr.getGlobalVtx(pPane, &mtx, 0, true, 0);
+    Vec max = mgr.getGlobalVtx(pPane, &mtx, 3, true, 0);
 
-    Mtx local_38;
-    Vec local_2c = mgr.getGlobalVtx(pPane, &local_38, 0, true, 0);
-    Vec local_20 = mgr.getGlobalVtx(pPane, &local_38, 3, true, 0);
-
-    if(pos.x >= local_2c.x && pos.x <= local_20.x && pos.y >= local_2c.y && pos.y <= local_20.y) {
-        field_0xdb4 = -(pos.x - (local_20.x + local_2c.x) * 0.5f);
-        field_0xdb8 = pos.y - (local_20.y + local_2c.y) * 0.5f;
+    if ((param_4 == 2 || l_dmapCursor.get()->checkTrig()) && pos.x >= min.x && pos.x <= max.x &&
+        pos.y >= min.y && pos.y <= max.y)
+    {
         l_anmCsr->offNavi();
+        field_0xdb4 = 0.0f;
+        field_0xdb8 = 0.0f;
         field_0xdd3 = 1;
-
         return true;
     }
-    else {
-        if(param_4 != 2) {
-            l_anmCsr->onNavi();
-        }
-        else {
-            l_anmCsr->offNavi();
-            field_0xdd3 = 1;
+    if (param_4 == 2) {
+        l_anmCsr->offNavi();
+        field_0xdd3 = 1;
+        return true;
+    }
+    l_anmCsr->onNavi();
 
-            return true;
+    for (int i = 0; i < 2; i++) {
+        l_bloObj[i]->calc();
+        if (l_bloCsr[i]->m_pointed_obj == NULL) {
+            continue;
+        }
+
+        J2DPane* pane = ((dCsr_mng_c::bloObj_c*)l_bloCsr[i]->m_pointed_obj)->m_pane_handle;
+        int floor;
+        for (floor = 0; floor < 8; floor++) {
+            if (pane->mInfoTag == floor_tag[floor]) {
+                break;
+            }
+        }
+        if (floor < 8) {
+            if (param_0 - param_1 >= floor) {
+                field_0xdd4 = param_1 + floor;
+                if (floor != 5) {  // the original forgets it for this one
+                    field_0xdd5 = 0xFF;
+                }
+            }
+        } else if (pane->mInfoTag == MULTI_CHAR('N_key')) {
+            if (param_3[2] != 0) {
+                field_0xdd5 = 2;
+                field_0xdd4 = -99;
+            }
+        } else if (pane->mInfoTag == MULTI_CHAR('N_con')) {
+            if (param_3[1] != 0) {
+                field_0xdd5 = 1;
+                field_0xdd4 = -99;
+            }
+        } else if (pane->mInfoTag == MULTI_CHAR('N_map')) {
+            if (param_3[0] != 0) {
+                field_0xdd5 = 0;
+                field_0xdd4 = -99;
+            }
+        }
+        if (field_0xdd5 != 0xFF || field_0xdd4 != -99) {
+            ret = true;
         }
     }
 
-    l_bloObj[1]->calc();
-
-    if(l_bloCsr[1]->m_pointed_obj && (field_0xdd5 != 0xFF || field_0xdd4 != -0x63)) {
-        ret = true;
-    }
-
     return ret;
-#else
-    return ret;
-#endif
 }
 
 dMenu_DmapBg_c::~dMenu_DmapBg_c() {
@@ -2116,85 +2152,131 @@ void dMenu_Dmap_c::mapBgAnime() {
 }
 
 void dMenu_Dmap_c::mapControl() {
-    u8 temp_r27 = field_0x17e;
-    if (m_process == 0 || field_0x183 == 0) {
+    if (field_0x183 == 0) {
         mMapCtrl[0]->move();
-
+        mMapCtrl[1]->move();
         getIconPos(mMapCtrl[0]->getDispFloorNo(), mMapCtrl[0]->getMapBlendPer());
         getIconPos(mMapCtrl[0]->getDispFloor2No(), 1.0f - mMapCtrl[0]->getMapBlendPer());
         return;
     }
 
+    u8 prev_process = field_0x17e;
     (this->*map_move_process[field_0x17e])();
-
-    if (field_0x17e != temp_r27) {
+    if (field_0x17e != prev_process) {
         (this->*map_init_process[field_0x17e])();
     }
 
-    f32 sp28 = g_fmapHIO.mScrollSpeedSlowBound < g_fmapHIO.mScrollSpeedFastBound ? g_fmapHIO.mScrollSpeedSlowBound : g_fmapHIO.mScrollSpeedFastBound;
-    f32 sp24 = g_fmapHIO.mScrollSpeedSlowBound > g_fmapHIO.mScrollSpeedFastBound ? g_fmapHIO.mScrollSpeedSlowBound : g_fmapHIO.mScrollSpeedFastBound;
+    f32 min_stick = g_fmapHIO.mScrollSpeedFastBound - g_fmapHIO.mScrollSpeedSlowBound >= 0.0f ?
+                        g_fmapHIO.mScrollSpeedSlowBound :
+                        g_fmapHIO.mScrollSpeedFastBound;
 
-    f32 stick_value = mpCStick->getValueStick();
-    s16 stick_angle = mpCStick->getAngleStick();
+    s16 stick_angle = 0;
+    f32 stick_value = 0.0f;
+    const dInputStick_c& stick = l_dmapScroll.get()->getStick();
+    dInputStick_toPolar(&stick_angle, &stick_value, -stick.x, -stick.y);
 
-    bool var_r28 = false;
+    // HD: the map can be moved with the finger
+    J2DPane* center = mpDrawBg->mMapScreen[0]->search(MULTI_CHAR('center_n'));
+    CPaneMgr mgr;
+    Mtx mtx;
+    Vec min = mgr.getGlobalVtx(center, &mtx, 0, true, 0);
+    Vec max = mgr.getGlobalVtx(center, &mtx, 3, true, 0);
+
+    bool is_scroll = false;
+    if (dComIfGs_getOptPointer() &&
+        (field_0x181 == 2 ? l_dmapCursor.get()->checkHold() : l_dmapCursor.get()->checkTrig()))
+    {
+        dInputStick_c pos = l_bloCsr[1]->m_action.get()->getStick();
+        mDoGph_touchToScreen(&pos.x, &pos.y);
+        if (!g_mapNotMirrored) {
+            f32 middle = min.x + (max.x - min.x) * 0.5f;
+            pos.x = middle + middle - pos.x;
+        }
+
+        if (field_0x181 != 0) {
+            if (field_0x181 == 1) {
+                if (pos.x >= min.x && pos.x <= max.x && pos.y >= min.y && pos.y <= max.y) {
+                    field_0x181 = 2;
+                    mDoAud_seStart(Z2SE_SY_MAP_DPD_HOLD_ON, NULL, 0, 0);
+                    dMeter2Info_set2DVibration();
+                    dMeter2Info_setMapDrugFlag(1);
+                }
+            } else if (field_0x181 == 2) {
+                f32 x = (field_0x144 - pos.x) / mMapCtrl[0]->getPixelPerCm();
+                f32 z = (field_0x148 - pos.y) / mMapCtrl[0]->getPixelPerCm();
+                mMapCtrl[0]->setPlusZoomCenterX(x);
+                mMapCtrl[0]->setPlusZoomCenterZ(z);
+                mMapCtrl[1]->setPlusZoomCenterX(x);
+                mMapCtrl[1]->setPlusZoomCenterZ(z);
+                is_scroll = true;
+            }
+            field_0x144 = pos.x;
+            field_0x148 = pos.y;
+        } else {
+            field_0x144 = 0.0f;
+            field_0x148 = 0.0f;
+        }
+    } else if (field_0x181 != 1) {
+        if (field_0x181 == 2) {
+            mDoAud_seStart(Z2SE_SY_MAP_DPD_HOLD_OFF, NULL, 0, 0);
+            dMeter2Info_setMapDrugFlag(0);
+        }
+        field_0x144 = 0.0f;
+        field_0x148 = 0.0f;
+        field_0x181 = 1;
+    }
+
     f32 disp_center_x = mMapCtrl[0]->getDispCenterX();
     f32 disp_center_z = mMapCtrl[0]->getDispCenterZ();
 
-    if (stick_value >= sp28 && field_0x181 != 2) {
-        var_r28 = true;
-        
-        f32 var_f31 = mMapCtrl[0]->getStageMapSizeX();
-        if (var_f31 < mMapCtrl[0]->getStageMapSizeZ()) {
-            var_f31 = mMapCtrl[0]->getStageMapSizeZ();
+    if (stick_value >= min_stick && field_0x181 != 2) {
+        is_scroll = true;
+
+        f32 size = mMapCtrl[0]->getStageMapSizeX();
+        if (size < mMapCtrl[0]->getStageMapSizeZ()) {
+            size = mMapCtrl[0]->getStageMapSizeZ();
         }
 
-        f32 var_f29;
-        if (stick_value < sp24) {
-            var_f29 = g_fmapHIO.mScrollSpeedDungeonMapSlow;
-        } else {
-            var_f29 = g_fmapHIO.mScrollSpeedDungeonMapFast;
-        }
-
-        f32 temp_f28 = (var_f29 / 100.0f) * var_f31;
-        f32 sp18 = temp_f28 * cM_ssin(stick_angle);
-        f32 sp14 = temp_f28 * cM_scos(stick_angle);
-        mMapCtrl[0]->setPlusZoomCenterX(sp18);
-        #if PLATFORM_WII
-        mMapCtrl[0]->setPlusZoomCenterZ(-sp14);
-        #else
-        mMapCtrl[0]->setPlusZoomCenterZ(sp14);
-        #endif
+        // HD: the speed follows the stick
+        f32 speed = g_fmapHIO.mScrollSpeedDungeonMapFast * stick_value / 100.0f * size;
+        f32 speed_x = cM_ssin(stick_angle) * speed;
+        f32 speed_z = cM_scos(stick_angle) * speed;
+        mMapCtrl[0]->setPlusZoomCenterX(g_mapNotMirrored ? -speed_x : speed_x);
+        mMapCtrl[0]->setPlusZoomCenterZ(-speed_z);
+        mMapCtrl[1]->setPlusZoomCenterX(g_mapNotMirrored ? -speed_x : speed_x);
+        mMapCtrl[1]->setPlusZoomCenterZ(-speed_z);
     }
 
     mMapCtrl[0]->move();
-
+    mMapCtrl[1]->move();
     getIconPos(mMapCtrl[0]->getDispFloorNo(), mMapCtrl[0]->getMapBlendPer());
     getIconPos(mMapCtrl[0]->getDispFloor2No(), 1.0f - mMapCtrl[0]->getMapBlendPer());
 
-    if (var_r28 && (disp_center_x != mMapCtrl[0]->getDispCenterX() || disp_center_z != mMapCtrl[0]->getDispCenterZ())) {
-        Z2GetAudioMgr()->seStartLevel(Z2SE_SY_MAP_SCROLL, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+    if (is_scroll && (disp_center_x != mMapCtrl[0]->getDispCenterX() ||
+                      disp_center_z != mMapCtrl[0]->getDispCenterZ()))
+    {
+        mDoAud_seStartLevel(Z2SE_SY_MAP_SCROLL, NULL, 0, 0);
     }
 
-    if (mpDrawBg->mpMeterHaihai != NULL && isMapMoveState() && (getCMessageNum() == 0x37B || getCMessageNum() == 0x569)) {
-        mpDrawBg->field_0xdda = 0;
-
+    if (mpDrawBg->mpMeterHaihai != NULL && isMapMoveState() &&
+        (getCMessageNum() == 0x37B || getCMessageNum() == 0x569))
+    {
+        // HD: left and right follow the mirrored map
+        bool is_mirror = !g_mapNotMirrored;
+        u8 dir = 0;
         if (mMapCtrl[0]->getDispCenterX() > mMapCtrl[0]->getZoomCenterMinX()) {
-            mpDrawBg->field_0xdda |= 1;
+            dir = is_mirror ? 4 : 1;
         }
-
         if (mMapCtrl[0]->getDispCenterX() < mMapCtrl[0]->getZoomCenterMaxX()) {
-            mpDrawBg->field_0xdda |= 4;
+            dir |= is_mirror ? 1 : 4;
         }
-
         if (mMapCtrl[0]->getDispCenterZ() > mMapCtrl[0]->getZoomCenterMinZ()) {
-            mpDrawBg->field_0xdda |= 8;
+            dir |= 8;
         }
-
         if (mMapCtrl[0]->getDispCenterZ() < mMapCtrl[0]->getZoomCenterMaxZ()) {
-            mpDrawBg->field_0xdda |= 2;
+            dir |= 2;
         }
-
+        mpDrawBg->field_0xdda = dir;
         mpDrawBg->mpMeterHaihai->_execute(0);
     }
 }
@@ -2408,48 +2490,60 @@ void dMenu_Dmap_c::itemInfo_proc() {
 }
 
 void dMenu_Dmap_c::itemSelect() {
-    if (mpDrawBg->field_0xdd4 == -99 && mpDrawBg->field_0xdd5 == 0xFF) {
+    // HD: a floor or an item can be touched
+    if (mpDrawBg->field_0xdd4 != -99) {
+        m_process = 3;
+        field_0x16d = mpDrawBg->field_0xdd4;
+        field_0x179 = mSelStick->getXwaitTimer();
+        s8 diff = field_0x16d - field_0x16c;
+        if (diff != 0) {
+            field_0x16c = field_0x16d;
+            mMapCtrl[0]->setPlusNowStayFloorNo(diff, field_0x179);
+            mMapCtrl[1]->setPlusNowStayFloorNo(diff, field_0x179);
+        }
+        mDoAud_seStart(Z2SE_SY_CURSOR_FLOOR, NULL, 0, 0);
+    } else if (mpDrawBg->field_0xdd5 != 0xFF) {
+        if (field_0x177 != mpDrawBg->field_0xdd5) {
+            field_0x178 = field_0x177;
+            field_0x177 = mpDrawBg->field_0xdd5;
+            mDoAud_seStart(Z2SE_SY_CURSOR_ITEM, NULL, 0, 0);
+            itemSelectAnmInit();
+        }
+    } else {
         mSelStick->checkTrigger();
     }
 
     if (POINTER_OPT == 0) {
-        if (field_0x174[field_0x177] != 0) {
-            mpDrawBg->setAButtonString(0x5D);
-        } else {
-            mpDrawBg->setAButtonString(0);
-        }
-
+        mpDrawBg->setAButtonString(field_0x174[field_0x177] != 0 ? 0x5D : 0);
         mpDrawBg->setBButtonString(0x3F9);
     }
 
-    if (mSelStick->checkUpTrigger()) {
-        int temp_r3 = getNextItem(-1);
-        if (temp_r3 != -1) {
-            Z2GetAudioMgr()->seStart(Z2SE_SY_CURSOR_ITEM, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+    if (mpDrawBg->field_0xdd5 == 0xFF && mpDrawBg->field_0xdd4 == -99 && l_dmapUp.get()->checkTrig()) {
+        int item = getNextItem(-1);
+        if (item != -1) {
+            mDoAud_seStart(Z2SE_SY_CURSOR_ITEM, NULL, 0, 0);
             field_0x178 = field_0x177;
-            field_0x177 = temp_r3;
+            field_0x177 = item;
             field_0x179 = mSelStick->getYwaitTimer();
             itemSelectAnmInit();
         }
-        return;
-    }
-
-    if (mSelStick->checkDownTrigger()) {
-        int temp_r3_2 = getNextItem(1);
-        if (temp_r3_2 != -1) {
-            Z2GetAudioMgr()->seStart(Z2SE_SY_CURSOR_ITEM, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+    } else if (mpDrawBg->field_0xdd5 == 0xFF && mpDrawBg->field_0xdd4 == -99 &&
+               l_dmapDown.get()->checkTrig())
+    {
+        int item = getNextItem(1);
+        if (item != -1) {
+            mDoAud_seStart(Z2SE_SY_CURSOR_ITEM, NULL, 0, 0);
             field_0x178 = field_0x177;
-            field_0x177 = temp_r3_2;
+            field_0x177 = item;
             field_0x179 = mSelStick->getYwaitTimer();
             itemSelectAnmInit();
         }
-        return;
-    }
-
-    if (mSelStick->checkRightTrigger()) {
-        Z2GetAudioMgr()->seStart(Z2SE_SY_CURSOR_FLOOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
-        field_0x179 = mSelStick->getXwaitTimer();
+    } else if (mpDrawBg->field_0xdd5 == 0xFF && mpDrawBg->field_0xdd4 == -99 &&
+               l_dmapLeft.get()->checkTrig())
+    {
+        mDoAud_seStart(Z2SE_SY_CURSOR_FLOOR, NULL, 0, 0);
         m_process = 3;
+        field_0x179 = mSelStick->getXwaitTimer();
 
         if (POINTER_OPT == 0) {
             if (mZoomState) {
@@ -2461,18 +2555,15 @@ void dMenu_Dmap_c::itemSelect() {
             }
         }
     } else if (mpDrawBg->field_0xdd4 == -99) {
-        if (mpDrawBg->field_0xdd5 != 0xFF) {
-            if (field_0x177 != mpDrawBg->field_0xdd5) {
-                Z2GetAudioMgr()->seStart(Z2SE_SY_CURSOR_ITEM, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
-                field_0x178 = field_0x177;
-                field_0x177 = mpDrawBg->field_0xdd5;
-                field_0x179 = mSelStick->getYwaitTimer();
-                itemSelectAnmInit();
-                return;
-            }
-        }
-
-        if (mDoCPd_c::getTrigA(PAD_1) && !dMeter2Info_isTouchKeyCheck(0xC)) {
+        if (mpDrawBg->field_0xdd5 != 0xFF && field_0x177 != mpDrawBg->field_0xdd5) {
+            mDoAud_seStart(Z2SE_SY_CURSOR_ITEM, NULL, 0, 0);
+            field_0x178 = field_0x177;
+            field_0x177 = mpDrawBg->field_0xdd5;
+            field_0x179 = mSelStick->getYwaitTimer();
+            itemSelectAnmInit();
+        } else if ((dMw_A_TRIGGER() || l_bloCsr[0]->isTouchEnd(field_0x7c[field_0x177]->getPanePtr())) &&
+                   !dMeter2Info_isTouchKeyCheck(0xC))
+        {
             if (field_0x174[field_0x177] != 0) {
                 field_0x185 = 1;
                 field_0x183 = 0;
@@ -2481,7 +2572,7 @@ void dMenu_Dmap_c::itemSelect() {
                 if (mpDrawBg->getItemExplainPtr()->openExplainDmap(field_0x174[field_0x177], 0, 0, 0, 0xFF)) {
                     mpDrawBg->field_0xdd0 = 1;
                     m_itemSubProcess = 2;
-                    Z2GetAudioMgr()->seStart(Z2SE_SY_EXP_WIN_OPEN, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+                    mDoAud_seStart(Z2SE_SY_EXP_WIN_OPEN, NULL, 0, 0);
 
                     if (POINTER_OPT == 0) {
                         mpDrawBg->setAButtonString(0);
@@ -2492,7 +2583,7 @@ void dMenu_Dmap_c::itemSelect() {
                     mJMessageNum = 0;
                 }
             } else {
-                Z2GetAudioMgr()->seStart(Z2SE_SYS_ERROR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+                mDoAud_seStart(Z2SE_SYS_ERROR, NULL, 0, 0);
             }
         }
     }
@@ -2524,8 +2615,10 @@ int dMenu_Dmap_c::getNextItem(int param_0) {
 
 void dMenu_Dmap_c::itemSelectAnmInit() {
     field_0x94->hide();
-    field_0x88[field_0x178]->scaleAnimeStart(0);
-    field_0x88[field_0x177]->scaleAnimeStart(0);
+    CPaneMgr* prev_item = field_0x88[field_0x178];
+    CPaneMgr* item = field_0x88[field_0x177];
+    prev_item->scaleAnimeStart(0);
+    item->scaleAnimeStart(0);
     m_itemSubProcess = 1;
 }
 
@@ -2761,35 +2854,43 @@ void dMenu_Dmap_c::mapMode_proc() {
 void dMenu_Dmap_c::floorSelect_init_proc() {}
 
 void dMenu_Dmap_c::floorSelect_proc() {
+    if (m_process != 1) {
+        return;
+    }
     if (field_0x16d != field_0x16c) {
         floorChangeMode();
         return;
     }
+    if (mpDrawBg->field_0xdd5 != 0xFF || mpDrawBg->field_0xdd4 != -99) {
+        return;
+    }
 
-    if (mSelStick->checkUpTrigger()) {
+    if (l_dmapUp.get()->checkTrig()) {
         if (field_0x16c != mFloorAll) {
-            Z2GetAudioMgr()->seStart(Z2SE_SY_CURSOR_FLOOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+            mDoAud_seStart(Z2SE_SY_CURSOR_FLOOR, NULL, 0, 0);
             field_0x16e = field_0x16c;
             field_0x16c++;
             field_0x16d = field_0x16c;
             field_0x179 = mSelStick->getYwaitTimer();
             mMapCtrl[0]->setPlusNowStayFloorNo(1, field_0x179);
+            mMapCtrl[1]->setPlusNowStayFloorNo(1, field_0x179);
             field_0x17d = 1;
         }
-    } else if (mSelStick->checkDownTrigger()) {
+    } else if (l_dmapDown.get()->checkTrig()) {
         if (field_0x16c != mBottomFloor) {
-            Z2GetAudioMgr()->seStart(Z2SE_SY_CURSOR_FLOOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+            mDoAud_seStart(Z2SE_SY_CURSOR_FLOOR, NULL, 0, 0);
             field_0x16e = field_0x16c;
-            field_0x16c -= 1;
+            field_0x16c--;
             field_0x16d = field_0x16c;
             field_0x179 = mSelStick->getYwaitTimer();
             field_0x17d = 1;
             mMapCtrl[0]->setPlusNowStayFloorNo(-1, field_0x179);
+            mMapCtrl[1]->setPlusNowStayFloorNo(-1, field_0x179);
         }
-    } else if (mSelStick->checkLeftTrigger() && itemCarryCheck()) {
-        Z2GetAudioMgr()->seStart(Z2SE_SY_CURSOR_ITEM, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
-        field_0x179 = mSelStick->getXwaitTimer();
+    } else if (l_dmapRight.get()->checkTrig() && itemCarryCheck()) {
+        mDoAud_seStart(Z2SE_SY_CURSOR_ITEM, NULL, 0, 0);
         m_process = 2;
+        field_0x179 = mSelStick->getXwaitTimer();
     }
 }
 

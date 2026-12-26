@@ -5445,3 +5445,4 @@ address,file,name
 029501AC,src/d/d_hd_map_dmap.cpp,_ZL9isSameMapPKcS0_
 02952A64,src/d/d_hd_map_dmap.cpp,_ZN13dInputState_c8getStickEv
 02BDA07C,,GXGetScissor
+029C1200,src/d/d_menu_dmap.cpp,_ZN13dInputState_c8getStickEv
