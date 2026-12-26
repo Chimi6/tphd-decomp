@@ -5712,3 +5712,6 @@ address,file,name
 0286F220,,_ZN13daWindStone_c10createHeapEv
 020136A0,,_ZN12dAttention_cD1Ev
 020136A0,,_ZN12dAttention_cD2Ev
+02ADD580,,_Z32mDoExt_createSolidHeapFromSystemmm
+02A61D10,,_ZN10dMsgFlow_c15getMsgDataBlockEPKc
+02A62668,,_ZN10dMsgFlow_c12setSelectMsgEP14mesg_flow_nodeS1_P10fopAc_ac_c

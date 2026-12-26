@@ -233,7 +233,7 @@ int dMsgFlow_c::checkEventRender(int* param_0, int* param_1, int* param_2, int* 
         }
     }
 
-    return field_0x47 == 1;
+    return field_0x47;
 }
 
 void dMsgFlow_c::remove() {
@@ -680,6 +680,8 @@ int dMsgFlow_c::eventNodeProc(fopAc_ac_c* i_speaker_p, fopAc_ac_c** i_talkPartne
     case 21:
     case 32:
     case 33:
+    case 43:  // HD: these two wait as well
+    case 44:
         if (mTimer != 0) {
             return 0;
         }
@@ -1389,9 +1391,7 @@ u16 dMsgFlow_c::query038(mesg_flow_node_branch* i_flowNode_p, fopAc_ac_c* i_spea
     if (prm0 >= 1 && prm0 < 4) {
         BombBag = prm0 - 1;
     } else if (prm0 == 4) {
-        if (dMeter2Info_getRentalBombBag() != 0xFF) {
-            BombBag = dMeter2Info_getRentalBombBag();
-        }
+        BombBag = dMeter2Info_getRentalBombBag();
     } else {
         BombBag = dComIfGs_getTmpReg(0xFBFF) - 1;
     }
@@ -2231,11 +2231,7 @@ int dMsgFlow_c::event027(mesg_flow_node_event* i_flowNode_p, fopAc_ac_c* i_speak
 
     // !@bug aParam8 is undersized; getParam always writes 4 bytes, stomping the
     // 2 bytes past the buffer. Harmless on GC/Wii (MWCC stack layout absorbs it).
-#if AVOID_UB
     u8 aParam8[4];
-#else
-    u8 aParam8[2];
-#endif
     getParam(aParam8, i_flowNode_p->params);
 
     JUT_ASSERT(4509, (aParam8[0] >= 0 && aParam8[0] <= dSv_player_item_c::BOMB_BAG_MAX) || (aParam8[0] == 4));
@@ -2328,7 +2324,7 @@ int dMsgFlow_c::event028(mesg_flow_node_event* i_flowNode_p, fopAc_ac_c* i_speak
     if (dComIfGs_getItem((u8)(SLOT_15 + BombBag), true) != dItemNo_BOMB_ARROW_e) {
         dComIfGs_setItem((u8)(SLOT_15 + BombBag), dItemNo_BOMB_BAG_LV1_e);
     } else {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < MAX_SELECT_ITEM; i++) {  // HD: four buttons
             if (SLOT_15 + BombBag == dComIfGs_getSelectItemIndex(i)) {
                 u8 mix_item = dComIfGs_getMixItemIndex(i);
 
