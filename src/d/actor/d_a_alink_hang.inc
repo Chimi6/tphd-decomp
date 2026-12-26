@@ -197,7 +197,7 @@ int daAlink_c::changeHangEndProc() {
 
     setDoStatus(BUTTON_STATUS_DROP_DOWN);
 
-    if (doTrigger()) {
+    if (doTriggerKeep()) {
         speed.y = 0.0f;
         return procFallInit(1, mpHIO->mAutoJump.m.mFallInterpolation);
     }

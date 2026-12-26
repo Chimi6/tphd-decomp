@@ -1077,3 +1077,6 @@ address,file,name
 0208BB0C,,_ZN9daAlink_c20boomerangLockTriggerEv
 02063468,,_ZN9daAlink_c12setStickDataEv
 0206E810,,_ZN9daAlink_c13setItemActionEv
+0203B930,,_ZN9daAlink_c20subjectCancelTriggerEv
+0203A9DC,,_ZNK9daAlink_c19getCutTurnDirectionEv
+0204D06C,,_ZN9daAlink_c13doTriggerLateEv

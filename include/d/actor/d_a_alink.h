@@ -1588,6 +1588,7 @@ public:
     BOOL itemSlotTrigger(int i_slot);
     BOOL itemSlotButton(int i_slot);
     BOOL doTriggerKeep();
+    BOOL doTriggerLate();
     BOOL checkSpinStick() const;
     static BOOL lockonButton();
     static BOOL cancelTrigger();
@@ -4064,7 +4065,7 @@ public:
 #if PLATFORM_WII
     u8 unk_0x20f0[4];
 #endif
-    /* 0x02104 */ u8 field_hd_0x2104[0x20];  // new in HD: the sight is two objects made with "AimCursor"
+    /* 0x02104 */ u8 field_hd_0x2104[0x20];  // new in HD: the sight starts at 0x20A0 there, with another layout
     /* 0x020F0 */ daPy_anmHeap_c mAnmHeap3;
     /* 0x02104 */ daPy_anmHeap_c mAnmHeap4;
     /* 0x02118 */ daPy_anmHeap_c mFaceBtpHeap;
@@ -4560,6 +4561,7 @@ public:
     /* 0x03618 */ cXyz field_0x3618;
     /* 0x03624 */ cXyz field_0x3624;
     /* 0x03630 */ cXyz field_0x3630;
+    /* 0x03704 */ cXyz field_hd_0x3704[5];  // new in HD: flame positions like the five of the lantern above
     /* 0x0363C */ cXyz field_0x363c[4];
     /* 0x0366C */ cXyz field_0x366c[4];
     /* 0x0369C */ cXyz field_0x369c;
@@ -4569,7 +4571,6 @@ public:
     /* 0x036F0 */ cXyz field_0x36f0[4];
     /* 0x03720 */ cXyz field_0x3720;
     /* 0x0372C */ cXyz field_0x372c;
-    /* 0x03800 */ cXyz field_hd_0x3800[5];  // new in HD
     /* 0x03738 */ cXyz field_0x3738;
     /* 0x03744 */ cXyz field_0x3744;
     /* 0x03750 */ cXyz field_0x3750;

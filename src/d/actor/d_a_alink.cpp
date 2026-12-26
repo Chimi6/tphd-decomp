@@ -9395,6 +9395,16 @@ BOOL daAlink_c::doTriggerKeep() {
     return FALSE;
 }
 
+// HD: the last of those frames, for what the button does when nothing else wanted it
+BOOL daAlink_c::doTriggerLate() {
+    if (mDoTriggerTimer == 0) {
+        mDoTriggerTimer = -1;
+        return TRUE;
+    }
+
+    return FALSE;
+}
+
 // HD: the stick was turned around, which starts the spin attack
 BOOL daAlink_c::checkSpinStick() const {
     return mCutTurnWaitTimer < 10 && mSpinDirection != 2;
@@ -10765,7 +10775,7 @@ void daAlink_c::setFallVoice() {
 
 void daAlink_c::setLandPassiveData() {
     if (field_0x30f0 == 0) {
-        if (doTrigger()) {
+        if (doTriggerLate()) {
             field_0x30f0 = 65;
         }
     } else {
@@ -11393,7 +11403,7 @@ BOOL daAlink_c::checkUpperItemAction() {
                 return procFmChainStrongPullInit();
             }
 
-            if (!wallGrabButton()) {
+            if (!l_interactAction.get()->checkHold()) {
                 resetUpperAnime(UPPER_2, 3.0f);
 
                 if (checkWolf()) {
@@ -11433,7 +11443,7 @@ BOOL daAlink_c::checkUpperItemAction() {
             setBStatus(btn_status);
             setDoStatus(btn_status);
 
-            if ((btn_status == dComIfGp_getDoStatus() && doTrigger()) || (btn_status == getBStatus() && swordTrigger())) {
+            if ((btn_status == dComIfGp_getDoStatus() && doTriggerKeep()) || (btn_status == getBStatus() && swordTrigger())) {
                 if (btn_status == BUTTON_STATUS_THROW) {
                     return procWolfGrabThrowInit();
                 }
@@ -11447,7 +11457,7 @@ BOOL daAlink_c::checkUpperItemAction() {
 
         field_0x30f6--;
 
-        if (swordTrigger() || doTrigger()) {
+        if (swordTrigger() || doTriggerKeep()) {
             field_0x30f6 -= mpHIO->mDamage.mDamCaught.m.mInputFadeTime;
         }
 
@@ -11640,7 +11650,7 @@ int daAlink_c::checkNormalAction() {
         return 1;
     }
 
-    if (doTrigger()) {
+    if (mDoTriggerTimer >= 0) {
         if (dComIfGp_getDoStatus() == BUTTON_STATUS_UNK_137) {
             orderPeep();
             return 1;
@@ -11800,11 +11810,9 @@ int daAlink_c::checkNormalAction() {
 }
 
 bool daAlink_c::checkReadyItem() {
-    #if PLATFORM_GCN
     if (mEquipItem == dItemNo_NONE_e) {
         return false;
     }
-    #endif
 
     return getReadyItem() == mEquipItem;
 }
@@ -11973,7 +11981,7 @@ BOOL daAlink_c::checkRAction() {
 }
 
 BOOL daAlink_c::checkMoveDoAction() {
-    if (doTrigger()) {
+    if (doTriggerLate()) {
         if (dComIfGp_getDoStatus() == BUTTON_STATUS_JUMP) {
             if (checkWolf()) {
                 return procWolfSideStepInit(0);

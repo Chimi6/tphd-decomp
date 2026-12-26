@@ -565,7 +565,7 @@ void daAlink_c::setSwordComboVoice() {
 }
 
 bool daAlink_c::checkCutTurnInputTrigger() {
-    return swordSwingTrigger() && (checkCutTurnInput() || checkSpinStick());
+    return (swordSwingTrigger() && checkCutTurnInput()) || checkSpinStick();
 }
 
 int daAlink_c::checkCutAction() {
@@ -1773,12 +1773,12 @@ int daAlink_c::procCutTurnInit(int param_0, int param_1) {
     mProcVar0.field_0x3008 = cutData->mStopTime;
     current.angle.y = shape_angle.y;
     field_0x3180 = 0;
-    mCutTurnWaitTimer = 30;
     dComIfGp_setPlayerStatus0(0, 0x8000);
     mNormalSpeed = 0.0f;
     mProcVar5.field_0x3012 = 0;
     setCutWaterDropEffect();
     initCutTurnAt(field_0x347c, atp);
+    mCutTurnWaitTimer = m_nSwordBtk->getFrameMax() + 30;
     return 1;
 }
 

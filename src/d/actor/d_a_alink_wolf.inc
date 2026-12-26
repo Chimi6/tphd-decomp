@@ -7755,13 +7755,13 @@ int daAlink_c::procWolfRollAttackInit(int param_0, int param_1) {
 
     current.angle.y = shape_angle.y;
     field_0x3180 = 0;
-    mCutTurnWaitTimer = 30;
 
     if (getMidnaActor() != NULL) {
         // NOTE: this call does nothing
         getMidnaActor()->resetRatBody();
     }
 
+    mCutTurnWaitTimer = m_nSwordBtk->getFrameMax() + 30;
     return 1;
 }
 
