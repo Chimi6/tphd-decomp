@@ -15,6 +15,20 @@
 #define D_MSG_CLASS_LINE_MAX 12
 #endif
 
+// HD: the number of lines of each kind of text, by language
+struct dMsgLineInfo_c {
+    /* 0x00 */ int mTalk;
+    /* 0x04 */ int mSaveSeq;
+    /* 0x08 */ int mKanban;
+    /* 0x0C */ int mBook;
+    /* 0x10 */ int mStaffRoll;
+    /* 0x14 */ int mString;
+    /* 0x18 */ int mCharNum;  // characters shown at a time
+};
+
+extern const dMsgLineInfo_c* g_msgLineInfo;
+void dMsgLineInfo_set(int i_language);
+
 class JMSMesgEntry_c {
 public:
     /* 0x0 */ u32 string_offset;
@@ -753,6 +767,7 @@ struct jmessage_string_tRenderingProcessor : public JMessage::TRenderingProcesso
 #define MSGTAG_WII_FAIRY           18
 #define MSGTAG_WII_CBTN            19
 #define MSGTAG_WII_ZBTN            20
+#define MSGTAG_HD_MSGID_OVERRIDE   21  // HD: new
 
 // Group 4
 #define MSGTAG_GLYPH_DOLLARSIGN 0
