@@ -2654,7 +2654,7 @@ static int l_explainCallback(dHdDialog_c* i_dialog, dMenu_Collect_c* i_collect) 
 }
 
 dMenu_Collect_c::dMenu_Collect_c(JKRExpHeap* param_0, STControl* param_1, CSTControl* param_2) {
-    mpDialog = dHdDialog_c::create(0, 4, 3, 308.0f, 421.0f);
+    mpDialog = new dHdDialog_c(4, 3, 308.0f, 421.0f);
     mpDialog->setType(4);
     mpDialog->setCallback((dHdDialog_c::callback)l_readerCallback, this);
     mpCollect2D = new dMenu_Collect2D_c(param_0, param_1, param_2);
@@ -2675,7 +2675,7 @@ dMenu_Collect_c::~dMenu_Collect_c() {
         delete mpCollect3D;
         mpCollect3D = NULL;
     }
-    mpDialog->destroy(3);
+    delete mpDialog;
     mpDialog = NULL;
 }
 

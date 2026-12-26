@@ -18,11 +18,15 @@ public:
     virtual ~dMenu_Stamp_c();
 
     void _open();
+    void _close();
     void _move();
     bool isSync();
     u32 getStatus() { return mStatus; }
 
-    /* 0x004 */ u8 field_0x4[0x440];
+    /* 0x004 */ u8 field_0x4[0x3dc];
+    /* 0x3E0 */ u32 mFlagsHigh;  // the file's dSv_stamp_c
+    /* 0x3E4 */ u32 mFlagsLow;
+    /* 0x3E8 */ u8 field_0x3e8[0x5c];
     /* 0x444 */ u32 mStatus;
     /* 0x448 */ u8 field_0x448[8];
 };

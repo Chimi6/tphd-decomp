@@ -78,7 +78,8 @@ class dHdDialog_c {
 public:
     typedef void (*callback)(void*);
 
-    static dHdDialog_c* create(int, int, int, f32, f32);
+    dHdDialog_c(int, int, f32, f32);
+    ~dHdDialog_c();
     void setCallback(callback i_func, void* i_arg);
     void setMessage(int i_button, int i_title, int i_text0, int i_text1);
     bool isOpen();
@@ -87,8 +88,9 @@ public:
     void setType(int i_type);
     static void startSe(int i_no);  // not again before it is over
     static BOOL isSeWait();
-    void move(int);
-    void destroy(int);
+    void move(bool);
+
+    /* 0x000 */ u8 field_0x00[0x1ec];
 };
 
 // what the two screens (index: TV, GamePad) show under the menus

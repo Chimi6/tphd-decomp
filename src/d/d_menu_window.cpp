@@ -2099,7 +2099,7 @@ int dMw_c::_create() {
     if (dHdController_c::getRequest() == dHdController_c::TYPE6_e &&
         !dHdController_c::getInstance()->isConnected(dHdController_c::TYPE4_e))
     {
-        mpDialog = dHdDialog_c::create(0, 0, 0, 0.0f, 0.0f);
+        mpDialog = new dHdDialog_c(0, 0, 0.0f, 0.0f);
         mpDialog->setCallback(dMw_controllerCallback, this);
         mpDialog->setMessage(0x156, 0x154, 0x5F3, 0x5F3);
         return cPhs_COMPLEATE_e;
@@ -2160,9 +2160,9 @@ int dMw_c::_execute() {
             if (mpCapture != NULL) {
                 g_padScreen->field_0x11 = 1;
             }
-            mpDialog->move(0);
+            mpDialog->move(false);
         } else {
-            mpDialog->destroy(3);
+            delete mpDialog;
             mpDialog = NULL;
             dMw_capture_delete();
         }

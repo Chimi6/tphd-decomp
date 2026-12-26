@@ -230,7 +230,7 @@ void dFile_select_c::_create() {
     screenSet3Menu();
     screenSetYesNo();
     screenSetDetail();
-    screenSetAmiibo();
+    screenSetStamp();
     screenSetGuide();
     screenSetMsg();
     screenSetCont();
@@ -294,8 +294,8 @@ static DataSelProcFunc DataSelProc[] = {
     &dFile_select_c::backDatSelWait2,
     &dFile_select_c::backDatSelPaneMove,
     &dFile_select_c::ToNameMove2,
-    &dFile_select_c::amiiboMove,
-    &dFile_select_c::amiiboLoadWait,
+    &dFile_select_c::stampMove,
+    &dFile_select_c::reloadWait,
     &dFile_select_c::nextModeWait,
     &dFile_select_c::manualOpen,
 };
@@ -1064,7 +1064,7 @@ void dFile_select_c::menuSelectStart() {
         // HD: the slot is read again before the game starts
         mDoAud_seStart(Z2SE_ENTER_GAME, NULL, 0, 0);
         mDoMemCd_Load(mSelectNum, FALSE);
-        mDataSelProc = DATASELPROC_AMIIBO_LOAD_WAIT;
+        mDataSelProc = DATASELPROC_RELOAD_WAIT;
     } else if (mSelectMenuNum == 0) {
         mDoAud_seStart(Z2SE_SY_CURSOR_OK, NULL, 0, 0);
         mSelIcon->setAlphaRate(0.0f);
@@ -4515,11 +4515,11 @@ void dFile_select_c::manualOpen() {
     }
 }
 
-void dFile_select_c::screenSetAmiibo() {
-    mpAmiibo = new dFile_amiibo_c(1, 1);
+void dFile_select_c::screenSetStamp() {
+    mpStamp = new dMenu_Stamp_c(1, 1);
 }
 
-void dFile_select_c::amiiboLoadWait() {
+void dFile_select_c::reloadWait() {
     int slot;
     s32 result = mDoMemCd_LoadSync(&slot, &mSaveData, sizeof(mSaveData));
 
@@ -4536,20 +4536,20 @@ void dFile_select_c::amiiboLoadWait() {
     }
 }
 
-void dFile_select_c::amiiboMove() {
-    switch (mpAmiibo->mState) {
+void dFile_select_c::stampMove() {
+    switch (mpStamp->mStatus) {
     case 0:
-        mpAmiibo->field_0x3e0 = mFileInfo[mSelectNum]->field_0x50;
-        mpAmiibo->field_0x3e4 = mFileInfo[mSelectNum]->field_0x54;
-        mpAmiibo->open();
+        mpStamp->mFlagsHigh = mFileInfo[mSelectNum]->field_0x50;
+        mpStamp->mFlagsLow = mFileInfo[mSelectNum]->field_0x54;
+        mpStamp->_open();
         break;
     case 1:
         mSelIcon->setAlphaRate(0.0f);
         mpFileSelect3d->drawOff();
-        mpAmiibo->move();
+        mpStamp->_move();
         break;
     case 2:
-        mpAmiibo->close();
+        mpStamp->_close();
         menuCursorShow();
         mDataSelProc = DATASELPROC_MENU_SELECT;
         break;

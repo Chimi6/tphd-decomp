@@ -1,6 +1,8 @@
 #ifndef D_FILE_D_FILE_SELECT_H
 #define D_FILE_D_FILE_SELECT_H
 
+#include "d/d_hd_screen.h"
+#include "d/d_menu_stamp.h"
 #include "d/d_com_inf_game.h"
 #include "m_Do/m_Do_MemCard.h"
 #include "d/d_file_sel_warning.h"
@@ -11,35 +13,7 @@
 
 class dFile_info_c;
 
-// HD: new, shows whether an amiibo can be read; named after what it seems to be
-class dAmiiboIcon_c {
-public:
-    dAmiiboIcon_c(int, int, f32, f32);
-    ~dAmiiboIcon_c();
-    void move(bool i_isHidden);
 
-    /* 0x00 */ u8 field_0x00[0x18];
-};
-
-// HD: new, the screen that comes up over the file menu (state in mState)
-class dFile_amiibo_c : public dDlst_base_c {
-public:
-    dFile_amiibo_c(u8, u8);
-
-    void open();
-    void close();
-    void move();
-
-    virtual void draw();
-    virtual ~dFile_amiibo_c();
-
-    /* 0x004 */ u8 field_0x004[0x3dc];
-    /* 0x3E0 */ int field_0x3e0;
-    /* 0x3E4 */ int field_0x3e4;
-    /* 0x3E8 */ u8 field_0x3e8[0x5c];
-    /* 0x444 */ int mState;
-    /* 0x448 */ u8 field_0x448[8];
-};
 
 class dDlst_FileSel_c : public dDlst_base_c {
 public:
@@ -47,7 +21,7 @@ public:
     virtual ~dDlst_FileSel_c() {
         delete Scr;
         delete mMessageString;
-        delete mpAmiiboIcon;
+        delete mpDialog;
     }
 
     dDlst_FileSel_c() {
@@ -60,13 +34,13 @@ public:
         mMessageString = new dMsgString_c();
         JUT_ASSERT(110, mMessageString != NULL);
 
-        mpAmiiboIcon = new dAmiiboIcon_c(2, 2, -77.5f, 441.0f);
+        mpDialog = new dHdDialog_c(2, 2, -77.5f, 441.0f);
     }
 
     /* 0x04 */ J2DScreen* Scr;
     /* 0x08 */ JUTFont* font[2];
     /* 0x10 */ dMsgString_c* mMessageString;
-    /* 0x14 */ dAmiiboIcon_c* mpAmiiboIcon;  // HD: new
+    /* 0x14 */ dHdDialog_c* mpDialog;  // HD: new
 };
 
 class dFile_select3D_c {
@@ -220,7 +194,6 @@ public:
 // HD: one save slot as it lies in the console's storage
 struct dFile_saveData_c {
     /* 0x000 */ dSv_save_c mSave;
-    /* 0x958 */ u8 field_0x958[0x4A0];  // the same new block as in dSv_info_c
     /* 0xDF8 */ u32 mCheckSum[2];
 };
 
@@ -284,8 +257,8 @@ public:
         /* 0x34 */ DATASELPROC_BACK_DAT_SEL_WAIT2,
         /* 0x35 */ DATASELPROC_BACK_DAT_SEL_PANE_MOVE,
         /* 0x36 */ DATASELPROC_TO_NAME_MOVE2,
-        /* 0x37 */ DATASELPROC_AMIIBO_MOVE,
-        /* 0x38 */ DATASELPROC_AMIIBO_LOAD_WAIT,
+        /* 0x37 */ DATASELPROC_STAMP_MOVE,
+        /* 0x38 */ DATASELPROC_RELOAD_WAIT,
         /* 0x39 */ DATASELPROC_NEXT_MODE_WAIT,
         /* 0x3A */ DATASELPROC_MANUAL_OPEN,  // HD: new
     };
@@ -473,9 +446,9 @@ public:
     void contDataMoveWait();
     void menuToContMove();
     void nameInputCancelMove();
-    void amiiboMove();
-    void amiiboLoadWait();
-    void screenSetAmiibo();
+    void stampMove();
+    void reloadWait();
+    void screenSetStamp();
     void screenSetGuide();
     void screenSetMsg();
     void screenSetCont();
@@ -536,7 +509,7 @@ public:
     /* 0x0060 */ dDlst_FileSelGuide_c mGuideSel;  // HD: the button guide
     /* 0x006C */ dDlst_FileSelMsg_c mMsgSel;  // HD: the message window
     /* 0x0080 */ dDlst_FileSelCont_c mContSel;  // HD: the buttons to touch
-    /* 0x008C */ dFile_amiibo_c* mpAmiibo;  // HD: new
+    /* 0x008C */ dMenu_Stamp_c* mpStamp;  // HD: new
     /* 0x0090 */ dSelect_cursor_c* mSelIcon;
     /* 0x0094 */ dSelect_cursor_c* mSelIcon2;
     /* 0x0098 */ dName_c* mpName;
