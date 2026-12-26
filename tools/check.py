@@ -507,7 +507,7 @@ class Unit:
 
     def link(self):
         o = self.obj
-        self.base, self.gaps, at = {}, [], OURS
+        self.base, self.gaps, at = {}, [], OURS + 0x100  # nothing at the round address: inputs hit it by chance
         for i, fl in enumerate(o.flags):
             if fl & 2 and o.size[i]:
                 at = (at + max(4, o.align[i]) - 1) & -max(4, o.align[i])

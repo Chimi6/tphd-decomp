@@ -4963,3 +4963,8 @@ address,file,name
 028C274C,,_ZN4dBgS8ShdwDrawEP13cBgS_ShdwDraw
 101268F4,src/d/d_shop_system.cpp,_ZL12l_selectWait
 101268F8,src/d/d_shop_system.cpp,_ZL12l_decideWait
+02ABA10C,src/d/d_stage.cpp,_Z13dStage_Deleteb
+02AA8020,,_ZN13dSv_zoneBit_c15clearRoomSwitchEv
+02AA8144,,_ZN13dSv_zoneBit_c13clearRoomItemEv
+02AB9C34,src/d/d_stage.cpp,_ZN15dStage_roomDt_c13initFileList2Ev
+02AB9B74,src/d/d_stage.cpp,_ZN20dStage_roomControl_c8initZoneEv
