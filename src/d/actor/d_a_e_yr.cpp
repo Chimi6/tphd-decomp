@@ -2249,9 +2249,7 @@ static int daE_Yr_Execute(e_yr_class* i_this) {
     if (unkXyzP != NULL) {
         f32 temp_f28 = 0.3f + TREG_F(19);
         actor->current.pos.x += unkXyzP->x * temp_f28;
-#if DEBUG
         actor->current.pos.y += unkXyzP->y * temp_f28;
-#endif
         actor->current.pos.z += unkXyzP->z * temp_f28;
     }
 
