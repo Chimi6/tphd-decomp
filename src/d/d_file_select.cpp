@@ -732,6 +732,7 @@ void dFile_select_c::dataSelectStart() {
         mSelectMenuNum = 0xFF;
 
         mLastSelectMenuNum = mSelectMenuNum;
+        mPrevSelectMenuNum = 0xFF;
 
 
         headerTxtSet(msgTbl[mSelectNum], 1, 0);
@@ -1061,7 +1062,7 @@ void dFile_select_c::menuSelect() {
 void dFile_select_c::menuSelectStart() {
     if (mSelectMenuNum == 1) {
         // HD: the slot is read again before the game starts
-        mDoAud_seStart(Z2SE_SY_CURSOR_OK, NULL, 0, 0);
+        mDoAud_seStart(Z2SE_ENTER_GAME, NULL, 0, 0);
         mDoMemCd_Load(mSelectNum, FALSE);
         mDataSelProc = DATASELPROC_AMIIBO_LOAD_WAIT;
     } else if (mSelectMenuNum == 0) {
@@ -1426,7 +1427,7 @@ void dFile_select_c::ToCopyPaneMove() {
         isSelWakuAlpha == true && isNameMove == true)
     {
         field_0x026b = 0;
-        Vec pos = mCpSelPane[field_0x026b]->getGlobalVtxCenter(false, 0);
+        Vec pos = mCpSelPane[field_0x026b]->getGlobalVtxCenter(true, 0);
         mSelIcon2->setPos(pos.x, pos.y, mCpSelPane[field_0x026b]->getPanePtr(), true);
         mSelIcon2->setAlphaRate(1.0f);
 
@@ -1659,7 +1660,7 @@ void dFile_select_c::copyDataToSelectMoveAnm() {
             mCpSelPane_gold[field_0x026b]->setAlpha(0xff);
             mCpSelPane_gold2[field_0x026b]->setAlpha(0xff);
 
-            Vec pos = mCpSelPane[field_0x026b]->getGlobalVtxCenter(false, 0);
+            Vec pos = mCpSelPane[field_0x026b]->getGlobalVtxCenter(true, 0);
             mSelIcon2->setPos(pos.x, pos.y, mCpSelPane[field_0x026b]->getPanePtr(), true);
             mSelIcon2->setAlphaRate(1.0f);
         }
@@ -1763,9 +1764,15 @@ void dFile_select_c::yesnoMenuMoveAnmInitSet(int param_1, int param_2) {
         field_0x0269 = true;
     }
 
+    // HD: new, the question that starts on "yes"
+    if (param_1 == 1169) {
+        field_0x0268 = 1;
+        field_0x0269 = 0;
+    }
+
     mTouchNum = field_0x0268;
 
-    if (param_1 == 1139) {
+    if (param_1 == 1139 || param_1 == 1169) {
         field_0x0281 = true;
         ((J2DTextBox*)mYnSelTxtPane[field_0x0268]->getPanePtr())->setWhite(JUtility::TColor(0xff, 0xff, 0xff, 0xff));
         ((J2DTextBox*)mYnSelTxtPane[field_0x0269]->getPanePtr())->setWhite(JUtility::TColor(0x96, 0x96, 0x96, 0xff));
@@ -1882,7 +1889,7 @@ void dFile_select_c::yesnoCursorShow() {
         mYnSelPane_g[field_0x0268]->setAlpha(0xff);
         mYnSelPane_gr[field_0x0268]->setAlpha(0xff);
 
-        Vec pos = mYnSelPane[field_0x0268]->getGlobalVtxCenter(0, 0);
+        Vec pos = mYnSelPane[field_0x0268]->getGlobalVtxCenter(true, 0);
         mSelIcon->setPos(pos.x, pos.y, mYnSelPane[field_0x0268]->getPanePtr(), true);
         mSelIcon->setAlphaRate(1.0f);
         mSelIcon->setParam(0.96f, 0.84f, 0.06f, 0.5f, 0.5f);
@@ -2033,7 +2040,7 @@ void dFile_select_c::YesNoCancelMove() {
         case 1:
             if (mSelectMenuNum != 0xff) {
                 Vec vtxCenter;
-                vtxCenter = m3mSelPane[mSelectMenuNum]->getGlobalVtxCenter(false, 0);
+                vtxCenter = m3mSelPane[mSelectMenuNum]->getGlobalVtxCenter(true, 0);
                 mSelIcon->setPos(vtxCenter.x, vtxCenter.y,
                                  m3mSelPane[mSelectMenuNum]->getPanePtr(), true);
                 mSelIcon->setAlphaRate(1.0f);
@@ -2586,7 +2593,7 @@ void dFile_select_c::screenSet() {
     JUT_ASSERT(5209, mSelIcon != NULL);
     mSelIcon->setParam(0.96f, 0.94f, 0.03f, 0.7f, 0.7f);
     Vec vtxCenter;
-    vtxCenter = mSelFilePanes[mSelectNum]->getGlobalVtxCenter(false, 0);
+    vtxCenter = mSelFilePanes[mSelectNum]->getGlobalVtxCenter(true, 0);
     mSelIcon->setPos(vtxCenter.x, vtxCenter.y, mSelFilePanes[mSelectNum]->getPanePtr(), true);
     mSelIcon->setAlphaRate(0.0f);
 
@@ -2704,7 +2711,7 @@ void dFile_select_c::screenSetCopySel() {
     mSelIcon2 = new dSelect_cursor_c(0, 1.0f, NULL);
     JUT_ASSERT(5406, mSelIcon2 != NULL);
     mSelIcon2->setParam(0.96f, 0.94f, 0.03f, 0.7f, 0.7f);
-    Vec center = mCpSelPane[0]->getGlobalVtxCenter(false, 0);
+    Vec center = mCpSelPane[0]->getGlobalVtxCenter(true, 0);
     mSelIcon2->setPos(center.x, center.y, mCpSelPane[0]->getPanePtr(), true);
     mSelIcon2->setAlphaRate(0.0f);
 
@@ -3071,7 +3078,7 @@ void dFile_select_c::selFileCursorShow() {
     mSelFileGoldPane[mSelectNum]->setAlpha(0xff);
     mSelFileGold2Pane[mSelectNum]->setAlpha(0xff);
 
-    Vec local_1c = mSelFilePanes[mSelectNum]->getGlobalVtxCenter(false, 0);
+    Vec local_1c = mSelFilePanes[mSelectNum]->getGlobalVtxCenter(true, 0);
     mSelIcon->setPos(local_1c.x, local_1c.y, mSelFilePanes[mSelectNum]->getPanePtr(), true);
     mSelIcon->setAlphaRate(1.0f);
     mSelIcon->setParam(0.96f, 0.94f, 0.03f, 0.7f, 0.7f);
@@ -3113,7 +3120,7 @@ void dFile_select_c::menuCursorShow() {
         m3mSelPane_g[mSelectMenuNum]->setAlpha(0xff);
         m3mSelPane_gr[mSelectMenuNum]->setAlpha(0xff);
 
-        Vec local_24 = m3mSelPane[mSelectMenuNum]->getGlobalVtxCenter(false, 0);
+        Vec local_24 = m3mSelPane[mSelectMenuNum]->getGlobalVtxCenter(true, 0);
         mSelIcon->setPos(local_24.x, local_24.y, m3mSelPane[mSelectMenuNum]->getPanePtr(), true);
         mSelIcon->setAlphaRate(1.0f);
         mSelIcon->setParam(0.96f, 0.84f, 0.06f, 0.5f, 0.5f);
@@ -4113,7 +4120,7 @@ void dFile_select3D_c::_move() {
     }
 
     cXyz stack_20;
-    Vec stack_8 = mPaneMgr->getGlobalVtxCenter(false, 0);
+    Vec stack_8 = mPaneMgr->getGlobalVtxCenter(true, 0);
     toItem3Dpos(oREG_F(0) + (stack_8.x + field_0x03b8.x), oREG_F(1) + (stack_8.y + field_0x03b8.y), oREG_F(2) + 720.0f, &stack_20);
     field_0x03a4.set(stack_20);
     field_0x03b0.set(0, 0, 0);
@@ -4564,7 +4571,7 @@ void dFile_select_c::setSaveDataToGame() {
 }
 
 void dFile_select_c::toNameSelect() {
-    mDoAud_seStart(Z2SE_SY_CURSOR_OK, NULL, 0, 0);
+    mDoAud_seStart(Z2SE_SY_CURSOR_CANCEL, NULL, 0, 0);
     mSelIcon->setAlphaRate(0.0f);
     yesnoMenuMoveAnmInitSet(1149, 1139);
     msgMoveAnmInitSet(2859, 2849);

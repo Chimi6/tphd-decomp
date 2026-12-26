@@ -38,6 +38,7 @@ public:
     /* 0x3E4 */ int field_0x3e4;
     /* 0x3E8 */ u8 field_0x3e8[0x5c];
     /* 0x444 */ int mState;
+    /* 0x448 */ u8 field_0x448[8];
 };
 
 class dDlst_FileSel_c : public dDlst_base_c {
@@ -219,6 +220,7 @@ public:
 // HD: one save slot as it lies in the console's storage
 struct dFile_saveData_c {
     /* 0x000 */ dSv_save_c mSave;
+    /* 0x958 */ u8 field_0x958[0x4A0];  // the same new block as in dSv_info_c
     /* 0xDF8 */ u32 mCheckSum[2];
 };
 

@@ -73,6 +73,12 @@ public:
     void save(u16 i_slot, void* i_buffer, u32 i_size);
     void erase(u16 i_slot);  // HD: new
     void copy(u16 i_from, u16 i_to);  // HD: new
+
+    // the forms of the reference, for files that are not reworked yet
+    void load();
+    s32 LoadSync(void* i_buffer, u32 i_size, u32 i_position);
+    void save(void* i_buffer, u32 i_size, u32 i_position);
+    u32 getStatus(u32);
     void store();
     s32 SaveSync();
     u32 getStatus();
@@ -122,7 +128,7 @@ public:
     /* 0x08 */ s32 mCardCommand;
     /* 0x0C */ u16 mSlot;  // HD: new
     /* 0x10 */ s32 mCardState;
-    /* 0x14 */ s32 field_0x14;
+    /* 0x14 */ s32 field_0x1fc8;
     /* 0x18 */ OSMutex mMutex;
     /* 0x44 */ OSCond mCond;
     s32 mNandState;
@@ -148,6 +154,22 @@ inline u8 mDoMemCd_getProbeStat() {
 
 inline void mDoMemCd_clearProbeStat() {
     g_mDoMemCd_control.clearProbeStat();
+}
+
+inline void mDoMemCd_Load() {
+    g_mDoMemCd_control.load();
+}
+
+inline u32 mDoMemCd_LoadSync(void* i_buffer, u32 i_size, u32 i_position) {
+    return g_mDoMemCd_control.LoadSync(i_buffer, i_size, i_position);
+}
+
+inline void mDoMemCd_save(void* i_data, u32 i_size, u32 i_position) {
+    g_mDoMemCd_control.save(i_data, i_size, i_position);
+}
+
+inline u32 mDoMemCd_getStatus(u32 param_0) {
+    return g_mDoMemCd_control.getStatus(param_0);
 }
 
 inline void mDoMemCd_erase(u16 i_slot) {

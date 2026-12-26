@@ -64,6 +64,7 @@ public:
     /* 0x50 */ int field_0x50;  // HD: new
     /* 0x54 */ int field_0x54;  // HD: new
     /* 0x58 */ dSv_save_c mSave;  // HD: new, a copy of the slot
+    /* 0x9B0 */ u8 field_0x9b0[0x4A0];  // HD: new, the end of the slot
 };
 
 typedef void (dFile_info_c::*warningFunc)(void);

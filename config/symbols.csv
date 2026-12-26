@@ -1091,7 +1091,7 @@ address,file,name
 0293F62C,,_ZN14dFile_select_c23fileInfoScaleAnmInitSetEii
 0293F6C0,,_ZN14dFile_select_c16fileInfoScaleAnmEv
 0293F784,,_ZN14dFile_select_c15modoruTxtChangeEh
-0293F98C,,_ZN14dFile_select_c12setAcceptTxtEj
+0293F98C,,_ZN14dFile_select_c12setAcceptTxtEm
 0293FD2C,,_ZN14dFile_select_c26copySelectWakuAlpahAnmInitEhhhh
 0293FE3C,,_ZN14dFile_select_c16menuWakuAlpahAnmEh
 02940060,,_ZN14dFile_select_c21copySelMoveAnmInitSetEii
@@ -1118,7 +1118,7 @@ address,file,name
 0293B0E8,,_ZN14dFile_select_c14screenSetGuideEv
 0293B4D8,,_ZN14dFile_select_c12screenSetMsgEv
 0293B6CC,,_ZN14dFile_select_c13screenSetContEv
-0293BCA8,,_ZN14dFile_select_c10setBackTxtEj
+0293BCA8,,_ZN14dFile_select_c10setBackTxtEm
 0293BDDC,,_ZN14dFile_select_c18contMoveAnmInitSetEii
 02941CD0,,_ZN14dFile_select_c16MemCardCheckMainEv
 02941D1C,,_ZN14dFile_select_c12dataSelectInEv
@@ -1216,8 +1216,8 @@ address,file,name
 0294BF00,,_ZN12dFile_info_c5_drawEv
 0294E5AC,,_ZN15dFile_warning_c5_drawEv
 02AF2538,,_ZN15mDoMemCd_Ctrl_c4loadEti
-02AF25B8,,_ZN15mDoMemCd_Ctrl_c4saveEtPvj
-02AF26E4,,_ZN15mDoMemCd_Ctrl_c8LoadSyncEPiPvj
+02AF25B8,,_ZN15mDoMemCd_Ctrl_c4saveEtPvm
+02AF26E4,,_ZN15mDoMemCd_Ctrl_c8LoadSyncEPiPvm
 02AF2648,,_ZN15mDoMemCd_Ctrl_c12SaveSyncNANDEv
 02AF28DC,,_ZN15mDoMemCd_Ctrl_c13getStatusNANDEv
 02A8C294,,_ZN7dName_cC2EP7J2DPane
