@@ -2068,7 +2068,7 @@ int daAlink_c::procGoatMove() {
     if (sp14.z < 700.0f) {
         if (sp14.z > 0.0f) {
             if (fabsf(sp14.x) < 70.0f) {
-                if (doTrigger() || doButton()) {
+                if (l_cutsceneAction.get()->checkTrig() || l_cutsceneAction.get()->checkHold()) {
                     mProcVar3.field_0x300e = 1;
                     ((daCow_c*)temp_r3)->setCrazyBeforeCatch();
                 }
@@ -2083,7 +2083,7 @@ int daAlink_c::procGoatMove() {
         }
     }
 
-    if (!doButton()) {
+    if (!l_cutsceneAction.get()->checkHold()) {
         mProcVar3.field_0x300e = 0;
     }
 
@@ -2335,7 +2335,7 @@ int daAlink_c::procGoatCatch() {
         return 1;
     }
 
-    if (!doButton() || (!mLinkAcch.ChkGroundHit() && (!checkMagneBootsOn() || !checkNoResetFlg0(FLG0_UNK_2000))) || (field_0x3198 > 0 && mNormalSpeed >= 30.0f)) {
+    if (!l_cutsceneAction.get()->checkHold() || (!mLinkAcch.ChkGroundHit() && (!checkMagneBootsOn() || !checkNoResetFlg0(FLG0_UNK_2000))) || (field_0x3198 > 0 && mNormalSpeed >= 30.0f)) {
         if (checkMagneBootsOn()) {
             cancelMagneBootsOn();
         }
@@ -2520,9 +2520,9 @@ int daAlink_c::procGoronMove() {
     if (mAttention->getActionBtnB() != NULL && mAttention->getActionBtnB()->mType == fopAc_attn_CARRY_e) {
         setDoStatus(BUTTON_STATUS_UNK_145);
 
-        if (doTrigger()) {
+        if (l_cutsceneAction.get()->checkTrig()) {
             mProcVar3.field_0x300e = 1;
-        } else if (!doButton()) {
+        } else if (!l_cutsceneAction.get()->checkHold()) {
             mProcVar3.field_0x300e = 0;
         }
         if (mProcVar3.field_0x300e != 0) {

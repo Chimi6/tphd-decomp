@@ -1,6 +1,7 @@
 #ifndef D_A_D_A_ALINK_H
 #define D_A_D_A_ALINK_H
 
+#include "d/d_cursor_mng.h"
 #include "JSystem/J3DGraphAnimator/J3DMaterialAnm.h"
 #include "JSystem/J3DGraphBase/J3DMatBlock.h"
 #include "Z2AudioLib/Z2WolfHowlMgr.h"
@@ -154,26 +155,47 @@ public:
     /* 0x38 */ f32 mPosY;
 };
 
-class daAlink_sight_c : public daPy_sightPacket_c {
+// HD: the sight is a cursor like the menus' ones, drawn from a layout file
+class daAlink_sight_c : public mDoGph_gInf_c::csr_c {
 public:
-    daAlink_sight_c() {}
-    BOOL create();
-    void onLockFlg();
-
-    virtual void draw();
-    virtual ~daAlink_sight_c() {}
-
-    void update() {
-        mLockCursor.update();
+    daAlink_sight_c(const char* i_action) : mDoGph_gInf_c::csr_c(i_action) {
+        mBlurCB.setOldPosP(&m_oldEffPos, &m_oldOldEffPos);
     }
 
+    virtual ~daAlink_sight_c() {}
+    virtual void draw(f32 i_posX, f32 i_posY);
+    virtual bool isPointer() { return false; }
+
+    BOOL create();
+    void update();
+    void onLockFlg();
+    void setCursor(int i_no);
+    void setDraw(BOOL i_draw, int i_type);
+    void enableStickAim(BOOL i_enable);
+    BOOL checkTouchAim();
+
+    void setPos(const cXyz* i_pos) { mPos = *i_pos; }
+    cXyz* getPosP() { return &mPos; }
+    u8 getDrawFlg() { return mDrawFlag; }
+    void offDrawFlg() { mDrawFlag = false; }
     u8 getLockFlg() { return mLockFlag; }
     void offLockFlg() { mLockFlag = false; }
 
-    /* 0x4C */ u8 mLockFlag;
-    /* 0x4D */ u8 field_0x4d[3];
-    /* 0x50 */ daAlink_lockCursor_c mLockCursor;
-};
+    /* 0x10 */ cXyz mPos;
+    /* 0x1C */ dDlst_blo_c* mpBlo;
+    /* 0x20 */ dDlst_blo_c::anm_c* mpAnm;
+    /* 0x24 */ daAlink_lockCursor_c mLockCursor;
+    /* 0x60 */ dPa_hermiteEcallBack_c mBlurCB;
+    /* 0x78 */ s16 mAngleZ;
+    /* 0x7A */ u8 mAimState;
+    /* 0x7B */ u8 mAimTimer;
+    /* 0x7C */ u8 mDrawFlag;
+    /* 0x7D */ u8 mLockFlag;
+    /* 0x7E */ u8 field_0x7e;
+    /* 0x7F */ u8 mHideFlag;
+    /* 0x80 */ s8 field_0x80;
+    /* 0x81 */ u8 field_0x81;
+};  // Size: 0x84
 
 class daAlink_footData_c {
 public:
@@ -4061,11 +4083,8 @@ public:
     /* 0x01FD0 */ daPy_frameCtrl_c mUnderFrameCtrl[3];
     /* 0x02018 */ daPy_frameCtrl_c mUpperFrameCtrl[3];
     /* 0x02060 */ mDoExt_MtxCalcOldFrame* m_oldFrameCalc;
-    /* 0x02064 */ daAlink_sight_c mSight;
-#if PLATFORM_WII
-    u8 unk_0x20f0[4];
-#endif
-    /* 0x02104 */ u8 field_hd_0x2104[0x20];  // new in HD: the sight starts at 0x20A0 there, with another layout
+    /* 0x02074 */ dCsr_mng_c::csr_c mAimCursor;  // new in HD
+    /* 0x020A0 */ daAlink_sight_c mSight;
     /* 0x020F0 */ daPy_anmHeap_c mAnmHeap3;
     /* 0x02104 */ daPy_anmHeap_c mAnmHeap4;
     /* 0x02118 */ daPy_anmHeap_c mFaceBtpHeap;
@@ -4449,7 +4468,9 @@ public:
     /* 0x0341D */ u8 mSpinDirection;  // of the turned stick: 2 is none
     /* 0x0341E */ u8 field_hd_0x341e;
     /* 0x0341F */ u8 field_hd_0x341f;
-    /* 0x03420 */ u8 field_hd_0x3420[8];
+    /* 0x03420 */ u8 field_hd_0x3420[2];
+    /* 0x03422 */ u8 field_hd_0x3422;
+    /* 0x03423 */ u8 field_hd_0x3423[5];
     /* 0x03428 */ s16 field_hd_0x3428;
     /* 0x0342A */ u8 field_hd_0x342a[2];
     /* 0x0342C */ s16 field_hd_0x342c;
@@ -4580,8 +4601,8 @@ public:
     /* 0x0378C */ cXyz field_0x378c;
     /* 0x03798 */ cXyz field_0x3798;
     /* 0x037A4 */ cXyz field_0x37a4;
+    /* 0x038B4 */ cXyz mSightPos;  // new in HD
     /* 0x037B0 */ cXyz mLastFootPos[2];
-    /* 0x038CC */ cXyz field_hd_0x38cc;  // new in HD
     /* 0x037C8 */ cXyz field_0x37c8;
     /* 0x037D4 */ cXyz field_0x37d4;
     /* 0x037E0 */ cXyz mHeldItemRootPos;

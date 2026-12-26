@@ -148,7 +148,9 @@ BOOL daAlink_c::setBodyAngleToCamera() {
 
 void daAlink_c::setSubjectMode() {
     dComIfGp_setPlayerStatus0(0, 0x2000);
+    mSight.setDraw(false, 0);
     seStartSystem(Z2SE_SUBJ_VIEW_IN);
+    field_hd_0x3432 = 30;
 }
 
 BOOL daAlink_c::subjectCancelTrigger() {
@@ -363,7 +365,9 @@ u32 daAlink_c::checkPlayerNoDraw() {
 }
 
 daAlink_c::daAlink_c()
-    : mAnmHeap3(0),
+    : mAimCursor("AimCursor"),
+      mSight("AimCursor"),
+      mAnmHeap3(0),
       mAnmHeap4(0),
       mFaceBtpHeap(0x800),
       mFaceBtkHeap(0x400),

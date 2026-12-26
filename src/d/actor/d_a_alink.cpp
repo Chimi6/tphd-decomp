@@ -6,6 +6,8 @@
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/actor/d_a_alink.h"
+#include "d/d_map_gx.h"
+#include "d/d_hd_trial.h"
 #include "JSystem/J2DGraph/J2DAnmLoader.h"
 #include "JSystem/J3DGraphBase/J3DMaterial.h"
 #include "JSystem/J3DGraphLoader/J3DAnmLoader.h"
@@ -118,6 +120,22 @@ static dInputAction_c l_hotkeyRightAction;
 static dInputAction_c l_hotkeyLeftAction;
 static dInputAction_c l_hotkeyMidAction;
 static dHdUiHandle_c l_hawkeyeUi;
+
+extern u8 g_mapMirrorOn;  // HD: whether the world can be mirrored at all
+
+// HD: the pad as the player asks for it, in d_com_inf_game.cpp and m_Re_controller_pad.cpp
+u32 dComIfG_getPlayTrigA(u32 i_padNo);
+u32 dComIfG_getPlayHoldA(u32 i_padNo);
+u32 dComIfG_getRodTrigA(u32 i_padNo);
+u32 dComIfG_getHoldX(u32 i_padNo);
+u32 dComIfG_getHoldY(u32 i_padNo);
+u32 dComIfG_getHoldZ(u32 i_padNo);
+u32 dComIfG_getHoldL(u32 i_padNo);
+u32 dComIfG_getTrigX(u32 i_padNo);
+u32 dComIfG_getTrigY(u32 i_padNo);
+u32 dComIfG_getTrigZ(u32 i_padNo);
+u32 dComIfG_getTrigL(u32 i_padNo);
+f32 dComIfGp_magnifyDamage(f32 i_rate);
 
 void daAlink_c::initInputActions() {
     l_playerMovementAction = dInputAction_c("PlayerMovement");
@@ -304,34 +322,34 @@ daAlink_BckData const daAlink_c::m_mainBckSword[5] = {
 };
 
 daAlink_BckData const daAlink_c::m_mainBckFishing[28] = {
-    {dRes_ID_ALANM_BCK_ATRFWS_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_ATRFDS_e, dRes_ID_ALANM_BCK_DASHFISHR_e},
-    {dRes_ID_ALANM_BCK_ATBW_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_ATBD_e, dRes_ID_ALANM_BCK_DASHFISHR_e},
-    {dRes_ID_ALANM_BCK_ATRBWS_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_ATRBDS_e, dRes_ID_ALANM_BCK_DASHFISHR_e},
-    {dRes_ID_ALANM_BCK_ATSWLS_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_ATRSWLS_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_ATSWRS_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_ATRSWRS_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_ATSDLS_e, dRes_ID_ALANM_BCK_DASHFISHR_e},
-    {dRes_ID_ALANM_BCK_ATRSDLS_e, dRes_ID_ALANM_BCK_DASHFISHR_e},
-    {dRes_ID_ALANM_BCK_ATSDRS_e, dRes_ID_ALANM_BCK_DASHFISHR_e},
-    {dRes_ID_ALANM_BCK_ATRSDRS_e, dRes_ID_ALANM_BCK_DASHFISHR_e},
-    {dRes_ID_ALANM_BCK_WALKH_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_ATRBWH_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_ATL_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_ATR_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_WALKS_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_DASHS_e, dRes_ID_ALANM_BCK_DASHFISHR_e},
+    {dRes_ID_ALANM_BCK_ATRFWS_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_ATRFDS_e, dRes_ID_ALANM_BCK_DASHFISH_e},
+    {dRes_ID_ALANM_BCK_ATBW_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_ATBD_e, dRes_ID_ALANM_BCK_DASHFISH_e},
+    {dRes_ID_ALANM_BCK_ATRBWS_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_ATRBDS_e, dRes_ID_ALANM_BCK_DASHFISH_e},
+    {dRes_ID_ALANM_BCK_ATSWLS_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_ATRSWLS_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_ATSWRS_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_ATRSWRS_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_ATSDLS_e, dRes_ID_ALANM_BCK_DASHFISH_e},
+    {dRes_ID_ALANM_BCK_ATRSDLS_e, dRes_ID_ALANM_BCK_DASHFISH_e},
+    {dRes_ID_ALANM_BCK_ATSDRS_e, dRes_ID_ALANM_BCK_DASHFISH_e},
+    {dRes_ID_ALANM_BCK_ATRSDRS_e, dRes_ID_ALANM_BCK_DASHFISH_e},
+    {dRes_ID_ALANM_BCK_WALKH_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_ATRBWH_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_ATL_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_ATR_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_WALKS_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_DASHS_e, dRes_ID_ALANM_BCK_DASHFISH_e},
     {dRes_ID_ALANM_BCK_SWIMWAIT_e, dRes_ID_ALANM_BCK_SWIMWAITS_e},
-    {dRes_ID_ALANM_BCK_STEPL_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_STEPR_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_STEPL_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_STEPR_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_WAITS_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_WAITB_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
-    {dRes_ID_ALANM_BCK_WAITBTOA_e, dRes_ID_ALANM_BCK_WALKFISHR_e},
+    {dRes_ID_ALANM_BCK_STEPL_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_STEPR_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_STEPL_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_STEPR_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_WAITS_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_WAITB_e, dRes_ID_ALANM_BCK_WALKFISH_e},
+    {dRes_ID_ALANM_BCK_WAITBTOA_e, dRes_ID_ALANM_BCK_WALKFISH_e},
 };
 
 daAlink_AnmData const daAlink_c::m_anmDataTable[daAlink_c::ANM_MAX] = {
@@ -9461,6 +9479,19 @@ void daAlink_c::setStickData() {
     mItemTrigger = 0;
     mItemButton = 0;
     mHeavySpeedMultiplier = 1.0f;
+    mSpinDirection = 2;
+    field_hd_0x3049 = 0;
+    mHdTrigger = 0;
+    mHdButton = 0;
+    mSwordTrigger = false;
+
+    // HD: the do button counts for some frames
+    if (mDoTriggerTimer >= 0) {
+        mDoTriggerTimer--;
+    }
+    if (mDoTriggerTimer < 0 && (getDoAction()->get()->checkTrig())) {
+        mDoTriggerTimer = 3;
+    }
 
     if (checkEventRun()
         && mProcID != PROC_GRASS_WHISTLE_WAIT
@@ -9523,11 +9554,45 @@ void daAlink_c::setStickData() {
             mStickValue = JMAFastSqrt(SQUARE(mg_rod->getRodStickX()) + SQUARE(mg_rod->getRodStickY()));
             mStickAngle = cM_atan2s(-mg_rod->getRodStickX(), mg_rod->getRodStickY());
         } else {
-            mStickValue = mDoCPd_c::getStickValue(PAD_1);
-            mStickAngle = mDoCPd_c::getStickAngle3D(PAD_1) - -0x8000;
+            const dInputStick_c& stick = l_playerMovementAction.get()->getStick();
+            f32 stick_x = stick.x;
+            f32 stick_y = stick.y;
+            if (!g_mapMirrorOn || g_mapNotMirrored) {
+                stick_x = -stick_x;
+            }
+
+            f32 value = JMAFastSqrt(SQUARE(stick_x) + SQUARE(stick_y));
+            if (mDoTriggerTimer >= 0 && mStickValue >= getFrontRollRate() && value < getFrontRollRate()) {
+                // HD: a stick let go right after the button still gives a roll
+                mStickValue = 0.75f;
+            } else {
+                mStickValue = value;
+                mStickAngle = cM_atan2s(stick_x, stick_y);
+            }
         }
 
         mMoveValue = mStickValue;
+        if (checkHeavyStateOn(TRUE, TRUE) &&
+            (!checkBootsOrArmorHeavy() || !checkNoResetFlg0(FLG0_WATER_IN_MOVE)))
+        {
+            if (checkWolf() && checkHeavyStateOn(TRUE, FALSE) && mSinkShapeOffset < -30.0f) {
+                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mInputFactor * 0.7f;
+            } else {
+                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mInputFactor;
+            }
+        } else if (checkBootsOrArmorHeavy()) {
+            if (checkZoraWearAbility()) {
+                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mZoraWaterInputFactor;
+            } else {
+                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mWaterInputFactor;
+            }
+        } else if ((checkWolf() && field_0x2fbc == 11 && checkWaterPolygonUnder()) ||
+                   mGndPolyAtt0 == 11)
+        {
+            onNoResetFlg0(FLG0_HEAVY_STATE);
+            mHeavySpeedMultiplier = mpHIO->mWolf.m.mUnderwaterInputRate;
+        }
+
         mMoveAngle = mStickAngle + dCam_getControledAngleY(dComIfGp_getCamera(field_0x317c));
 
         if (checkMagneBootsOn()) {
@@ -9550,73 +9615,62 @@ void daAlink_c::setStickData() {
             field_0x2fb9 = 1;
         }
 
-        if (mDoCPd_c::getTrigB(PAD_1)) {
-            mItemTrigger |= (daAlink_ITEM_BTN)BTN_B;
-        }
-        if (mDoCPd_c::getTrigA(PAD_1)) {
-            mItemTrigger |= (daAlink_ITEM_BTN)BTN_A;
-        }
-        if (mDoCPd_c::getTrigX(PAD_1)) {
-            mItemTrigger |= (daAlink_ITEM_BTN)BTN_X;
-        }
-        if (mDoCPd_c::getTrigY(PAD_1)) {
-            mItemTrigger |= (daAlink_ITEM_BTN)BTN_Y;
-        }
-        if (mDoCPd_c::getTrigZ(PAD_1)) {
-            mItemTrigger |= (daAlink_ITEM_BTN)BTN_Z;
-        }
-        if (mDoCPd_c::getTrigL(PAD_1)) {
-            mItemTrigger |= (daAlink_ITEM_BTN)BTN_L;
-        }
-        if (mDoCPd_c::getTrigLockR(PAD_1)) {
-            mItemTrigger |= (daAlink_ITEM_BTN)BTN_R;
+        if (usingFishRod) {
+            if (dComIfG_getRodTrigA(PAD_1)) {
+                mItemTrigger |= (daAlink_ITEM_BTN)BTN_A;
+            }
+        } else {
+            if (dComIfG_getPlayTrigA(PAD_1)) {
+                mItemTrigger |= (daAlink_ITEM_BTN)BTN_A;
+            }
+            if (dComIfG_getPlayHoldA(PAD_1)) {
+                mItemButton |= (daAlink_ITEM_BTN)BTN_A;
+            }
         }
 
-        if (mDoCPd_c::getHoldA(PAD_1)) {
-            mItemButton |= (daAlink_ITEM_BTN)BTN_A;
-        }
-        if (mDoCPd_c::getHoldB(PAD_1)) {
-            mItemButton |= (daAlink_ITEM_BTN)BTN_B;
-        }
-        if (mDoCPd_c::getHoldX(PAD_1)) {
+        if (dComIfG_getHoldX(PAD_1)) {
             mItemButton |= (daAlink_ITEM_BTN)BTN_X;
         }
-        if (mDoCPd_c::getHoldY(PAD_1)) {
+        if (dComIfG_getHoldY(PAD_1)) {
             mItemButton |= (daAlink_ITEM_BTN)BTN_Y;
         }
-        if (mDoCPd_c::getHoldZ(PAD_1)) {
-            mItemButton |= (daAlink_ITEM_BTN)BTN_Z;
-        }
-        if (mDoCPd_c::getHoldL(PAD_1)) {
+        if (dComIfG_getHoldL(PAD_1)) {
             mItemButton |= (daAlink_ITEM_BTN)BTN_L;
         }
-        if (mDoCPd_c::getHoldLockR(PAD_1)) {
-            mItemButton |= (daAlink_ITEM_BTN)BTN_R;
+        if (dComIfG_getTrigX(PAD_1)) {
+            mItemTrigger |= (daAlink_ITEM_BTN)BTN_X;
+        }
+        if (dComIfG_getTrigY(PAD_1)) {
+            mItemTrigger |= (daAlink_ITEM_BTN)BTN_Y;
+        }
+        if (dComIfG_getTrigZ(PAD_1)) {
+            mItemTrigger |= (daAlink_ITEM_BTN)BTN_Z;
+        }
+        if (dComIfG_getHoldZ(PAD_1)) {
+            mItemButton |= (daAlink_ITEM_BTN)BTN_Z;
+        }
+        if (dComIfG_getTrigL(PAD_1)) {
+            mItemTrigger |= (daAlink_ITEM_BTN)BTN_L;
         }
 
-        if (checkHeavyStateOn(TRUE, TRUE) &&
-            (!checkBootsOrArmorHeavy() || !checkNoResetFlg0(FLG0_WATER_IN_MOVE)))
+        mHdTrigger = (l_shieldBashAction.get()->checkTrig()) ? BTN_A : 0;
+        mHdButton = 0;
+        mSwordTrigger = (l_swordAction.get()->checkTrig()) ? true : false;
+
+        if (!checkWolf() && getCopyRodControllActor() == NULL &&
+            (mProcID == PROC_GUARD_ATTACK ||
+             (checkGuardActionChange() && !checkUpperReadyThrowAnime() && !checkModeFlg(0x70C52) &&
+              !checkNotBattleStage() && (mLinkAcch.ChkGroundHit() || checkMagneBootsOn()))))
         {
-            if (checkWolf() && checkHeavyStateOn(TRUE, FALSE) && mSinkShapeOffset < -30.0f) {
-                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mInputFactor * 0.7f;
-            } else {
-                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mInputFactor;
+            if (!field_hd_0x304a) {
+                mDoTriggerTimer = -1;
             }
-            mStickValue *= mHeavySpeedMultiplier;
-        } else if (checkBootsOrArmorHeavy()) {
-            if (checkZoraWearAbility()) {
-                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mZoraWaterInputFactor;
-            } else {
-                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mWaterInputFactor;
-            }
-            mStickValue *= mHeavySpeedMultiplier;
-        } else if ((checkWolf() && field_0x2fbc == 11 && checkWaterPolygonUnder()) ||
-                   mGndPolyAtt0 == 11)
-        {
-            onNoResetFlg0(FLG0_HEAVY_STATE);
-            mStickValue *= mpHIO->mWolf.m.mUnderwaterInputRate;
-            mHeavySpeedMultiplier = mpHIO->mWolf.m.mUnderwaterInputRate;
+            field_hd_0x304a = true;
+        } else {
+            field_hd_0x304a = false;
         }
+
+        mStickValue *= mHeavySpeedMultiplier;
     }
 
     s16 angle_diff = mStickAngle - mPrevStickAngle;
@@ -11272,6 +11326,7 @@ int daAlink_c::checkItemChangeAutoAction() {
 void daAlink_c::setFastShotTimer() {
     if (!dComIfGp_checkPlayerStatus0(0, 0x2000)) {
         mFastShotTime = mpHIO->mItem.m.mItemFPTransitionTimer;
+        onNoResetFlg2(daPy_FLG2(0x80000000));  // HD: new
     }
 }
 
@@ -18646,6 +18701,20 @@ int daAlink_c::execute() {
                 mpWlChangeModel->calc();
             }
 
+            // HD: the sight is a cursor that is only listed while it is seen
+            if (mDemo.getDemoMode() != daPy_demo_c::DEMO_UNK_0_e && mDemo.getDemoMode() < daPy_demo_c::DEMO_UNK_38_e) {
+                dCsr_mng_c::entryCsr(&mAimCursor);
+                field_hd_0x3422 = 0;
+                mSight.mHideFlag = true;
+            } else if (mSight.getDrawFlg() && !checkEventRun()) {
+                dCsr_mng_c::entryCsr(&mAimCursor);
+                field_hd_0x3422 = 0;
+            } else {
+                dCsr_mng_c::releaseCsr(&mAimCursor);
+                mSight.mAngleZ = 0;
+                field_hd_0x3422 = 0;
+            }
+
             mSight.update();
             setGrabItemPos();
 
@@ -19439,12 +19508,6 @@ int daAlink_c::draw() {
     }
 
     initTevCustomColor();
-
-    if (mSight.getDrawFlg() && !checkEventRun()) {
-        #if PLATFORM_GCN
-        mSight.setSight();
-        #endif
-    }
 
     if (checkNoResetFlg1(FLG1_UNK_80)) {
         JPABaseEmitter* emitter_p = dComIfGp_particle_getEmitter(field_0x31c4);

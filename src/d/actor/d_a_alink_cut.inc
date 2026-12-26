@@ -87,7 +87,8 @@ void daAlink_c::initCutTurnAt(f32 i_radius, int i_atp) {
 }
 
 bool daAlink_c::checkCutFinishJumpUp() {
-    if (checkCutBackState() && !checkNotBattleStage() && swordSwingTrigger()) {
+    // HD: a turn of the stick does it too
+    if (checkCutBackState() && !checkNotBattleStage() && (swordSwingTrigger() || checkSpinStick())) {
         return true;
     }
 
@@ -509,6 +510,7 @@ void daAlink_c::setComboReserb() {
 
     if (mComboCutCount != 4 && field_0x2fce == 0 && swordSwingTrigger()) {
         onNoResetFlg2(FLG2_COMBO_RESERB);
+        field_hd_0x3444 = mSwordTrigger;
     }
 }
 

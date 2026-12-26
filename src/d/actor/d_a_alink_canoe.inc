@@ -1123,7 +1123,7 @@ int daAlink_c::procCanoeFishingWaitInit() {
     }
 
     setSingleAnimeBaseSpeed(ANM_CANOE_REEL, 0.0f, 3.0f);
-    setUpperAnimeBaseSpeed(dRes_ID_ALANM_BCK_CANOEREELINGR_e, 0.0f, -1.0f);
+    setUpperAnimeBaseSpeed(dRes_ID_ALANM_BCK_CANOEREELING_e, 0.0f, -1.0f);
 
     f32 frame = (1.0f - ((mBodyAngle.y + 0x4000) / 32768.0f)) * mUnderFrameCtrl[0].getEnd();
     mUnderFrameCtrl[0].setFrame(frame);
@@ -1634,7 +1634,7 @@ int daAlink_c::procFishingCastInit() {
     }
 
     setSingleAnimeBaseSpeed(ANM_WAIT, mpHIO->mMove.m.mWaitAnmSpeed, 3.0f);
-    setUpperAnimeBase(dRes_ID_ALANM_BCK_WAITFISHR_e);
+    setUpperAnimeBase(dRes_ID_ALANM_BCK_WAITFISH_e);
     field_0x2f96 = 0xFE;
     field_0x2f97 = 8;
     mNormalSpeed = 0.0f;
