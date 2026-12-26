@@ -145,7 +145,7 @@ dDlst_FileSel_c::dDlst_FileSel_c() {
 }
 
 // HD: the panes have moved, find their places on the screen again
-extern u8 func_10163794;
+extern u8 l_fileSelFlag_10163794;
 static void recalcTouch(dCsr_mng_c::bloObj_c* i_obj) {
     i_obj->m_is_calc = FALSE;
     i_obj->calc();
@@ -361,7 +361,7 @@ void dFile_select_c::_move() {
 
     // HD: the hint of the dialog only shows over the menu of a slot
     bool isMenu = false;
-    if (func_10163794 && (mDataSelProc == DATASELPROC_MENU_SELECT || mDataSelProc == DATASELPROC_MENU_SELECT_MOVE_ANM)) {
+    if (l_fileSelFlag_10163794 && (mDataSelProc == DATASELPROC_MENU_SELECT || mDataSelProc == DATASELPROC_MENU_SELECT_MOVE_ANM)) {
         isMenu = true;
     }
     if (fileSel.mpDialog != NULL) {
@@ -816,7 +816,7 @@ void dFile_select_c::dataSelectStart() {
         selectWakuAlpahAnmInit(mSelectNum, 0xff, 0, g_fsHIO.select_box_appear_frames);
         makeRecInfo(mSelectNum);
         modoruTxtDispAnmInit(1);
-        mStampWait = func_10163794 ? 0 : 3;
+        mStampWait = l_fileSelFlag_10163794 ? 0 : 3;
 
         mDataSelProc = DATASELPROC_SELECT_DATA_OPEN_MOVE;
     }
