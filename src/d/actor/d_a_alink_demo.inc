@@ -2240,19 +2240,8 @@ void daAlink_c::setGetSubBgm(int i_itemNo) {
 }
 
 BOOL daAlink_c::checkTreasureRupeeReturn(int i_itemNo) const {
-    static const int dummy = 0;
-
-    if (i_itemNo == dItemNo_LINKS_SAVINGS_e) {
-        i_itemNo = dItemNo_PURPLE_RUPEE_e;
-    }
-
-    i_itemNo -= 4;
-    if (i_itemNo < 0 || i_itemNo >= 4) {
-        return false;
-    }
-
-    static int const rupeeCount[4] = {20, 50, 100, 200};
-    return dComIfGs_getRupeeMax() < rupeeCount[i_itemNo] + dComIfGs_getRupee();
+    // HD: rupees are never put back into the chest
+    return FALSE;
 }
 
 int daAlink_c::procCoGetItemInit() {

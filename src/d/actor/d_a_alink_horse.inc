@@ -1046,8 +1046,28 @@ int daAlink_c::setRideSubjectAngle(s16 param_0) {
     current.angle.y = param_0;
 
     if (!checkNoResetFlg2(FLG2_UNK_100)) {
-        mCameraAngleX = mBodyAngle.x;
-        mCameraAngleY = param_0 + field_0x3190;
+        // HD: the camera keeps its own angles, they are only limited
+        int camera_diff = mCameraAngleY - param_0;
+        if ((camera_diff > 0x8000 && (s16)camera_diff < 0) ||
+            (camera_diff < -0x8000 && (s16)camera_diff > 0))
+        {
+            mCameraAngleY = param_0 + 0x8000;
+        }
+        mCameraAngleX = cLib_minMaxLimit<s16>(mCameraAngleX, mpHIO->mHorse.m.mSubjectiveUpwardMaxAngle, var_r30);
+    }
+
+    // HD: the lock-on button turns the view back to the front
+    if (lockonButton() && !dComIfGp_checkPlayerStatus0(0, 0x2000) && mEquipItem != dItemNo_BOOMERANG_e) {
+        cLib_addCalcAngleS(&mCameraAngleY, param_0, 5, 0x1000, 0x400);
+    }
+
+    if (checkHorseZelda()) {
+        s16 diff = mCameraAngleY - shape_angle.y;
+        if (diff > 0x2000) {
+            mCameraAngleY = shape_angle.y + 0x2000;
+        } else if (diff < -0x2000) {
+            mCameraAngleY = shape_angle.y - 0x2000;
+        }
     }
 
     return temp_r27;

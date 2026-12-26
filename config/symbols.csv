@@ -2347,7 +2347,8 @@ address,file,name
 02054008,,_ZN15daAlink_sight_cC1EPKc
 1000EBD0,,_ZTV15daAlink_sight_c
 1000EBB8,,_ZTV20daAlink_lockCursor_c
-02034888,,_ZN9daAlink_c22procCoMetamorphoseInitEv
+02034888,,_ZN9daAlink_c26procCoMetamorphoseInitBaseEi
+02034D6C,,_ZN9daAlink_c22procCoMetamorphoseInitEv
 029077AC,,_Z20dComIfG_getPlayTrigAm
 02907744,,_Z20dComIfG_getPlayHoldAm
 02907814,,_Z19dComIfG_getRodTrigAm
@@ -4523,7 +4524,7 @@ address,file,name
 020CD920,,_ZNK9daAlink_c19checkIronBallReturnEv
 020CD948,,_ZNK9daAlink_c23checkIronBallGroundStopEv
 020D3A90,,_ZNK9daAlink_c35checkSingleBoarBattleSecondBowReadyEv
-020CF964,,_ZNK9daPy_py_c23checkPointSubWindowModeEv
+020CF964,,_ZNK9daAlink_c23checkPointSubWindowModeEv
 020CFA0C,,_ZN9daAlink_c16setClothesChangeEi
 020CFA44,,_ZN9daAlink_c20setPlayerPosAndAngleEPK4cXyzsi
 020CFC04,,_ZN9daAlink_c20setPlayerPosAndAngleEPK4cXyzPK5csXyz
@@ -4586,7 +4587,7 @@ address,file,name
 020D3C94,,_ZNK9daAlink_c22getGiantPuzzleAimAngleEv
 020D3B58,,_ZN9daAlink_c16setGoronSideMoveEP10fopAc_ac_c
 020D3B48,,_ZN9daAlink_c13setCargoCarryEP10fopAc_ac_c
-020D3C6C,,_ZNK9daPy_py_c12getDpdFarFlgEv
+020D3C6C,,_ZNK9daAlink_c12getDpdFarFlgEv
 020CF648,,_ZN9daAlink_c17getHookshotTopPosEv
 020CF694,,_ZNK9daAlink_c23checkHookshotReturnModeEv
 020CF6F0,,_ZNK9daAlink_c28checkHookshotShootReturnModeEv
@@ -4615,3 +4616,17 @@ address,file,name
 020D3C58,,_ZNK9daAlink_c16checkCutJumpModeEv
 020CDC48,,_ZN9daPy_py_c11hd_020CDC48Ev
 020D3520,,_ZN9daPy_py_c11hd_020D3520Ev
+10134048,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c14setGrabItemPosEvE16grabCarryOffset0
+10134358,src/d/actor/d_a_alink.cpp,_ZGVZN9daAlink_c14setGrabItemPosEvE16grabCarryOffset0
+10134054,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c14setGrabItemPosEvE16grabCarryOffset1
+1013435C,src/d/actor/d_a_alink.cpp,_ZGVZN9daAlink_c14setGrabItemPosEvE16grabCarryOffset1
+10134060,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c14setGrabItemPosEvE16grabCarryOffset2
+10134360,src/d/actor/d_a_alink.cpp,_ZGVZN9daAlink_c14setGrabItemPosEvE16grabCarryOffset2
+1013406C,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c14setGrabItemPosEvE16grabCarryOffset3
+10134364,src/d/actor/d_a_alink.cpp,_ZGVZN9daAlink_c14setGrabItemPosEvE16grabCarryOffset3
+02015554,src/d/actor/d_a_alink.cpp,_ZL17getDiveStickAngles
+0209FB00,,_ZN9daAlink_c17checkSwimUpActionEv
+0209EDB4,,_ZN9daAlink_c21checkSwimButtonAcceptEv
+0209EDDC,,_ZN9daAlink_c23checkUpSwimButtonAcceptEv
+02AFB104,,_ZN14dHdPadScreen_c22checkMetamorphoseTouchEv
+100D5E62,,l_isWarpTouch

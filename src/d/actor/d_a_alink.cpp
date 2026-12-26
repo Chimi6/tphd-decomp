@@ -23,6 +23,7 @@
 #include "d/actor/d_a_crod.h"
 #include "d/actor/d_a_mg_rod.h"
 #include "d/actor/d_a_midna.h"
+#include "d/d_hd_screen.h"
 #include "d/actor/d_a_mirror.h"
 #include "d/actor/d_a_spinner.h"
 #include "d/actor/d_a_tbox.h"
@@ -9410,10 +9411,7 @@ BOOL daAlink_c::itemSlotButton(int i_slot) {
 }
 
 void daAlink_c::holdAngle(BOOL i_hold) {
-    if (i_hold) {
-        if (field_hd_0x3054 != 0) {
-            return;
-        }
+    if (i_hold && field_hd_0x3054 == 0) {
         field_hd_0x3056 = shape_angle.y;
     }
     field_hd_0x3054 = i_hold;
@@ -9467,6 +9465,35 @@ BOOL daAlink_c::checkSpinStick() const {
 
 BOOL daAlink_c::lockonButton() {
     return l_lockonAction.get()->checkHold();
+}
+
+// HD: new here, the lock-on button gives the pointing view while standing or walking
+bool daAlink_c::checkPointSubWindowMode() const {
+    if (!lockonButton()) {
+        return false;
+    }
+
+    switch (mProcID) {
+    case PROC_SERVICE_WAIT:
+    case PROC_TIRED_WAIT:
+    case PROC_WAIT:
+    case PROC_ATN_ACTOR_WAIT:
+    case PROC_WOLF_SERVICE_WAIT:
+    case PROC_WOLF_TIRED_WAIT:
+    case PROC_WOLF_WAIT:
+        return true;
+    }
+
+    if (checkZeroSpeedF()) {
+        switch (mProcID) {
+        case PROC_CANOE_WAIT:
+        case PROC_WOLF_ATN_AC_MOVE:
+        case PROC_HORSE_WAIT:
+            return true;
+        }
+    }
+
+    return false;
 }
 
 BOOL daAlink_c::cancelTrigger() {
@@ -11671,6 +11698,8 @@ static void* daAlink_searchKolin(fopAc_ac_c* i_actor, void* i_data) {
     return NULL;
 }
 
+extern bool l_isWarpTouch;  // d_msg_scrn_explain.cpp
+
 int daAlink_c::orderZTalk() {
     if ((!checkReinRide() && !checkModeFlg(0x40000) && !checkMagneBootsOn() && (!mLinkAcch.ChkGroundHit() || checkModeFlg(0x70C52)))
         || mThrowBoomerangAcKeep.getActor() != NULL
@@ -11715,6 +11744,17 @@ int daAlink_c::orderZTalk() {
             }
 
             field_0x35a0 = field_0x3594;
+            return 1;
+        }
+
+        // HD: a touch on the GamePad's screen transforms at once
+        if (mDemo.getDemoType() == 0 && (mRideStatus == 0 || mRideStatus == 5) &&
+            !dComIfGp_checkPlayerStatus0(0, 0x100000) && !checkNoResetFlg0(FLG0_WATER_IN_MOVE) &&
+            getMidnaActor()->checkMetamorphoseEnableBase() && g_padScreen->checkMetamorphoseTouch() &&
+            procCoMetamorphoseInitBase(TRUE))
+        {
+            l_isWarpTouch = true;
+            mDoAud_seStart(Z2SE_WARP_MAP_DECIDE, NULL, 0, 0);
             return 1;
         }
     }
@@ -14267,13 +14307,9 @@ BOOL daAlink_c::checkSightLine(f32 i_maxDist, cXyz* o_sightPos) {
     }
 
     BOOL isLineCross;
-    s16 temp_r27 = shape_angle.y + mBodyAngle.y;
-    f32 temp_f31 = cM_scos(mBodyAngle.x);
-    sp3C.set(temp_f31 * cM_ssin(temp_r27), -cM_ssin(mBodyAngle.x), temp_f31 * cM_scos(temp_r27));
-
-    if (checkMagneBootsOn()) {
-        mDoMtx_multVecSR(mMagneBootMtx, &sp3C, &sp3C);
-    }
+    // HD: towards the sight, not along the body's angle
+    sp3C = mSightPos - *line_start_pos;
+    sp3C.normalizeZP();
 
     *o_sightPos = (sp3C * i_maxDist) + *line_start_pos;
 
@@ -17639,7 +17675,7 @@ int daAlink_c::procCrouch() {
     return 1;
 }
 
-int daAlink_c::procCoMetamorphoseInit() {
+int daAlink_c::procCoMetamorphoseInitBase(int i_isTouch) {
     int var_r29 = 0;
 
     if (dComIfGp_getEvent()->isOrderOK()) {
@@ -17655,6 +17691,7 @@ int daAlink_c::procCoMetamorphoseInit() {
         return 1;
     }
 
+    mIsTouchMetamorphose = i_isTouch;
     field_0x3198 = var_r29;
     mProcVar0.field_0x3008 = 0;
     mProcVar3.field_0x300e = 0;
@@ -17754,6 +17791,10 @@ int daAlink_c::procCoMetamorphoseInit() {
 
     field_0x3484 = current.pos.y;
     return 1;
+}
+
+int daAlink_c::procCoMetamorphoseInit() {
+    return procCoMetamorphoseInitBase(FALSE);
 }
 
 int daAlink_c::procCoMetamorphose() {

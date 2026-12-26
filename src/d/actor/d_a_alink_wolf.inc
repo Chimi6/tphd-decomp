@@ -630,9 +630,9 @@ void daAlink_c::setSpeedAndAngleWolf() {
     s16 turn_max;
     s16 turn_min;
     if (checkWolfDashMode()) {
-        turn_rate = mpHIO->mWolf.mWlMove.m.mTurnAngleRate;
-        turn_max = mpHIO->mWolf.mWlMove.m.mTurnMax;
-        turn_min = mpHIO->mWolf.mWlMove.m.mTurnMin;
+        turn_rate = 3;  // HD: these are not the HIO's values
+        turn_max = 9000;
+        turn_min = 400;
         if (checkWolfSlowDash()) {
             acceleration = mpHIO->mWolf.mWlMove.m.mADashAccelerationSlow;
         } else if (field_0x2fc7 == 2) {
@@ -642,9 +642,9 @@ void daAlink_c::setSpeedAndAngleWolf() {
         }
         deceleration = mpHIO->mWolf.mWlMove.m.mDeceleration;
     } else {
-        turn_rate = mpHIO->mWolf.mWlMoveNoP.m.mTurnAngleRate;
-        turn_max = mpHIO->mWolf.mWlMoveNoP.m.mTurnMax;
-        turn_min = mpHIO->mWolf.mWlMoveNoP.m.mTurnMin;
+        turn_rate = 3;
+        turn_max = 9000;
+        turn_min = 400;
         acceleration = mpHIO->mWolf.mWlMoveNoP.m.mAcceleration;
         deceleration = mpHIO->mWolf.mWlMoveNoP.m.mDeceleration;
     }
@@ -5323,8 +5323,7 @@ int daAlink_c::procWolfGiantPuzzle() {
 
     if (mProcVar2.mPuzzleAimAngle != shape_angle.y) {
         cLib_addCalcAngleS(
-            &shape_angle.y, mProcVar2.mPuzzleAimAngle, mpHIO->mWolf.mWlMoveNoP.m.mTurnAngleRate,
-            mpHIO->mWolf.mWlMoveNoP.m.mTurnMax, mpHIO->mWolf.mWlMoveNoP.m.mTurnMin);
+            &shape_angle.y, mProcVar2.mPuzzleAimAngle, 3, 9000, 400);  // HD: not the HIO's values
         current.angle.y = shape_angle.y;
     }
 
@@ -5905,7 +5904,7 @@ int daAlink_c::procWolfLandDamageInit(int param_0) {
 
     if (param_0 == 2) {
         if (!checkEventRun()) {
-            setLandDamagePoint(8);
+            setLandDamagePoint(2);  // HD: 2 instead of 8
         }
 
         var_f31 = mpHIO->mWolf.mWlDamage.mFall.m.mLandingAnm.mStartFrame;
@@ -5917,7 +5916,7 @@ int daAlink_c::procWolfLandDamageInit(int param_0) {
 
         if (param_0 == 1) {
             if (!checkEventRun()) {
-                setLandDamagePoint(4);
+                setLandDamagePoint(2);  // HD: 2 instead of 4
             }
 
             dComIfGp_getVibration().StartShock(4, 31, cXyz(0.0f, 1.0f, 0.0f));

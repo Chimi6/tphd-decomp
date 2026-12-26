@@ -582,6 +582,8 @@ int daAlink_c::procBowSubjectInit() {
         return 0;
     }
 
+    mSight.enableStickAim(TRUE);  // HD: aims with the left stick
+
     setSingleAnimeBaseSpeed(ANM_ATN_WAIT_RIGHT, 0.0f,
                             mpHIO->mItem.mBow.m.mStartInterpolation);
     mNormalSpeed = 0.0f;

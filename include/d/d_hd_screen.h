@@ -42,6 +42,7 @@ public:
     void openRing();
     void closeRing();
     void updateItems();
+    bool checkMetamorphoseTouch();
 
     /* 0x00 */ int mMode;
     /* 0x04 */ dHdPadItems_c* mpItems;
