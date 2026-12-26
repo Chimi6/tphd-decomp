@@ -799,6 +799,11 @@ public:
         /* 0x10 */ cSGlobe field_0x10;
         /* 0x18 */ u8 field_0x24[0x28 - 0x18];
         /* 0x28 */ cXyz field_0x28;
+        /* 0x34 */ int field_0x34;  // HD: these five are only set
+        /* 0x38 */ f32 field_0x38;
+        /* 0x3C */ f32 field_0x3c;
+        /* 0x40 */ f32 field_0x40;
+        /* 0x44 */ f32 field_0x44;
     };
 
     struct FixedFrameData {

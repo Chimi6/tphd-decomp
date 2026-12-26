@@ -9922,7 +9922,8 @@ bool dCamera_c::manualCamera(s32 param_0) {
 }
 
 bool dCamera_c::observeCamera(s32 param_0) {
-    f32 curveWeight = mCamSetup.CurveWeight();
+    f32 stickLimit = 0.75f;
+    static f32 stickScale = 1.0f / stickLimit;  // HD: no longer used
     f32 val0 = mCamParam.Val(param_0, 0);
     f32 val17 = mCamParam.Val(param_0, 17);
     cSAngle val16 = mCamParam.Val(param_0, 16);
@@ -9966,6 +9967,11 @@ bool dCamera_c::observeCamera(s32 param_0) {
         mViewCache.mCenter = observe->field_0x28;
         mViewCache.mEye = observe->field_0x04;
         mViewCache.mDirection = observe->field_0x10;
+        observe->field_0x34 = 30;
+        observe->field_0x38 = 0.0f;
+        observe->field_0x3c = 0.0f;
+        observe->field_0x40 = 0.0f;
+        observe->field_0x44 = 0.0f;
     }
 
     if (mCamParam.Flag(param_0, 0x200)) {
@@ -9980,35 +9986,17 @@ bool dCamera_c::observeCamera(s32 param_0) {
         }
     }
 
-    // not sure how else to get these on the stack instead of in registers, this seems plausible
-    // given they're used quite a bit and it makes sense for the compiler to not want to spill them
-    // otherwise
-    f32 sp50[2];
-    int zero = 0;
-    if (zero == 0) {
-        if (mPadInfo.mMainStick.mLastPosX >= 0.75f) {
-            sp50[0] = 1.0f;
-        } else if (mPadInfo.mMainStick.mLastPosX <= -0.75f) {
-            sp50[0] = -1.0f;
-        } else {
-            sp50[0] = dCamMath::rationalBezierRatio(mPadInfo.mMainStick.mLastPosX * (4.0f / 3.0f), curveWeight);
-        }
-
-        if (mPadInfo.mMainStick.mLastPosY >= 0.75f) {
-            sp50[1] = 1.0f;
-        } else if (mPadInfo.mMainStick.mLastPosY <= -0.75f) {
-            sp50[1] = -1.0f;
-        } else {
-            sp50[1] = dCamMath::rationalBezierRatio(mPadInfo.mMainStick.mLastPosY * (4.0f / 3.0f), curveWeight);
-        }
-
-        if (dComIfGs_getOptCameraControl() != 0) {
-            sp50[1] = -sp50[1];
-        }
+    // HD: the direction comes from the aiming stick as it is
+    static dInputAction_c aimPivot("AimPivot");
+    const dInputStick_c& stick = aimPivot.get()->getStick();
+    f32 stickX = stick.x;
+    f32 stickY = stick.y;
+    if (!g_mapNotMirrored) {
+        stickX = -stickX;
     }
 
     cSAngle sp40;
-    cSAngle sp3C = mViewCache.mDirection.V() + (cSAngle)(val0 * sp50[1]);
+    cSAngle sp3C = mViewCache.mDirection.V() + (cSAngle)(val0 * stickY);
     sp40 = sp3C - observe->field_0x10.V();
     if (sp40 > val16) {
         sp3C = observe->field_0x10.V() + val16;
@@ -10017,7 +10005,7 @@ bool dCamera_c::observeCamera(s32 param_0) {
     }
 
     mViewCache.mDirection.V(sp3C);
-    cSAngle sp38 = mViewCache.mDirection.U() - (cSAngle)(val0 * sp50[0]);
+    cSAngle sp38 = mViewCache.mDirection.U() - (cSAngle)(val0 * stickX);
     sp40 = sp38 - observe->field_0x10.U();
     if (sp40 > val24) {
         sp38 = observe->field_0x10.U() + val24;

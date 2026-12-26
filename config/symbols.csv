@@ -2060,3 +2060,13 @@ address,file,name
 02A34174,,_ZN13dMeter2Draw_c14getFishingTypeEv
 02A35B88,,_ZN13dMeter2Draw_c17drawPikariHakushaEffffN8JUtility6TColorES1_S1_S1_
 02AF9F5C,,_ZN14dHdPadScreen_c11updateItemsEv
+101452D0,src/d/d_camera.cpp,_ZGVZN9dCamera_c13observeCameraElE8aimPivot
+101452D8,src/d/d_camera.cpp,_ZZN9dCamera_c13observeCameraElE8aimPivot
+10145298,src/d/d_camera.cpp,_ZGVZN9dCamera_c11chaseCameraElE11diveControl
+101451A0,src/d/d_camera.cpp,_ZZN9dCamera_c11chaseCameraElE11diveControl
+1014529C,src/d/d_camera.cpp,_ZGVZN9dCamera_c13subjectCameraElE6lockon
+101452A4,src/d/d_camera.cpp,_ZZN9dCamera_c13subjectCameraElE6lockon
+101452A0,src/d/d_camera.cpp,_ZGVZN9dCamera_c13subjectCameraElE4zoom
+101452B0,src/d/d_camera.cpp,_ZZN9dCamera_c13subjectCameraElE4zoom
+101452CC,src/d/d_camera.cpp,_ZGVZN9dCamera_c13observeCameraElE10stickScale
+101452D4,src/d/d_camera.cpp,_ZZN9dCamera_c13observeCameraElE10stickScale
