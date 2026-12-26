@@ -2,6 +2,7 @@
 #define D_D_HD_SCREEN_H
 
 #include "SSystem/SComponent/c_xyz.h"
+#include "d/d_cursor_mng.h"
 #include "d/d_drawlist.h"
 
 // HD: the GamePad's screen, the controllers and the system messages. Names are ours if not said otherwise.
@@ -41,7 +42,8 @@ public:
     enum Action_e {
         ACTION_NONE_e,
         ACTION_EXPLAIN_e,  // the text about an item is open
-        ACTION_TOUCH_e,    // 2 and up: an item is touched or dragged
+        ACTION_TOUCH_e,    // an item is dragged
+        ACTION_FLY_e,      // it goes back to its place
     };
 
     enum Use_e {
@@ -138,6 +140,39 @@ public:
     /* 0x3B0 */ f32 mFlyScaleY;
 };
 
+// the item page of the GamePad
+class ZeldaDRCItems : public ZeldaItemScreen {
+public:
+    enum {
+        TARGET_MAX_e = PANE_MAX_e - BUTTON_e,  // the buttons, "Combine" and "Info"
+    };
+
+    ZeldaDRCItems();
+    ~ZeldaDRCItems();
+
+    void updateTargets(int i_target);
+    void refresh();
+    void endDrag(J2DPane* i_pane);
+    void drop(J2DPane* i_pane, J2DPane* i_target);
+    void move(dCsr_mng_c::csr_c* i_csr);
+    void drawDrag(J2DOrthoGraph* i_graf);
+
+    virtual void selectPane(int i_pane);
+
+    /* 0x3A0 */ dCsr_mng_c::bloObj_c mTouchObj;
+    /* 0x3C0 */ J2DPane* mpSlotPane[TARGET_MAX_e];
+    /* 0x3D4 */ J2DPane* mpLightPane[TARGET_MAX_e];
+    /* 0x3E8 */ const ResTIMG* mpSlotTarget;
+    /* 0x3EC */ const ResTIMG* mpSlotFrame;
+    /* 0x3F0 */ const ResTIMG* mpInfoTarget;
+    /* 0x3F4 */ const ResTIMG* mpInfoFrame;
+    /* 0x3F8 */ f32 mTouchX;  // from the finger to the item
+    /* 0x3FC */ f32 mTouchY;
+    /* 0x400 */ f32 mHomeX;   // where the chosen item belongs
+    /* 0x404 */ f32 mHomeY;
+    /* 0x408 */ f32 mScale;
+};
+
 class dHdPadScreen_c {
 public:
     enum {
@@ -153,7 +188,7 @@ public:
     void updateItems();
 
     /* 0x00 */ int mMode;
-    /* 0x04 */ ZeldaItemScreen* mpItems;
+    /* 0x04 */ ZeldaDRCItems* mpItems;
     /* 0x08 */ u8 field_0x8[9];
     /* 0x11 */ u8 field_0x11;
     /* 0x12 */ u8 field_0x12[0x5b - 0x12];

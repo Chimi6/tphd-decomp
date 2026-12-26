@@ -4374,3 +4374,11 @@ address,file,name
 10192114,,_ZGVZN15ZeldaItemScreen4moveEvE9l_trigger
 10192164,,_ZZN15ZeldaItemScreen4moveEvE6l_info
 10192118,,_ZGVZN15ZeldaItemScreen4moveEvE6l_info
+02AFB434,,_ZN13ZeldaDRCItemsC1Ev
+02AFB740,,_ZN13ZeldaDRCItemsD1Ev
+02AFB818,,_ZN13ZeldaDRCItems13updateTargetsEi
+02AFBC20,,_ZN13ZeldaDRCItems7refreshEv
+02AFC32C,,_ZN13ZeldaDRCItems4moveEPN10dCsr_mng_c5csr_cE
+02AFCEE0,,_ZN13ZeldaDRCItems8drawDragEP13J2DOrthoGraph
+02AFD920,,_ZN13ZeldaDRCItems10selectPaneEi
+02AFB7C4,src/d/d_hd_drc_items.cpp,_ZN13dInputState_c8getStickEv
