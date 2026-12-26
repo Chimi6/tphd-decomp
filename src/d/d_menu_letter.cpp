@@ -139,17 +139,17 @@ void dMenu_Letter_c::init() {
 
 void dMenu_Letter_c::_create() {
     mpString = new dMsgString_c();
-    mpBg = new dHdPageBg_c();
+    mpBg = new dMenuElement_Background();
     mpBaseScreen =
-        new dHdPageScreen_c(mpArchive, "zelda_letter_base.blo", MULTI_CHAR('n_all'), mpString);
+        new dMenuElement_Screen(mpArchive, "zelda_letter_base.blo", MULTI_CHAR('n_all'), mpString);
     J2DTextBox* pageText =
         (J2DTextBox*)mpBaseScreen->getScreen()->search(MULTI_CHAR('pageText'));
     pageText->setFont(mDoExt_getMesgFont());
     pageText->setString(0x80, "");
     mpMenuScreen = mpList =
-        new dHdPageList_c(mpArchive, "zelda_letter_menuItem.blo", MULTI_CHAR('n_all'), mpString);
+        new dMenuElement_VerticalMenu(mpArchive, "zelda_letter_menuItem.blo", MULTI_CHAR('n_all'), mpString);
     mpTitleScreen =
-        new dHdPageScreen_c(mpArchive, "zelda_letter_title.blo", MULTI_CHAR('n_all'), mpString);
+        new dMenuElement_Screen(mpArchive, "zelda_letter_title.blo", MULTI_CHAR('n_all'), mpString);
     mpTitleScreen->setText(0x4c8, MULTI_CHAR('f_t00'), true);
 
     for (int i = 0; i < D_MENU_LETTER_NUM; i++) {
@@ -165,7 +165,7 @@ void dMenu_Letter_c::_create() {
     field_0x58 = 0;
 
     mpIconScreen =
-        new dHdPageButtons_c(mpArchive, "zelda_collect_soubi_do_icon_parts_revo.blo",
+        new dMenuElement_ButtonHelp(mpArchive, "zelda_collect_soubi_do_icon_parts_revo.blo",
                              MULTI_CHAR('n_all2'), mpString);
     mpIconScreen->setAButtonString(0);
     mpIconScreen->setBButtonString(0x3f9);
@@ -227,7 +227,7 @@ void dMenu_Letter_c::_move() {
     }
     mTouchArrow = ARROW_NONE;
     if (l_csr->m_pointed_obj == l_bloObj && l_bloObj->m_pane_handle != NULL &&
-        l_csr->isTouchEnd(l_bloObj->m_pane_handle))
+        l_csr->isTouchEnd())
     {
         if (l_bloObj->m_pane_handle->mInfoTag == MULTI_CHAR('N_pageUp')) {
             mTouchArrow = ARROW_UP;
