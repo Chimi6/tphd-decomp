@@ -1042,6 +1042,10 @@ int dShopSystem_c::seq_select_start(fopAc_ac_c*, dMsgFlow_c*) {
     return 0;
 }
 
+// HD: the message has gone on without a choice: leave after so many frames instead of staying stuck
+static int l_selectWait = 0;
+static int l_decideWait = 0;
+
 int dShopSystem_c::seq_select(fopAc_ac_c* actor, dMsgFlow_c* i_flow) {
     if (chkSpMode() && !beforeSelectSeqAction(i_flow, field_0xf5c)) {
         return 0;
@@ -1052,6 +1056,14 @@ int dShopSystem_c::seq_select(fopAc_ac_c* actor, dMsgFlow_c* i_flow) {
     }
 
     int control_status = checkController(SEQ_START, i_flow);
+    if (l_selectWait > 0) {
+        l_selectWait--;
+        if (l_selectWait == 0) {
+            control_status = 2;
+            mCursorPos = 0;
+        }
+    }
+
     dComIfGp_setDoStatusForce(0x22, 0);
     dComIfGp_setAStatusForce(0x2A, 0);
 
@@ -1117,8 +1129,8 @@ int dShopSystem_c::seq_select(fopAc_ac_c* actor, dMsgFlow_c* i_flow) {
                 mShopCamAction.SetSelectIdx(mCursorPos);
             }
         }
-    } else {
-        i_flow->doFlow(actor, NULL, 0);
+    } else if (i_flow->doFlow(actor, NULL, 0) && l_selectWait == 0) {
+        l_selectWait = 10;
     }
 
     u8 old_cursor = 0;
@@ -1202,6 +1214,7 @@ int dShopSystem_c::seq_decide(fopAc_ac_c* actor, dMsgFlow_c* i_flow) {
     }
 
     if (control_status != 0) {
+        l_decideWait = 10;
         int cursor_status = moveCursor(control_status, 2);
 
         if (i_flow->doFlow(actor, NULL, cursor_status)) {
@@ -1211,8 +1224,15 @@ int dShopSystem_c::seq_decide(fopAc_ac_c* actor, dMsgFlow_c* i_flow) {
             field_0xf58 = control_status;
             setSeq(SEQ_CHOOSE);
         }
-    } else {
-        i_flow->doFlow(actor, NULL, 0);
+    } else if (i_flow->doFlow(actor, NULL, 0)) {
+        l_decideWait--;
+        if (l_decideWait == 0) {
+            int cursor_status = moveCursor(2, 2);
+            if (i_flow->doFlow(actor, NULL, cursor_status)) {
+                offFlag(8);
+                setSeq(SEQ_SELECT_WAIT);
+            }
+        }
     }
 
     return 0;
@@ -1410,7 +1430,12 @@ void dShopSystem_c::setSoldOut() {
         } else if (index == 0) {
             dShopSystem_itemActor[0] = NULL;
             dShopSystem_itemNo[0] = dItemNo_NONE_e;
-            dShopSystem_item_count = 2;
+            // HD: another number in this shop
+            if (strcmp(dComIfGp_getStartStageName(), "R_SP160") == 0 && field_0xf6c == 0x16) {
+                dShopSystem_item_count = 6;
+            } else {
+                dShopSystem_item_count = 2;
+            }
         } else if (index == 1) {
             dShopSystem_itemActor[1] = NULL;
             dShopSystem_itemNo[1] = dItemNo_NONE_e;

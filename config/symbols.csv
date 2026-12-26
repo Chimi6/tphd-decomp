@@ -4961,3 +4961,5 @@ address,file,name
 02BEC4F0,,_ZN13cBgS_ShdwDraw3SetER4cXyzS1_
 02BEC4F8,,_ZN13cBgS_ShdwDraw11SetCallbackEPFiPS_P10cBgD_Vtx_tiiiP8cM3dGPlaE
 028C274C,,_ZN4dBgS8ShdwDrawEP13cBgS_ShdwDraw
+101268F4,src/d/d_shop_system.cpp,_ZL12l_selectWait
+101268F8,src/d/d_shop_system.cpp,_ZL12l_decideWait

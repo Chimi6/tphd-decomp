@@ -52,6 +52,7 @@ Our clang is changed to do the same (`tools/ghsclang/ghs-layout.patch`), so that
 
 - The vtable pointer follows the members of the first class with virtual functions; padding at the end of a base is not reused.
 - Plain `char` is unsigned.
+- `&reference` is never null, so its conversion to a base class is not checked for it.
 - `new X(...)` works out the arguments before it asks for memory, also checks a given place for null, and has the constructor
   ask for the memory itself. An array with a constructor or destructor starts with 8 bytes: its size in bytes and `~count`.
 - A struct of 8 bytes or less without a copy constructor of its own is returned in registers. Any other class is returned

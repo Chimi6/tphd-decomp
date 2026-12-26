@@ -422,10 +422,18 @@ index 27b7423..ec6b92b 100644
      }
  
 diff --git a/clang/lib/CodeGen/CGExprScalar.cpp b/clang/lib/CodeGen/CGExprScalar.cpp
-index 6f7b7e7..46e1e89 100644
+index 6f7b7e7..f6dd50f 100644
 --- a/clang/lib/CodeGen/CGExprScalar.cpp
 +++ b/clang/lib/CodeGen/CGExprScalar.cpp
-@@ -1607,6 +1607,10 @@ Value *ScalarExprEmitter::EmitScalarCast(Value *Src, QualType SrcType,
+@@ -18,6 +18,7 @@
+ #include "CGOpenMPRuntime.h"
+ #include "CGRecordLayout.h"
+ #include "CodeGenFunction.h"
++#include "GhsLayout.h"
+ #include "CodeGenModule.h"
+ #include "ConstantEmitter.h"
+ #include "TargetInfo.h"
+@@ -1607,6 +1608,10 @@ Value *ScalarExprEmitter::EmitScalarCast(Value *Src, QualType SrcType,
        return Builder.CreateCall(CGF.CGM.getIntrinsic(IID, {DstTy, SrcTy}), Src);
      }
  
@@ -436,6 +444,18 @@ index 6f7b7e7..46e1e89 100644
      if (IsSigned)
        return Builder.CreateFPToSI(Src, DstTy, "conv");
      return Builder.CreateFPToUI(Src, DstTy, "conv");
+@@ -2541,6 +2546,11 @@ bool CodeGenFunction::ShouldNullCheckClassCastValue(const CastExpr *CE) {
+     return false;
+   }
+ 
++  // GHS: nor is the address of something that has a name
++  if (const auto *UO = dyn_cast<UnaryOperator>(E->IgnoreParens()); UO && UO->getOpcode() == UO_AddrOf)
++    if (const CXXRecordDecl *RD = E->getType()->getPointeeCXXRecordDecl(); RD && ghs::on(RD->getASTContext()))
++      return false;
++
+   if (const ImplicitCastExpr *ICE = dyn_cast<ImplicitCastExpr>(CE)) {
+     // And that glvalue casts are never null.
+     if (ICE->isGLValue())
 diff --git a/clang/lib/CodeGen/CGRecordLayoutBuilder.cpp b/clang/lib/CodeGen/CGRecordLayoutBuilder.cpp
 index e9205c6..46b556f 100644
 --- a/clang/lib/CodeGen/CGRecordLayoutBuilder.cpp
