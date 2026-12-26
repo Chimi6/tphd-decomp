@@ -2780,3 +2780,5 @@ address,file,name
 10138764,,_ZGVZN9daHorse_c12setStickDataEvE15l_horseMovement
 10138768,,_ZZN9daHorse_c12setStickDataEvE15l_horseMovement
 0290F920,,_ZN13dDemo_actor_c13getDemoIDDataEPiS0_S0_PtPh
+027108E0,,_ZN11FlagCloth_c18calcFlagNormalBackEv
+027109F4,,_ZN11FlagCloth_c11setCcSphereEv

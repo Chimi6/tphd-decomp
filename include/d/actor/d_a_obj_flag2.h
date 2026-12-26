@@ -89,7 +89,7 @@ private:
     /* 0x0574 */ request_of_phase_process_class mArcPhase;
     /* 0x057C */ dCcD_Stts mStts;
     /* 0x05B8 */ dCcD_Cyl mCyl;
-    /* 0x06F4 */ u8 field_0x6f4[0x700 - 0x6f4];
+    /* 0x06F4 */ u8 field_0x6f4[8];
     /* 0x0700 */ FlagCloth_c mFlagCloth;
     /* 0x1084 */ u8 field_0x1084[0x10a0 - 0x1084];
     /* 0x10A0 */ cXyz mFlagPosition;
