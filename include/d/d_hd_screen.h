@@ -4,6 +4,7 @@
 #include "SSystem/SComponent/c_xyz.h"
 #include "d/d_cursor_mng.h"
 #include "d/d_drawlist.h"
+#include "m_Do/m_Do_hd_controller.h"
 
 // HD: the GamePad's screen, the controllers and the system messages. Names are ours if not said otherwise.
 
@@ -201,32 +202,37 @@ extern dHdPadScreen_c* g_padScreen;
 class dHdController_c {
 public:
     enum {
-        PRO_e = 3,
-        TYPE4_e = 4,
-        TYPE5_e = 5,
-        TYPE6_e = 6,
+        NONE_e,
+        WIIMOTE_e,
+        DRC_e = 3,  // the GamePad
+        PRO_e,
+        HYBRID_ALL_e,
+        HYBRID_PRO_e,
     };
 
+    dHdController_c();
+    ~dHdController_c();
+
     static dHdController_c* getInstance();
+    static void connectCallback(s32 i_channel, s32 i_reason);
     bool isConnected(int i_type);
     void select(int i_type);
+    void updateMotor();
     int getType() { return mType; }
 
     static int getRequest();
     static void setRequest(int i_type);
 
-    // one of the two controllers of type 3 and 5, and it answers
-    bool isProActive() { return (mType == PRO_e || mType == TYPE5_e) && mpPad != NULL && mpPad->field_0x9c != 0; }
+    // the GamePad plays, and it answers
+    bool isDRCActive() { return (mType == DRC_e || mType == HYBRID_ALL_e) && mpDRC != NULL && mpDRC->field_0x9c != 0; }
 
-    struct pad_c {
-        /* 0x00 */ u8 field_0x0[0x9C];
-        /* 0x9C */ int field_0x9c;
-    };
-
-    /* 0x00 */ u8 field_0x0[8];
-    /* 0x08 */ pad_c* mpPad;
-    /* 0x0C */ u8 field_0xc[8];
+    /* 0x00 */ SRInput::Controller_HybridALL* mpAll;
+    /* 0x04 */ SRInput::Controller_HybridPro* mpHybridPro;
+    /* 0x08 */ SRInput::Controller_CafeDRC* mpDRC;
+    /* 0x0C */ SRInput::Controller_CafePro* mpPro;
+    /* 0x10 */ SRInput::Controller_WiiMote* mpWiiMote;
     /* 0x14 */ int mType;
+    /* 0x18 */ int field_0x18;
 };
 
 // a message box of the system
@@ -253,5 +259,6 @@ public:
 void dHdScreen_setMenuOnly(int);
 void dHdScreen_setMapOnly(int);
 int func_02BDE9B0();
+void func_02BDE9A4(bool);
 
 #endif /* D_D_HD_SCREEN_H */

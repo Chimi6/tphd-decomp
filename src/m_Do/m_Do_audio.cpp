@@ -189,7 +189,7 @@ void mDoAud_Execute() {
         mDoAud_setOutputMode(mDoAud_isPadOutput() ? l_padOutputMode : l_tvOutputMode);
         g_mDoAud_zelAudio.gframeProcess();
         dHdController_c* controller = dHdController_c::getInstance();
-        mDoAud_setPadOutput(func_02BDE9B0() || controller->isProActive());
+        mDoAud_setPadOutput(func_02BDE9B0() || controller->isDRCActive());
         Z2AudioCS::update();
     }
 }

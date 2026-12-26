@@ -1484,7 +1484,7 @@ void dMw_c::dMw_ring_create(u8 i_origin) {
     dComIfGp_setHeapLockFlag(1);
 
     // HD: the reference's ring is not made any more, the items are on the GamePad
-    if (mpPadRing == NULL && dHdController_c::getInstance()->getType() != dHdController_c::PRO_e) {
+    if (mpPadRing == NULL && dHdController_c::getInstance()->getType() != dHdController_c::DRC_e) {
         mpPadRing = new ZeldaProItems();
         mpPadRing->update();
         mpPadRing->show(1, g_padScreen->mpItems);
@@ -2014,10 +2014,10 @@ void dMw_c::checkMemSize() {
 // HD: new
 static void dMw_controllerCallback(void*) {
     dHdController_c::setRequest(0);
-    if (!dHdController_c::getInstance()->isConnected(dHdController_c::TYPE4_e)) {
+    if (!dHdController_c::getInstance()->isConnected(dHdController_c::PRO_e)) {
         mDoRst::onReset();
     } else {
-        dHdController_c::getInstance()->select(dHdController_c::TYPE6_e);
+        dHdController_c::getInstance()->select(dHdController_c::HYBRID_PRO_e);
     }
 }
 
@@ -2098,8 +2098,8 @@ int dMw_c::_create() {
         return cPhs_COMPLEATE_e;
     }
 
-    if (dHdController_c::getRequest() == dHdController_c::TYPE6_e &&
-        !dHdController_c::getInstance()->isConnected(dHdController_c::TYPE4_e))
+    if (dHdController_c::getRequest() == dHdController_c::HYBRID_PRO_e &&
+        !dHdController_c::getInstance()->isConnected(dHdController_c::PRO_e))
     {
         mpDialog = new dHdDialog_c(0, 0, 0.0f, 0.0f);
         mpDialog->setCallback(dMw_controllerCallback, this);

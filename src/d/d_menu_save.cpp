@@ -470,7 +470,7 @@ void dMenu_save_c::screenSet() {
     mReportPane = mSaveSel.Scr->search(MULTI_CHAR('losrpt_n'));
     mpAmiibo = new dFile_amiibo_c(mpArchive);
     mpAmiibo->mBasePane = mAmiiboPane;
-    mpReport = new dFile_report_c(mpArchive, 0);
+    mpReport = new dLos_record_c(mpArchive, 0);
     mpReport->mBasePane = mReportPane;
     mpReport->mpAmiibo = mpAmiibo;
     mpDialog = new dHdDialog_c(2, 4, -77.5f, 433.5f);
