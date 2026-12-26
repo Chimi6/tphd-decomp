@@ -48,9 +48,9 @@ public:
     virtual void dotAnimeInit() {}
     virtual void dotAnimeMove() {}
     virtual bool isSelect() { return true; }
-    // HD: two new ones, not named yet
-    virtual int field_vt13() { return 0; }
-    virtual int field_vt14() { return 0; }
+    // HD: a choice can be picked with the GamePad
+    virtual bool isPointSelect() { return false; }
+    virtual bool isTouchSelect(int) { return false; }
     virtual void selectAnimeInit(u8, u8, f32, u8) {}
     virtual bool selectAnimeMove(u8, u8, bool) { return true; }
     virtual bool selectAnimeEnd() { return true; }
@@ -92,10 +92,10 @@ public:
     /* 0x18 */ CPaneMgr* mpTm_c[7];
     /* 0x34 */ CPaneMgr* mpTmr_c[7];
     /* 0x50 */ COutFont_c* mpOutFont;
-    /* 0x54 */ dDlst_base_c* field_0x54;
-    /* 0x58 */ u32 field_0x58;
+    /* 0x54 */ dDlst_base_c* field_0x48;
+    /* 0x58 */ u32 field_0x4c;
     /* 0x5C */ CharInfo_c* mCharInfoPtr;
-    /* 0x60 */ JUTFont* field_0x60;
+    /* 0x60 */ JUTFont* field_0x54;
     /* 0x64 */ J2DTextBox::TFontSize mFontSize;
     /* 0x6C */ f32 mRubySize;
     /* 0x70 */ f32 mTextBoxPosX;
@@ -115,7 +115,7 @@ public:
     /* 0xB8 */ f32 mSelCharSpace;
     /* 0xBC */ f32 mSelRubyCharSpace;
     /* 0xC0 */ f32 mTextBoxPosOffsetY;
-    /* 0xC4 */ f32 field_0xc4;
+    /* 0xC4 */ f32 field_0xb8;
     /* 0xC8 */ f32 mCharAlphaRate;
     /* 0xCC */ u16 mMsgID;
 };

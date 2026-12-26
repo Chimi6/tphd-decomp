@@ -74,8 +74,8 @@ address,file,name
 02A74F04,,_ZN14dMsgScrnBase_c12dotAnimeInitEv
 02A74F08,,_ZN14dMsgScrnBase_c12dotAnimeMoveEv
 02A74F0C,,_ZN14dMsgScrnBase_c8isSelectEv
-02A74F14,,_ZN14dMsgScrnBase_c10field_vt13Ev
-02A74F1C,,_ZN14dMsgScrnBase_c10field_vt14Ev
+02A74F14,,_ZN14dMsgScrnBase_c13isPointSelectEv
+02A74F1C,,_ZN14dMsgScrnBase_c13isTouchSelectEi
 02A74F24,,_ZN14dMsgScrnBase_c15selectAnimeInitEhhfh
 02A74F28,,_ZN14dMsgScrnBase_c15selectAnimeMoveEhhb
 02A74F30,,_ZN14dMsgScrnBase_c14selectAnimeEndEv
@@ -83,3 +83,11 @@ address,file,name
 02A74C68,,_ZN14dMsgScrnBase_c9fukiScaleEf
 02A74C74,,_ZN14dMsgScrnBase_c9fukiTransEff
 02A74A20,,_ZN14dMsgScrnBase_c9multiDrawEv
+02A71278,,_ZN17dMsgScrn3Select_c9isTouchOnEv
+02A71594,,_ZN17dMsgScrn3Select_c13isTouchSelectEi
+02BDE9B0,,_Z13func_02BDE9B0v
+02BDE9F8,,_Z13func_02BDE9F8v
+0290E7E4,,_ZN13dHdTouchMgr_c5isHitEP7J2DPane
+10124EE0,,g_dHdTouchMgr
+02A8784C,,_ZN14dMsgScrnTalk_c13isPointSelectEv
+02A87878,,_ZN14dMsgScrnTalk_c13isTouchSelectEi

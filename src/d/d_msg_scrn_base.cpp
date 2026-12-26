@@ -35,7 +35,7 @@ dMsgScrnBase_c::~dMsgScrnBase_c() {
 void dMsgScrnBase_c::init() {
     mpScreen = NULL;
     mpPmP_c = NULL;
-    field_0x60 = NULL;
+    field_0x54 = NULL;
 
     for (int i = 0; i < 7; i++) {
         mpTm_c[i] = NULL;
@@ -43,8 +43,8 @@ void dMsgScrnBase_c::init() {
     }
 
     mpOutFont = NULL;
-    field_0x54 = NULL;
-    field_0x58 = 0;
+    field_0x48 = NULL;
+    field_0x4c = 0;
     mCharInfoPtr = NULL;
 
     mFontSize.mSizeX = mFontSize.mSizeY = 0.0f;
@@ -70,13 +70,13 @@ void dMsgScrnBase_c::init() {
     mSelCharSpace = 0.0f;
     mSelRubyCharSpace = 0.0f;
     mTextBoxPosOffsetY = 0.0f;
-    field_0xc4 = 0.0f;
+    field_0xb8 = 0.0f;
     mCharAlphaRate = 1.0f;
 }
 
 void dMsgScrnBase_c::multiDraw() {
-    if (field_0x54 != NULL) {
-        dComIfGd_set2DOpa(field_0x54);
+    if (field_0x48 != NULL) {
+        dComIfGd_set2DOpa(field_0x48);
     }
 }
 
