@@ -816,27 +816,34 @@ void daAlink_c::setSwordChargeEffect() {
     f32 var_f31 = m_nSwordBtk->getFrame();
     if (var_f31 > 0.0f) {
         cXyz sp50;
-        if (!checkWoodSwordEquip()) {
-            emitter = setEmitter(&field_0x321c, ID_ZI_J_SWA_KIRARI_A, &current.pos, NULL);
-            if (emitter != NULL) {
-                emitter->setGlobalRTMatrix(mSwordModel->getBaseTRMtx());
+        // HD: the wolf charges as well, in front of its mouth
+        if (checkWolf()) {
+            static Vec const wolfOffset = {30.0f, 0.0f, 0.0f};
+            mDoMtx_multVec(mpLinkModel->getAnmMtx(39), &wolfOffset, &sp50);
+        } else {
+            if (!checkWoodSwordEquip()) {
+                emitter = setEmitter(&field_0x321c, ID_ZI_J_SWA_KIRARI_A, &current.pos, NULL);
+                if (emitter != NULL) {
+                    emitter->setGlobalRTMatrix(mSwordModel->getBaseTRMtx());
 
-                if (isMasterSwordEquip) {
-                    emitter->setGlobalParticleScale(lightAParticleScale);
-                    emitter->setLocalTranslation(lightALocalTrans);
+                    if (isMasterSwordEquip) {
+                        emitter->setGlobalParticleScale(lightAParticleScale);
+                        emitter->setLocalTranslation(lightALocalTrans);
+                    }
                 }
             }
+
+            cXyz sp44;
+            mDoMtx_multVecSR(mSwordModel->getBaseTRMtx(), &cXyz::BaseX, &sp50);
+            mDoMtx_multVecZero(mSwordModel->getBaseTRMtx(), &sp44);
+
+            if (var_f31 >= 14.0f) {
+                var_f31 = 14.0f;
+            }
+
+            sp50 = sp44 + ((sp50 * (var_f31 + 1.0f)) * (var_f30 / 15.0f));
         }
 
-        cXyz sp44;
-        mDoMtx_multVecSR(mSwordModel->getBaseTRMtx(), &cXyz::BaseX, &sp50);
-        mDoMtx_multVecZero(mSwordModel->getBaseTRMtx(), &sp44);
-
-        if (var_f31 >= 14.0f) {
-            var_f31 = 14.0f;
-        }
-
-        sp50 = sp44 + ((sp50 * (var_f31 + 1.0f)) * (var_f30 / 15.0f));
         setEmitter(&field_0x3220, ID_ZI_J_SWA_KIRARI_B, &sp50, NULL);
 
         if (var_f31 >= 14.0f) {
@@ -1175,6 +1182,7 @@ void daAlink_c::setLightningSwordEffect() {
         emitter = setEmitter(&field_0x3294, dPa_RM(ID_ZI_S_LK_SWL_GET_A), &current.pos, &shape_angle);
         if (emitter != NULL) {
             emitter->setGlobalRTMatrix(mSwordModel->getBaseTRMtx());
+            emitter->setGlobalParticleScale(1.6f, 1.6f);
         }
 
         seStartOnlyReverbLevel(Z2SE_AL_LIGHTNING_SW_GET);
@@ -1190,6 +1198,7 @@ void daAlink_c::setLightningSwordEffect() {
             emitter = setEmitter(&field_0x327c[i], effName[i], &current.pos, &shape_angle);
             if (emitter != NULL) {
                 emitter->setGlobalRTMatrix(mSwordModel->getBaseTRMtx());
+                emitter->setGlobalParticleScale(1.6f, 1.1f);
             }
         }
     } else {
@@ -1555,12 +1564,11 @@ void daAlink_c::setMetamorphoseEffectStartLink() {
     setEmitter(&field_0x31fc, ID_ZI_J_ATOW_B, &field_0x37c8, NULL);
     JPABaseEmitter* emitter = setEmitter(&field_0x3200, ID_ZI_J_ATOW_C, &cXyz::Zero, NULL);
 
-    #if VERSION == VERSION_SHIELD_DEBUG
+    // HD: wider for the 16:9 picture
     static const Vec effScale = {1.33f, 1.0f, 1.0f};
     if (emitter != NULL) {
         emitter->setGlobalParticleScale(effScale);
     }
-    #endif
 }
 
 void daAlink_c::setMetamorphoseEffect() {

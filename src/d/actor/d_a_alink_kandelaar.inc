@@ -138,6 +138,51 @@ int daAlink_c::kandelaarModelCallBack() {
     return 1;
 }
 
+// HD: the Ghost Lantern swings like the lantern
+int daAlink_c::ghostLanternModelCallBack() {
+    cXyz sp44;
+    mDoMtx_multVecZero(J3DSys::mCurrentMtx, &sp44);
+
+    mGhostLanternTipOld2 = mGhostLanternTipOld;
+    mGhostLanternTipOld = mGhostLanternTipPos;
+
+    cXyz sp38 = (mGhostLanternTipPos - sp44) + mGhostLanternTipSpeed;
+    sp38.y -= 3.0f;
+
+    cXyz sp2C;
+    mDoMtx_multVec(J3DSys::mCurrentMtx, &cXyz::BaseZ, &sp2C);
+
+    s16 var_r29 = sp2C.atan2sX_Z();
+    mDoMtx_stack_c::YrotS(-var_r29);
+    mDoMtx_stack_c::multVec(&sp38, &sp38);
+
+    s16 var_r28 = cLib_minMaxLimit<s16>(cM_atan2s(-sp38.z, -sp38.y), -0x1800, 0x1800);
+    s16 var_r27 = cLib_minMaxLimit<s16>(cM_atan2s(sp38.x, JMAFastSqrt(SQUARE(sp38.y) + SQUARE(sp38.z))), -0x1800, 0x1800);
+
+    mDoMtx_stack_c::transS(sp44);
+    if (mProcID != PROC_OPEN_TREASURE && (mProcID != PROC_GET_ITEM || mProcVar4.field_0x3010 == 0)) {
+        mDoMtx_stack_c::ZXYrotM(var_r28, var_r29, var_r27);
+    }
+
+    static Vec const tipOffset = {0.0f, -33.0f, 0.0f};
+    mDoMtx_stack_c::multVec(&tipOffset, &mGhostLanternTipPos);
+
+    mGhostLanternTipSpeed = (mGhostLanternTipPos - mGhostLanternTipOld) * 0.9f;
+
+    f32 scale = JMAFastSqrt(SQUARE(J3DSys::mCurrentMtx[0][0]) + SQUARE(J3DSys::mCurrentMtx[1][0]) + SQUARE(J3DSys::mCurrentMtx[2][0]));
+    mDoMtx_stack_c::transS(J3DSys::mCurrentMtx[0][3], J3DSys::mCurrentMtx[1][3], J3DSys::mCurrentMtx[2][3]);
+    mDoMtx_stack_c::ZXYrotM(var_r28, var_r29 - 0x4000, var_r27 - 0x4000);
+    mDoMtx_stack_c::scaleM(scale, scale, scale);
+
+    mpGhostLanternModel->setAnmMtx(1, mDoMtx_stack_c::get());
+    cMtx_copy(mDoMtx_stack_c::get(), J3DSys::mCurrentMtx);
+
+    static Vec const flameOffset = {45.0f, 0.0f, 0.0f};
+    mDoMtx_stack_c::multVec(&flameOffset, &mGhostLanternFlamePos);
+
+    return 1;
+}
+
 static int daAlink_kandelaarModelCallBack(J3DJoint* i_joint, int param_1) {
     UNUSED(i_joint);
 
@@ -145,6 +190,18 @@ static int daAlink_kandelaarModelCallBack(J3DJoint* i_joint, int param_1) {
 
     if (param_1 == 0) {
         player_p->kandelaarModelCallBack();
+    }
+
+    return 1;
+}
+
+static int daAlink_ghostLanternModelCallBack(J3DJoint* i_joint, int param_1) {
+    UNUSED(i_joint);
+
+    daAlink_c* player_p = (daAlink_c*)j3dSys.getModel()->getUserArea();
+
+    if (param_1 == 0) {
+        player_p->ghostLanternModelCallBack();
     }
 
     return 1;
@@ -208,6 +265,50 @@ void daAlink_c::preKandelaarDraw() {
     field_0x344c = ((near + (far * near) / proj.z) / (far - near) + 1.0f) * 1.6777215E7f;
 }
 
+void daAlink_c::preGhostLanternDraw() {
+    J3DMaterial* mat_p = mpGhostLanternGlowModel->getModelData()->getMaterialNodePointer(0);
+
+    J3DGXColorS10 color;
+    color.r = 20;
+    color.g = 40;
+    color.b = 80;
+    color.a = 255;
+    mat_p->setTevColor(1, &color);
+
+    color.r = 10;
+    color.g = 30;
+    color.b = 40;
+    mat_p->setTevColor(2, &color);
+
+    cXyz proj;
+    mDoLib_project(&mGhostLanternFlamePos, &proj);
+
+    camera_process_class* camera_p = dComIfGp_getCamera(0);
+    f32 trimHeight;
+    if (camera_p != NULL) {
+        trimHeight = camera_p->mCamera.TrimHeight();
+    } else {
+        trimHeight = 0.0f;
+    }
+
+    if (proj.x > 0.0f && proj.x < FB_WIDTH && proj.y > trimHeight && proj.y < FB_HEIGHT - trimHeight) {
+        dComIfGd_peekZ(proj.x, proj.y, &mGhostLanternAlpha);
+    } else {
+        mGhostLanternAlpha = 0;
+    }
+
+    f32 near = dComIfGd_getView()->near;
+    f32 far = dComIfGd_getView()->far;
+
+    mDoLib_pos2camera(&mGhostLanternFlamePos, &proj);
+    proj.z += 30.0f;
+    if (proj.z > -0.01f) {
+        proj.z = -0.01f;
+    }
+
+    mGhostLanternDepth = ((near + (far * near) / proj.z) / (far - near) + 1.0f) * 1.6777215E7f;
+}
+
 void daAlink_c::setKandelaarModel() {
     field_0x2f94 = 0;
 
@@ -228,6 +329,37 @@ void daAlink_c::setKandelaarModel() {
         mpKanteraGlowModel->setBaseScale(cXyz::Zero);
     }
 
+    mZ2Link.setKanteraState(1);
+}
+
+// HD: the flame shows whether a poe is left in this place
+void daAlink_c::updateGhostLanternLit() {
+    s32 mapType = dStage_stagInfo_GetUpButton(dComIfGp_getStage()->getStagInfo());
+
+    if (mapType == 1 || mapType == 7) {
+        mGhostLanternLit = dHdPoe_isLeft(dComIfGp_getStartStageName());
+    } else {
+        mGhostLanternLit = dHdPoe_isLeft(dComIfGp_getStartStageName(), current.roomNo, dComIfG_play_c::getLayerNo(0));
+    }
+}
+
+void daAlink_c::setGhostLanternModel() {
+    static Vec const tipOffset = {0.0f, -33.0f, 0.0f};
+
+    field_0x2f94 = 0;
+
+    mDoMtx_multVec(mpLinkModel->getAnmMtx(mLeftItemJntNo), &tipOffset, &mGhostLanternTipPos);
+    mGhostLanternTipOld2 = mGhostLanternTipOld;
+    mGhostLanternTipOld = mGhostLanternTipPos;
+    mGhostLanternFlamePos = mGhostLanternTipPos;
+    mGhostLanternTipSpeed = cXyz::Zero;
+
+    mGhostLanternAlpha = 0;
+    mGhostLanternGlow = 0.0f;
+    mGhostLanternDepth = -1.0f;
+    updateGhostLanternLit();
+
+    mpGhostLanternGlowModel->setBaseScale(cXyz::Zero);
     mZ2Link.setKanteraState(1);
 }
 

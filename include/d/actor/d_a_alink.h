@@ -247,6 +247,8 @@ struct daAlink_procInitTable {
     /* 0xC */ u32 m_mode;
 };  // Size: 0x10
 
+const int dItemNo_GHOST_LANTERN_e = dItemNo_NOENTRY_232_e;  // new in HD
+
 class daAlink_c : public daPy_py_c {
 public:
     enum daAlink_ANM {
@@ -2700,6 +2702,11 @@ public:
     BOOL checkKandelaarEquipAnime() const;
     void preKandelaarDraw();
     void setKandelaarModel();
+    void updateGhostLanternLit();
+    void setGhostLanternModel();
+    int ghostLanternModelCallBack();
+    void preGhostLanternDraw();
+    bool checkGhostLanternItem() const { return mEquipItem == dItemNo_GHOST_LANTERN_e || mKeepItem == dItemNo_GHOST_LANTERN_e; }
     void resetOilBottleModel();
     void commonKandelaarPourInit();
     int commonKandelaarPour(int);
@@ -4024,7 +4031,9 @@ public:
     /* 0x006FC */ J3DModel* mpKanteraModel;
     /* 0x00700 */ J3DModel* mpKanteraGlowModel;
     /* 0x00704 */ J3DAnmTextureSRTKey* mpKanteraGlowBtk;
-    /* 0x0070C */ void* field_hd_0x70c[3];  // new in HD, the place among the pointers above is not certain
+    /* 0x0070C */ J3DModel* mpGhostLanternModel;  // new in HD, as the next two
+    /* 0x00710 */ J3DModel* mpGhostLanternGlowModel;
+    /* 0x00714 */ J3DAnmTextureSRTKey* mpGhostLanternGlowBtk;
     /* 0x00708 */ J3DModel* mHeldItemModel;
     /* 0x0070C */ J3DModel* mpHookTipModel;  // related to held item
     /* 0x00710 */ J3DModel* field_0x0710;    // related to held item
@@ -4467,7 +4476,7 @@ public:
     /* 0x032C0 */ s16 field_0x32c0[2];
     /* 0x032C4 */ u16 field_0x32c4[2];
     /* 0x032C8 */ u32 field_0x32c8;
-    /* 0x03348 */ int mGhostLanternAlpha;  // new in HD
+    /* 0x03348 */ u32 mGhostLanternAlpha;  // new in HD
     /* 0x0334C */ u8 mGhostLanternLit;  // new in HD
     /* 0x032CC */ uintptr_t field_0x32cc;
     /* 0x032D0 */ u32 field_0x32d0;
@@ -4591,7 +4600,11 @@ public:
     /* 0x03618 */ cXyz field_0x3618;
     /* 0x03624 */ cXyz field_0x3624;
     /* 0x03630 */ cXyz field_0x3630;
-    /* 0x03704 */ cXyz field_hd_0x3704[5];  // new in HD: flame positions like the five of the lantern above
+    /* 0x03704 */ cXyz mGhostLanternFlamePos;  // new in HD, as the next four: the Ghost Lantern
+    /* 0x03710 */ cXyz mGhostLanternTipPos;
+    /* 0x0371C */ cXyz mGhostLanternTipSpeed;
+    /* 0x03728 */ cXyz mGhostLanternTipOld;
+    /* 0x03734 */ cXyz mGhostLanternTipOld2;
     /* 0x0363C */ cXyz field_0x363c[4];
     /* 0x0366C */ cXyz field_0x366c[4];
     /* 0x0369C */ cXyz field_0x369c;
