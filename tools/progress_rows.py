@@ -1,7 +1,7 @@
 """Writes the progress page's data, page/functions.csv: one row per function, no code and no game data.
 
 address,size,area,file,name,state     state: 0 to do, 1 named, 2 written, 3 verified
-Names and states come from config/progress.csv (address,name,state).
+Names and states come from config/progress.csv (address,file,name,state).
 """
 import bisect
 import collections
@@ -33,7 +33,9 @@ def main():
     done = {}
     with open(os.path.join(ROOT, "config", "progress.csv")) as f:
         for r in csv.DictReader(f):
-            done[int(r["address"], 16)] = (r["name"], STATES[r["state"]])
+            a = int(r["address"], 16)
+            done[a] = (r["name"], STATES[r["state"]])
+            files[a] = r["file"]
     known = sorted(files)
     out, total = [], collections.Counter()
     for a, size in funcs:

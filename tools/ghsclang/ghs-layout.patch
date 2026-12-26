@@ -1,0 +1,234 @@
+diff --git a/clang/lib/AST/RecordLayoutBuilder.cpp b/clang/lib/AST/RecordLayoutBuilder.cpp
+index 854f88f..e4c3b9d 100644
+--- a/clang/lib/AST/RecordLayoutBuilder.cpp
++++ b/clang/lib/AST/RecordLayoutBuilder.cpp
+@@ -644,6 +644,9 @@ protected:
+   /// out is virtual.
+   bool PrimaryBaseIsVirtual;
+ 
++  CharUnits VFPtrOffset = CharUnits::Zero(); // GHS layout
++  bool Ghs = false;
++
+   /// HasOwnVFPtr - Whether the class provides its own vtable/vftbl
+   /// pointer, as opposed to inheriting one from a primary base class.
+   bool HasOwnVFPtr;
+@@ -1018,12 +1021,15 @@ void ItaniumRecordLayoutBuilder::LayoutNonVirtualBases(
+     const CXXRecordDecl *RD) {
+   // Then, determine the primary base class.
+   DeterminePrimaryBase(RD);
++  Ghs = Context.getTargetInfo().getTriple().getArch() == llvm::Triple::ppc;
+ 
+   // Compute base subobject info.
+   ComputeBaseSubobjectInfo(RD);
+ 
+   // If we have a primary base class, lay it out.
+-  if (PrimaryBase) {
++  if (PrimaryBase && Ghs && !PrimaryBaseIsVirtual) {
++    // bases stay in the order of the source
++  } else if (PrimaryBase) {
+     if (PrimaryBaseIsVirtual) {
+       // If the primary virtual base was a primary virtual base of some other
+       // base class we'll have to steal it.
+@@ -1057,6 +1063,8 @@ void ItaniumRecordLayoutBuilder::LayoutNonVirtualBases(
+         Context.getTargetInfo().getPointerAlign(LangAS::Default));
+     EnsureVTablePointerAlignment(PtrAlign);
+     HasOwnVFPtr = true;
++    if (Ghs) // placed after the members
++      PtrWidth = CharUnits::Zero();
+ 
+     assert(!IsUnion && "Unions cannot be dynamic classes.");
+     HandledFirstNonOverlappingEmptyField = true;
+@@ -1077,7 +1085,7 @@ void ItaniumRecordLayoutBuilder::LayoutNonVirtualBases(
+     // Skip the primary base, because we've already laid it out.  The
+     // !PrimaryBaseIsVirtual check is required because we might have a
+     // non-virtual base of the same type as a primary virtual base.
+-    if (BaseDecl == PrimaryBase && !PrimaryBaseIsVirtual)
++    if (BaseDecl == PrimaryBase && !PrimaryBaseIsVirtual && !Ghs)
+       continue;
+ 
+     // Lay out the base.
+@@ -1381,6 +1389,13 @@ void ItaniumRecordLayoutBuilder::Layout(const CXXRecordDecl *RD) {
+ 
+   LayoutFields(RD);
+ 
++  if (Ghs && HasOwnVFPtr) {
++    VFPtrOffset = getDataSize().alignTo(CharUnits::fromQuantity(4));
++    setDataSize(VFPtrOffset + CharUnits::fromQuantity(4));
++    setSize(std::max(getSize(), getDataSize()));
++    UnfilledBitsInLastUnit = 0;
++  }
++
+   NonVirtualSize = Context.toCharUnitsFromBits(
+       llvm::alignTo(getSizeInBits(), Context.getTargetInfo().getCharAlign()));
+   NonVirtualAlignment = Alignment;
+@@ -3440,8 +3455,10 @@ ASTContext::getASTRecordLayout(const RecordDecl *D) const {
+           Builder.PreferredAlignment, Builder.UnadjustedAlignment,
+           /*RequiredAlignment : used by MS-ABI)*/
+           Builder.Alignment, Builder.HasOwnVFPtr, RD->isDynamicClass(),
+-          CharUnits::fromQuantity(-1), DataSize, Builder.FieldOffsets,
+-          NonVirtualSize, Builder.NonVirtualAlignment,
++          CharUnits::fromQuantity(Builder.Ghs && Builder.HasOwnVFPtr
++                                      ? -Builder.VFPtrOffset.getQuantity() - 2
++                                      : -1),
++          DataSize, Builder.FieldOffsets, NonVirtualSize, Builder.NonVirtualAlignment,
+           Builder.PreferredNVAlignment,
+           EmptySubobjects.SizeOfLargestEmptySubobject, Builder.PrimaryBase,
+           Builder.PrimaryBaseIsVirtual, nullptr, false, false, Builder.Bases,
+diff --git a/clang/lib/AST/VTableBuilder.cpp b/clang/lib/AST/VTableBuilder.cpp
+index 3c05d4b..ca30846 100644
+--- a/clang/lib/AST/VTableBuilder.cpp
++++ b/clang/lib/AST/VTableBuilder.cpp
+@@ -642,7 +642,7 @@ VCallAndVBaseOffsetBuilder::AddVCallAndVBaseOffsets(BaseSubobject Base,
+       assert(Layout.getBaseClassOffset(PrimaryBase).isZero() &&
+              "Primary base should have a zero offset!");
+ 
+-      PrimaryBaseOffset = Base.getBaseOffset();
++      PrimaryBaseOffset = Base.getBaseOffset() + Layout.getBaseClassOffset(PrimaryBase);
+     }
+ 
+     AddVCallAndVBaseOffsets(
+@@ -1503,8 +1503,8 @@ void ItaniumVTableBuilder::AddMethods(
+       assert(Layout.getBaseClassOffset(PrimaryBase).isZero() &&
+              "Primary base should have a zero offset!");
+ 
+-      PrimaryBaseOffset = Base.getBaseOffset();
+-      PrimaryBaseOffsetInLayoutClass = BaseOffsetInLayoutClass;
++      PrimaryBaseOffset = Base.getBaseOffset() + Layout.getBaseClassOffset(PrimaryBase);
++      PrimaryBaseOffsetInLayoutClass = BaseOffsetInLayoutClass + Layout.getBaseClassOffset(PrimaryBase);
+     }
+ 
+     AddMethods(BaseSubobject(PrimaryBase, PrimaryBaseOffset),
+diff --git a/clang/lib/CodeGen/CGClass.cpp b/clang/lib/CodeGen/CGClass.cpp
+index 39b8e50..4776dc7 100644
+--- a/clang/lib/CodeGen/CGClass.cpp
++++ b/clang/lib/CodeGen/CGClass.cpp
+@@ -15,6 +15,7 @@
+ #include "CGCXXABI.h"
+ #include "CGDebugInfo.h"
+ #include "CGRecordLayout.h"
++#include "GhsLayout.h"
+ #include "CodeGenFunction.h"
+ #include "TargetInfo.h"
+ #include "clang/AST/Attr.h"
+@@ -2736,6 +2737,8 @@ void CodeGenFunction::InitializeVTablePointer(const VPtr &Vptr) {
+   llvm::Type *PtrTy = llvm::PointerType::get(CGM.getLLVMContext(), GlobalsAS);
+   // vtable field is derived from `this` pointer, therefore they should be in
+   // the same addr space. Note that this might not be LLVM address space 0.
++  if (auto Off = ghs::vptr(getContext(), Vptr.Base.getBase()); !Off.isZero())
++    VTableField = Builder.CreateConstInBoundsByteGEP(VTableField.withElementType(Int8Ty), Off);
+   VTableField = VTableField.withElementType(PtrTy);
+ 
+   if (auto AuthenticationInfo = CGM.getVTablePointerAuthInfo(
+@@ -2835,6 +2838,8 @@ void CodeGenFunction::InitializeVTablePointers(const CXXRecordDecl *RD) {
+ llvm::Value *CodeGenFunction::GetVTablePtr(Address This, llvm::Type *VTableTy,
+                                            const CXXRecordDecl *RD,
+                                            VTableAuthMode AuthMode) {
++  if (auto Off = ghs::vptr(getContext(), RD); !Off.isZero())
++    This = Builder.CreateConstInBoundsByteGEP(This.withElementType(Int8Ty), Off);
+   Address VTablePtrSrc = This.withElementType(VTableTy);
+   llvm::Instruction *VTable = Builder.CreateLoad(VTablePtrSrc, "vtable");
+   TBAAAccessInfo TBAAInfo = CGM.getTBAAVTablePtrAccessInfo(VTableTy);
+diff --git a/clang/lib/CodeGen/CGExprConstant.cpp b/clang/lib/CodeGen/CGExprConstant.cpp
+index 27b7423..ec6b92b 100644
+--- a/clang/lib/CodeGen/CGExprConstant.cpp
++++ b/clang/lib/CodeGen/CGExprConstant.cpp
+@@ -14,6 +14,7 @@
+ #include "CGCXXABI.h"
+ #include "CGObjCRuntime.h"
+ #include "CGRecordLayout.h"
++#include "GhsLayout.h"
+ #include "CodeGenFunction.h"
+ #include "CodeGenModule.h"
+ #include "ConstantEmitter.h"
+@@ -856,7 +857,7 @@ bool ConstStructBuilder::Build(const APValue &Val, const RecordDecl *RD,
+         if (!VTableAddressPoint)
+           return false;
+       }
+-      if (!AppendBytes(Offset, VTableAddressPoint))
++      if (!AppendBytes(Offset + ghs::vptr(CGM.getContext(), CD), VTableAddressPoint))
+         return false;
+     }
+ 
+diff --git a/clang/lib/CodeGen/CGRecordLayoutBuilder.cpp b/clang/lib/CodeGen/CGRecordLayoutBuilder.cpp
+index e9205c6..46b556f 100644
+--- a/clang/lib/CodeGen/CGRecordLayoutBuilder.cpp
++++ b/clang/lib/CodeGen/CGRecordLayoutBuilder.cpp
+@@ -13,6 +13,7 @@
+ #include "ABIInfoImpl.h"
+ #include "CGCXXABI.h"
+ #include "CGRecordLayout.h"
++#include "GhsLayout.h"
+ #include "CodeGenTypes.h"
+ #include "clang/AST/ASTContext.h"
+ #include "clang/AST/Attr.h"
+@@ -859,7 +860,7 @@ void CGRecordLowering::computeVolatileBitfields() {
+ void CGRecordLowering::accumulateVPtrs() {
+   if (Layout.hasOwnVFPtr())
+     Members.push_back(
+-        MemberInfo(CharUnits::Zero(), MemberInfo::VFPtr,
++        MemberInfo(ghs::vptr(Context, RD), MemberInfo::VFPtr,
+                    llvm::PointerType::getUnqual(Types.getLLVMContext())));
+   if (Layout.hasOwnVBPtr())
+     Members.push_back(
+diff --git a/clang/lib/CodeGen/GhsLayout.h b/clang/lib/CodeGen/GhsLayout.h
+new file mode 100644
+index 0000000..d6aa8b5
+--- /dev/null
++++ b/clang/lib/CodeGen/GhsLayout.h
+@@ -0,0 +1,30 @@
++// The object layout of the Green Hills compiler for the Wii U (32-bit PowerPC): the vtable pointer comes after the
++// members of the first class with virtual functions, bases keep their order, a table slot takes 8 bytes and a
++// destructor one slot. The record layout has no field for the pointer's place; it is kept as -(offset + 2) in the
++// virtual base table offset, where every negative value means "no such table".
++#pragma once
++#include "clang/AST/ASTContext.h"
++#include "clang/AST/DeclCXX.h"
++#include "clang/AST/RecordLayout.h"
++#include "clang/Basic/TargetInfo.h"
++namespace ghs {
++inline bool on(const clang::ASTContext &C) {
++  return C.getTargetInfo().getTriple().getArch() == llvm::Triple::ppc;
++}
++inline clang::CharUnits vptr(const clang::ASTContext &C, const clang::CXXRecordDecl *RD) {
++  auto At = clang::CharUnits::Zero();
++  while (RD && on(C)) {
++    const auto &L = C.getASTRecordLayout(RD);
++    if (L.hasOwnVFPtr()) {
++      auto Q = L.getVBPtrOffset().getQuantity();
++      return Q <= -2 ? At + clang::CharUnits::fromQuantity(-Q - 2) : At;
++    }
++    const auto *P = L.getPrimaryBase();
++    if (!P)
++      break;
++    At += L.isPrimaryBaseVirtual() ? L.getVBaseClassOffset(P) : L.getBaseClassOffset(P);
++    RD = P;
++  }
++  return At;
++}
++} // namespace ghs
+diff --git a/clang/lib/CodeGen/ItaniumCXXABI.cpp b/clang/lib/CodeGen/ItaniumCXXABI.cpp
+index 2f43eb6..1f83924 100644
+--- a/clang/lib/CodeGen/ItaniumCXXABI.cpp
++++ b/clang/lib/CodeGen/ItaniumCXXABI.cpp
+@@ -21,6 +21,7 @@
+ #include "CGCleanup.h"
+ #include "CGDebugInfo.h"
+ #include "CGRecordLayout.h"
++#include "GhsLayout.h"
+ #include "CGVTables.h"
+ #include "CodeGenFunction.h"
+ #include "CodeGenModule.h"
+@@ -2306,6 +2307,13 @@ CGCallee ItaniumCXXABI::getVirtualFunctionPointer(CodeGenFunction &CGF,
+   }
+ 
+   uint64_t VTableIndex = CGM.getItaniumVTableContext().getMethodVTableIndex(GD);
++  if (ghs::on(CGM.getContext())) {
++    const auto *DD = MethodDecl->getParent()->getDestructor();
++    if (DD && DD->isVirtual() &&
++        VTableIndex >= CGM.getItaniumVTableContext().getMethodVTableIndex(GlobalDecl(DD, Dtor_Deleting)))
++      --VTableIndex;
++    VTableIndex = 2 * VTableIndex + 3;
++  }
+   llvm::Value *VFunc, *VTableSlotPtr = nullptr;
+   auto &Schema = CGM.getCodeGenOpts().PointerAuth.CXXVirtualFunctionPointers;
+ 

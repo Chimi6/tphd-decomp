@@ -1,0 +1,361 @@
+// Runs an original function (side A) and ours (side B) in a small PowerPC interpreter on the same inputs and
+// compares results, memory writes, and the calls they make. Driven by tools/check.py; see docs/verification.md.
+//
+// - Memory never faults: a word nobody set has a value derived from its address and the run's seed.
+// - Calls are recorded, not run: the callee "returns" values derived from the seed, fills its out-parameters and,
+//   in some runs, changes memory the caller has read, so keeping an old copy across a call is noticed.
+// - Inputs are steered: each compare remembers where its operands came from, and a branch direction not yet seen
+//   gets an input made for it.
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <deque>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <memory>
+#include <set>
+#include <sstream>
+#include <string>
+#include <unordered_map>
+#include <vector>
+using u8 = uint8_t; using u16 = uint16_t; using u32 = uint32_t; using u64 = uint64_t; using s32 = int32_t; using s64 = int64_t;
+using std::vector;
+
+const u32 STACK_TOP = 0x7F000000, STACK_LO = 0x7E000000, STACK_HI = 0x7F010000, HEAP = 0x60000000, RETURN = 0xFFFFFFF0;  // a heap address must not look like an everyday float: see same()
+bool in_stack(u32 a) { return a >= STACK_LO && a < STACK_HI; }
+u64 mix(u64 x) { x += 0x9E3779B97F4A7C15ull; x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ull; x = (x ^ (x >> 27)) * 0x94D049BB133111EBull; return x ^ (x >> 31); }
+u32 f2u(float f) { u32 u; memcpy(&u, &f, 4); return u; }
+float u2f(u32 u) { float f; memcpy(&f, &u, 4); return f; }
+u64 d2u(double d) { u64 u; memcpy(&u, &d, 8); return u; }
+double u2d(u64 u) { double d; memcpy(&d, &u, 8); return d; }
+
+struct Image { u32 addr; vector<u8> data; bool constant; };
+vector<Image> images;
+struct Sig { int g = -1, f = 0; char ret = 'v'; int retsize = 0; vector<std::pair<int, int>> out; vector<std::pair<int, int>> in; };
+std::unordered_map<u32, Sig> sigs;
+std::unordered_map<u32, u32> func_size;  // original functions
+std::unordered_map<u32, std::string> builtins;
+vector<u32> dictionary;
+u32 helper_lo = 0, helper_hi = 0;  // the compiler's shared "save/restore registers" routines: part of the caller
+bool helper(u32 a) { return a >= helper_lo && a < helper_hi; }
+
+const Image* image_at(u32 a) { for (auto& i : images) if (a >= i.addr && a - i.addr < i.data.size()) return &i; return nullptr; }
+
+struct Key { u8 kind; u32 a; bool operator<(const Key& o) const { return kind != o.kind ? kind < o.kind : a < o.a; } };  // 1 memory word, 2 gpr arg, 3 call result, 4 fpr arg, 5 fpr result
+struct Input { u64 seed = 0; bool mutate = false; std::map<Key, u32> set; };
+
+float nice(u64 h) { static const float t[] = {0, 1, -1, 0.5f, 2, 10, 100, -10, 0.1f, 1000, -0.25f, 30, 3.5f, -200, 45, 0.01f};
+    float f = t[h & 15]; return (h >> 4 & 3) ? f : f + (float)(s32)(h >> 8 & 0xFFF) / 64.0f - 32.0f; }
+u32 heap_ptr(u64 h) { return HEAP + (u32)(h % 4096) * 0x400; }
+u32 plausible(u64 h) { u32 k = h % 100; u64 v = h >> 8;
+    if (k < 24) return 0; if (k < 40) return v % 17; if (k < 45) return ~0u; if (k < 62) return f2u(nice(v));
+    if (k < 80) return heap_ptr(v); if (k < 86) return (u32)(v % 9) << 16 | (u32)(v >> 8) % 9;
+    if (k < 95 && !dictionary.empty()) return dictionary[v % dictionary.size()]; return (u32)v; }
+
+struct Origin { u8 kind = 0; u8 size = 4, x = 0; u32 a = 0, k = 0, m = 0; };  // x: 1 add k, 2 rotate k and mask m, 3 sign-extended
+struct Page { u8 d[4096]; u8 dirty[4096]; };
+struct Cmp { u8 type = 0; Origin l, r; double fl = 0, fr = 0; s64 il = 0, ir = 0; };  // 1 integer, 2 float
+struct Call { u32 target; bool indirect; u32 r[8]; double f[8]; u8 written; u32 at; size_t log; int hint; vector<u32> stack; vector<u8> seen; };
+struct FP { double a, b; };
+
+struct Machine {
+    const Input& in; bool sideB; u32 lo, size; const std::set<u32>& expand;
+    std::unordered_map<u32, std::unique_ptr<Page>> pages; u32 lastp = ~0u; Page* last = nullptr;
+    u32 r[32] = {}, lr = RETURN, ctr = 0, xer_ca = 0; u8 cr[8] = {}; FP f[32] = {}; u32 pc = 0;
+    Origin og[32], of[32]; std::unordered_map<u32, Origin> spill; Cmp cmp[8];
+    vector<Call> calls; vector<std::pair<u32, u8>> log;  // writes outside the stack, in order
+    u8 wrote = 0xFF; int hint = -1; std::string fault; u64 steps = 0; int depth = 0;
+    std::set<std::pair<u32, int>>* edges = nullptr; std::set<u32>* seen = nullptr;
+    struct Want { std::pair<u32, int> edge; Key key; u32 value; }; vector<Want> wants;
+
+    Machine(const Input& i, bool b, u32 l, u32 s, const std::set<u32>& e) : in(i), sideB(b), lo(l), size(s), expand(e) {}
+
+    u32 initial(u32 a) {  // aligned word
+        auto s = in.set.find({1, a}); if (s != in.set.end()) return s->second;
+        if (auto* i = image_at(a)) { u32 v = 0; for (int k = 0; k < 4; k++) { u32 o = a + k - i->addr; v = v << 8 | (o < i->data.size() ? i->data[o] : 0); }
+            if (i->constant || mix(in.seed * 31 + a) % 5) return v; }
+        return plausible(mix(in.seed ^ (u64)a << 20)); }
+    // what call n does to memory in the "mutate" runs: decided by the address alone, so both sides see the same
+    bool changes(u32 a, u32 n) { if (mix(in.seed + n * 7919 + ((u64)a << 24)) % 6) return false; auto* i = image_at(a); return !(i && i->constant); }
+    u32 changed(u32 a, u32 n) { return plausible(mix(in.seed * 5 + n * 104729 + ((u64)a << 21))); }
+    u32 current(u32 a) { if (in.mutate && !in_stack(a)) for (int n = (int)calls.size() - 1; n >= 0; n--) if (changes(a, n)) return changed(a, n); return initial(a); }
+    Page* page(u32 a) { u32 p = a >> 12; if (p == lastp) return last;
+        auto& q = pages[p]; if (!q) { q.reset(new Page); memset(q->dirty, 0, 4096);
+            for (u32 k = 0; k < 4096; k += 4) { u32 v = current((p << 12) + k); q->d[k] = v >> 24; q->d[k + 1] = v >> 16; q->d[k + 2] = v >> 8; q->d[k + 3] = v; } }
+        lastp = p; return last = q.get(); }
+    u8 rd8(u32 a) { return page(a)->d[a & 4095]; }
+    u32 rd(u32 a, int n) { u32 v = 0; for (int k = 0; k < n; k++) v = v << 8 | rd8(a + k); return v; }
+    u64 rd64(u32 a) { u64 h = rd(a, 4); return h << 32 | rd(a + 4, 4); }
+    void wr8(u32 a, u8 v, bool quiet = false) { Page* p = page(a); p->d[a & 4095] = v; p->dirty[a & 4095] = 1; if (!in_stack(a) && !quiet) log.push_back({a, v}); }
+    void wr(u32 a, u32 v, int n) { for (int k = 0; k < n; k++) wr8(a + k, v >> 8 * (n - 1 - k)); if (in_stack(a)) spill.erase(a & ~3); }
+    bool dirty(u32 a) { return page(a)->dirty[a & 4095]; }
+    Origin from(u32 a, int n) {
+        if (in_stack(a)) { auto s = spill.find(a); if (n == 4 && s != spill.end()) return s->second; if (a < STACK_TOP) return {}; }
+        if (dirty(a)) return {}; auto* i = image_at(a); if (i && i->constant) return {};
+        Origin o; o.kind = 1; o.a = a; o.size = n; return o; }
+
+    // --- calls
+    void clobber(u64 h) { for (int k : {0, 5, 6, 7, 8, 9, 10, 11, 12}) { r[k] = 0xDEAD0000 | (mix(h + k) & 0xFFFF); og[k] = {}; }
+        for (int k = 0; k < 14; k++) { f[k] = {-7777.25 - k, -7777.25 - k}; of[k] = {}; } ctr = 0xDEADC0DE; cr[0] = cr[1] = cr[5] = cr[6] = cr[7] = 2; }
+    bool builtin(const std::string& n) {
+        if (n == "memcpy" || n == "memmove") { vector<u8> t; if (r[5] > 0x10000) { fault = "large memcpy"; return true; } for (u32 k = 0; k < r[5]; k++) t.push_back(rd8(r[4] + k)); for (u32 k = 0; k < r[5]; k++) wr8(r[3] + k, t[k]); return true; }
+        if (n == "memset") { if (r[5] > 0x10000) { fault = "large memset"; return true; } for (u32 k = 0; k < r[5]; k++) wr8(r[3] + k, r[4]); return true; }
+        return false; }
+    void call(u32 target, bool indirect) {
+        auto bi = builtins.find(target);
+        if (bi != builtins.end()) { u32 keep = r[3]; builtin(bi->second); clobber(target); r[3] = keep; og[3] = {}; return; }
+        Call c; c.target = target; c.indirect = indirect; c.written = wrote; c.at = pc; c.log = log.size(); c.hint = hint; hint = -1;
+        for (int k = 0; k < 8; k++) { c.r[k] = r[3 + k]; c.f[k] = f[1 + k].a; }
+        u32 n = calls.size(); calls.push_back(c); u64 h = mix(in.seed * 1000003 + n);
+        auto s = sigs.find(target);
+        if (s != sigs.end()) {  // what the callee can read through its arguments, as it is now
+            for (int k = 8; k < s->second.g; k++) calls.back().stack.push_back(rd(r[1] + 8 + 4 * (k - 8), 4));
+            for (auto [reg, bytes] : s->second.in) for (int k = 0; k < bytes; k++) calls.back().seen.push_back(in_stack(c.r[reg]) ? rd8(c.r[reg] + k) : 0); }
+        if (s != sigs.end()) for (auto [reg, bytes] : s->second.out) { u32 p = c.r[reg]; for (int k = 0; k < bytes; k += 4) { u32 v = f2u(nice(mix(h + 77 * reg + k))); for (int j = 0; j < std::min(4, bytes - k); j++) wr8(p + k + j, v >> (24 - 8 * j), true); if (in_stack(p)) spill.erase((p + k) & ~3); } }
+        if (in.mutate) for (auto& [p, q] : pages) if (!in_stack(p << 12)) for (u32 k = 0; k < 4096; k += 4) if (changes((p << 12) + k, n)) { u32 a = (p << 12) + k, v = changed(a, n); for (int j = 0; j < 4; j++) q->d[k + j] = v >> (24 - 8 * j); }
+        clobber(0x55);
+        auto res = [&](u8 kind, u32 dflt) { auto q = in.set.find({kind, n}); return q == in.set.end() ? dflt : q->second; };
+        r[3] = res(3, plausible(mix(h + 1))); r[4] = plausible(mix(h + 2)); og[3] = {}; og[3].kind = 3; og[3].a = n; og[4] = {};
+        float fr = u2f(res(5, f2u(nice(mix(h + 3))))); f[1] = {fr, fr}; of[1] = {}; of[1].kind = 5; of[1].a = n; wrote = 0; }
+
+    // --- compares and steering
+    void icmp(int c, s64 a, s64 b, Origin l, Origin o) { cr[c] = a < b ? 8 : a > b ? 4 : 2; Cmp& q = cmp[c]; q.type = 1; q.il = a; q.ir = b; q.l = l; q.r = o; }
+    void rec(u32 v, Origin l) { icmp(0, (s32)v, 0, l, {}); }
+    bool give(const Origin& o, s64 v, Want& w, bool flt, double fv) {
+        if (!o.kind) return false;
+        if (flt) { w.key = {(u8)(o.kind == 1 ? 1 : o.kind), o.a}; if (o.size == 8) return false; w.value = f2u((float)fv); return !(o.a & 3) || o.kind != 1; }
+        u32 u = (u32)v;
+        if (o.x == 1) u -= o.k;
+        u32 old; if (o.kind == 1) { old = 0; for (int k = 0; k < o.size; k++) old = old << 8 | rd8(o.a + k); } else old = 0;
+        if (o.x == 2) { u32 m = o.m, back = u & m; back = o.k ? back >> o.k | back << (32 - o.k) : back; u32 bm = o.k ? m >> o.k | m << (32 - o.k) : m; if (u & ~m) return false; u = (old & ~bm) | back; }
+        if (o.kind != 1) { w.key = {o.kind, o.a}; w.value = u; return true; }
+        if (o.size < 4 && !(o.x == 3 ? (s32)(u << (32 - 8 * o.size)) >> (32 - 8 * o.size) == (s32)u : u >> 8 * o.size == 0)) return false;
+        u32 at = o.a & ~3; if ((o.a & 3) + o.size > 4) return false; u32 word = 0; auto q = in.set.find({1, at}); word = q != in.set.end() ? q->second : initial(at);
+        int sh = 8 * (4 - (o.a & 3) - o.size); u32 mk = (o.size == 4 ? ~0u : (1u << 8 * o.size) - 1) << sh; w.key = {1, at}; w.value = (word & ~mk) | (u << sh & mk); return true; }
+    void steer(u32 at, int bi, bool taken, bool wantbit) {
+        if (!edges) return; edges->insert({at, taken}); if (edges->count({at, !taken})) return;
+        Cmp& c = cmp[bi >> 2]; int bit = 8 >> (bi & 3); if (!c.type) return; Want w; w.edge = {at, !taken};
+        for (int d : {0, -1, 1}) {
+            int st = d < 0 ? 8 : d > 0 ? 4 : 2; if (((st & bit) != 0) != wantbit) continue;
+            if (c.type == 1) { if (give(c.l, c.ir + d, w, false, 0)) { wants.push_back(w); } if (give(c.r, c.il - d, w, false, 0)) wants.push_back(w); }
+            else { double e = d * std::max(1.0, std::fabs(c.fr) * 0.01); if (give(c.l, 0, w, true, c.fr + e)) wants.push_back(w); if (give(c.r, 0, w, true, c.fl - e)) wants.push_back(w); } } 
+        if (c.type == 1 && c.l.x == 2 && c.ir == 0) { u32 b = c.l.m & -c.l.m; if (((2 & bit) != 0) != wantbit && give(c.l, b, w, false, 0)) wants.push_back(w); } }
+
+    static u32 mask(int b, int e) { u32 m = ~0u >> b, n = e == 31 ? 0 : ~0u >> (e + 1); return b <= e ? m & ~n : m | ~n; }
+    static u32 rotl(u32 v, int n) { return n ? v << n | v >> (32 - n) : v; }
+    static double single(double d) { return (float)d; }
+    void setg(int d, u32 v, Origin o = {}) { r[d] = v; og[d] = o; if (d >= 3 && d <= 10) wrote |= 1 << (d - 3); }
+    void setf(int d, double v, Origin o = {}) { f[d] = {v, v}; of[d] = o; }
+    void fcmp(int c, double a, double b, Origin l, Origin o) { cr[c] = std::isnan(a) || std::isnan(b) ? 1 : a < b ? 8 : a > b ? 4 : 2; Cmp& q = cmp[c]; q.type = 2; q.fl = a; q.fr = b; q.l = l; q.r = o; }
+    static u32 toint(double v) { if (std::isnan(v)) return 0x80000000; if (v >= 2147483647.0) return 0x7FFFFFFF; if (v <= -2147483648.0) return 0x80000000; return (u32)(s32)v; }
+    static s32 toround(double v) { return (s32)toint(std::nearbyint(v)); }
+    bool leaves(u32 t) { return frames.empty() ? t - lo >= size : t - frames.back().lo >= frames.back().size; }
+    struct Frame { u32 ret, lo, size; }; vector<Frame> frames;
+    bool jump(u32 t, bool link, bool indirect) {  // returns false when the run ends
+        if (helper(t) || helper(pc)) { if (link) lr = pc + 4; pc = t; return true; }
+        if (!link && !leaves(t)) { pc = t; return true; }
+        if (link || leaves(t)) {
+            if (link) lr = pc + 4;
+            bool run = expand.count(t) || (sideB && local.count(t));
+            if (run) { if (frames.size() > 24) { fault = "deep recursion"; return false; } u32 s = local.count(t) ? local.at(t) : func_size.count(t) ? func_size[t] : 0x1000;
+                if (link) frames.push_back({pc + 4, t, s}); else if (frames.empty()) { lo = t; size = s; } else { frames.back().lo = t; frames.back().size = s; } pc = t; return true; }
+            u32 back = lr; call(t, indirect); if (!fault.empty()) return false; if (link) { pc += 4; return true; } return ret(back); }
+        return true; }
+    bool ret(u32 t) { if (helper(pc) && !leaves(t)) { pc = t; return true; }
+        if (t == RETURN && frames.empty()) return false; if (!frames.empty() && t == frames.back().ret) { frames.pop_back(); pc = t; return true; } char b[80]; snprintf(b, 80, "return to an odd address (%08X at %08X)", t, pc); fault = b; return false; }
+    const std::unordered_map<u32, u32>* localp = nullptr; std::unordered_map<u32, u32> local;
+
+    u32 fetch(u32 a) { if (auto* i = image_at(a)) { u32 o = a - i->addr; if (o + 4 <= i->data.size()) return i->data[o] << 24 | i->data[o + 1] << 16 | i->data[o + 2] << 8 | i->data[o + 3]; } return 0; }
+    void run(u32 start) { pc = start; while (step()) if (++steps > 60000) { fault = "too long"; break; } }
+    bool bad(u32 w) { char b[64]; snprintf(b, 64, "unknown instruction %08X at %08X", w, pc); fault = b; return false; }
+    bool step();
+};
+
+#define RC if (w & 1) rec(r[A], og[A])
+bool Machine::step() {
+    u32 w = fetch(pc); if (seen) seen->insert(pc);
+    int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31, B = w >> 11 & 31, C = w >> 6 & 31; s32 imm = (int16_t)w; u32 ui = w & 0xFFFF;
+    auto ea = [&] { return (A ? r[A] : 0) + imm; }; auto eax = [&] { return (A ? r[A] : 0) + r[B]; };
+    auto load = [&](u32 a, int n, bool sx, bool up) { u32 v = rd(a, n); Origin o = from(a, n); if (sx) { v = (s32)(v << (32 - 8 * n)) >> (32 - 8 * n); o.x = 3; } if (up) setg(A, a); setg(D, v, o); };
+    auto store = [&](u32 a, int n, bool up) { wr(a, r[D], n); if (n == 4 && in_stack(a) && og[D].kind) spill[a] = og[D]; if (up) setg(A, a); };
+    auto lfs = [&](u32 a, bool up) { Origin o = from(a, 4); setf(D, u2f(rd(a, 4)), o); if (up) setg(A, a); };
+    auto stfs = [&](u32 a, bool up) { wr(a, f2u((float)f[D].a), 4); if (in_stack(a) && of[D].kind) spill[a] = of[D]; if (up) setg(A, a); };
+    auto lfd = [&](u32 a, bool up) { Origin o; double keep = f[D].b; if (in_stack(a)) { auto s = spill.find(a | 1); if (s != spill.end()) o = s->second; } f[D] = {u2d(rd64(a)), keep}; of[D] = o; if (up) setg(A, a); };
+    auto stfd = [&](u32 a, bool up) { u64 v = d2u(f[D].a); wr(a, v >> 32, 4); wr(a + 4, (u32)v, 4); if (in_stack(a)) { if (of[D].kind) spill[a | 1] = of[D]; else spill.erase(a | 1); } if (up) setg(A, a); };
+    auto quant = [&](u32 a, int gq, int wide, bool st) {  // quantisation registers 0 (float) only, as set by the system; others: see the message
+        if (gq) { fault = "paired load with a quantised format"; return; }
+        if (st) { wr(a, f2u((float)f[D].a), 4); if (!wide) wr(a + 4, f2u((float)f[D].b), 4); } else { double x = u2f(rd(a, 4)); f[D] = {x, wide ? 1.0 : (double)u2f(rd(a + 4, 4))}; of[D] = {}; } };
+    switch (op) {
+    case 4: { int x = w >> 1 & 31; FP a = f[A], b = f[B], c = f[C]; auto S = [&](double p, double q) { f[D] = {single(p), single(q)}; of[D] = {}; };
+        switch (x) {
+        case 18: S(a.a / b.a, a.b / b.b); break; case 20: S(a.a - b.a, a.b - b.b); break; case 21: S(a.a + b.a, a.b + b.b); break;
+        case 23: S(a.a >= 0 ? c.a : b.a, a.b >= 0 ? c.b : b.b); break; case 24: S(1 / b.a, 1 / b.b); break; case 25: S(a.a * c.a, a.b * c.b); break;
+        case 26: S(1 / std::sqrt(b.a), 1 / std::sqrt(b.b)); break;
+        case 10: S(a.a + b.b, c.b); break; case 11: S(c.a, a.a + b.b); break; case 12: S(a.a * c.a, a.b * c.a); break; case 13: S(a.a * c.b, a.b * c.b); break;
+        case 14: S(a.a * c.a + b.a, a.b * c.a + b.b); break; case 15: S(a.a * c.b + b.a, a.b * c.b + b.b); break;
+        case 28: S(a.a * c.a - b.a, a.b * c.b - b.b); break; case 29: S(a.a * c.a + b.a, a.b * c.b + b.b); break;
+        case 30: S(-(a.a * c.a - b.a), -(a.b * c.b - b.b)); break; case 31: S(-(a.a * c.a + b.a), -(a.b * c.b + b.b)); break;
+        default: { int y = w >> 1 & 1023; Origin o = of[B];
+            if (y == 40) f[D] = {-b.a, -b.b}; else if (y == 72) f[D] = b; else if (y == 264) f[D] = {std::fabs(b.a), std::fabs(b.b)}; else if (y == 136) f[D] = {-std::fabs(b.a), -std::fabs(b.b)};
+            else if (y == 528) f[D] = {a.a, b.a}; else if (y == 560) f[D] = {a.a, b.b}; else if (y == 592) f[D] = {a.b, b.a}; else if (y == 624) f[D] = {a.b, b.b};
+            else if (y == 0 || y == 32) { fcmp(D >> 2, a.a, b.a, of[A], of[B]); break; } else if (y == 64 || y == 96) { fcmp(D >> 2, a.b, b.b, {}, {}); break; }
+            else if (y % 64 == 6 || y % 64 == 38) { quant(eax(), w >> 7 & 7, w >> 10 & 1, false); break; } else if (y % 64 == 7 || y % 64 == 39) { quant(eax(), w >> 7 & 7, w >> 10 & 1, true); break; }
+            else return bad(w);
+            of[D] = y == 72 ? o : Origin{}; } } break; }
+    case 7: setg(D, r[A] * imm); break;
+    case 8: { u64 t = (u64)(u32)~r[A] + (u32)imm + 1; xer_ca = t >> 32; setg(D, (u32)t); break; }
+    case 10: { Origin o = og[A]; if (o.x == 3) o = {}; icmp(D >> 2, r[A], ui, o, {}); break; }
+    case 11: icmp(D >> 2, (s32)r[A], imm, og[A], {}); break;
+    case 12: case 13: { u64 t = (u64)r[A] + (u32)imm; xer_ca = t >> 32; Origin o = og[A]; if (o.x) o = {}; else { o.x = 1; o.k = imm; } setg(D, (u32)t, o); if (op == 13) rec(r[D], og[D]); break; }
+    case 14: { Origin o; if (A) { o = og[A]; if (o.x) o = {}; else { o.x = 1; o.k = imm; } } setg(D, ea(), o); break; }
+    case 15: { u32 v = (A ? r[A] : 0) + ((u32)imm << 16); Origin o; if (A) { o = og[A]; if (o.x) o = {}; else { o.x = 1; o.k = (u32)imm << 16; } } setg(D, v, o); break; }
+    case 16: { bool ok = true; if (!(D & 4)) { ctr--; ok = (ctr != 0) != ((D & 2) != 0); } if (!(D & 16)) { bool b = cr[A >> 2] >> (3 - (A & 3)) & 1, want = (D & 8) != 0, t = b == want; if (ok) steer(pc, A, t, !b); ok = ok && t; } else if (edges) edges->insert({pc, ok});
+        if (ok) return jump((w & 2 ? 0 : pc) + (s32)(int16_t)(w & 0xFFFC), w & 1, false); break; }
+    case 18: { s32 d = (s32)(w << 6) >> 6 & ~3; return jump((w & 2 ? 0 : pc) + d, w & 1, false); }
+    case 19: { int x = w >> 1 & 1023;
+        if (x == 16 || x == 528) { bool ok = true; if (!(D & 4)) { ctr--; ok = (ctr != 0) != ((D & 2) != 0); } if (!(D & 16)) { bool b = cr[A >> 2] >> (3 - (A & 3)) & 1, want = (D & 8) != 0, t = b == want; if (ok) steer(pc, A, t, !b); ok = ok && t; }
+            if (!ok) break; if (x == 16) { if (w & 1) return jump(lr & ~3, true, true); return ret(lr & ~3); } return jump(ctr & ~3, w & 1, true); }
+        auto bit = [&](int b) { return cr[b >> 2] >> (3 - (b & 3)) & 1; }; auto put = [&](int v) { int s = 3 - (D & 3); cr[D >> 2] = (cr[D >> 2] & ~(1 << s)) | v << s; cmp[D >> 2].type = 0; };
+        switch (x) { case 150: break; case 0: cr[D >> 2] = cr[A >> 2]; cmp[D >> 2] = cmp[A >> 2]; break; case 193: put(bit(A) ^ bit(B)); break; case 289: put(!(bit(A) ^ bit(B))); break; case 449: put(bit(A) | bit(B)); break; case 257: put(bit(A) & bit(B)); break; case 33: put(!(bit(A) | bit(B))); break; case 129: put(bit(A) & !bit(B)); break; case 417: put(bit(A) | !bit(B)); break; case 225: put(!(bit(A) & bit(B))); break; default: return bad(w); } break; }
+    case 20: { u32 m = mask(C, w >> 1 & 31); setg(A, (r[A] & ~m) | (rotl(r[D], B) & m)); RC; break; }
+    case 21: { u32 m = mask(C, w >> 1 & 31); Origin o = og[D]; if (o.x == 3 && !B && !(m & ~(o.size == 1 ? 0xFFu : 0xFFFFu))) o.x = 0; if (o.x) o = {}; else { o.x = 2; o.k = B; o.m = m; } setg(A, rotl(r[D], B) & m, o); RC; break; }
+    case 23: { u32 m = mask(C, w >> 1 & 31); setg(A, rotl(r[D], r[B] & 31) & m); RC; break; }
+    case 24: if (sideB && w >> 16 == 0x6000 && ui) { hint = ui; break; } setg(A, r[D] | ui, ui ? Origin{} : og[D]); break;
+    case 25: setg(A, r[D] | ui << 16); break; case 26: setg(A, r[D] ^ ui); break; case 27: setg(A, r[D] ^ ui << 16); break;
+    case 28: case 29: { u32 m = op == 28 ? ui : ui << 16; Origin o = og[D]; if (o.x) o = {}; else { o.x = 2; o.k = 0; o.m = m; } setg(A, r[D] & m, o); rec(r[A], og[A]); break; }
+    case 32: load(ea(), 4, false, false); break; case 33: load(ea(), 4, false, true); break; case 34: load(ea(), 1, false, false); break; case 35: load(ea(), 1, false, true); break;
+    case 36: store(ea(), 4, false); break; case 37: store(ea(), 4, true); break; case 38: store(ea(), 1, false); break; case 39: store(ea(), 1, true); break;
+    case 40: load(ea(), 2, false, false); break; case 41: load(ea(), 2, false, true); break; case 42: load(ea(), 2, true, false); break; case 43: load(ea(), 2, true, true); break;
+    case 44: store(ea(), 2, false); break; case 45: store(ea(), 2, true); break;
+    case 46: { u32 a = ea(); for (int k = D; k < 32; k++, a += 4) { Origin o = from(a, 4); setg(k, rd(a, 4), o); } break; }
+    case 47: { u32 a = ea(); int keep = D; for (int k = D; k < 32; k++, a += 4) { D = k; store(a, 4, false); } D = keep; break; }
+    case 48: lfs(ea(), false); break; case 49: lfs(ea(), true); break; case 50: lfd(ea(), false); break; case 51: lfd(ea(), true); break;
+    case 52: stfs(ea(), false); break; case 53: stfs(ea(), true); break; case 54: stfd(ea(), false); break; case 55: stfd(ea(), true); break;
+    case 56: case 57: case 60: case 61: { u32 a = (A ? r[A] : 0) + ((s32)(w << 20) >> 20); quant(a, w >> 12 & 7, w >> 15 & 1, op >= 60); if (!fault.empty()) return false; if (op & 1) setg(A, a); break; }
+    case 59: { double a = f[A].a, b = f[B].a, c = f[C].a, v; switch (w >> 1 & 31) { case 18: v = a / b; break; case 20: v = a - b; break; case 21: v = a + b; break; case 24: v = 1 / b; break; case 25: v = a * c; break; case 28: v = std::fma(a, c, -b); break; case 29: v = std::fma(a, c, b); break; case 30: v = -std::fma(a, c, -b); break; case 31: v = -std::fma(a, c, b); break; default: return bad(w); } setf(D, single(v)); break; }
+    case 63: { double a = f[A].a, b = f[B].a, c = f[C].a; int x = w >> 1 & 31; double v = 0; bool done = true;
+        switch (x) { case 18: v = a / b; break; case 20: v = a - b; break; case 21: v = a + b; break; case 23: { bool p = a >= 0; f[D].a = p ? c : b; of[D] = p ? of[C] : of[B]; pc += 4; return true; } case 25: v = a * c; break; case 26: v = 1 / std::sqrt(b); break; case 28: v = std::fma(a, c, -b); break; case 29: v = std::fma(a, c, b); break; case 30: v = -std::fma(a, c, -b); break; case 31: v = -std::fma(a, c, b); break; default: done = false; }
+        if (done) { f[D].a = v; of[D] = {}; break; }
+        switch (w >> 1 & 1023) { case 0: case 32: fcmp(D >> 2, a, b, of[A], of[B]); break; case 12: { Origin o = of[B]; setf(D, single(b), o); break; } case 14: f[D].a = u2d((u32)toround(b)); of[D] = {}; break; case 15: f[D].a = u2d(0xFFF8000000000000ull | toint(b)); of[D] = {}; break;
+            case 40: f[D].a = -b; of[D] = {}; break; case 72: f[D].a = b; of[D] = of[B]; break; case 136: f[D].a = -std::fabs(b); of[D] = {}; break; case 264: f[D].a = std::fabs(b); of[D] = {}; break; case 583: f[D].a = u2d(0xFFF8000000000000ull); of[D] = {}; break; case 711: case 38: case 70: case 134: break; default: return bad(w); } break; }
+    case 31: { int x = w >> 1 & 1023; auto ra = r[A], rb = r[B]; auto dst = [&](u32 v, Origin o = {}) { setg(D, v, o); if (w & 1) rec(v, o); }; auto dsa = [&](u32 v, Origin o = {}) { setg(A, v, o); if (w & 1) rec(v, o); }; u32 s = r[D]; u64 t;
+        switch (x & 0x1FF) {  // arithmetic with an overflow bit
+        case 266: dst(ra + rb); goto next; case 40: dst(rb - ra); goto next; case 235: dst(ra * rb); goto next; case 104: dst(-ra); goto next;
+        case 10: t = (u64)ra + rb; xer_ca = t >> 32; dst(t); goto next; case 8: t = (u64)(u32)~ra + rb + 1; xer_ca = t >> 32; dst(t); goto next;
+        case 138: t = (u64)ra + rb + xer_ca; xer_ca = t >> 32; dst(t); goto next; case 136: t = (u64)(u32)~ra + rb + xer_ca; xer_ca = t >> 32; dst(t); goto next;
+        case 202: t = (u64)ra + xer_ca; xer_ca = t >> 32; dst(t); goto next; case 200: t = (u64)(u32)~ra + xer_ca; xer_ca = t >> 32; dst(t); goto next;
+        case 234: t = (u64)ra + xer_ca + 0xFFFFFFFF; xer_ca = t >> 32; dst(t); goto next; case 232: t = (u64)(u32)~ra + xer_ca + 0xFFFFFFFF; xer_ca = t >> 32; dst(t); goto next;
+        case 491: dst(rb == 0 || (ra == 0x80000000 && rb == ~0u) ? ((s32)ra < 0 ? ~0u : 0) : (u32)((s32)ra / (s32)rb)); goto next; case 459: dst(rb ? ra / rb : 0); goto next;
+        case 75: if (x == 75) { dst((s64)(s32)ra * (s32)rb >> 32); goto next; } break; case 11: if (x == 11) { dst((u64)ra * rb >> 32); goto next; } break; }
+        switch (x) {
+        case 0: icmp(D >> 2, (s32)ra, (s32)rb, og[A], og[B]); break; case 32: icmp(D >> 2, ra, rb, og[A].x == 3 ? Origin{} : og[A], og[B].x == 3 ? Origin{} : og[B]); break;
+        case 28: dsa(s & rb); break; case 60: dsa(s & ~rb); break; case 124: dsa(~(s | rb)); break; case 284: dsa(~(s ^ rb)); break; case 316: dsa(s ^ rb); break; case 412: dsa(s | ~rb); break; case 444: dsa(s | rb, D == B ? og[D] : Origin{}); break; case 476: dsa(~(s & rb)); break;
+        case 24: dsa((rb & 63) > 31 ? 0 : s << (rb & 31)); break; case 536: dsa((rb & 63) > 31 ? 0 : s >> (rb & 31)); break;
+        case 792: case 824: { u32 n = x == 824 ? B : rb & 63; u32 v = n > 31 ? (u32)((s32)s >> 31) : (u32)((s32)s >> n); xer_ca = (s32)s < 0 && n && (n > 31 || (s << (32 - n))); dsa(v); break; }
+        case 26: dsa(s ? __builtin_clz(s) : 32); break;
+        case 922: { Origin o = og[D]; if (o.kind == 1 && o.size == 2 && !o.x) o.x = 3; else if (o.kind != 3 || o.x) o = o.x == 3 ? o : Origin{}; dsa((s32)(int16_t)s, o); break; } case 954: { Origin o = og[D]; if (o.kind == 1 && o.size == 1 && !o.x) o.x = 3; else if (o.kind != 3 || o.x) o = o.x == 3 ? o : Origin{}; dsa((s32)(int8_t)s, o); break; }
+        case 19: { u32 v = 0; for (int k = 0; k < 8; k++) v = v << 4 | cr[k]; setg(D, v); break; } case 144: for (int k = 0; k < 8; k++) if (w >> 12 & 0x80 >> k) { cr[k] = s >> (28 - 4 * k) & 15; cmp[k].type = 0; } break;
+        case 339: { int n = A | B << 5; if (n == 8) setg(D, lr); else if (n == 9) setg(D, ctr); else setg(D, 0); break; } case 467: { int n = A | B << 5; if (n == 8) lr = s; else if (n == 9) ctr = s; else if (n >= 912 && n < 920) { fault = "sets a quantisation register"; return false; } break; }
+        case 23: load(eax(), 4, false, false); break; case 55: load(eax(), 4, false, true); break; case 87: load(eax(), 1, false, false); break; case 119: load(eax(), 1, false, true); break; case 279: load(eax(), 2, false, false); break; case 311: load(eax(), 2, false, true); break; case 343: load(eax(), 2, true, false); break; case 375: load(eax(), 2, true, true); break;
+        case 151: store(eax(), 4, false); break; case 183: store(eax(), 4, true); break; case 215: store(eax(), 1, false); break; case 247: store(eax(), 1, true); break; case 407: store(eax(), 2, false); break; case 439: store(eax(), 2, true); break;
+        case 535: lfs(eax(), false); break; case 567: lfs(eax(), true); break; case 599: lfd(eax(), false); break; case 631: lfd(eax(), true); break; case 663: stfs(eax(), false); break; case 695: stfs(eax(), true); break; case 727: stfd(eax(), false); break; case 759: stfd(eax(), true); break;
+        case 983: wr(eax(), (u32)d2u(f[D].a), 4); break; case 662: wr(eax(), __builtin_bswap32(s), 4); break; case 918: wr(eax(), __builtin_bswap16(s), 2); break; case 534: setg(D, __builtin_bswap32(rd(eax(), 4))); break; case 790: setg(D, __builtin_bswap16(rd(eax(), 2))); break;
+        case 597: { int n = B ? B : 32, d = D; u32 a = A ? ra : 0; for (; n > 0; n -= 4, a += 4, d = (d + 1) & 31) { u32 v = 0; for (int k = 0; k < 4; k++) v = v << 8 | (k < n ? rd8(a + k) : 0); setg(d, v); } break; }
+        case 725: { int n = B ? B : 32, d = D; u32 a = A ? ra : 0; for (; n > 0; n -= 4, a += 4, d = (d + 1) & 31) for (int k = 0; k < 4 && k < n; k++) wr8(a + k, r[d] >> (24 - 8 * k)); break; }
+        case 20: load(eax(), 4, false, false); break; case 150: store(eax(), 4, false); cr[0] = 2; cmp[0].type = 0; break; case 54: case 86: case 246: case 278: case 470: case 598: case 854: case 982: break; case 1014: { u32 a = eax() & ~31; for (int k = 0; k < 32; k++) wr8(a + k, 0); break; } case 4: break;
+        default: return bad(w); }
+    next: break; }
+    default: return bad(w); }
+    if (!fault.empty()) return false;
+    pc += 4; return true; }
+
+struct Fn { std::string name; u32 a, sa, b, sb; std::string args; char ret; int retsize; };
+std::unordered_map<u32, u32> locals;
+
+void start(Machine& m, const Fn& fn) {
+    const Input& in = m.in; for (int k = 0; k < 32; k++) m.r[k] = 0xBAD00000 + k; m.r[1] = STACK_TOP; m.r[2] = 0x70000000; m.r[13] = 0x70008000; for (int k = 0; k < 32; k++) m.f[k] = {-5555.5 - k, -5555.5 - k};
+    int g = 3, f = 1; auto put = [&](u32 v) { if (g > 10) return; auto q = in.set.find({2, (u32)g}); m.r[g] = q == in.set.end() ? v : q->second; m.og[g].kind = 2; m.og[g].a = g; g++; };
+    for (size_t i = 0; i < fn.args.size(); i++) { u64 h = mix(in.seed * 77 + i); switch (fn.args[i]) {
+        case 'p': put(i == 0 || h % 12 ? HEAP + 0x800000 + (u32)i * 0x10000 : 0); break; case 'f': case 'd': if (f <= 8) { auto q = in.set.find({4, (u32)f}); double v = q == in.set.end() ? nice(h) : u2f(q->second); m.f[f] = {v, v}; m.of[f].kind = 4; m.of[f].a = f; f++; } break;
+        case 'b': put(h & 1); break; case 'c': put((u32)(int8_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'C': put(h % 5 ? h >> 8 & 15 : h >> 8 & 255); break; case 's': put((u32)(int16_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'S': put(h % 5 ? h >> 8 & 15 : h >> 8 & 65535); break;
+        case 'l': if (!(g & 1)) g++; put(0); put(h >> 8 & 0xFFFF); break; default: put(h % 4 ? (u32)(h >> 8) % 20 : plausible(h >> 3)); } }
+    m.wrote = 0xFF; }
+
+bool close(double a, double b) { if (a == b || (std::isnan(a) && std::isnan(b))) return true; double d = std::fabs(a - b); return d <= 1e-5 * std::max(std::fabs(a), std::fabs(b)) || d < 1e-5; }
+bool same(u32 a, u32 b, bool& approx) { if (a == b || (in_stack(a) && in_stack(b))) return true; float x = u2f(a), y = u2f(b); if (((a >> 23 & 255) && (b >> 23 & 255)) || a << 1 == 0 || b << 1 == 0) if (std::isfinite(x) && std::isfinite(y) && (std::fabs(x) < 1e12 && std::fabs(y) < 1e12) && (std::fabs(x) > 1e-12 || std::fabs(y) > 1e-12) && close(x, y)) { approx = true; return true; } if (std::isnan(x) && std::isnan(y)) return true; return false; }
+
+std::unordered_map<u32, u8> state;  // memory as the original has it, while comparing
+struct Diff { std::string text; int call = -1; u32 ta = 0, tb = 0; };
+bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& weak) {
+    char t[400]; size_t la = 0, lb = 0;
+    auto segment = [&](size_t ea, size_t eb, const char* when, int n) { std::map<u32, std::pair<int, int>> v; std::set<u32> words; for (size_t i = la; i < ea; i++) words.insert(a.log[i].first & ~3); for (size_t i = lb; i < eb; i++) words.insert(b.log[i].first & ~3);
+        // the values at the segment's end, from the writes up to there
+        std::unordered_map<u32, u8> va, vb; for (size_t i = la; i < ea; i++) va[a.log[i].first] = a.log[i].second; for (size_t i = lb; i < eb; i++) vb[b.log[i].first] = b.log[i].second;
+        for (u32 x : words) { u32 p = 0, q = 0; for (int k = 0; k < 4; k++) { auto i = va.find(x + k), j = vb.find(x + k); int m = i != va.end() ? i->second : -1, o = j != vb.end() ? j->second : -1; u8 base = 0; if (m < 0 || o < 0) { auto& st = state; auto s = st.find(x + k); base = s != st.end() ? s->second : a.initial(x) >> (24 - 8 * k); } p = p << 8 | (u8)(m < 0 ? base : m); q = q << 8 | (u8)(o < 0 ? base : o); }
+            if (!same(p, q, approx)) { if (a.in.mutate && (va.count(x) == 0 || vb.count(x) == 0)) continue; snprintf(t, 400, "memory %08X is %08X, ours %08X, %s %d", x, p, q, when, n); d.text = t; return false; } }
+        for (auto& [k, v] : va) state[k] = v; la = ea; lb = eb; return true; };
+    state.clear();
+    for (size_t i = 0; i < std::max(a.calls.size(), b.calls.size()); i++) {
+        if (i >= a.calls.size() || i >= b.calls.size() || (a.calls[i].target != b.calls[i].target)) { d.call = i; d.ta = i < a.calls.size() ? a.calls[i].target : 0; d.tb = i < b.calls.size() ? b.calls[i].target : 0; snprintf(t, 400, "call %zu goes to %08X (from %08X), ours to %08X", i, d.ta, i < a.calls.size() ? a.calls[i].at : 0, d.tb); d.text = t; return false; }
+        const Call &p = a.calls[i], &q = b.calls[i]; int g, f; auto s = sigs.find(p.target);
+        if (s != sigs.end() && s->second.g >= 0) g = s->second.g, f = s->second.f; else if (q.hint >= 0) g = q.hint & 15, f = q.hint >> 4 & 15; else { g = 1; f = 0; weak = true; }
+        for (size_t k = 0; k < std::min(p.stack.size(), q.stack.size()); k++) if (p.stack[k] != q.stack[k] && !(in_stack(p.stack[k]) && in_stack(q.stack[k]))) { snprintf(t, 400, "call %zu to %08X (from %08X): argument %zu on the stack is %08X, ours %08X", i, p.target, p.at, k + 8, p.stack[k], q.stack[k]); d.text = t; return false; }
+        for (size_t k = 0; k < p.seen.size(); k += 4) { u32 x = 0, y = 0; for (size_t j = k; j < k + 4; j++) { x = x << 8 | (j < p.seen.size() ? p.seen[j] : 0); y = y << 8 | (j < q.seen.size() ? q.seen[j] : 0); }
+            if (!same(x, y, approx)) { snprintf(t, 400, "call %zu to %08X (from %08X): passes a struct with %08X at byte %zu, ours %08X", i, p.target, p.at, x, k, y); d.text = t; return false; } }
+        for (int k = 0; k < std::min(g, 8); k++) if (p.r[k] != q.r[k] && !(in_stack(p.r[k]) && in_stack(q.r[k]))) {
+            u32 x = p.r[k], y = q.r[k]; const Image *ix = image_at(x), *iy = image_at(y); bool eq = false;
+            if (ix && iy && ix->constant && iy->constant) { size_t n = 0; for (eq = true; n < 256; n++) { u8 m = a.rd8(x + n), o = b.rd8(y + n); if (m != o) { eq = n >= 12 && s != sigs.end(); break; } if (!m) break; } }  // the same text or constant at another address
+            if (!eq) { snprintf(t, 400, "call %zu to %08X (from %08X): argument r%d is %08X, ours %08X", i, p.target, p.at, 3 + k, x, y); d.text = t; return false; } }
+        for (int k = 0; k < std::min(f, 8); k++) if (!close(p.f[k], q.f[k])) { snprintf(t, 400, "call %zu to %08X (from %08X): argument f%d is %g, ours %g", i, p.target, p.at, 1 + k, p.f[k], q.f[k]); d.text = t; return false; } else if (p.f[k] != q.f[k]) approx = true;
+        if (!segment(p.log, q.log, "at call", i)) return false; }
+    if (!segment(a.log.size(), b.log.size(), "at the end, after call", (int)a.calls.size() - 1)) return false;
+    auto low = [&](u32 v) { return fn.retsize == 1 ? v & 0xFF : fn.retsize == 2 ? v & 0xFFFF : v; };
+    if (fn.ret == 'i' && !same(low(a.r[3]), low(b.r[3]), approx)) { snprintf(t, 400, "returns %08X, ours %08X", a.r[3], b.r[3]); d.text = t; return false; }
+    if (fn.ret == 'i' && fn.retsize == 8 && a.r[4] != b.r[4]) { d.text = "returns another low half"; return false; }
+    if (fn.ret == 'f' && !close(a.f[1].a, b.f[1].a)) { snprintf(t, 400, "returns %.9g, ours %.9g", a.f[1].a, b.f[1].a); d.text = t; return false; }
+    return true; }
+
+void check(const Fn& fn, int runs, bool verbose) {
+    dictionary.clear(); { Input z; std::set<u32> e; Machine m(z, false, fn.a, fn.sa, e); for (u32 p = fn.a; p < fn.a + fn.sa; p += 4) { u32 w = m.fetch(p); int o = w >> 26; if (o == 10 || o == 11 || o == 14) { u32 v = o == 10 ? w & 0xFFFF : (u32)(s32)(int16_t)w; dictionary.push_back(v); } } }
+    std::set<u32> expand; std::set<std::pair<u32, int>> ea, eb, asked; std::set<u32> sa, sb; std::deque<Input> queue; int ok = 0, skipped = 0, tried = 0; bool approx = false, weak = false; std::string why; std::map<std::string, int> faults; std::map<std::pair<u32, int>, int> attempts;
+    for (int i = 0; tried < runs * 4 && ok + skipped < runs * 3; i++) {
+        Input in; if (!queue.empty()) { in = queue.front(); queue.pop_front(); } else { if (i >= runs) break; in.seed = i + 1; in.mutate = i % 3 == 2; } tried++;
+        for (int again = 0;; again++) {
+            Machine a(in, false, fn.a, fn.sa, expand), b(in, true, fn.b, fn.sb, expand); b.local = locals; b.local.erase(fn.b); std::set<u32> s1, s2; a.edges = &ea; b.edges = &eb; a.seen = &s1; b.seen = &s2; start(a, fn); start(b, fn); a.run(fn.a); b.run(fn.b);
+            if (a.fault.empty() != b.fault.empty() && a.fault != "too long" && b.fault != "too long") { why = "original: " + (a.fault.empty() ? "fine" : a.fault) + "; ours: " + (b.fault.empty() ? "fine" : b.fault); goto fail; }
+            Diff d; bool cut = !a.fault.empty();
+            if (cut) { skipped++; faults[a.fault]++; }
+            else if (!b.fault.empty()) { skipped++; faults["ours: " + b.fault]++; }
+            else if (!compare(a, b, fn, d, approx, weak)) {
+                if (d.call >= 0 && again < 24) { // one side may have the callee built in: run it for real on both
+                    u32 t = 0; for (u32 x : {d.ta, d.tb}) if (x && !expand.count(x) && func_size.count(x) && func_size[x] <= 0x400 && x != fn.a) { bool other = false; for (auto& c : (x == d.ta ? b : a).calls) other |= c.target == x; if (!other) { t = x; break; } }
+                    if (t) { expand.insert(t); continue; } }
+                why = d.text + " (seed " + std::to_string(in.seed) + ")"; if (verbose) { printf("  calls of the original:"); for (auto& c : a.calls) printf(" %08X", c.target); printf("\n  calls of ours:        "); for (auto& c : b.calls) printf(" %08X", c.target); printf("\n"); }
+                goto fail; }
+            else { ok++; }
+            sa.insert(s1.begin(), s1.end()); sb.insert(s2.begin(), s2.end());
+            for (auto* m : {&a, &b}) for (auto& w : m->wants) { auto& e = m == &a ? ea : eb; if (e.count(w.edge) || attempts[w.edge]++ > 24 || queue.size() > 2000) continue; Input n = in; n.mutate = false; n.set[w.key] = w.value; queue.push_back(n); }
+            break; } }
+    {   auto cover = [&](std::set<u32>& s, u32 lo, u32 n) { int c = 0; for (u32 p : s) c += p >= lo && p < lo + n; return c; };
+        int ca = cover(sa, fn.a, fn.sa), cb = cover(sb, fn.b, fn.sb); printf("%s %s runs=%d skipped=%d original=%d/%u ours=%d/%u%s%s", ok ? "SAME" : "NORUN", fn.name.c_str(), ok, skipped, ca, fn.sa / 4, cb, fn.sb / 4, approx ? " approx" : "", weak ? " weak" : "");
+        if (!expand.empty()) { printf(" builtin="); for (u32 x : expand) printf("%08X,", x); } for (auto& [k, v] : faults) printf(" [%s x%d]", k.c_str(), v); printf("\n");
+        if (verbose) { printf("  not run in the original:"); int n = 0; for (u32 p = fn.a; p < fn.a + fn.sa; p += 4) if (!sa.count(p) && (p == fn.a || sa.count(p - 4)) && n++ < 12) printf(" %08X", p); printf("\n"); } }
+    return;
+fail: printf("DIFF %s after %d equal runs: %s\n", fn.name.c_str(), ok, why.c_str()); }
+
+int main(int argc, char** argv) {
+    std::ifstream f(argv[1]); std::string line; vector<Fn> fns; int runs = 300; bool verbose = false; setvbuf(stdout, nullptr, _IOFBF, 1 << 16);
+    while (std::getline(f, line)) { std::istringstream s(line); std::string k; s >> k;
+        if (k == "image") { std::string p; int c; Image i; s >> std::hex >> i.addr >> std::dec >> c >> p; std::ifstream g(p, std::ios::binary); i.data.assign(std::istreambuf_iterator<char>(g), {}); i.constant = c; images.push_back(std::move(i)); }
+        else if (k == "helper") s >> std::hex >> helper_lo >> helper_hi;
+        else if (k == "size") { u32 a, n; s >> std::hex >> a >> n; func_size[a] = n; }
+        else if (k == "local") { u32 a, n; s >> std::hex >> a >> n; locals[a] = n; }
+        else if (k == "builtin") { u32 a; std::string n; s >> std::hex >> a >> n; builtins[a] = n; }
+        else if (k == "sig") { u32 a; Sig g; int r, z; s >> std::hex >> a >> std::dec >> g.g >> g.f; while (s >> r >> z) { if (r >= 100) g.in.push_back({r - 100, z}); else if (r < 8) g.out.push_back({r, z}); } sigs[a] = g; }
+        else if (k == "fn") { Fn n; s >> n.name >> std::hex >> n.a >> n.sa >> n.b >> n.sb >> std::dec >> n.args >> n.ret >> n.retsize; if (n.args == "-") n.args = ""; fns.push_back(n); }
+        else if (k == "runs") s >> runs; else if (k == "verbose") verbose = true; }
+    for (auto& n : fns) check(n, runs, verbose); }
