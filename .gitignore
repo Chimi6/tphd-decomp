@@ -1,0 +1,18 @@
+# game data and everything derived from it: never commit
+orig/*
+!orig/README.md
+build/
+asm/
+expected/
+*.rpx
+*.rpl
+*.wua
+*.wud
+*.wux
+*.iso
+*.7z
+*.key
+tools/compilers/
+.venv/
+__pycache__/
+page/functions.csv
