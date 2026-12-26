@@ -2072,3 +2072,7 @@ address,file,name
 101452D4,src/d/d_camera.cpp,_ZZN9dCamera_c13observeCameraElE10stickScale
 02BEAFE8,,_ZNK7cSAngle3SinEv
 028DABE0,,_ZN9dCamera_c9resetGearEv
+10164110,src/d/d_ev_camera.cpp,_ZGVZN9dCamera_c17twoActor0EvCameraEvE10DefaultGap
+101640D0,src/d/d_ev_camera.cpp,_ZZN9dCamera_c17twoActor0EvCameraEvE10DefaultGap
+10164100,src/d/d_ev_camera.cpp,_ZGVZN9dCamera_c17maptoolIdEvCameraEvE11cutsceneAny
+10164104,src/d/d_ev_camera.cpp,_ZZN9dCamera_c17maptoolIdEvCameraEvE11cutsceneAny
