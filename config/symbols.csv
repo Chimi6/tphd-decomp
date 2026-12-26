@@ -5364,3 +5364,11 @@ address,file,name
 10167230,,_ZZN19dMenu_ItemExplain_c9move_procEvE10infoAction
 1016722C,,_ZGVZN19dMenu_ItemExplain_c9move_procEvE11touchAction
 1016723C,,_ZZN19dMenu_ItemExplain_c9move_procEvE11touchAction
+02957F44,,_ZN15dGamepad_Fmap_c9getSpotNoEPKci
+029581EC,,_ZN15dGamepad_Fmap_c8moveTextEv
+02958DCC,,_ZN15dGamepad_Fmap_c13readFieldDataEv
+02959038,,_ZN15dGamepad_Fmap_c6createEv
+02B98F24,,_Z10JMAVECLerpPK3VecS1_PS_f
+02B960A4,,_ZN7JKRHeap7destroyEv
+029584F8,src/d/d_hd_map_fmap.cpp,_ZN13dInputState_c8getStickEv
+02957B94,src/d/d_hd_map_fmap.cpp,_ZL9getRoomNov
