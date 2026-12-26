@@ -201,6 +201,7 @@ public:
     void onRoomDataBit(int);
     BOOL isRoomDataBit(int);
     void resetRoomDataBit();
+    void drawSavedMarkIcon();  // HD
     void drawIcon(f32, bool);
     void drawIcon(u8, int);
     void drawLightDropIcon();
@@ -264,24 +265,24 @@ public:
     static dMenu_Fmap_c* MyClass;
 
 private:
-    /* 0x004 */ JKRExpHeap* mpHeap;
-    /* 0x008 */ JKRExpHeap* mpTalkHeap;
-    /* 0x00C */ STControl* mpStick;
-    /* 0x010 */ CSTControl* mpCStick;
-    /* 0x014 */ dMenu_Fmap2DBack_c* mpDraw2DBack;
-    /* 0x018 */ dMenu_Fmap2DTop_c* mpDraw2DTop;
-    /* 0x01C */ mDoDvdThd_mountArchive_c* mpMountArchive;
-    /* 0x020 */ dMenu_Fmap_world_data_c* mpWorldData;
-    /* 0x024 */ dMenu_Fmap_region_data_c* mpRegionData[8];
-    /* 0x044 */ dMenu_Fmap_stage_data_c* mpStageData[8];
-    /* 0x064 */ JKRArchive* mpMapArchive;
-    /* 0x068 */ JKRArchive* mpResArchive;
-    /* 0x06C */ dMenuMapCommon_c::RoomData_c* mpRoomData[8];
-    /* 0x08C */ dMenu_Fmap_field_data_c* mpFieldDat;
-    /* 0x090 */ dMenu_Fmap_portal_data_c* mpPortalDat;
-    /* 0x094 */ ResTIMG* mRegionTexture[8];
-    /* 0x0B4 */ int field_0xb4;
-    /* 0x0B8 */ dMenu_FmapMap_c* mpMenuFmapMap[2];  // HD: one for the TV, one for the GamePad
+    /* 0x000 */ JKRExpHeap* mpHeap;
+    /* 0x004 */ JKRExpHeap* mpTalkHeap;
+    /* 0x008 */ STControl* mpStick;
+    /* 0x00C */ CSTControl* mpCStick;
+    /* 0x010 */ dMenu_Fmap2DBack_c* mpDraw2DBack;
+    /* 0x014 */ dMenu_Fmap2DTop_c* mpDraw2DTop;
+    /* 0x018 */ mDoDvdThd_mountArchive_c* mpMountArchive;
+    /* 0x01C */ dMenu_Fmap_world_data_c* mpWorldData;
+    /* 0x020 */ dMenu_Fmap_region_data_c* mpRegionData[8];
+    /* 0x040 */ dMenu_Fmap_stage_data_c* mpStageData[8];
+    /* 0x060 */ JKRArchive* mpMapArchive;
+    /* 0x064 */ JKRArchive* mpResArchive;
+    /* 0x068 */ dMenuMapCommon_c::RoomData_c* mpRoomData[8];
+    /* 0x088 */ dMenu_Fmap_field_data_c* mpFieldDat;
+    /* 0x08C */ dMenu_Fmap_portal_data_c* mpPortalDat;
+    /* 0x090 */ ResTIMG* mRegionTexture[8];
+    /* 0x0B0 */ int field_0xb0;
+    /* 0x0B4 */ dMenu_FmapMap_c* mpMenuFmapMap[2];  // HD: one for the TV, one for the GamePad
     /* 0x0BC */ void* mpFmapMapRes;
     /* 0x0C0 */ u8* mFlashRooms;
     /* 0x0C4 */ dMsgFlow_c mMsgFlow;
@@ -322,18 +323,18 @@ private:
     /* 0x306 */ u8 mSpotNum;
     /* 0x307 */ bool mIsWarpMap;
     /* 0x308 */ u8 mPortalNo;
-    u8 field_hd_0x309[0x1];  // HD: not named yet, the place is only known roughly
-    /* 0x309 */ bool mErrorSound;
-    /* 0x30A */ u8 mStartStageNo;
-    /* 0x30B */ bool field_0x30b;
-    /* 0x30C */ u8 mOldRegionCursor;
-    /* 0x30D */ u8 mOldStageCursor;
-    /* 0x30E */ u8 mFlashRoomCount;
-    /* 0x30F */ u8 field_0x30f;
+    /* 0x309 */ u8 mTouchPortalNo;  // HD
+    /* 0x30A */ bool mErrorSound;
+    /* 0x30B */ u8 mStartStageNo;
+    /* 0x30C */ bool field_0x30c;
+    /* 0x30D */ u8 mOldRegionCursor;
+    /* 0x30E */ u8 mOldStageCursor;
+    /* 0x30F */ u8 mFlashRoomCount;
     /* 0x310 */ u8 field_0x310;
-    /* 0x311 */ u8 mRegionNo;
-    /* 0x312 */ bool mResetAreaName;
-    /* 0x313 */ bool mAreaNameSet;
+    /* 0x311 */ u8 field_0x311;
+    /* 0x312 */ u8 mRegionNo;
+    /* 0x313 */ bool mResetAreaName;
+    /* 0x314 */ bool mAreaNameSet;
 };
 
 class dMf_HIO_c : public JORReflexible {

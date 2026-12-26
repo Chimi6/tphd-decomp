@@ -2822,7 +2822,7 @@ void dMenu_Fmap2DTop_c::setAreaNameString(u32 param_0) {
 }
 
 // HD: how many souls of the region are found, once the counter is known to the player
-void dMenu_Fmap2DTop_c::setPoeCountString(u8 i_region) {
+void dMenu_Fmap2DTop_c::setPoeCountString(int i_region) {
     J2DPane* pane = mpTitleScreen->search(MULTI_CHAR('poecnt_n'));
     J2DTextBox* text = static_cast<J2DTextBox*>(mpTitleScreen->search(MULTI_CHAR('poecnt_t')));
     int found = 0;

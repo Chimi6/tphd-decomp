@@ -60,7 +60,7 @@ public:
         mpTypeGroupData[i_typeGroupNo].addTypeGroupData(i_typeGroupNo, i_data);
     }
 
-    /* 0x0 */ fmpTresTypeGroupDataList_c mpTypeGroupData[17];
+    /* 0x0 */ fmpTresTypeGroupDataList_c mpTypeGroupData[20];  // HD: 3 kinds of icons more
 };
 
 class dMenu_Fmap_data_c {
