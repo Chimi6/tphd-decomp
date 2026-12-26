@@ -60,6 +60,13 @@ struct dCamForcusLine {
     /* 0x6C */ f32 field_0x6c;
 };
 
+// HD: how one value of a camera style follows the zoom with the right stick (-1 far to 1 near)
+struct dCamZoomParam {
+    /* 0x0 */ u32 mCurve;
+    /* 0x4 */ f32 mBase;
+    /* 0x8 */ f32 mRange;
+};
+
 struct UnkManualCameraParam {
     f32 r;
     f32 v;
@@ -1131,6 +1138,24 @@ public:
         return mCamSetup.Far();
     }
 
+    // HD: zoom with the right stick
+    enum {
+        ZOOM_DIST_MIN_e,
+        ZOOM_DIST_MAX_e,
+        ZOOM_CENTER_HEIGHT_e,
+        ZOOM_LATITUDE_e,
+        ZOOM_FOVY_e,
+        ZOOM_MAX_e,
+    };
+
+    f32 zoomCurve(u32 i_curve, f32 i_zoom);
+    f32 zoomCurveInv(u32 i_curve, f32 i_value);
+    f32 getZoomDelta(const dCamZoomParam* i_param, int i_no);
+    void setZoomValue(const dCamZoomParam* i_param, int i_no, f32 i_value);
+    f32 getZoomValue(const dCamZoomParam* i_param, int i_no);
+    void adjustZoomCushion(f32* io_cushion, f32 i_target);
+    void updateZoom();
+
     static engine_fn engine_tbl[];
 
     /* 0x000 */ camera_class* field_0x0;
@@ -1342,8 +1367,8 @@ public:
     /* 0x944 */ u8 field_0x944;
     // HD: state of the zoom with the right stick (new, see updateZoomRatio)
     /* 0x948 */ u32 mZoomState;
-    /* 0x94C */ f32 mZoomValues[5];
-    /* 0x960 */ f32 mZoomValuesLast[5];
+    /* 0x94C */ f32 mZoomValues[ZOOM_MAX_e];
+    /* 0x960 */ f32 mZoomValuesLast[ZOOM_MAX_e];
     /* 0x974 */ f32 field_0x974;
     /* 0x978 */ bool mZoomChanged;
     /* 0x97C */ f32 mZoomTotal;

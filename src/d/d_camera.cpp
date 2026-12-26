@@ -16,6 +16,7 @@
 #include "d/d_debug_viewer.h"
 #include "d/d_demo.h"
 #include "d/d_input_action.h"
+#include "d/d_meter2_info.h"
 #include "d/d_s_play.h"
 #include "f_op/f_op_camera.h"
 #include "m_Do/m_Do_controller_pad.h"
@@ -23,6 +24,13 @@
 #include "m_Do/m_Do_lib.h"
 #include <cmath>
 #include <cstring>
+
+// HD: of the system's library, the reference's math.h does not have them
+extern "C" {
+double fmin(double, double);
+float fminf(float, float);
+float fmaxf(float, float);
+}
 
 #if DEBUG
 #include "d/d_debug_pad.h"
@@ -729,6 +737,100 @@ void dCamera_c::initPad() {
     mTrigB = mDoCPd_c::getTrigB(mPadID) ? true : false;
     field_0x223 = 0;
     mCameraInputActive = 0;
+}
+
+// HD: the right stick zooms in and out in small steps
+void dCamera_c::updateZoom() {
+    f32 stick_y = mPadInfo.mCStick.mLastPosY;
+
+    if (mGear == 2) {
+        // a dead zone that shrinks with the stick, so that the zoom does not start with a jump
+        if (mZoomDeadZone > 0.01f) {
+            if (stick_y < 0.0f) {
+                mZoomDeadZone = fmin(mZoomDeadZone, -stick_y);
+                stick_y = (stick_y + mZoomDeadZone) / (1.0f - mZoomDeadZone);
+            } else {
+                mZoomDeadZone = fmin(mZoomDeadZone, stick_y);
+                stick_y = (stick_y - mZoomDeadZone) / (1.0f - mZoomDeadZone);
+            }
+        }
+
+        f32 step = stick_y * -0.11f;
+
+        if (mZoomState == 1 && std::fabsf(stick_y) >= 0.05f) {
+            // the values start wherever the camera was and are brought together
+            f32 min = 1.0f;
+            f32 max = -1.0f;
+            for (int i = 0; i < ZOOM_MAX_e; i++) {
+                f32 value = mZoomValues[i];
+                if (value < min) {
+                    min = value;
+                }
+                if (value > max) {
+                    max = value;
+                }
+            }
+
+            if (max - min > 0.03f) {
+                f32 target = limitf((-step >= 0.0f ? min : max) + step, -1.0f, 1.0f);
+                f32 sum = 0.0f;
+                f32 num = 0.0f;
+                for (int i = 0; i < ZOOM_MAX_e; i++) {
+                    f32 value = mZoomValues[i];
+                    mZoomValuesLast[i] = value;
+                    if ((step > 0.0f && value < 1.0f) || (step < 0.0f && value > -1.0f)) {
+                        sum += target - value;
+                        num += 1.0f;
+                        mZoomChanged = true;
+                    }
+                }
+
+                if (mZoomChanged) {
+                    f32 rate = step * num / sum;
+                    for (int i = 0; i < ZOOM_MAX_e; i++) {
+                        f32 value = mZoomValues[i];
+                        if ((step > 0.0f && value < 1.0f) || (step < 0.0f && value > -1.0f)) {
+                            mZoomValues[i] = value + (target - value) * rate;
+                        }
+                    }
+                }
+            } else {
+                mZoomState = 2;
+            }
+        }
+
+        if (mZoomState == 2) {
+            f32 last = mZoomValues[0];
+            f32 value = last;
+            if (step > 0.0f && last < 1.0f) {
+                value = fminf(1.0f, last + step);
+                mZoomChanged = true;
+            } else if (step < 0.0f && last > -1.0f) {
+                value = fmaxf(-1.0f, last + step);
+                mZoomChanged = true;
+            }
+
+            for (int i = 0; i < ZOOM_MAX_e; i++) {
+                mZoomValuesLast[i] = last;
+                mZoomValues[i] = value;
+            }
+        }
+
+        mZoomTotal = limitf(mZoomTotal + step, -1.0f, 1.0f);
+        if (std::fabsf(mZoomTotal) > mZoomStrength) {
+            mZoomStrength = std::fabsf(mZoomTotal);
+        }
+    } else if (mGear == 0 && std::fabsf(stick_y) > 0.01f && mPadInfo.mCStick.mLastValue > 0.0225f) {
+        daAlink_c* link = daAlink_getAlinkActorClass();
+        if (!link->checkBoardRide() &&
+            (!link->checkCanoeRide() || g_meter2_info.getRentalBombBag() == 0xFF)) {
+            mGear = 2;
+            mZoomTotal = 0.0f;
+            mZoomState = 0;
+            mZoomStrength = 0.4f;
+            mZoomDeadZone = fmin(0.15f, std::fabsf(stick_y)) - 0.01f;
+        }
+    }
 }
 
 void dCamera_c::updatePad() {
@@ -10422,6 +10524,107 @@ bool dCamera_c::currentEvCamera() {
     }
 
     return true;
+}
+
+// HD: from the zoom to the share of a value's range, and back
+f32 dCamera_c::zoomCurve(u32 i_curve, f32 i_zoom) {
+    switch (i_curve) {
+    case 0:
+        return i_zoom;
+    case 1:
+        if (i_zoom < -1.4f) {
+            return 0.2f * i_zoom - 0.28f;
+        }
+        return 0.75f * i_zoom + 0.25f * i_zoom * i_zoom;
+    case 2:
+        if (i_zoom < -0.9f) {
+            return 0.1f * i_zoom - 0.246f;
+        }
+        return 0.68f * i_zoom + 0.34f * i_zoom * i_zoom;
+    case 3:
+        return -0.34f * i_zoom * i_zoom + 0.66f * i_zoom;
+    case 4:
+        if (i_zoom >= 0.0f) {
+            return i_zoom * i_zoom;
+        }
+        if (i_zoom > -1.0f) {
+            return 0.0f;
+        }
+        return i_zoom + 1.0f;
+    case 5:
+        return 0.1333f * i_zoom + (0.1666f * i_zoom * (i_zoom * i_zoom) + 0.7f * (i_zoom * i_zoom));
+    }
+
+    return 0.0f;
+}
+
+f32 dCamera_c::zoomCurveInv(u32 i_curve, f32 i_value) {
+    f32 root;
+
+    switch (i_curve) {
+    case 0:
+        return i_value;
+    case 1:
+        if (i_value < -0.56f) {
+            return 5.0f * (i_value + 0.28f);
+        }
+        root = 16.0f * i_value + 9.0f;
+        if (root > 0.0f) {
+            root = sqrtf(root);
+        }
+        return 0.5f * root - 1.5f;
+    case 2:
+        if (i_value < -0.336f) {
+            return 10.0f * (i_value + 0.246f);
+        }
+        root = 50.0f * i_value + 17.0f;
+        if (root > 0.0f) {
+            root = sqrtf(root);
+        }
+        return 0.242536f * root - 1.0f;
+    case 3:
+        if (i_value > 0.32f) {
+            return 1.0f;
+        }
+        root = 1089.0f - 3400.0f * i_value;
+        if (root > 0.0f) {
+            root = sqrtf(root);
+        }
+        return 0.97f - 0.03f * root;
+    case 4:
+        if (i_value > 0.0f) {
+            return sqrtf(i_value);
+        }
+        return i_value < 0.0f ? i_value - 1.0f : 0.0f;
+    case 5:
+        return i_value > 0.0f ? sqrtf(i_value) : 0.0f;
+    }
+
+    return 0.0f;
+}
+
+void dCamera_c::adjustZoomCushion(f32* io_cushion, f32 i_target) {
+    if (mGear == 2 && (mZoomChanged || std::fabsf(mPadInfo.mCStick.mLastPosY) > 0.1f)) {
+        *io_cushion = *io_cushion * (1.0f - mZoomStrength) + mZoomStrength * i_target;
+    }
+}
+
+f32 dCamera_c::getZoomDelta(const dCamZoomParam* i_param, int i_no) {
+    f32 now = zoomCurve(i_param[i_no].mCurve, mZoomValues[i_no]);
+    f32 last = zoomCurve(i_param[i_no].mCurve, mZoomValuesLast[i_no]);
+    return (now - last) * i_param[i_no].mRange;
+}
+
+void dCamera_c::setZoomValue(const dCamZoomParam* i_param, int i_no, f32 i_value) {
+    f32 zoom = zoomCurveInv(i_param[i_no].mCurve,
+                            (i_value - i_param[i_no].mBase) / i_param[i_no].mRange);
+    mZoomValues[i_no] = zoom;
+    mZoomValuesLast[i_no] = zoom;
+}
+
+f32 dCamera_c::getZoomValue(const dCamZoomParam* i_param, int i_no) {
+    return zoomCurve(i_param[i_no].mCurve, mZoomValues[i_no]) * i_param[i_no].mRange +
+           i_param[i_no].mBase;
 }
 
 bool dCamera_c::letCamera(s32) {

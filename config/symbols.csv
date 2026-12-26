@@ -114,3 +114,13 @@ address,file,name
 028FE93C,,_ZN9dCstick_c5ShiftEm
 028FF144,,_ZN11dCamSetup_c14PlayerHideDistEv
 028FED60,,_ZN11dCamParam_c11SearchStyleEm
+02C40A1C,,fmin
+02C416D0,,fminf
+02C4172C,,fmaxf
+028E372C,,_ZN9dCamera_c9zoomCurveEmf
+028E387C,,_ZN9dCamera_c12zoomCurveInvEmf
+028E36D8,,_ZN9dCamera_c17adjustZoomCushionEPff
+028E3DD4,,_ZN9dCamera_c12getZoomDeltaEPK13dCamZoomParami
+028E3E30,,_ZN9dCamera_c12setZoomValueEPK13dCamZoomParamif
+028E3E98,,_ZN9dCamera_c12getZoomValueEPK13dCamZoomParami
+028D8CB4,,_ZN9dCamera_c10updateZoomEv
