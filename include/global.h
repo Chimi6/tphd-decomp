@@ -85,6 +85,10 @@ extern void __dcbz(void*, int);
 extern void __sync();
 extern int __abs(int);
 void* __memcpy(void*, const void*, int);
+#ifndef __MWERKS__
+// HD copies small structs in place
+#define __memcpy(dst, src, size) __builtin_memcpy(dst, src, size)
+#endif
 #endif
 
 #define FAST_DIV(x, n) (x >> (n / 2))
