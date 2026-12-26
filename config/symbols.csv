@@ -2563,7 +2563,6 @@ address,file,name
 029F4384,,_ZN14dMenu_Option_c11bright_moveEv
 029F4AD0,,_ZN14dMenu_Option_c11change_moveEv
 029F4E40,,_ZN14dMenu_Option_c8end_moveEv
-02BEBC90,,_Z13func_02BEBC90i
 02BEBC98,,_Z13func_02BEBC98i
 02BEBCA0,,_Z13func_02BEBCA0i
 029F2B14,src/d/d_menu_option.cpp,_ZN10JASMemPoolI17Z2SoundHandlePoolED2Ev
@@ -2581,3 +2580,4 @@ address,file,name
 02A024C0,,_ZN12dMenu_save_cD2Ev
 02A0316C,,_ZN12dMenu_save_c5_drawEv
 02A0678C,,_ZN12dMenu_save_c14errYesNoSelectEhh
+02AA8ECC,,_ZN10dSv_info_c14memory_to_cardEPc

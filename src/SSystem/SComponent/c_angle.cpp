@@ -140,7 +140,7 @@ f32 cDegree::Cos() const {
 }
 
 f32 cDegree::Tan() const {
-    return tan(Radian());
+    return tanf(Radian());
 }
 
 cSPolar::cSPolar(const cXyz& xyz) {

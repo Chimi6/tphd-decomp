@@ -2411,7 +2411,7 @@ inline BOOL dComIfGs_isActor(int i_no, int i_roomNo) {
 }
 
 inline void dComIfGs_setMemoryToCard(u8* i_saveData, int i_dataNum) {
-    g_dComIfG_gameInfo.info.memory_to_card((char*)i_saveData, i_dataNum);
+    g_dComIfG_gameInfo.info.memory_to_card((char*)i_saveData);
 }
 
 inline void dComIfGs_setCardToMemory(u8* card_ptr, int dataNum) {

@@ -501,6 +501,10 @@ private:
 
 class dSv_player_config_c {
 public:
+    u8 getMotionControl() const { return mMotionControl; }
+    void setMotionControl(u8 i_on) { mMotionControl = i_on; }
+    u8 getBrightness() const { return mBrightness; }
+    void setBrightness(u8 i_brightness) { mBrightness = i_brightness; }
     void init();
     u8 checkVibration() const;
     u8 getSound();
@@ -538,8 +542,8 @@ private:
     /* 0x1 */ u8 mSoundMode;
     /* 0x2 */ u8 mAttentionType;  // Lock-On Type; 0 : hold, 1 : switch
     /* 0x3 */ u8 mVibration;      // Rumble status
-    /* 0x4 */ u8 mLanguage;
-    /* 0x5 */ u8 unk5;
+    /* 0x4 */ u8 mMotionControl;  // HD: was the language
+    /* 0x5 */ u8 mBrightness;  // HD: 1 to 5
     /* 0x6 */ u16 mCalibrateDist;  // Wii pointer horizontal calibration. Default is 0x015E
     /* 0x8 */ u8 mCalValue;        // Wii pointer vertical calibration. Default is 0x00
     /* 0x9 */ bool mShortCut;      // Wii icon shortcut enabled/disabled.
@@ -1020,7 +1024,7 @@ public:
     void onActor(int i_no, int i_roomNo);
     void offActor(int i_no, int i_roomNo);
     BOOL isActor(int i_no, int i_roomNo) const;
-    int memory_to_card(char* card_ptr, int dataNum);
+    int memory_to_card(char* card_ptr);  // HD: without the number of the slot
     int card_to_memory(char* card_ptr, int dataNum);
     int initdata_to_card(char* card_ptr, int dataNum);
 

@@ -974,8 +974,8 @@ void dSv_player_config_c::init() {
     mRuby = 0;
     mAttentionType = 0;
     mVibration = 1;
-    mLanguage = 0;
-    unk5 = 3;
+    mMotionControl = 0;
+    mBrightness = 3;
     mShortCut = 0;
     mCalibrateDist = 350;
     mCalValue = 0;
@@ -1803,7 +1803,7 @@ BOOL dSv_info_c::isActor(int i_id, int i_roomNo) const {
     return mZone[zoneNo].getActor().is(i_id);
 }
 
-int dSv_info_c::memory_to_card(char* card_ptr, int dataNum) {
+int dSv_info_c::memory_to_card(char* card_ptr) {
     BOOL lantern_stolen;
     BOOL lantern_dropped;
 
