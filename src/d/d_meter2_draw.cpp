@@ -226,13 +226,13 @@ dMeter2Draw_c::~dMeter2Draw_c() {
         delete mpZText[i];
         mpZText[i] = NULL;
     }
-    for (int i = 0; i < mXYTextNum[SELECT_R_e]; i++) {
-        delete mpXYText[i][SELECT_R_e];
-        mpXYText[i][SELECT_R_e] = NULL;
-    }
     for (int i = 0; i < mXYTextNum[SELECT_X_e]; i++) {
         delete mpXYText[i][SELECT_X_e];
         mpXYText[i][SELECT_X_e] = NULL;
+    }
+    for (int i = 0; i < mXYTextNum[SELECT_R_e]; i++) {
+        delete mpXYText[i][SELECT_R_e];
+        mpXYText[i][SELECT_R_e] = NULL;
     }
     for (int i = 0; i < mXYTextNum[SELECT_Y_e]; i++) {
         delete mpXYText[i][SELECT_Y_e];
@@ -805,7 +805,7 @@ void dMeter2Draw_c::draw() {
     }
 
     if (field_0x854 > 0.0f) {
-        drawPikari(mpButtonMidona, &field_0x854, g_drawHIO.mMidnaIconPikariScale,
+        drawPikari(mpMidona, &field_0x854, g_drawHIO.mMidnaIconPikariScale,
                    g_drawHIO.mMidnaIconPikariFrontOuter, g_drawHIO.mMidnaIconPikariFrontInner,
                    g_drawHIO.mMidnaIconPikariBackOuter, g_drawHIO.mMidnaIconPikariBackInner,
                    g_drawHIO.mMidnaIconPikariAnimSpeed, 3);
@@ -2146,7 +2146,7 @@ void dMeter2Draw_c::setAlphaLightDropAnimeMin() {
                                         mpLightDropParent->getAlphaRate());
         }
 
-        for (int i = 0; i < 16; i++) {
+        for (int i = 0; i < 12; i++) {
             if (i < dComIfGs_getLightDropNum(dComIfGp_getStartStageDarkArea())) {
                 mpSIParts[i][1]->setAlphaRate(mpSIParent[1]->getAlphaRate());
                 mpSIParts[i][2]->setAlphaRate(mpSIParent[1]->getAlphaRate());
