@@ -46,7 +46,7 @@ std::set<u32> never;   // the allocator: stays a call, "new X" shows up as the c
 std::set<u32> always;  // library routines that count as a part of their caller
 vector<u32> dictionary;
 u32 helper_lo = 0, helper_hi = 0;  // the compiler's shared "save/restore registers" routines: part of the caller
-bool helper(u32 a) { return a >= helper_lo && a < helper_hi; }
+bool helper(u32 a) { return a >= helper_lo && a < helper_hi || a >= 0x02C42DDC && a < 0x02C42E70; }  // the second: the same for code built for size
 
 Image begun, begun_mask;  // objects the start of the program fills: their values, and which bytes those are
 std::unordered_map<u32, u32> alias;  // a second copy of a library function -> the first
@@ -138,6 +138,7 @@ struct Machine {
         if (auto q = alias.find(target); q != alias.end()) target = q->second;
         auto bi = builtins.find(target);
         if (bi != builtins.end()) { u32 keep = r[3]; builtin(bi->second); if (bi->second == "strlen" || bi->second == "strcmp") keep = r[3]; clobber(target); r[3] = keep; og[3] = {}; return; }
+        if ((target == 0x02B96030 || target == 0x02B96038) && !r[3]) { clobber(target); return; }  // delete of nothing
         Call c; c.target = target; c.indirect = indirect; c.written = wrote; c.at = pc; c.log = log.size(); c.hint = hint; if (hint >= 0) c.fills = hints; hint = -1;
         for (int k = 0; k < 8; k++) { c.r[k] = r[3 + k]; c.f[k] = f[1 + k].a; }
         u32 n = calls.size(); calls.push_back(c); u64 h = mix(in.seed * 1000003 + n);
@@ -227,11 +228,12 @@ bool Machine::step() {
     auto stfs = [&](u32 a, bool up) { wr(a, f2u((float)f[D].a), 4); if (in_stack(a) && of[D].kind) spill[a] = of[D]; if (up) setg(A, a); };
     auto lfd = [&](u32 a, bool up) { Origin o; double keep = f[D].b; if (in_stack(a)) { auto s = spill.find(a | 1); if (s != spill.end()) o = s->second; } f[D] = {u2d(rd64(a)), keep}; of[D] = o; if (up) setg(A, a); };
     auto stfd = [&](u32 a, bool up) { u64 v = d2u(f[D].a); wr(a, v >> 32, 4); wr(a + 4, (u32)v, 4); if (in_stack(a)) { if (of[D].kind) spill[a | 1] = of[D]; else spill.erase(a | 1); } if (up) setg(A, a); };
-    auto quant = [&](u32 a, int gq, int wide, bool st) {  // registers 2 to 5: u8, u16, s8, s16 as they are, set by the game at start-up
+    auto quant = [&](u32 a, int gq, int wide, bool st) {  // registers 2 to 5: u8, u16, s8, s16 as they are, set by the game at start-up; 1 is never set (PSVECScale uses it): floats
+        if (gq == 1) gq = 0;
         if (gq >= 2 && gq <= 5) { const int n = gq & 1 ? 2 : 1; const bool sx = gq >= 4; const double lo = !sx ? 0 : n == 1 ? -128 : -32768, hi = lo + (n == 1 ? 255 : 65535);
             auto in = [&](u32 p) { u32 v = rd(p, n); return sx ? (double)((s32)(v << (32 - 8 * n)) >> (32 - 8 * n)) : (double)v; }; auto to = [&](u32 p, double v) { wr(p, (u32)(s32)(std::isnan(v) ? (std::signbit(v) ? lo : hi) : std::trunc(std::min(hi, std::max(lo, v)))), n); };
             if (st) { to(a, f[D].a); if (!wide) to(a + n, f[D].b); } else { double x = in(a); f[D] = {x, wide ? 1.0 : in(a + n)}; of[D] = {}; } return; }
-        if (gq) { fault = "paired load with a quantised format"; return; }
+        if (gq) { char s[80]; snprintf(s, 80, "paired load with a quantised format (%d at %08X)", gq, pc); fault = s; return; }
         if (st) { wr(a, f2u((float)f[D].a), 4); if (!wide) wr(a + 4, f2u((float)f[D].b), 4); } else { double x = u2f(rd(a, 4)); f[D] = {x, wide ? 1.0 : (double)u2f(rd(a + 4, 4))}; of[D] = {}; } };
     switch (op) {
     case 4: { int x = w >> 1 & 31; FP a = f[A], b = f[B], c = f[C]; auto S = [&](double p, double q) { f[D] = {single(p), single(q)}; of[D] = {}; };
@@ -397,6 +399,7 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
 
 void check(const Fn& fn, int runs, bool verbose) {
     bools.clear(); bool_pages.reset(); dictionary.clear(); { Input z; std::set<u32> e; Machine m(z, false, fn.a, fn.sa, e); for (u32 p = fn.a; p < fn.a + fn.sa; p += 4) { u32 w = m.fetch(p); int o = w >> 26; if (o == 10 || o == 11 || o == 14) { u32 v = o == 10 ? w & 0xFFFF : (u32)(s32)(int16_t)w; dictionary.push_back(v); } } }
+    std::set<u32> calls_a, calls_b; { Input z; std::set<u32> e; Machine m(z, true, fn.b, fn.sb, e); for (auto [s, at, n] : {std::tuple(&calls_a, fn.a, fn.sa), std::tuple(&calls_b, fn.b, fn.sb)}) for (u32 p = at; p < at + n; p += 4) { u32 w = m.fetch(p); if (w >> 26 == 18) { u32 t = (w & 2 ? 0 : p) + ((s32)(w << 6) >> 6 & ~3); s->insert(t); } } }
     std::set<u32> expand = always; std::set<std::pair<u32, int>> ea, eb, asked; std::set<u32> sa, sb; std::deque<Input> queue; int ok = 0, skipped = 0, tried = 0, excused = 0; bool approx = false, weak = false; int order = 0; std::string why, first, other; std::map<std::string, int> faults; std::map<std::pair<u32, int>, int> attempts;
     for (int i = 0; tried < runs * 4 && ok + skipped + excused < runs * 3; i++) {
         Input in; if (!queue.empty()) { in = queue.front(); queue.pop_front(); } else { if (i >= runs) break; in.seed = i + 1; in.mutate = i % 3 == 2; } tried++;
@@ -409,8 +412,10 @@ void check(const Fn& fn, int runs, bool verbose) {
             else if (!compare(a, b, fn, d, approx, weak)) {
                 if (d.call >= 0 && again < 40) { // one side may have the callee built in: run it for real on both
                     u32 t = 0; if (locals.count(d.tb) && !expand.count(d.tb)) t = d.tb;
-                    else for (u32 x : {d.ta, d.tb}) if (x && !expand.count(x) && !never.count(x) && func_size.count(x) && func_size[x] <= (never.count(d.tb) ? 0x2000 : 0x400) && x != fn.a) { bool other = false; for (auto& c : (x == d.ta ? b : a).calls) other |= c.target == x; if (!other || (x == d.ta && never.count(d.tb))) { t = x; break; } }
-                    if (t) { if (first.size() < 4000) first += (first.empty() ? "" : "\nFIRST ") + d.text; expand.insert(t); continue; } }
+                    else for (u32 x : {d.ta, d.tb}) if (x && !expand.count(x) && !never.count(x) && func_size.count(x) && func_size[x] <= (never.count(d.tb) ? 0x2000 : 0x400) && x != fn.a) { bool other = false; for (auto& c : (x == d.ta ? b : a).calls) other |= c.target == x; other |= (x == d.ta ? calls_b : calls_a).count(x) > 0; /* the other one calls it too: not built in */ if (!other || (x == d.ta && never.count(d.tb))) { t = x; break; } }
+                    if (t) { if (first.size() < 4000) first += (first.empty() ? "" : "\nFIRST ") + d.text; expand.insert(t);
+                        for (u32 k = 1; k <= 8; k++) { Input n = in; n.seed = in.seed + 100000 * k; n.mutate = false; queue.push_back(n); }  // was the callee really built in? the same with other memory
+                        continue; } }
                 if (b.loose) { skipped++; faults["read past a table"]++; break; }
                 if (a.null_write) { skipped++; faults["wrote through null"]++; if (!in.solid) { Input n = in; n.solid = true; n.mutate = false; queue.push_front(n); } break; }
                 if (a.nan || b.nan) { skipped++; faults["compared not-a-number"]++; break; }
@@ -421,7 +426,7 @@ void check(const Fn& fn, int runs, bool verbose) {
                 excused++; faults["equal, but excused"]++; if (!in.solid && a.null_write) { Input n = in; n.solid = true; n.mutate = false; queue.push_front(n); } break; }
             else { ok++; }
             sa.insert(s1.begin(), s1.end()); sb.insert(s2.begin(), s2.end());
-            for (auto* m : {&a, &b}) for (auto& w : m->wants) { auto& e = m == &a ? ea : eb; if (e.count(w.edge) || attempts[w.edge]++ > 24 || queue.size() > 2000) continue; Input n = in; n.mutate = false; n.set[w.key] = w.value; queue.push_back(n); }
+            for (auto* m : {&a, &b}) for (auto& w : m->wants) { auto& e = m == &a ? ea : eb; if (e.count(w.edge) || attempts[w.edge]++ > 24 || queue.size() > 2000) continue; Input n = in; n.mutate = false; n.set[w.key] = w.value; queue.push_back(n); if (attempts[w.edge] == 1) for (u32 k = 1; k <= 2; k++) { n.seed = in.seed + 1000000 * k; queue.push_back(n); } }
             break; } }
     if (!ok && excused) { ok = excused; weak = true; }
     {   auto cover = [&](std::set<u32>& s, u32 lo, u32 n) { int c = 0; for (u32 p : s) c += p >= lo && p < lo + n; return c; };

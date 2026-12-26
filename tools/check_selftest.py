@@ -41,6 +41,18 @@ def broken(w, rng):
     return None
 
 
+def run(u, size, names, builtins):
+    """the engine's lines; a change can make a function run for ever: then each function on its own"""
+    u.job(size, set(names), 200, False, builtins)
+    try:
+        r = subprocess.run([check.ENGINE, u.out + ".job"], capture_output=True, text=True, timeout=300 if len(names) > 1 else 60)
+    except subprocess.TimeoutExpired:
+        if len(names) > 1:
+            return [x for n in names for x in run(u, size, [n], builtins)]
+        return [("NORUN", n, " too slow") for n in names]
+    return re.findall(r"^(SAME|DIFF|NORUN) (\S+)(.*)", r.stdout, re.M)
+
+
 def one(path):
     known, size, builtins, passed = SHARED
     u = check.Unit(path, known)
@@ -67,10 +79,9 @@ def one(path):
                 image[p:p + 4] = w.to_bytes(4, "big")
                 kinds[n] = kind, f"+{p + check.OURS - at:X} {old}->{w:08x}"
         u.image = bytes(image)
-        u.job(size, set(kinds), 200, False, builtins)
-        r = subprocess.run([check.ENGINE, u.out + ".job"], capture_output=True, text=True, timeout=300)
-        for state, n, text in re.findall(r"^(SAME|DIFF|NORUN) (\S+)(.*)", r.stdout, re.M):
-            if state == "NORUN" or state == "SAME" and (" weak" in text or " order=" in text):  # would not be recorded as verified
+        for state, n, text in run(u, size, kinds, builtins):
+            m = re.search(r"original=(\d+)/(\d+) ours=(\d+)/(\d+)", text)
+            if state == "NORUN" or state == "SAME" and (" weak" in text or " order=" in text or m[1] != m[2] or m[3] != m[4]):  # would not be recorded as verified
                 state = "DIFF"
             out.append((state, *kinds[n], path, n))
     for e in (".job", ".img"):
