@@ -1082,7 +1082,7 @@ address,file,name
 029B1EC4,,_ZN17dMenu_Collect2D_c29setEquipItemFrameColorClothesEi
 029B20C0,,_ZN17dMenu_Collect2D_c10getItemTagEiib
 029B6424,,_ZN17dMenu_Collect2D_c13btkAnimeLoop0EP19J2DAnmTextureSRTKey
-029B97C0,,_ZN17dMenu_Collect2D_c13btkAnimeLoop1EP19J2DAnmTextureSRTKey
+029B97C0,,_ZN17dMenu_Collect2D_c13btkAnimeLoop1EP11J2DAnmColor
 029B993C,,_ZN17dMenu_Collect2D_c13btkAnimeLoop2EP19J2DAnmTextureSRTKey
 029B6610,,_ZN17dMenu_Collect2D_c12setBackAlphaEv
 029B6700,,_ZN17dMenu_Collect2D_c5_moveEv
@@ -1156,3 +1156,4 @@ address,file,name
 02A03060,,_ZN12dMenu_save_c5_moveEv
 02A06344,,_ZN12dMenu_save_c6_closeEv
 02A0635C,,_ZN12dMenu_save_c10initializeEv
+029BA760,,_ZN17dMenu_Collect3D_c11toItem3DposEPK19dMenu_CollectPose_cfffP4cXyz

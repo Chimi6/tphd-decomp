@@ -55,7 +55,7 @@ public:
     void screenSet();
     void animationSet();
     void btkAnimeLoop0(J2DAnmTextureSRTKey*);
-    void btkAnimeLoop1(J2DAnmTextureSRTKey*);
+    void btkAnimeLoop1(J2DAnmColor*);
     void btkAnimeLoop2(J2DAnmTextureSRTKey*);
     bool touchMove();
     void setStampNum(u8);
@@ -225,6 +225,14 @@ private:
     u8 mTouchY;
 };
 
+// HD: how a figure is placed on the screen
+struct dMenu_CollectPose_c {
+    s16 mAngle;
+    f32 mPosZ;
+    f32 mOffsetX;
+    f32 mOffsetY;
+};
+
 class dMenu_Collect3D_c {
 public:
     dMenu_Collect3D_c(JKRExpHeap*, dMenu_Collect2D_c*, CSTControl*);
@@ -242,7 +250,7 @@ public:
     static u8 getMirrorNum();
     static u8 getMaskMdlVisible();
     static void setupItem3D(Mtx);
-    static void toItem3Dpos(f32, f32, f32, cXyz*);
+    static void toItem3Dpos(const dMenu_CollectPose_c*, f32, f32, f32, cXyz*);
     static void calcViewMtx(Mtx);
 
     virtual ~dMenu_Collect3D_c();

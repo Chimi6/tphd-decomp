@@ -25,6 +25,7 @@
 #include "d/d_meter_HIO.h"
 #include "d/d_msg_class.h"
 #include "d/d_msg_object.h"
+#include "d/d_msg_scrn_base.h"
 #include "d/d_msg_string.h"
 #include "d/d_pane_class.h"
 #include "d/d_item.h"
@@ -74,6 +75,12 @@ static processFunc process[] = {
     &dMenu_Collect2D_c::stamp_move_proc,    &dMenu_Collect2D_c::stamp_close_proc,
 };
 
+// HD: the menus' own entry of the interface manager, in d_menu_window
+void dMw_openMenuUi();
+void dMw_closeMenuUi();
+
+static dHdUiHandle_c l_collectUi;
+
 dMenu_Collect2D_c::dMenu_Collect2D_c(JKRExpHeap* param_0, STControl* param_1, CSTControl* param_2) {
     mpHeap = param_0;
     mpStick = param_1;
@@ -96,10 +103,21 @@ dMenu_Collect2D_c::dMenu_Collect2D_c(JKRExpHeap* param_0, STControl* param_1, CS
     mHeartPiecePosY = 0.0f;
     mHeartPieceScale = 1.0f;
     mpSubHeap = JKRCreateExpHeap(0x0005F000, mpHeap, 0);
+    if (l_collectUi.mpEntry == NULL) {
+        dHdUiHandle_c handle;
+        handle.mpName = "Collection";
+        handle.field_0x08 = 0;
+        g_dHdUiMgr->find(&handle, "Collection");
+        l_collectUi = handle;
+    }
+    dMw_openMenuUi();
+    g_dHdUiMgr->regist(&l_collectUi);
 }
 
 
 dMenu_Collect2D_c::~dMenu_Collect2D_c() {
+    g_dHdUiMgr->release(&l_collectUi);
+    dMw_closeMenuUi();
     if (mpSubHeap) {
         mDoExt_destroyExpHeap(mpSubHeap);
         mpSubHeap = NULL;
@@ -299,7 +317,7 @@ bool dMenu_Collect2D_c::isInsectIconVisible() {
 }
 
 u8 dMenu_Collect2D_c::isStampIconVisible() {
-    return dComIfGs_getStampNum();
+    return dComIfGs_getStampNum() != 0;
 }
 
 void dMenu_Collect2D_c::screenSet() {
@@ -626,8 +644,9 @@ void dMenu_Collect2D_c::screenSet() {
     bool bVar2 = false;
     for (int i = 0; i < 9; i++) {
         for (int j = 0; j < 5; j++) {
-            if (getItemTag(i, j, true)) {
-                mpSelPm[i][j] = new CPaneMgr(mpScreen, getItemTag(i, j, true), 0, NULL);
+            u64 tag = getItemTag(i, j, true);
+            if (tag) {
+                mpSelPm[i][j] = new CPaneMgr(mpScreen, tag, 0, NULL);
                 if (!bVar18) {
                     i_copy = i;
                     j_copy = j;
@@ -641,11 +660,12 @@ void dMenu_Collect2D_c::screenSet() {
             } else {
                 mpSelPm[i][j] = NULL;
             }
-            if (getItemTag(i, j, false)) {
+            tag = getItemTag(i, j, false);
+            if (tag) {
                 if (field_0x22d[i][j] != 0 || (i == 1 && j == 1)) {
-                    mpScreen->search(getItemTag(i, j, false))->show();
+                    mpScreen->search(tag)->show();
                 } else {
-                    mpScreen->search(getItemTag(i, j, false))->hide();
+                    mpScreen->search(tag)->hide();
                 }
             }
         }
@@ -671,7 +691,7 @@ void dMenu_Collect2D_c::screenSet() {
     setSmellType();
     setHeartPiece();
     setPohMaxNum(dComIfGs_getPohSpiritNum());
-    setStampNum(isStampIconVisible());
+    setStampNum(dComIfGs_getStampNum());
 }
 
 void dMenu_Collect2D_c::animationSet() {
@@ -703,7 +723,7 @@ void dMenu_Collect2D_c::btkAnimeLoop0(J2DAnmTextureSRTKey* i_SRTKey) {
     static_cast<J2DTextBox*>(mpScreen->search(MULTI_CHAR('modelbg5')))->setAnimation(i_SRTKey);
 }
 
-void dMenu_Collect2D_c::btkAnimeLoop1(J2DAnmTextureSRTKey* i_SRTKey) {
+void dMenu_Collect2D_c::btkAnimeLoop1(J2DAnmColor* i_SRTKey) {
     if (i_SRTKey != NULL) {
         field_0x34++;
         if (field_0x34 >= i_SRTKey->getFrameMax()) {
@@ -1010,8 +1030,9 @@ void dMenu_Collect2D_c::cursorMove() {
         field_0x4c[1] = g_drawHIO.mCollectScreen.mSelectSaveOptionScale;
         for (int i = 0; i < 9; i++) {
             for (int j = 0; j < 5; j++) {
-                if (getItemTag(i, j, true)) {
-                    J2DPane* pane = mpScreen->search(getItemTag(i, j, true));
+                u64 tag = getItemTag(i, j, true);
+                if (tag) {
+                    J2DPane* pane = mpScreen->search(tag);
                     if ((i != 5 || j != 2) && ((i != 8 && i != 1) || j != 1)) {
                         if (i == mCursorX && j == mCursorY) {
                             pane->scale(g_drawHIO.mCollectScreen.mSelectItemScale,
@@ -1030,8 +1051,9 @@ void dMenu_Collect2D_c::cursorMove() {
 void dMenu_Collect2D_c::cursorPosSet() {
     for (int i = 0; i < 9; i++) {
         for (int j = 0; j < 5; j++) {
-            if (getItemTag(i, j, true)) {
-                J2DPane* pane = mpScreen->search(getItemTag(i, j, true));
+            u64 tag = getItemTag(i, j, true);
+            if (tag) {
+                J2DPane* pane = mpScreen->search(tag);
                 if ((i != 5 || j != 2) && ((i != 8 && i != 1) || j != 1)) {
                     if (i == mCursorX && j == mCursorY) {
                         pane->scale(g_drawHIO.mCollectScreen.mSelectItemScale,
@@ -1206,20 +1228,29 @@ void dMenu_Collect2D_c::setArrowMaxNum(u8 param_0) {
 
 void dMenu_Collect2D_c::setWalletMaxNum(u16 i_walletSize) {
     switch (i_walletSize) {
-    case 300:
+    case 500:
         mpScreen->search(MULTI_CHAR('item_1_0'))->show();
         mpScreen->search(MULTI_CHAR('item_1_1'))->hide();
         mpScreen->search(MULTI_CHAR('item_1_2'))->hide();
-        break;
-    case 600:
-        mpScreen->search(MULTI_CHAR('item_1_0'))->hide();
-        mpScreen->search(MULTI_CHAR('item_1_1'))->show();
-        mpScreen->search(MULTI_CHAR('item_1_2'))->hide();
+        mpScreen->search(MULTI_CHAR('item_1_3'))->hide();
         break;
     case 1000:
         mpScreen->search(MULTI_CHAR('item_1_0'))->hide();
+        mpScreen->search(MULTI_CHAR('item_1_1'))->show();
+        mpScreen->search(MULTI_CHAR('item_1_2'))->hide();
+        mpScreen->search(MULTI_CHAR('item_1_3'))->hide();
+        break;
+    case 2000:
+        mpScreen->search(MULTI_CHAR('item_1_0'))->hide();
         mpScreen->search(MULTI_CHAR('item_1_1'))->hide();
         mpScreen->search(MULTI_CHAR('item_1_2'))->show();
+        mpScreen->search(MULTI_CHAR('item_1_3'))->hide();
+        break;
+    case 9999:
+        mpScreen->search(MULTI_CHAR('item_1_0'))->hide();
+        mpScreen->search(MULTI_CHAR('item_1_1'))->hide();
+        mpScreen->search(MULTI_CHAR('item_1_2'))->hide();
+        mpScreen->search(MULTI_CHAR('item_1_3'))->show();
         break;
     }
 }
@@ -1276,7 +1307,7 @@ void dMenu_Collect2D_c::setPohMaxNum(u8 i_pohNum) {
     if (i_pohNum > MAX_POH_NUM) {
         i_pohNum = MAX_POH_NUM;
     }
-    if (field_0x22d[0][3] != 0) {
+    if (field_0x22d[0][2] != 0) {
         int div = i_pohNum / 100;
         s32 index = i_pohNum % 100;
         u8 check = 0;
@@ -2050,46 +2081,20 @@ void dMenu_Collect2D_c::_draw() {
     grafPort->setup2D();
     mpScreen->draw(0.0f, 0.0f, grafPort);
 
+    J2DTextBox* textBox1 = static_cast<J2DTextBox*>(mpScreen->search(MULTI_CHAR('f_text1')));
+    J2DTextBox* textBox0 = static_cast<J2DTextBox*>(mpScreen->search(MULTI_CHAR('f_text0')));
     if (mItemNameString == 0) {
-#if REGION_JPN
-        char* stringPtr1 = static_cast<J2DTextBox*>(mpScreen->search(MULTI_CHAR('i_text1')))->getStringPtr();
-#else
-        char* stringPtr1 = static_cast<J2DTextBox*>(mpScreen->search(MULTI_CHAR('f_text1')))->getStringPtr();
-#endif
-        strcpy(stringPtr1, "");
-
-#if REGION_JPN
-        char* stringPtr0 = static_cast<J2DTextBox*>(mpScreen->search(MULTI_CHAR('i_text0')))->getStringPtr();
-#else
-        char* stringPtr0 = static_cast<J2DTextBox*>(mpScreen->search(MULTI_CHAR('f_text0')))->getStringPtr();
-#endif
-        strcpy(stringPtr0, "");
+        strcpy(textBox1->getStringPtr(), "");
+        strcpy(textBox0->getStringPtr(), "");
     } else {
-#if REGION_JPN
-        J2DTextBox* textBox1 = static_cast<J2DTextBox*>(mpScreen->search(MULTI_CHAR('i_text1')));
-#else
-        J2DTextBox* textBox1 = static_cast<J2DTextBox*>(mpScreen->search(MULTI_CHAR('f_text1')));
-#endif
         mpString->getString(mItemNameString, textBox1, NULL, NULL, NULL, 0);
-
-#if REGION_JPN
-        J2DTextBox* textBox0 = static_cast<J2DTextBox*>(mpScreen->search(MULTI_CHAR('i_text0')));
-#else
-        J2DTextBox* textBox0 = static_cast<J2DTextBox*>(mpScreen->search(MULTI_CHAR('f_text0')));
-#endif
         mpString->getString(mItemNameString, textBox0, NULL, NULL, NULL, 0);
-
-#if REGION_JPN
-        textBox0 = static_cast<J2DTextBox*>(mpScreen->search(MULTI_CHAR('i_text0')));
-#else
-        textBox0 = static_cast<J2DTextBox*>(mpScreen->search(MULTI_CHAR('f_text0')));
-#endif
         mpString->drawOutFontLocal(textBox0, -1.0f);
 
         if (mItemNameString == 0xaf1) {
             // HD: the number of stamps goes into the text
             char text[256];
-            sprintf(text, textBox0->getStringPtr(), isStampIconVisible(), 50);
+            sprintf(text, textBox0->getStringPtr(), dComIfGs_getStampNum(), 50);
             strcpy(textBox1->getStringPtr(), text);
             strcpy(textBox0->getStringPtr(), text);
         }
@@ -2213,15 +2218,9 @@ void dMenu_Collect2D_c::setItemNameStringNull() {
     strcpy(textBox->getStringPtr(), "");
 }
 
-// HD: poses of the figures as variables
-struct dMenu_CollectPose_c {
-    s16 mAngle;
-    f32 mPosZ;
-};
-
-static dMenu_CollectPose_c l_wolfPose = {-0x510C, 580.0f};
-static dMenu_CollectPose_c l_linkPose = {-0x5B1C, 550.0f};
-static dMenu_CollectPose_c l_maskPose = {0, 600.0f};
+static dMenu_CollectPose_c l_wolfPose = {-0x510C, 580.0f, 0.0f, 0.0f};
+static dMenu_CollectPose_c l_linkPose = {-0x5B1C, 550.0f, 0.0f, 0.0f};
+static dMenu_CollectPose_c l_maskPose = {0, 600.0f, 0.0f, 0.0f};
 
 static inline s16 getMirroredAngle(s16 i_angle, u32 i_isWolf) {
     s16 angle = i_angle - 0x27ad;
@@ -2313,7 +2312,7 @@ void dMenu_Collect3D_c::_move(u8 param_0, u8 param_1) {
         }
         posY -= 3.0f;
     }
-    toItem3Dpos(posX, posY, posZ, &itemPos);
+    toItem3Dpos(mIsWolf ? &l_wolfPose : &l_linkPose, posX, posY, posZ, &itemPos);
     if (param_0 == 5 && param_1 == 2) {
         mLinkAngle += 450;
     } else {
@@ -2333,7 +2332,7 @@ void dMenu_Collect3D_c::_move(u8 param_0, u8 param_1) {
             maskPos.x + g_drawHIO.mCollectScreen.mMaskMirrorPos.x + mMaskMirrorOffsetX;
         f32 offsetPosY =
             maskPos.y + g_drawHIO.mCollectScreen.mMaskMirrorPos.y + mMaskMirrorOffsetY;
-        toItem3Dpos(offsetPosX, offsetPosY, l_maskPose.mPosZ, &modelPos);
+        toItem3Dpos(&l_maskPose, offsetPosX, offsetPosY, 600.0f, &modelPos);
         mMaskMirrorPos.set(modelPos);
         mMaskMirrorAngle.set(g_drawHIO.mCollectScreen.mMaskMirrorAngle.x,
                         g_drawHIO.mCollectScreen.mMaskMirrorAngle.y,
@@ -2576,7 +2575,7 @@ u8 dMenu_Collect3D_c::getMaskMdlVisible() {
 f32 dMenu_Collect3D_c::mViewOffsetY = -100.0f;
 
 void dMenu_Collect3D_c::setupItem3D(Mtx param_0) {
-    GXSetViewport(0.0f, mViewOffsetY, FB_WIDTH, FB_HEIGHT, 0.0f, 1.0f);
+    GXSetViewport(0.0f, 0.0f, FB_WIDTH, FB_HEIGHT, 0.0f, 1.0f);
     mViewOffsetY = -100.0f;
     Mtx44 projection;
     C_MTXPerspective(projection, 45.0f, mDoGph_gInf_c::getAspect(), 1.0f, 100000.0f);
@@ -2586,12 +2585,12 @@ void dMenu_Collect3D_c::setupItem3D(Mtx param_0) {
 
 #pragma push
 #pragma optimization_level 2
-void dMenu_Collect3D_c::toItem3Dpos(f32 param_0, f32 param_1, f32 param_2, cXyz* param_3) {
+void dMenu_Collect3D_c::toItem3Dpos(const dMenu_CollectPose_c* i_pose, f32 param_0, f32 param_1, f32 param_2, cXyz* param_3) {
     Mtx adStack_98;
     Mtx auStack_c8;
     param_0 =
-        (2.0f * ((param_0 - mDoGph_gInf_c::getMinXF()) / mDoGph_gInf_c::getWidthF()) - 1.0f);
-    param_1 = (2.0f * (param_1 / 448.0f) - 1.0f);
+        (2.0f * ((param_0 + i_pose->mOffsetX - mDoGph_gInf_c::getMinXF()) / mDoGph_gInf_c::getWidthF()) - 1.0f);
+    param_1 = (2.0f * ((param_1 + i_pose->mOffsetY) / 448.0f) - 1.0f);
     calcViewMtx(adStack_98);
     MTXInverse(adStack_98, auStack_c8);
     f32 tangent = tan(0.39269909262657166);
@@ -2603,7 +2602,7 @@ void dMenu_Collect3D_c::toItem3Dpos(f32 param_0, f32 param_1, f32 param_2, cXyz*
 #pragma pop
 
 void dMenu_Collect3D_c::calcViewMtx(Mtx param_0) {
-    cXyz pos1(0.0f, 0.0f, -10.0f);
+    cXyz pos1(0.0f, 0.0f, -1000.0f);
     cXyz pos2(0.0f, 1.0f, 0.0f);
     mDoMtx_lookAt(param_0, &pos1, &cXyz::Zero, &pos2, 0);
     if (!g_mapNotMirrored) {
