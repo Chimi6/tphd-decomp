@@ -24,18 +24,7 @@ public:
         delete mpDialog;
     }
 
-    dDlst_FileSel_c() {
-        font[0] = mDoExt_getMesgFont();
-        JUT_ASSERT(104, font[0] != NULL);
-
-        font[1] = mDoExt_getSubFont();
-        JUT_ASSERT(107, font[1] != NULL);
-
-        mMessageString = new dMsgString_c();
-        JUT_ASSERT(110, mMessageString != NULL);
-
-        mpDialog = new dHdDialog_c(2, 2, -77.5f, 441.0f);
-    }
+    dDlst_FileSel_c();
 
     /* 0x04 */ J2DScreen* Scr;
     /* 0x08 */ JUTFont* font[2];
@@ -311,6 +300,7 @@ public:
     bool selectDataMoveAnm();
     void dataSelectAnmSet();
     void dataSelectMoveAnime();
+    void moveDataSelect(int);  // HD: new, inlined there
     void makeRecInfo(u8);
     void selectDataOpenMove();
     void selectDataNameMove();
@@ -382,7 +372,7 @@ public:
     void setWakuAnm();
     void displayInit();
     void setSaveData(int);  // HD: one slot at a time
-    void headerTxtSet(u16, u8, u8);
+    void headerTxtSet(u16, u8, u8);  // HD: the second argument is not used any more
     bool headerTxtChangeAnm();
     void modoruTxtChange(u8);
     void modoruTxtDispAnmInit(u8);
@@ -498,7 +488,7 @@ public:
     int getSelectNum() { return mSelectNum; }
     void setUseType(u8 type) { mUseType = type; }
 
-    /* 0x0000 */ u8 field_0x04[4];
+    /* 0x0000 */ mDoDvdThd_mountArchive_c* mpMount;  // HD: new, the archive is loaded here
     /* 0x0004 */ JKRArchive* mpArchive;
     /* 0x0008 */ dFile_select3D_c* mpFileSelect3d;
     /* 0x000C */ dDlst_FileSel_c fileSel;
@@ -518,8 +508,8 @@ public:
     /* 0x00AC */ dFile_info_c* mCpFileInfo[2];
     /* 0x00B4 */ J2DAnmTransform* mBaseMoveAnm;
     /* 0x00B8 */ J2DAnmTransform* field_0x0088;
-    /* 0x00BC */ J2DAnmTransform* mYnSelBck3;
-    /* 0x00C0 */ J2DAnmTransform* mYnSelBck3Hd;  // HD: new
+    /* 0x00BC */ J2DAnmTransform* mBaseMoveAnm3;  // HD: new
+    /* 0x00C0 */ J2DAnmTransform* mYnSelBck3;
     /* 0x00C4 */ J2DAnmTransform* field_0x0090;
     /* 0x00C8 */ J2DAnmTransform* field_0x0094;
     /* 0x00CC */ J2DAnmTransform* field_0x0098;
@@ -709,8 +699,8 @@ public:
     // HD: new, the texts and pictures of the buttons
     /* 0x0408 */ J2DTextBox* mAcceptTxt[5];
     /* 0x041C */ J2DTextBox* mBackTxt[5];
-    /* 0x0430 */ J2DPane* mAcceptBtn;
-    /* 0x0434 */ J2DPane* mBackBtn;
+    /* 0x0430 */ J2DPicture* mAcceptBtn;
+    /* 0x0434 */ J2DPicture* mBackBtn;
     /* 0x0438 */ CPaneMgr* mGuideAbtnPane;
     /* 0x043C */ CPaneMgr* mGuideBbtnPane;
     /* 0x0440 */ CPaneMgr* mGuideAtxtPane;
@@ -740,6 +730,7 @@ public:
     /* 0x1288 */ u8 mFadeFlag;
     /* 0x1289 */ bool mHasDrawn;
     /* 0x128A */ u8 mTouchNum;  // HD: new, the entry under the touch
+    /* 0x128B */ u8 mStampWait;  // HD: new
 };
 
 STATIC_ASSERT(sizeof(dFile_select_c) == 0x1290);
