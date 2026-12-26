@@ -625,6 +625,31 @@ void dMenu_Fmap_c::_draw() {
     }
 }
 
+// HD: the same map on the GamePad, called by its screen
+void dMenu_Fmap_c::drawGamepad() {
+    if (mpDraw2DBack != NULL && mpDraw2DTop != NULL) {
+        if (field_0x305) {
+            mpMenuFmapMap[1]->setRendering(mpWorldData, mStartStageNo,
+                                           mpDraw2DBack->getRenderingPosX(),
+                                           mpDraw2DBack->getRenderingPosZ(),
+                                           mpDraw2DBack->getRenderingScale(),
+                                           mpDraw2DBack->getMapZoomRate(), true);
+            dComIfGp_getCurrentGrafPort()->setPort();
+            mpDraw2DBack->setStageInfo(mSpotNum, mpMenuFmapMap[1]);
+        }
+
+        mpDraw2DBack->setMapDrawFlag(mpMenuFmapMap[1]->isDrawEnable());
+        mpDraw2DBack->setIconSizeRate(1.8f);
+        mpDraw2DBack->draw();
+        mpDraw2DBack->setIconSizeRate(1.0f);
+        mpDraw2DTop->draw();
+
+        if (dMsgObject_c::getScrnDrawPtr() != NULL) {
+            dMsgObject_c::getScrnDrawPtr()->draw();
+        }
+    }
+}
+
 u8 dMenu_Fmap_c::getNextStatus(u8* param_0) {
     // HD: always leaves to the same side
     u8 ret = 10;

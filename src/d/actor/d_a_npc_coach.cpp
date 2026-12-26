@@ -578,14 +578,11 @@ static char* l_arcName = "Coach";
 int daNpcCoach_num;
 
 // HD: the way of the coach is shown on the maps as a dotted line
-void dMpath_setDotRoute(dMpath_dotRoute_s* i_route);
-void dMpath_clearDotRoute(dMpath_dotRoute_s* i_route);
-
 extern cXy l_routePos[128];  // the points are data of the game and stay in the executable
 
 // the first one is the whole way for the small map, the others are its parts in the regions
 static dMpath_dotRoute_s l_dotRoute[4] = {
-    {0xFFFF, 128, &l_routePos[0]},
+    {-1, 128, &l_routePos[0]},
     {4, 52, &l_routePos[0]},
     {2, 41, &l_routePos[51]},
     {3, 37, &l_routePos[91]},

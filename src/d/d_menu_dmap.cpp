@@ -14,6 +14,7 @@
 #include "d/d_item.h"
 #include "d/d_menu_item_explain.h"
 #include "d/d_msg_object.h"
+#include "d/d_msg_scrn_base.h"
 #include "d/d_meter_HIO.h"
 #include "d/d_meter2_info.h"
 #include "d/d_lib.h"
@@ -2286,6 +2287,43 @@ void dMenu_Dmap_c::_draw() {
             dComIfGd_set2DOpa(mpDrawBg);
         }
     }
+}
+
+// HD: the same map on the GamePad, called by its screen
+void dMenu_Dmap_c::drawGamepad() {
+    f32 trans_x = field_0x104;
+    f32 trans_y = field_0x108;
+    if (dHd_getDrawScreen() == 1) {
+        field_0x108 = 0.0f;
+        field_0x104 = 0.0f;
+    }
+
+    if (mMapCtrl[1] != NULL) {
+        mMapCtrl[1]->draw(true);
+        dComIfGp_getCurrentGrafPort()->setPort();
+
+        if (mpDrawBg != NULL) {
+            if (m_process == 0) {
+                Vec pos = field_0x7c[field_0x177]->getGlobalVtxCenter(true, 0);
+                mpDrawBg->mpDrawCursor->setPos(pos.x + field_0x104, pos.y,
+                                               field_0x7c[field_0x177]->getPanePtr(), false);
+            } else {
+                Vec pos = mSelFloor[getDefaultCurFloorPos()]->getGlobalVtxCenter(true, 0);
+                mpDrawBg->mpDrawCursor->setPos(pos.x + field_0x104, pos.y,
+                                               mSelFloor[getDefaultCurFloorPos()]->getPanePtr(), true);
+            }
+            mpDrawBg->setAllTrans(field_0x104, field_0x108);
+            mpDrawBg->setIconSizeRate(1.8f);
+            mpDrawBg->draw();
+            mpDrawBg->setIconSizeRate(1.0f);
+        }
+    }
+
+    if (dMsgObject_c::getScrnDrawPtr() != NULL) {
+        dMsgObject_c::getScrnDrawPtr()->draw();
+    }
+    field_0x104 = trans_x;
+    field_0x108 = trans_y;
 }
 
 void dMenu_Dmap_c::itemInfo_init_proc() {

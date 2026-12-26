@@ -113,6 +113,7 @@ public:
     void _delete();
     void _move();
     void _draw();
+    void drawGamepad();
     u8 getNextStatus(u8*);
     bool isSync();
     void all_map_init();

@@ -5305,8 +5305,8 @@ address,file,name
 02AFA7A0,,_ZN14dHdPadScreen_c4moveEv
 02AFAD80,,_ZN14dHdPadScreen_c4drawEv
 02AFB054,,_ZN14dHdPadScreen_c8drawLogoEv
-029D4EE8,,_Z18dHdScreen_drawFmapP12dMenu_Fmap_c
-029C6890,,_Z18dHdScreen_drawDmapP12dMenu_Dmap_c
+029D4EE8,,_ZN12dMenu_Fmap_c11drawGamepadEv
+029C6890,,_ZN12dMenu_Dmap_c11drawGamepadEv
 10123678,,_ZN12dMenu_Fmap_c7MyClassE
 02BDEA28,,_Z13func_02BDEA28v
 1012B63C,src/d/d_hd_pad_screen.cpp,_ZL5l_csr
@@ -5372,3 +5372,4 @@ address,file,name
 02B960A4,,_ZN7JKRHeap7destroyEv
 029584F8,src/d/d_hd_map_fmap.cpp,_ZN13dInputState_c8getStickEv
 02957B94,src/d/d_hd_map_fmap.cpp,_ZL9getRoomNov
+10129CD0,src/d/d_map_path.cpp,_ZL10l_dotRoute

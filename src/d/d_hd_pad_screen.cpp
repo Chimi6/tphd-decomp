@@ -33,10 +33,6 @@
 int func_02BDE9F8();
 int func_02BDEA28();
 
-// the pages of the map menus that belong on the GamePad
-void dHdScreen_drawFmap(dMenu_Fmap_c* i_fmap);
-void dHdScreen_drawDmap(dMenu_Dmap_c* i_dmap);
-
 dHdPadScreen_c* g_padScreen;
 
 static dCsr_mng_c::csr_c* l_csr;
@@ -414,9 +410,9 @@ void dHdPadScreen_c::draw() {
 
     if ((!func_02BDE9B0() || func_02BDEA28()) && !func_02BDE9F8()) {
         if (dMeter2Info_getWindowStatus() == 4 && dMenu_Fmap_c::MyClass != NULL) {
-            dHdScreen_drawFmap(dMenu_Fmap_c::MyClass);
+            dMenu_Fmap_c::MyClass->drawGamepad();
         } else if (dMeter2Info_getWindowStatus() == 5 && dMenu_Dmap_c::myclass != NULL) {
-            dHdScreen_drawDmap(dMenu_Dmap_c::myclass);
+            dMenu_Dmap_c::myclass->drawGamepad();
         } else if (mIsDraw && strcmp(dComIfGp_getStartStageName(), "S_MV000") != 0) {
             switch (mMode) {
             case MODE_MAP_e:
