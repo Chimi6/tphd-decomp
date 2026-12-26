@@ -1353,3 +1353,9 @@ address,file,name
 02480DEC,,_ZN8daMyna_c11checkEndAnmEf
 02481F64,,_ZN8daMyna_c17turn_on_end2_initEv
 02B5893C,,_ZN16J3DMaterialTable19removeTexNoAnimatorEP16J3DAnmTexPattern
+10138A3C,src/d/actor/d_a_mg_rod.cpp,_ZL12l_fishingRod
+10138A48,src/d/actor/d_a_mg_rod.cpp,_ZL10l_castLure
+10138A54,src/d/actor/d_a_mg_rod.cpp,_ZL13l_fishingLure
+10138A60,src/d/actor/d_a_mg_rod.cpp,_ZL19l_lureFishingCamera
+10138A6C,src/d/actor/d_a_mg_rod.cpp,_ZL9l_setHook
+02BEBC44,,_Z13func_02BEBC44i
