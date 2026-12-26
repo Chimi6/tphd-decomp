@@ -43,6 +43,7 @@ HINTS = {}  # (file, name) -> address the matcher is not sure of: used last, whe
 
 # the compiler's routines for arrays of objects and for clearing memory: run as a part of their caller
 NEVER = "_Znwm", "_Znwmi", "_ZnwmP7JKRHeapi", "_Znam", "_Znami", "_ZnamP7JKRHeapi", "_ZdlPv", "_ZdaPv"
+PURE = 0x02C3CED4  # what a table has for a function that only derived classes have
 INLINE = 0x02C3C6E4, 0x02C3C570, 0x02C3C81C, 0x02C3C734, 0x02C42908
 
 
@@ -701,7 +702,7 @@ class Unit:
                         not (abs(y - size[to]) > 64 and max(y, size[to]) > 3 * min(y, size[to]))
                 else:
                     ok = 0x10000000 <= to < 0x10300000
-                if not ok or to in taken or found.setdefault(m, to) != to:
+                if not ok or to == PURE or to in taken or found.setdefault(m, to) != to:
                     bad.add(m)
         out = {}
         for m, to in found.items():
@@ -719,6 +720,8 @@ class Unit:
             slots = [(self.obj.symbols[sym][0], int.from_bytes(DATA.get(at + off - v, 4), "big"))
                      for off, t, sym, add in self.obj.relocs.get(s, ()) if t == 1 and v <= off < v + z]
             slots = [(m, to) for m, to in slots if m in self.mine and to in size]
+            if any(to == PURE for _, to in slots):  # the table of a base class
+                continue
             good = sum(self.address(m) == to for m, to in slots)
             against = sum(self.address(m) not in (None, to) and not re.search(r"D[12]E", m) for m, to in slots)
             if not good or against and (good < 2 or good < against):
