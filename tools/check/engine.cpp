@@ -299,7 +299,7 @@ bool Machine::step() {
         case 983: wr(eax(), (u32)d2u(f[D].a), 4); break; case 662: wr(eax(), __builtin_bswap32(s), 4); break; case 918: wr(eax(), __builtin_bswap16(s), 2); break; case 534: setg(D, __builtin_bswap32(rd(eax(), 4))); break; case 790: setg(D, __builtin_bswap16(rd(eax(), 2))); break;
         case 597: { int n = B ? B : 32, d = D; u32 a = A ? ra : 0; for (; n > 0; n -= 4, a += 4, d = (d + 1) & 31) { u32 v = 0; for (int k = 0; k < 4; k++) v = v << 8 | (k < n ? rd8(a + k) : 0); setg(d, v); } break; }
         case 725: { int n = B ? B : 32, d = D; u32 a = A ? ra : 0; for (; n > 0; n -= 4, a += 4, d = (d + 1) & 31) for (int k = 0; k < 4 && k < n; k++) wr8(a + k, r[d] >> (24 - 8 * k)); break; }
-        case 278: { u32 a = eax(); if (sideB && !startup && !in_stack(a) && !dirty(a) && !image_at(a) && bools.insert(a).second) { bool_pages[a >> 12 & 4095] = true; if (rd8(a) > 1) retry = true; } break; }  // put there by check.py: a bool is read next
+        case 278: { u32 a = eax(); if (sideB && !startup && image_at(a) && rd8(a) > 1) loose = true; if (sideB && !startup && !in_stack(a) && !dirty(a) && !image_at(a) && bools.insert(a).second) { bool_pages[a >> 12 & 4095] = true; if (rd8(a) > 1) retry = true; } break; }  // put there by check.py: a bool is read next
         case 20: load(eax(), 4, false, false); break; case 150: store(eax(), 4, false); cr[0] = 2; cmp[0].type = 0; break; case 54: case 86: case 246: case 470: case 598: case 854: case 982: break; case 1014: { u32 a = eax() & ~31; for (int k = 0; k < 32; k++) wr8(a + k, 0); break; } case 4: break;
         default: return bad(w); }
     next: break; }
@@ -319,7 +319,7 @@ void start(Machine& m, const Fn& fn) {
     for (size_t i = 0; i < fn.args.size(); i++) { u64 h = mix(in.seed * 77 + i); switch (fn.args[i]) {
         case 'r': m.r[g++] = HEAP + 0x800000 + (u32)i * 0x10000; break;  // where a returned object goes: never null
         case 'p': if (i == 0 && dtor) { m.r[g] = HEAP + 0x800000; g++; break; } put(i == 0 || h % 12 ? HEAP + 0x800000 + (u32)i * 0x10000 : 0); break; case 'f': case 'd': if (f <= 8) { auto q = in.set.find({4, (u32)f}); double v = q == in.set.end() ? nice(h) : u2f(q->second); m.f[f] = {v, v}; m.of[f].kind = 4; m.of[f].a = f; f++; } break;
-        case 'b': put(h & 1); break; case 'c': put((u32)(int8_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'C': put(h % 5 ? h >> 8 & 15 : h >> 8 & 255); break; case 's': put((u32)(int16_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'S': put(h % 5 ? h >> 8 & 15 : h >> 8 & 65535); break;
+        case 'b': { int at = g; put(h & 1); if (at <= 10) m.r[at] = m.r[at] != 0; break; } case 'c': put((u32)(int8_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'C': put(h % 5 ? h >> 8 & 15 : h >> 8 & 255); break; case 's': put((u32)(int16_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'S': put(h % 5 ? h >> 8 & 15 : h >> 8 & 65535); break;
         case 'l': if (!(g & 1)) g++; put(0); put(h >> 8 & 0xFFFF); break; default: put(h % 4 ? (u32)(h >> 8) % 20 : plausible(h >> 3)); } }
     // destructors have a hidden argument in the original: 3 to free the object too, 2 not to
     if (fn.name.ends_with("D0Ev")) m.r[4] = 3; else if (fn.name.ends_with("D1Ev") || fn.name.ends_with("D2Ev")) m.r[4] = 2;
