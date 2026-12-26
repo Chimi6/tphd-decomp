@@ -29,6 +29,8 @@ public:
     void init(Vec* animePosPtr, Vec* simplePosPtr, Vec* simple2PosPtr);
     void initKantera(Vec* posPtr);
     void deleteKantera();
+    void initGhostLantern(Vec* posPtr);  // HD: new
+    void deleteGhostLantern();  // HD: new
     void setKanteraState(u8 state);
     void setGhostLanternState(u8 state) { mGhostLanternState = state; }  // new in HD
     virtual void framework(u32 mapinfo, s8 reverb);
@@ -52,6 +54,7 @@ public:
     bool isRiding() { return mRiding; }
     void setLinkState(u8 state) { mLinkState = state; }
     Z2SoundObjSimple& getKantera() { return mKantera; }
+    Z2SoundObjSimple& getGhostLantern() { return mGhostLantern; }  // HD: new
     u8 getLinkHp() { return mLinkHp; }
     u8 getMovingTime() { return mMovingTime; }
     bool isWolfSmellOpen() { return mWolfEyeOpen; }
@@ -67,37 +70,37 @@ public:
 private:
     /* 0x90 Z2LinkSoundStarter */
     /* 0x94 */ Z2SoundObjSimple mKantera;
-    /* 0xB4 */ u8 field_hd_0xb4[0x20];  // new in HD
-    /* 0xB4 */ Vec field_0xb4;
-    /* 0xC0 */ u8 mLinkState;
-    /* 0xC1 */ u8 field_0xc1;
-    /* 0xC2 */ u8 mMarkState;
-    /* 0xC3 */ u8 mLinkHp;
-    /* 0xC4 */ u8 mLinkBootsType;
-    /* 0xC5 */ u8 mKanteraState;
-    /* 0xE6 (HD) */ u8 mGhostLanternState;  // new in HD
-    /* 0xC6 */ u8 mLinkSwordType;
-    /* 0xC7 */ u8 mLinkShieldType;
-    /* 0xC8 */ u8 mMoveSpeed;
-    /* 0xC9 */ u8 mMovingTime;
-    /* 0xCA */ s8 mSinkDepth;
-    /* 0xCB */ u32 mWolfEyeOpen : 1;
-    /* 0xCB */ u32 mInWater : 1;
-    /* 0xCB */ u32 mResumeAttack : 1;
-    /* 0xCB */ u32 mFlag3 : 1;
-    /* 0xCB */ u32 mFlag4 : 1;
-    /* 0xCB */ u32 mFlag5 : 1;
-    /* 0xCB */ u32 mRiding : 1;
-    /* 0xCB */ u32 mMagnetized : 1;
-    /* 0xCC */ u32 mFlag8 : 1;
-    /* 0xCC */ u32 mUsingIronBall : 1;
-    /* 0xCC */ u32 mFlag10 : 1;
-    /* 0xCC */ u32 mFlag11 : 1;
-    /* 0xCC */ u32 mFlag12 : 1;
-    /* 0xCC */ u32 mFlag13 : 1;
-    /* 0xCC */ u32 mFlag14 : 1;
-    /* 0xCC */ u32 mFlag15 : 1;
-};  // Size: 0xD0
+    /* 0xB4 */ Z2SoundObjSimple mGhostLantern;  // HD: new
+    /* 0xD4 */ Vec field_0xb4;
+    /* 0xE0 */ u8 mLinkState;
+    /* 0xE1 */ u8 field_0xc1;
+    /* 0xE2 */ u8 mMarkState;
+    /* 0xE3 */ u8 mLinkHp;
+    /* 0xE4 */ u8 mLinkBootsType;
+    /* 0xE5 */ u8 mKanteraState;
+    /* 0xE6 */ u8 mGhostLanternState;  // new in HD
+    /* 0xE7 */ u8 mLinkSwordType;
+    /* 0xE8 */ u8 mLinkShieldType;
+    /* 0xE9 */ u8 mMoveSpeed;
+    /* 0xEA */ u8 mMovingTime;
+    /* 0xEB */ s8 mSinkDepth;
+    /* 0xEC */ u32 mWolfEyeOpen : 1;
+    /* 0xEC */ u32 mInWater : 1;
+    /* 0xEC */ u32 mResumeAttack : 1;
+    /* 0xEC */ u32 mFlag3 : 1;
+    /* 0xEC */ u32 mFlag4 : 1;
+    /* 0xEC */ u32 mFlag5 : 1;
+    /* 0xEC */ u32 mRiding : 1;
+    /* 0xEC */ u32 mMagnetized : 1;
+    /* 0xED */ u32 mFlag8 : 1;
+    /* 0xED */ u32 mUsingIronBall : 1;
+    /* 0xED */ u32 mFlag10 : 1;
+    /* 0xED */ u32 mFlag11 : 1;
+    /* 0xED */ u32 mFlag12 : 1;
+    /* 0xED */ u32 mFlag13 : 1;
+    /* 0xED */ u32 mFlag14 : 1;
+    /* 0xED */ u32 mFlag15 : 1;
+};  // Size: 0xF0
 
 inline Z2CreatureLink* Z2GetLink() {
     return Z2CreatureLink::getLink();
