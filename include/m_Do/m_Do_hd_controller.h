@@ -47,9 +47,13 @@ class Controller_CafePro : public Controller {
 public:
     Controller_CafePro();
     virtual ~Controller_CafePro();
+    void setChannel(int i_channel);
     void updateMotor();
 
-    /* 0x00C */ u8 field_0xc[0x3e0 - 0xc];
+    /* 0x00C */ u8 field_0xc[0x3d0 - 0xc];
+    /* 0x3D0 */ int field_0x3d0;
+    /* 0x3D4 */ int mChannel;
+    /* 0x3D8 */ u8 field_0x3d8[8];
 };  // Size: 0x3E0
 
 // the Wii Remote with its extensions
@@ -57,9 +61,12 @@ class Controller_WiiMote : public Controller {
 public:
     Controller_WiiMote();
     virtual ~Controller_WiiMote();
+    void setChannel(int i_channel);
     void updateMotor();
 
-    /* 0x00C */ u8 field_0xc[0x3e0 - 0xc];
+    /* 0x00C */ u8 field_0xc[0x3d4 - 0xc];
+    /* 0x3D4 */ int mChannel;
+    /* 0x3D8 */ u8 field_0x3d8[8];
 };  // Size: 0x3E0
 
 // the GamePad and the Pro Controller at once

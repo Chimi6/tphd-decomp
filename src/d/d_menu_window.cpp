@@ -1515,7 +1515,7 @@ bool dMw_c::dMw_ring_delete() {
         delete mpPadRing;
         mpPadRing = NULL;
         if (g_padScreen->mpItems == NULL) {
-            dMeter2Info_getMeterClass();
+            dComIfGp_getRingResArchive()->removeResourceAll();
         }
         g_padScreen->mItemsLock--;
     }
@@ -2012,13 +2012,14 @@ void dMw_c::checkMemSize() {
 }
 
 // HD: new
-static void dMw_controllerCallback(void*) {
+static int dMw_controllerCallback(dHdDialog_c*, void*) {
     dHdController_c::setRequest(0);
     if (!dHdController_c::getInstance()->isConnected(dHdController_c::PRO_e)) {
         mDoRst::onReset();
     } else {
         dHdController_c::getInstance()->select(dHdController_c::HYBRID_PRO_e);
     }
+    return 0;
 }
 
 int dMw_c::_create() {
