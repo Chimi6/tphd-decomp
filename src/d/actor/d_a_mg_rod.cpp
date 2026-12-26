@@ -36,8 +36,6 @@ float tanf(float);
 }
 
 // HD: movement of the GamePad
-BOOL dHdPad_isMotionEnable(int i_pad);
-const Vec2& dHdPad_getMotion(int i_pad);
 
 // HD: the rod is used with named inputs
 static dInputSetRef_c l_fishingRodSet;
@@ -6018,14 +6016,6 @@ static void play_camera_u(dmg_rod_class* i_this) {
     }
 }
 
-static dHdUiHandle_c getFishingUi() {
-    dHdUiHandle_c handle;
-    handle.mpName = "Fishing";
-    handle.field_0x08 = 0;
-    g_dHdUiMgr->find(&handle, handle.mpName);
-    return handle;
-}
-
 static int dmg_rod_Execute(dmg_rod_class* i_this) {
     fopAc_ac_c* actor = &i_this->actor;
 
@@ -6309,7 +6299,7 @@ static int dmg_rod_Execute(dmg_rod_class* i_this) {
     actor->health = 0;
     i_this->sound.framework(0, dComIfGp_getReverb(fopAcM_GetRoomNo(actor)));
 
-    static dHdUiHandle_c fishing_ui = getFishingUi();
+    static dHdUiHandle_c fishing_ui("Fishing");
     if (i_this->play_cam_mode != 0) {
         if (i_this->field_0x168c == 0) {
             g_dHdUiMgr->regist(&fishing_ui);

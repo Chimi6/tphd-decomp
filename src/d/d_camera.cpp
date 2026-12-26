@@ -1,3 +1,4 @@
+#include "d/d_hd_pad.h"
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/d_camera.h"
@@ -702,17 +703,6 @@ bool dCamera_c::ChangeModeOK(s32 param_0) {
 
     return !(mCamTypeData[mCurType].field_0x18[mIsWolf][param_0] < 0);
 }
-
-// HD: the parts of the GameCube pad the GamePad has not, always 0
-f32 dHdPad_getSubStickX(int i_pad);
-f32 dHdPad_getSubStickY(int i_pad);
-f32 dHdPad_getSubStickValue(int i_pad);
-f32 dHdPad_getAnalogL(int i_pad);
-f32 dHdPad_getAnalogR(int i_pad);
-
-u32 dHdPad_getHoldX(int i_pad);
-u32 dHdPad_getHoldY(int i_pad);
-u32 dHdPad_getHoldZ(int i_pad);
 
 static dInputAction_c l_playerMovement;
 static dInputAction_c l_camera;

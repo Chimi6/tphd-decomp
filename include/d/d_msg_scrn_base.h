@@ -11,6 +11,7 @@ struct CharInfo_c;
 // HD: an entry of a new interface manager, found by name. Every message screen has one.
 struct dHdUiHandle_c {
     dHdUiHandle_c() : mpEntry(NULL), mpName(NULL), field_0x08(-1), field_0x0a(-1) {}
+    dHdUiHandle_c(const char* i_name);
 
     /* 0x00 */ void* mpEntry;
     /* 0x04 */ const char* mpName;
@@ -26,6 +27,12 @@ public:
 };
 
 extern dHdUiMgr_c* g_dHdUiMgr;
+
+inline dHdUiHandle_c::dHdUiHandle_c(const char* i_name) {
+    mpName = i_name;
+    field_0x08 = 0;
+    g_dHdUiMgr->find(this, i_name);
+}
 
 class dMsgScrnBase_c : public dDlst_base_c {
 public:

@@ -13,6 +13,18 @@ bool dHdPad_isMenuPageLeft();
 bool dHdPad_isMenuPageRight();
 
 u32 dHdPad_getHoldX(int i_pad);
+u32 dHdPad_getHoldY(int i_pad);
+u32 dHdPad_getHoldZ(int i_pad);
+
+// the parts of the GameCube pad the GamePad has not, always 0
+f32 dHdPad_getSubStickX(int i_pad);
+f32 dHdPad_getSubStickY(int i_pad);
+f32 dHdPad_getSubStickValue(int i_pad);
+f32 dHdPad_getAnalogL(int i_pad);
+f32 dHdPad_getAnalogR(int i_pad);
+
+BOOL dHdPad_isMotionEnable(int i_pad);
+const Vec2& dHdPad_getMotion(int i_pad);
 
 extern u32 g_pointerSetting;  // set by the calibration menu, read by the pointer
 
