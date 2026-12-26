@@ -5398,3 +5398,12 @@ address,file,name
 029572A8,,_ZN15dGamepad_Dmap_c13process4_moveEv
 029573A0,,_ZN15dGamepad_Dmap_c13process5_initEv
 029573F0,,_ZN15dGamepad_Dmap_c13process5_moveEv
+10167188,src/d/d_menu_dmap.cpp,_ZL8l_dmapUi
+10167194,src/d/d_menu_dmap.cpp,_ZL12l_dmapCursor
+101671A0,src/d/d_menu_dmap.cpp,_ZL12l_dmapScroll
+101671AC,src/d/d_menu_dmap.cpp,_ZL8l_dmapUp
+101671B8,src/d/d_menu_dmap.cpp,_ZL10l_dmapDown
+101671C4,src/d/d_menu_dmap.cpp,_ZL10l_dmapLeft
+101671D0,src/d/d_menu_dmap.cpp,_ZL11l_dmapRight
+029BCDEC,src/d/d_menu_dmap.cpp,_ZL9isSameMapPKcS0_
+029BCCB4,src/d/d_menu_dmap.cpp,strncmp
