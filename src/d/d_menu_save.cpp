@@ -1766,6 +1766,7 @@ void dMenu_save_c::selectDataOpenMove() {
     if (headerTxtChanged == true && selDataAnmComplete == true && yesnoAnmComplete == true &&
         wakuAnmComplete == true && bookAnmComplete == true) {
         yesnoCursorShow();
+        mTouchNum = mYesNoCursor;
         mMenuProc = PROC_SAVE_YES_NO_SELECT;
     }
 }
@@ -1978,6 +1979,7 @@ void dMenu_save_c::saveYesNoCancelMove() {
     if (headerTxtChanged == true && yesnoAnmComplete == true && dataAnmComplete == true &&
         questionAnmComplete == true) {
         selFileCursorShow();
+        mTouchNum = mSelectedFile;
         mMenuProc = PROC_SAVE_SELECT;
     }
 }
