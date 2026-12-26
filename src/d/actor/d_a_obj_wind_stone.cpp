@@ -8,6 +8,7 @@
 #include "d/actor/d_a_obj_wind_stone.h"
 #include "d/d_hd_trial.h"
 #include "d/actor/d_a_alink.h"
+#include "d/actor/d_a_midna.h"
 #include "d/d_meter2_info.h"
 #include <types.h>
 
@@ -82,6 +83,61 @@ int daWindStone_c::create() {
     return phase;
 }
 
+// HD: with nothing to gain here Midna says so and nobody howls; FALSE: she talks
+int daWindStone_c::startHowl() {
+    if (strcmp(dComIfGp_getStartStageName(), "F_SP128") == 0 &&
+        (!dComIfGs_isEventBit(0x2280) || (dComIfGs_isSaveDunSwitch(60) && !dComIfGs_isSaveDunSwitch(61))))
+    {
+        orderTalk();
+        mTalkState = 1;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+void daWindStone_c::orderTalk() {
+    eventInfo.onCondition(dEvtCnd_CANTALK_e);
+    fopAcM_orderSpeakEvent(this, 0, 0);
+}
+
+// HD
+void daWindStone_c::exeTalk() {
+    daMidna_c* midna = daPy_py_c::getMidnaActor();
+    if (midna == NULL) {
+        return;
+    }
+
+    if (mTalkState == 1) {
+        orderTalk();
+    }
+
+    attention_info.position = midna->attention_info.position;
+    eyePos = midna->attention_info.position;
+
+    if (!eventInfo.checkCommandTalk()) {
+        return;
+    }
+
+    if (mTalkState == 3) {
+        if (!midna->checkShadowModelDraw() || midna->checkShadowReturnEnd()) {
+            dComIfGp_getEvent()->reset(this);
+            mTalkState = 0;
+        }
+    } else if (!midna->checkShadowModeTalkWait()) {
+        if (mTalkState == 1) {
+            mMsgFlow.init(this, 0xbd2, 0, NULL);
+            mDoAud_seStart(Z2SE_NAVI_TALK_START, NULL, 0, 0);
+            mTalkState = 2;
+        } else if (mMsgFlow.doFlow(this, NULL, 0)) {
+            mTalkState = 3;
+            mDoAud_seStart(Z2SE_NAVI_TALK_END, NULL, 0, 0);
+            if (midna->checkShadowModelDraw()) {
+                midna->setShadowReturn();
+            }
+        }
+    }
+}
+
 int daWindStone_c::execute() {
     switch (field_0x5c4) {
     case 0:
@@ -94,6 +150,7 @@ int daWindStone_c::execute() {
         break;
     }
     setModelMtx();
+    exeTalk();
     return 1;
 }
 

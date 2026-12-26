@@ -3232,15 +3232,12 @@ static int daMg_Fish_Execute(mg_fish_class* i_this) {
 
     daPy_py_c* player = daPy_getPlayerActorClass();
 
-#if VERSION == VERSION_GCN_JPN
-    lit_1008 = 0;
-#elif VERSION == VERSION_GCN_PAL
-    if (dComIfGs_getPalLanguage() == dSv_player_config_c::LANGUAGE_ENGLISH) {
+    // HD: the language decides at run time
+    if (dComIfGp_getLanguage() == 1) {
         lit_1008 = 2;
     } else {
         lit_1008 = 0;
     }
-#endif
 
     if (i_this->mSurfaceY != 0.0f) {
         if ((g_Counter.mTimer + fopAcM_GetID(i_this) & 0xf) == 0) {
@@ -3845,17 +3842,12 @@ static int daMg_Fish_Create(fopAc_ac_c* i_this) {
         a_this->mResName = "O_gD_bott";
     }
 
-#if VERSION == VERSION_GCN_JPN
-    lit_1008 = 0;
-#elif VERSION == VERSION_GCN_PAL
-    if (dComIfGs_getPalLanguage() == dSv_player_config_c::LANGUAGE_ENGLISH) {
+    // HD: the language decides at run time
+    if (dComIfGp_getLanguage() == 1) {
         lit_1008 = 2;
     } else {
         lit_1008 = 0;
     }
-#else
-    lit_1008 = 1;
-#endif
 
     cPhs_Step phase = dComIfG_resLoad(&a_this->mPhaseReq, a_this->mResName);
     cPhs_Step retval = phase;
