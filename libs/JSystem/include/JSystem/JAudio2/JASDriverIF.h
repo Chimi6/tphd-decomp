@@ -12,6 +12,7 @@ typedef s32 (*DriverCallback)(void*);
 namespace JASDriver {
     void setChannelLevel(f32);  // HD: new
     void setDSPLevel(f32);
+    bool isRunning();  // HD: new
     void setOutputLevel(f32);  // HD: new
     u16 getChannelLevel_dsp();
     f32 getChannelLevel();

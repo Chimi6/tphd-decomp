@@ -17,6 +17,8 @@ JASDsp::FxBuf* JASDsp::FX_BUF;
 
 f32 JASDsp::sDSPVolume;
 
+static f32 sChannelVolume;  // HD: new
+
 u16 JASDsp::SEND_TABLE[] = {
     0x0D00,
     0x0D60,
@@ -61,11 +63,23 @@ void JASDsp::syncFrame(u32 param_0, u32 param_1, u32 param_2) {
     DsyncFrame2(param_0, param_1, param_2);
 }
 
+// HD: the levels go to the mixer that replaces the program of the sound chip
+void JASDsp::setChannelMixerLevel(f32 level) {
+    sChannelVolume = level;
+    DsetChannelLevel(level);
+}
+
+f32 JASDsp::getChannelMixerLevel() {
+    return sChannelVolume;
+}
+
 void JASDsp::setDSPMixerLevel(f32 dsp_level) {
     sDSPVolume = dsp_level;
-    dsp_level *= 4.0f;
-    JUT_ASSERT(277, (0.0 <= dsp_level) && (dsp_level <= 8.0));
     DsetMixerLevel(dsp_level);
+}
+
+void JASDsp::setOutputLevel(f32 level) {
+    DsetOutputLevel(level);
 }
 
 f32 JASDsp::getDSPMixerLevel() {

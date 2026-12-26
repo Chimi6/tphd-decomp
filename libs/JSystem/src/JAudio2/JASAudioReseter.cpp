@@ -25,16 +25,21 @@ bool JASAudioReseter::start(u32 param_0, bool param_1) {
     }
     mThreadStopFlag = param_1;
     JASCriticalSection critical;
-    if (!JASDriver::registerDspSyncCallback(callback, this)) {
-        JUT_WARN(40, "%s", "Failed JASAudioReseter start\n");
-        return false;
-    } else {
-        mChannelLevel = JASDriver::getChannelLevel();
-        mDSPLevel = JASDriver::getDSPLevel();
-        field_0x0 = param_0;
+    mChannelLevel = JASDriver::getChannelLevel();
+    mDSPLevel = JASDriver::getDSPLevel();
+    field_0x0 = param_0;
+
+    // HD: without a running output nobody would call back, so it ends at once
+    if (JASDriver::isRunning()) {
+        if (!JASDriver::registerDspSyncCallback(callback, this)) {
+            JUT_WARN(40, "%s", "Failed JASAudioReseter start\n");
+            return false;
+        }
         mDoneFlag = false;
-        return true;
+    } else {
+        finish();
     }
+    return true;
 }
 
 void JASAudioReseter::resume() {
@@ -48,20 +53,27 @@ s32 JASAudioReseter::checkDone() const {
     return mDoneFlag;
 }
 
-s32 JASAudioReseter::calc() {
-    if (field_0x0==0) {
-        for (size_t i = 0; i<DSP_CHANNELS; i++) {
+void JASAudioReseter::finish() {
+    if (JASDSPChannel::sDspChannels != NULL) {
+        for (size_t i = 0; i < DSP_CHANNELS; i++) {
             JASDSPChannel* handle = JASDSPChannel::getHandle(i);
             if (handle->getStatus() == 0) {
                 handle->drop();
             }
         }
-        if (mThreadStopFlag!=false) {
-            JASAudioThread* pAudioThread = JASGlobalInstance<JASAudioThread>::getInstance();
-            JUT_ASSERT(78, pAudioThread);
+    }
+    if (mThreadStopFlag) {
+        JASAudioThread* pAudioThread = JASGlobalInstance<JASAudioThread>::getInstance();
+        if (pAudioThread != NULL) {
             pAudioThread->stop();
         }
-        mDoneFlag = 1;
+    }
+    mDoneFlag = true;
+}
+
+s32 JASAudioReseter::calc() {
+    if (field_0x0 == 0) {
+        finish();
         return -1;
     }
     field_0x0--;

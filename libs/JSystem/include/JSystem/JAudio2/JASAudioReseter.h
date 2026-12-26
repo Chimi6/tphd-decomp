@@ -13,6 +13,7 @@ struct JASAudioReseter {
     bool start(u32, bool);
     void resume();
     s32 checkDone() const;
+    void finish();  // HD: new
     s32 calc();
     static s32 callback(void*);
 
