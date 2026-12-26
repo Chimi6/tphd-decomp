@@ -463,6 +463,26 @@ bool dMpath_HIO_file_base_c::readBinaryFile(const char* param_1)  {
 }
 #endif
 
+GXColor dRenderingMap_c::m_palette[2][256];
+
+void dRenderingMap_c::setPalette(int i_palette, int i_start, const u16* i_color, int i_num) {
+    GXColor* color = &m_palette[i_palette][i_start];
+    for (int i = 0; i < i_num; i++, color++, i_color++) {
+        u16 src = *i_color;
+        if (src & 0x8000) {
+            color->r = (src >> 7) & 0xF8;
+            color->g = (src >> 2) & 0xF8;
+            color->b = (src << 3) & 0xF8;
+            color->a = 0xFF;
+        } else {
+            color->r = (src >> 4) & 0xF0;
+            color->g = src & 0xF0;
+            color->b = (src << 4) & 0xF0;
+            color->a = (src >> 7) & 0xE0;
+        }
+    }
+}
+
 int dRenderingMap_c::m_drawKind;
 
 void dRenderingMap_c::setDrawKind(int i_kind) {
@@ -672,7 +692,7 @@ void dDrawPath_c::drawPath() {
 }
 
 // HD: the picture is drawn in full color, without a palette
-void dRenderingMap_c::makeResTIMG(ResTIMG* p_image, u16 width, u16 height, u8* p_data) {
+void dRenderingMap_c::makeResTIMG(ResTIMG* p_image, u16 width, u16 height, u8* p_data, u8*, u16) {
     p_image->format = GX_TF_RGBA8;
     p_image->alphaEnabled = 2;
     p_image->width = width;

@@ -107,25 +107,20 @@ struct dMap_HIO_prm_res_dst_s {
 class renderingAmap_c : public renderingPlusDoorAndCursor_c {
 public:
     int getDispType() const;
-    bool isDrawOutSideTrim();
-    int getOutSideBlackLineNumber();
-    bool isOutSideBlackLine();
     int getLineWidthSub(int);
     int getStayType() const;
     renderingAmap_c() {}
 
     virtual void draw();
     virtual ~renderingAmap_c() {}
-    virtual GXColor* getLineColor(int, int);
     virtual int getLineWidth(int);
+    virtual void correctBorderIndex(int, int, u16*, int) {}
     virtual void drawPath();
     virtual void rendering(dDrawPath_c::line_class const*);
     virtual void rendering(dDrawPath_c::poly_class const*);
     virtual void rendering(dDrawPath_c::room_class const*);
     virtual void beforeDrawPath();
     virtual void afterDrawPath();
-    virtual const GXColor* getDecoLineColor(int, int);
-    virtual s32 getDecorationLineWidth(int);
     virtual int getIconGroupNumber(u8) const;
     virtual bool hasMap() const;
     virtual bool isRendAllRoom() const;
@@ -139,19 +134,13 @@ public:
     virtual f32 getPlayerCursorSize();
     virtual f32 getRestartCursorSize();
     virtual void setAmapPaletteColor(int, u8, u8, u8, u8) = 0;
-    virtual bool isSpecialOutline() = 0;
 
 #if DEBUG
     static const int PALETTE_NUMBER = 51;
 #else
     static const int PALETTE_NUMBER = 50;
 #endif
-
-private:
-    /* 0x34 */ s32 m_outSideBlackLineCnt;
-    /* 0x38 */ s32 field_0x38;
-    /* 0x3C */ s32 field_0x3c;
-};  // Size: 0x40
+};  // Size: 0x64
 
 class dMap_c : public renderingAmap_c {
 public:
@@ -160,7 +149,7 @@ public:
     void setMapPaletteColorAlphaPer(int, f32);
     void setMapPaletteColorAlphaPer(int, int, f32);
     void resCopy();
-    dMap_c(int, int, int, int);
+    dMap_c(int, int, int, int, u8);
     void changeTextureSize(int, int, int);
     void _remove();
     void getMapMinMaxXZ(int, f32*, f32*, f32*, f32*);
@@ -169,7 +158,7 @@ public:
     void calcMapCmPerTexel(int, f32*);
     int getDispType() const;
     void _move(f32, f32, int, f32);
-    void _draw();
+    void _draw(bool);
 
     virtual ~dMap_c() {
 #if DEBUG
@@ -178,7 +167,7 @@ public:
         _remove();
     }
     virtual bool isDrawType(int);
-    virtual const GXColor* getColor(int);
+    virtual int getColorType();
     virtual bool isRendAllRoom() const;
     virtual int getRoomNoSingle();
     virtual bool isDrawRoom(int, int) const;
@@ -186,8 +175,8 @@ public:
     virtual const Vec* getIconPosition(dTres_c::typeGroupData_c*) const;
     virtual dTres_c::typeGroupData_c* getFirstData(u8);
     virtual dTres_c::typeGroupData_c* getNextData(dTres_c::typeGroupData_c*);
+    virtual f32 getDispScale() const { return mDispCmPerTexel / field_0x58; }
     virtual void setAmapPaletteColor(int, u8, u8, u8, u8);
-    virtual bool isSpecialOutline();
 
 #if DEBUG
     virtual bool isSwitch(const dDrawPath_c::group_class*);
@@ -210,33 +199,40 @@ public:
     static dMap_c* m_mySelfPointer;
 
 private:
-    /* 0x40 */ dMap_prm_res_s* m_res_src;
-    /* 0x44 */ dMap_prm_res_s* m_res;
-    /* 0x48 */ ResTIMG* mResTIMG;
-    /* 0x4C */ u8* mImage_p;
-    /* 0x50 */ f32 mCenterX;
-    /* 0x54 */ f32 mCenterZ;
-    /* 0x58 */ f32 field_0x58;
-    /* 0x5C */ f32 mPackX;
-    /* 0x60 */ f32 mPackZ;
-    /* 0x64 */ f32 field_0x64;
-    /* 0x68 */ f32 mPackPlusZ;
-    /* 0x6C */ f32 mRightEdgePlus;
-    /* 0x70 */ f32 mTopEdgePlus;
-    /* 0x74 */ int field_0x74;
-    /* 0x78 */ u16 mTexSizeX;
-    /* 0x7A */ u16 mTexSizeY;
-    /* 0x7C */ int mStayRoomNo;
-    /* 0x80 */ int field_0x80;
-    /* 0x84 */ int field_0x84;
-    /* 0x88 */ int field_0x88;
-    /* 0x8C */ u8 field_0x8c;
-    /* 0x8D */ u8 field_0x8d;
-    /* 0x8E */ u8 field_0x8e;
-    /* 0x8F */ u8 field_0x8f;
-    /* 0x90 */ u8 field_0x90;
-    /* 0x91 */ u8 field_0x91;
-};  // Size: 0x94
+    /* 0x64 */ dMap_prm_res_s* m_res_src;
+    /* 0x68 */ dMap_prm_res_s* m_res;
+    /* 0x6C */ ResTIMG* mResTIMG;
+    /* 0x70 */ u8* mImage_p;
+    /* 0x74 */ f32 mCenterX;
+    /* 0x78 */ f32 mCenterZ;
+    /* 0x7C */ f32 field_0x58;
+    /* 0x80 */ f32 mPackX;
+    /* 0x84 */ f32 mPackZ;
+    /* 0x88 */ f32 field_0x64;
+    /* 0x8C */ f32 mPackPlusZ;
+    /* 0x90 */ f32 mRightEdgePlus;
+    /* 0x94 */ f32 mTopEdgePlus;
+    /* 0x98 */ int field_0x74;
+    /* 0x9C */ u16 mTexSizeX;
+    /* 0x9E */ u16 mTexSizeY;
+    /* 0xA0 */ int mStayRoomNo;
+    /* 0xA4 */ int field_0x80;
+    /* 0xA8 */ int field_0x84;
+    /* 0xAC */ int field_0x88;
+    /* 0xB0 */ u8 field_0x8c;
+    /* 0xB1 */ u8 field_0x8d;
+    /* 0xB2 */ u8 field_0x8e;
+    /* 0xB3 */ u8 field_0x8f;
+    /* 0xB4 */ u8 field_0x90;
+    /* 0xB5 */ u8 field_0x91;
+    /* HD: the map can be shown at twice its size, with the player in the middle */
+    /* 0xB8 */ int mZoom;          // where it goes: 0 the whole map, 1 the big one
+    /* 0xBC */ f32 mZoomRate;      // where it is between them
+    /* 0xC0 */ f32 mDispCenterX;
+    /* 0xC4 */ f32 mDispCenterZ;
+    /* 0xC8 */ f32 mDispCmPerTexel;
+    /* 0xCC */ u8 mIsZoomSaved;  // takes the zoom from the saved options
+};  // Size: 0xD0
 
 class dMap_HIO_list_c : public dMpath_HIO_n::hioList_c {
 public:

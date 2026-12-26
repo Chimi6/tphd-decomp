@@ -6,6 +6,7 @@
 #include "SSystem/SComponent/c_math.h"
 #include "d/d_com_inf_game.h"
 #include "d/d_debug_viewer.h"
+#include "d/d_map_gx.h"
 #include "d/d_menu_fmap_map.h"
 #include "m_Do/m_Do_graphic.h"
 #include <cstring>
@@ -34,15 +35,20 @@ void renderingFmap_c::init(u8* param_0, u16 i_texWidth, u16 i_texHeight, u16 par
 }
 
 void renderingFmap_c::entry(dMenu_Fmap_world_data_c* i_worldData, int i_startStageNo,
-                            f32 i_posX, f32 i_posY, f32 i_scale) {
+                            f32 i_posX, f32 i_posY, f32 i_scale, bool i_now) {
     mpWorldData = i_worldData;
     mStartStageNo = i_startStageNo;
     mPosX = i_posX;
     mPosZ = i_posY;
     mCmPerTexel = i_scale;
-    field_0x8 = mCmPerTexel * field_0x20 * mDoGph_gInf_c::getScale();
+    field_0x8 = mCmPerTexel * field_0x20;
     field_0xc = mCmPerTexel * field_0x22;
-    dComIfGd_setCopy2D(this);
+    // HD: may be drawn at once
+    if (i_now) {
+        draw();
+    } else {
+        dComIfGd_setCopy2D(this);
+    }
 }
 
 bool renderingFmap_c::isSwitchSpecialOff(int i_swbit) {
@@ -52,6 +58,11 @@ bool renderingFmap_c::isSwitchSpecialOff(int i_swbit) {
 bool renderingFmap_c::isSwitch(dDrawPath_c::group_class const* i_group) {
     if (i_group->mSwbit == 0xff) {
         return true;
+    }
+
+    // HD: never shown
+    if (mRegionNo == 4 && i_group->field_0x1 == 1 && i_group->mSwbit == 0xCB) {
+        return false;
     }
 
     if (i_group->field_0x1 == 0) {
@@ -83,6 +94,16 @@ bool renderingFmap_c::isSwitch(dDrawPath_c::group_class const* i_group) {
     }
 }
 
+// HD: one border has lines that are not wanted: they end where they start
+void renderingFmap_c::correctBorderIndex(int i_onOff, int i_swbit, u16* o_index, int i_num) {
+    if (i_onOff == 0 && i_swbit == 0x20 && mRegionNo == 4 && i_num == 0xDE) {
+        for (int i = 22; i < 47; i++) {
+            o_index[i * 2] = o_index[43];
+            o_index[i * 2 + 1] = o_index[43];
+        }
+    }
+}
+
 int renderingFmap_c::getPointStagePathInnerNo(dMenu_Fmap_region_data_c* i_regionData,
                                                f32 i_offsetX, f32 i_offsetY, int i_stageNo,
                                                int* o_stageNo, int* o_roomNo) {
@@ -99,6 +120,24 @@ int renderingFmap_c::getPointStagePathInnerNo(dMenu_Fmap_region_data_c* i_region
 #endif
     return result;
 
+}
+
+// HD: the way of the hints, over the whole region
+void renderingFmap_c::afterDrawPath() {
+    if (mpWorldData != NULL && mpWorldData->getMenuFmapRegionTop() != NULL) {
+        Vec eye, center;
+        eye.x = mPosX - mRegionOffsetX;
+        eye.y = mPosZ - mRegionOffsetZ;
+        eye.z = mEye.z;
+        center.x = eye.x;
+        center.y = eye.y;
+        center.z = mCenter.z;
+
+        Mtx viewMtx;
+        mDoMtx_lookAt(viewMtx, &eye, &center, &mUp, 0);
+        GXLoadPosMtxImm(viewMtx, GX_PNMTX0);
+        renderingDotRoute(mpWorldData->getMenuFmapRegionTop()->getRegionNo());
+    }
 }
 
 void renderingFmap_c::preDrawPath() {
@@ -159,6 +198,9 @@ void renderingFmap_c::roomSetteing() {
     Mtx viewMtx;
     mDoMtx_lookAt(viewMtx, &eye, &center, &mUp, 0);
     GXLoadPosMtxImm(viewMtx, GX_PNMTX0);
+
+    m_origin.x = -eye.x;
+    m_origin.y = eye.y;
 }
 
 dDrawPath_c::room_class* renderingFmap_c::getFirstRoomPointer() {
@@ -400,7 +442,8 @@ void dMenu_FmapMap_c::setFmapPaletteColor(renderingFmap_c::palette_e i_palette, 
     palette_entry->field_0x2.color = color;
     palette_entry->field_0x4.color = color;
     palette_entry->field_0x6.color = color;
-    DCStoreRange(&m_palette[i_palette], 8);
+    DCStoreRange(palette_entry, 8);
+    setPalette(1, i_palette * 4, &palette_entry->field_0x0.color, 4);
 }
 
 void dMenu_FmapMap_c::setFmapPaletteColor(renderingFmap_c::palette_e i_palette,
@@ -456,7 +499,6 @@ dMenu_FmapMap_c::dMenu_FmapMap_c() {
     m_palette = NULL;
     field_0xcc = 0;
     mZoomRate = 0.0f;
-    mLineNo = 0;
     mFlash = false;
     mLastFlash = false;
     mStageCursor = 0;
@@ -465,6 +507,7 @@ dMenu_FmapMap_c::dMenu_FmapMap_c() {
     mFlashTimer = 0;
     mp_roomList = NULL;
     m_roomListNumber = 0;
+    mIsHalfAlpha = false;
 #if DEBUG
     dMfm_HIO_prm_res_dst_s::m_res = NULL;
     mMySelfPointer = this;
@@ -486,6 +529,7 @@ void dMenu_FmapMap_c::_create(u16 i_texWidth, u16 i_texHeight, u16 param_2, u16 
     mLastFlash = mFlash;
     mFlashTimer = 0;
     setTexture(i_texWidth, i_texHeight, param_2, param_3);
+    setPalette(1, 0, (const u16*)m_res, 0x6c);
 }
 
 void dMenu_FmapMap_c::_delete() {
@@ -494,7 +538,8 @@ void dMenu_FmapMap_c::_delete() {
         mResTIMG = NULL;
     }
     if (mMapImage_p != NULL) {
-        delete[] mMapImage_p;
+        GXHD_deleteImage(mMapImage_p);
+        GXHD_freeImageKey(mMapImage_p);
         mMapImage_p = NULL;
     }
 }
@@ -502,7 +547,7 @@ void dMenu_FmapMap_c::_delete() {
 const dMfm_HIO_prm_res_src_s dMfm_HIO_prm_res_src_s::m_other = {30};
 
 void dMenu_FmapMap_c::draw() {
-    { int unused; }
+    setDrawKind(1);
 
     f32 f30 = 0.0f;
     if (mFlashTimer < dMfm_HIO_prm_res_src_s::m_other.mFlashDuration / 2) {
@@ -532,11 +577,8 @@ void dMenu_FmapMap_c::draw() {
 }
 
 void dMenu_FmapMap_c::rendering(dDrawPath_c::line_class const* i_line) {
-    if (i_line->field_0x1 == 4) {
-        for (mLineNo = 0; mLineNo < 2; mLineNo++) {
-            renderingDecoration(i_line);
-        }
-    } else {
+    // HD: the borders of the regions are no longer drawn
+    if (i_line->field_0x1 != 4) {
         dDrawPath_c::rendering(i_line);
     }
 }
@@ -545,19 +587,8 @@ int dMenu_FmapMap_c::getLineWidth(int param_0) {
     static u8 const l_lineWidthPatData[5] = {0, 6, 12, 0, 0};
     static u8 const l_lineWidthPatData2[5] = {0, 0, 6, 0, 0};
 
-    int iVar2 = 0;
     if (param_0 == 4) {
-        switch (mLineNo) {
-        case 0:
-        case 1:
-            iVar2 = m_res->field_0x16d;
-        }
-
-        if (mZoomRate > 1.0f) {
-            return (int)((f32)iVar2 * (mZoomRate - 1.0f));
-        } else {
-            return 0;
-        }
+        return 0;
     } else if (mZoomRate > 1.5f) {
         return l_lineWidthPatData[param_0];
     } else {
@@ -578,96 +609,43 @@ void dMenu_FmapMap_c::setFlashOn(int i_regionNo, int i_stageNo, u8* i_rooms, int
     m_roomListNumber = i_roomCount;
 }
 
-const GXColor* dMenu_FmapMap_c::getLineColor(int param_0, int param_1) {
-    static GXColor black = {0, 0, 0, 0};
-    static const GXColor borderColor0 = {0x64, 0, 0, 0};
-    static const GXColor borderColor1 = {0x68, 0, 0, 0};
-
-    GXColor* color = &black;
-    if (param_1 == 4) {
-        switch (mLineNo) {
-        case 0:
-            return &borderColor0;
-        case 1:
-            return &borderColor1;
-        }
-    } else {
-        *color = *getColor(param_0);
-    }
-
-    return color;
-}
-
 const GXColor* dMenu_FmapMap_c::getBackColor() const {
     static const GXColor l_mapBaseColor = {0, 0, 0, 0};
-    return &l_mapBaseColor;
+    static const GXColor l_mapHalfColor = {0, 0, 0, 0x3F};
+    return mIsHalfAlpha ? &l_mapHalfColor : &l_mapBaseColor;
 }
 
-const GXColor* dMenu_FmapMap_c::getColor(int param_0) {
-    static const GXColor l_dungeon_onColor[9] = {
-        {0x04, 0, 0, 0},
-        {0x08, 0, 0, 0},
-        {0x0C, 0, 0, 0},
-        {0x00, 0, 0, 0},
-        {0x10, 0, 0, 0},
-        {0x14, 0, 0, 0},
-        {0x18, 0, 0, 0},
-        {0x1C, 0, 0, 0},
-        {0x20, 0, 0, 0},
-    };
-    static const GXColor l_dungeon_stayColor[9] = {
-        {0x24, 0, 0, 0},
-        {0x28, 0, 0, 0},
-        {0x2C, 0, 0, 0},
-        {0x00, 0, 0, 0},
-        {0x30, 0, 0, 0},
-        {0x34, 0, 0, 0},
-        {0x38, 0, 0, 0},
-        {0x3C, 0, 0, 0},
-        {0x40, 0, 0, 0},
-    };
-    static const GXColor l_dungeon_pointColor[9] = {
-        {0x44, 0, 0, 0},
-        {0x48, 0, 0, 0},
-        {0x4C, 0, 0, 0},
-        {0x00, 0, 0, 0},
-        {0x50, 0, 0, 0},
-        {0x54, 0, 0, 0},
-        {0x58, 0, 0, 0},
-        {0x5C, 0, 0, 0},
-        {0x60, 0, 0, 0},
-    };
-
-    const GXColor* list = l_dungeon_onColor;
-    if (mFlash && mRegionCursor == getNowDrawRegionNo() && mStageNo == mStageCursor) {
-        if (mp_roomList == NULL) {
-            list = l_dungeon_pointColor;
-        } else if (isFlashRoomNoCheck(mRoomNo)) {
-            list = l_dungeon_pointColor;
-        } else if (getNowDrawRegionNo() == dComIfGp_getNowLevel() && mStageNo == mStartStageNo) {
-            list = l_dungeon_stayColor;
+// HD: 1 other places, 2 the stage the player is in, 3 and 4 the same under the cursor
+int dMenu_FmapMap_c::getColorType() {
+    int region = getNowDrawRegionNo();
+    if (mFlash && region == mRegionCursor && mStageNo == mStageCursor &&
+        (mp_roomList == NULL || isFlashRoomNoCheck(mRoomNo)))
+    {
+        if (region == dComIfGp_getNowLevel() && mStageNo == mStartStageNo) {
+            return 4;
         }
-    } else {
-        if (getNowDrawRegionNo() == dComIfGp_getNowLevel() && mStageNo == mStartStageNo) {
-            list = l_dungeon_stayColor;
-        }
+        return 3;
     }
-
-    return &list[param_0];
+    if (region == dComIfGp_getNowLevel() && mStageNo == mStartStageNo) {
+        return 2;
+    }
+    return 1;
 }
 
 void dMenu_FmapMap_c::setTexture(u16 i_width, u16 i_height, u16 param_2, u16 param_3) {
     mMapImage_p = NULL;
     mResTIMG = NULL;
     int size = GXGetTexBufferSize(i_width, i_height, GX_TF_C8, 0, 0);
-    mMapImage_p = new (0x20) u8[size];
+    mMapImage_p = (u8*)GXHD_allocImageKey(size);
+    GXHD_getImage(GX_TF_RGBA8, i_width, i_height, mMapImage_p, 0);
     init(mMapImage_p, i_width, i_height, param_2, param_3);
-    mResTIMG = new (0x20) ResTIMG();
+    mResTIMG = new (0x20) ResTIMG;
     makeResTIMG(mResTIMG, i_width, i_height, mMapImage_p, (u8*)m_palette, 0x1b);
 }
 
 void dMenu_FmapMap_c::setRendering(dMenu_Fmap_world_data_c* i_worldData, int i_startStageNo,
-                                   f32 i_posX, f32 i_posY, f32 i_scale, f32 i_zoomRate) {
+                                   f32 i_posX, f32 i_posY, f32 i_scale, f32 i_zoomRate,
+                                   bool i_now) {
     mZoomRate = i_zoomRate;
     if (mFlash != mLastFlash || mStageCursor != mLastStageCursor) {
         mFlashTimer = dMfm_HIO_prm_res_src_s::m_other.mFlashDuration;
@@ -680,5 +658,5 @@ void dMenu_FmapMap_c::setRendering(dMenu_Fmap_world_data_c* i_worldData, int i_s
             mFlashTimer = dMfm_HIO_prm_res_src_s::m_other.mFlashDuration;
         }
     }
-    entry(i_worldData, i_startStageNo, i_posX, i_posY, i_scale);
+    entry(i_worldData, i_startStageNo, i_posX, i_posY, i_scale, i_now);
 }

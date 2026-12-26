@@ -74,9 +74,10 @@ public:
     }
 
     void init(u8*, u16, u16, u16, u16);
-    void entry(dMenu_Fmap_world_data_c*, int, f32, f32, f32);
+    void entry(dMenu_Fmap_world_data_c*, int, f32, f32, f32, bool);
     bool isSwitchSpecialOff(int);
     bool isSwitch(group_class const*);
+    void correctBorderIndex(int, int, u16*, int);
     int getPointStagePathInnerNo(dMenu_Fmap_region_data_c*, f32, f32, int, int*,
                                                 int*);
     void preDrawPath();
@@ -97,34 +98,34 @@ public:
     ~renderingFmap_c() {}
     bool isRenderingFloor(int) { return true; }
     void beforeDrawPath() {}
-    void afterDrawPath() {}
+    void afterDrawPath();
     int getNowDrawRegionNo() { return mRegionNo; }
     bool isDrawEnable() { return mDrawEnable; }
 
-    /* 0x24 */ Mtx mViewMtx;
-    /* 0x54 */ Vec mEye;
-    /* 0x60 */ Vec mCenter;
-    /* 0x6C */ Vec mUp;
+    /* 0x54 */ Mtx mViewMtx;
+    /* 0x84 */ Vec mEye;
+    /* 0x90 */ Vec mCenter;
+    /* 0x9C */ Vec mUp;
     /* 0x78 */ dMenu_Fmap_world_data_c* mpWorldData;
     /* 0x7C */ dMenu_Fmap_region_data_c* mpRegionData;
     /* 0x80 */ dMenu_Fmap_stage_data_c* mpStageData;
     /* 0x84 */ dMenu_Fmap_room_data_c* mpRoomData;
     /* 0x88 */ dMenu_Fmap_data_c* mpFmapData;
     /* 0x8C */ dMenu_Fmap_stage_arc_data_c* mpStageArc;
-    /* 0x90 */ int mStartStageNo;
-    /* 0x94 */ int mRegionIndex;
-    /* 0x98 */ int mStageNo;
-    /* 0x9C */ int mRoomNo;
-    /* 0xA0 */ int mRegionNo;
-    /* 0xA4 */ int mRoomIndex;
-    /* 0xA8 */ f32 mStageOffsetX;
-    /* 0xAC */ f32 mStageOffsetZ;
-    /* 0xB0 */ f32 mRegionOffsetX;
-    /* 0xB4 */ f32 mRegionOffsetZ;
-    /* 0xB8 */ u8 field_0xb8;
-    /* 0xB9 */ u8 mSaveTableNo;
-    /* 0xBA */ u8 mVisitedRoomSaveTableNo;
-    /* 0xBB */ bool mDrawEnable;
+    /* 0xC0 */ int mStartStageNo;
+    /* 0xC4 */ int mRegionIndex;
+    /* 0xC8 */ int mStageNo;
+    /* 0xCC */ int mRoomNo;
+    /* 0xD0 */ int mRegionNo;
+    /* 0xD4 */ int mRoomIndex;
+    /* 0xD8 */ f32 mStageOffsetX;
+    /* 0xDC */ f32 mStageOffsetZ;
+    /* 0xE0 */ f32 mRegionOffsetX;
+    /* 0xE4 */ f32 mRegionOffsetZ;
+    /* 0xE8 */ u8 field_0xb8;
+    /* 0xE9 */ u8 mSaveTableNo;
+    /* 0xEA */ u8 mVisitedRoomSaveTableNo;
+    /* 0xEB */ bool mDrawEnable;
 };
 
 class dMfm_HIO_list_c : public dMpath_HIO_n::hioList_c {
@@ -174,14 +175,15 @@ public:
     void _delete();
     void draw();
     void rendering(line_class const*);
+    void rendering(poly_class const* i_poly) { dDrawPath_c::rendering(i_poly); }
+    void rendering(room_class const* i_room) { dDrawPath_c::rendering(i_room); }
     int getLineWidth(int);
     bool isDrawType(int);
     void setFlashOn(int, int, u8*, int);
-    const GXColor* getLineColor(int, int);
+    int getColorType();
     const GXColor* getBackColor() const;
-    const GXColor* getColor(int);
     void setTexture(u16, u16, u16, u16);
-    void setRendering(dMenu_Fmap_world_data_c*, int, f32, f32, f32, f32);
+    void setRendering(dMenu_Fmap_world_data_c*, int, f32, f32, f32, f32, bool);
 
     f32 getRateWithFrameCount(int param_0) {
         return (f32)(g_Counter.mCounter0 % param_0) / (f32)param_0;
@@ -209,27 +211,25 @@ public:
 #if DEBUG
     dMenu_Fmap_world_data_c* getWorldData() { return mpWorldData; }
 #endif
-    /* 0xBC */ ResTIMG* mResTIMG;
-    /* 0xC0 */ u8* mMapImage_p;
-    /* 0xC4 */ dMfm_prm_res_s* m_res;
-    /* 0xC8 */ dMpath_RGB5A3_palDt_s* m_palette;
-    /* 0xCC */ int field_0xcc;
+    /* 0x0EC */ ResTIMG* mResTIMG;
+    /* 0x0F0 */ u8* mMapImage_p;
+    /* 0x0F4 */ dMfm_prm_res_s* m_res;
+    /* 0x0F8 */ dMpath_RGB5A3_palDt_s* m_palette;
+    /* 0x0FC */ int field_0xcc;
 #if DEBUG
-    /* 0xD0 */ dMenu_Fmap_world_data_c* mpWorldData;
+    dMenu_Fmap_world_data_c* mpWorldData;
 #endif
-    /* 0xD0 */ f32 mZoomRate;
-    /* 0xD4 */ int mLineNo;
-    /* 0xD8 */ bool mFlash;
-    /* 0xD9 */ bool mLastFlash;
-    /* 0xDC */ int mStageCursor;
-    /* 0xE0 */ int mLastStageCursor;
-    /* 0xE4 */ u8 mRegionCursor;
-    /* 0xE5 */ u8 mFlashTimer;
-    /* 0xE8 */ u8* mp_roomList;
-    /* 0xEC */ int m_roomListNumber;
+    /* 0x100 */ f32 mZoomRate;
+    /* 0x104 */ bool mFlash;
+    /* 0x105 */ bool mLastFlash;
+    /* 0x108 */ int mStageCursor;
+    /* 0x10C */ int mLastStageCursor;
+    /* 0x110 */ u8 mRegionCursor;
+    /* 0x111 */ u8 mFlashTimer;
+    /* 0x114 */ u8* mp_roomList;
+    /* 0x118 */ int m_roomListNumber;
 
     static dMenu_FmapMap_c* mMySelfPointer;
-};
-
+};  // Size: 0x11C
 
 #endif /* D_MENU_D_MENU_FMAP_MAP_H */

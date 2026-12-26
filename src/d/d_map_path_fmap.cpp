@@ -2,6 +2,7 @@
 
 #include "d/d_com_inf_game.h"
 #include "d/d_map_path_fmap.h"
+#include "d/d_map_path_dmap.h"
 #include "d/d_meter_HIO.h"
 #include <cstring>
 
@@ -596,6 +597,8 @@ bool dMenuFmapIconDisp_c::isDrawDisp() {
                     (m_tresData->mSwBit != 0xff && m_tresData->mSwBit < 0x80
                         && dComIfGs_isStageSwitch(save_table_no, m_tresData->mSwBit)));
         }
+        // HD: two of them wait for a room
+        ret &= dTres_isOpenSwitchIcon(save_table_no, m_tresData->mSwBit);
         break;
     case dTres_c::TYPE_GROUP_SMALL_KEY:
         JUT_ASSERT(2016, FALSE);
@@ -653,6 +656,8 @@ bool dMenuFmapIconDisp_c::isDrawDisp() {
     case dTres_c::TYPE_GROUP_COACH:
         JUT_ASSERT(2122, m_tresData->mNo != 255);
         ret = m_tresData->mNo != 0xff && dComIfGs_isStageTbox(save_table_no, m_tresData->mNo);
+        // HD: only while the coach is there
+        ret &= daNpcCoach_num > 0;
         break;
     case dTres_c::TYPE_GROUP_SNOW_MAN:
     case dTres_c::TYPE_GROUP_SNOW_WOMAN:
@@ -663,6 +668,16 @@ bool dMenuFmapIconDisp_c::isDrawDisp() {
             ret = m_tresData->mSwBit == 0xff || (m_tresData->mSwBit < 0x80
                 && dComIfGs_isStageSwitch(save_table_no, m_tresData->mSwBit));
         }
+        break;
+    // HD: new
+    case 17:
+        ret = bVar2;
+        break;
+    case 18:
+        ret = bVar2 && dTres_isOpenPlaceIcon(m_tresData);
+        break;
+    case 19:
+        ret = dTres_isOpenEventIcon(m_tresData);
         break;
     default:
         JUT_ASSERT(2150, FALSE);

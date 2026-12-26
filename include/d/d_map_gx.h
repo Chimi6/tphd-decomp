@@ -25,6 +25,12 @@ void GXHD_setOption(int bit, int on);
 void GXHD_texCoord1x8(u8 index);
 void GXHD_end();
 
+/* a picture that is drawn into has no memory of its own: the layer knows it by a made-up address */
+void* GXHD_allocImageKey(u32 size);
+void GXHD_freeImageKey(void* key);
+void* GXHD_getImage(int format, u16 width, u16 height, void* key, int);
+void GXHD_deleteImage(void* key);
+
 /* false while there is no shader for the current state */
 extern u8 GXHD_shaderReady;
 /* set with GXSetArray */

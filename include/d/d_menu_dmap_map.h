@@ -2,23 +2,26 @@
 #define D_MENU_D_MENU_DMAP_MAP_H
 
 #include "d/d_menu_dmap.h"
+#include "d/d_map_gx.h"
 #include <cmath>
 
 class dMenu_DmapMap_c {
 public:
     virtual ~dMenu_DmapMap_c() {}
-    void _create(u16, u16, u16, u16, void*);
+    void _create(u16, u16, u16, u16, void*, bool);
     void _delete();
     void setTexture(u16, u16, u16, u16);
-    void setPos(int, int, f32, f32, f32, bool, f32);
+    void setPos(int, int, f32, f32, f32, bool, f32, bool);
 
     const renderingDmap_c* getRendPointer(int i_no) const { return &mRend[i_no]; }
     ResTIMG* getResTIMGPointer(int i_no) const { return mResTIMG[i_no]; }
 
-    /* 0x04 */ renderingDmap_c mRend[2];
-    /* 0x74 */ ResTIMG* mResTIMG[2];
-    /* 0x7C */ u8* mMapImage_p[2];
-    /* 0x84 */ int field_0x84;
+    /* 0x00 */ renderingDmap_c mRend[2];
+    /* 0xD0 */ ResTIMG* mResTIMG[2];
+    /* 0xD8 */ u8* mMapImage_p[2];
+    /* 0xE0 */ int field_0x84;
+    /* 0xE4 */ u8 field_0xe4;
+    /* 0xE5 */ bool mIsFreeMove;  // HD: the center goes where it is put, without the limits
 };
 
 class dMenu_StageMapCtrl_c : public dMenu_DmapMap_c {
@@ -104,8 +107,8 @@ public:
     void zoomOut_proc();
     void move();
     s8 getPlayerStayFloorNo() const;
-    void _create(u16, u16, u16, u16, void*);
-    void _create(u16, u16, u16, u16, s8, void*);
+    void _create(u16, u16, u16, u16, void*, bool);
+    void _create(u16, u16, u16, u16, s8, void*, bool);
     void _delete();
     bool isEnableZoomIn();
     bool isEnableZoomOut();
@@ -156,50 +159,49 @@ public:
     static f32 m_zoomCenterMinZ;
     static f32 m_zoomCenterMaxZ;
 
-    /* 0x88 */ u8 field_0x88[0x8C - 0x88];
-    /* 0x8C */ dTres_c::typeGroupData_c* field_0x8c;
-    /* 0x90 */ f32 field_0x90;
-    /* 0x94 */ f32 field_0x94;
-    /* 0x98 */ f32 field_0x98;
-    /* 0x9C */ f32 field_0x9c;
-    /* 0xA0 */ f32 field_0xa0;
-    /* 0xA4 */ f32 field_0xa4;
-    /* 0xA8 */ f32 field_0xa8;
-    /* 0xAC */ f32 field_0xac;
-    /* 0xB0 */ f32 field_0xb0;
-    /* 0xB4 */ f32 field_0xb4;
-    /* 0xB8 */ f32 field_0xb8;
-    /* 0xBC */ f32 field_0xbc;
-    /* 0xC0 */ f32 field_0xc0;
-    /* 0xC4 */ f32 field_0xc4;
-    /* 0xC8 */ f32 field_0xc8;
-    /* 0xCC */ f32 field_0xcc;
-    /* 0xD0 */ f32 field_0xd0;
-    /* 0xD4 */ f32 field_0xd4;
-    /* 0xD8 */ f32 field_0xd8;
-    /* 0xDC */ f32 field_0xdc;
-    /* 0xE0 */ f32 field_0xe0;
-    /* 0xE4 */ u16 field_0xe4;
-    /* 0xE6 */ s8 field_0xe6;
-    /* 0xE7 */ s8 field_0xe7;
-    /* 0xE8 */ s8 field_0xe8;
-    /* 0xE9 */ u8 field_0xe9;
-    /* 0xEA */ s8 field_0xea;
-    /* 0xEB */ s8 field_0xeb;
-    /* 0xEC */ s8 field_0xec;
-    /* 0xED */ s8 field_0xed;
-    /* 0xEE */ s8 field_0xee;
-    /* 0xEF */ u8 field_0xef;
-    /* 0xF0 */ u8 field_0xf0;
-    /* 0xF1 */ u8 field_0xf1;
-    /* 0xF2 */ u8 field_0xf2;
-    /* 0xF3 */ u8 field_0xf3;
-    /* 0xF4 */ s8 field_0xf4;
-    /* 0xF5 */ u8 field_0xf5;
-    /* 0xF6 */ u8 field_0xf6;
-    /* 0xF7 */ s8 field_0xf7;
-    /* 0xF8 */ bool field_0xf8;
-    /* 0xF9 */ bool field_0xf9;
+    /* 0xEC */ dTres_c::typeGroupData_c* field_0x8c;
+    /* 0xF0 */ f32 field_0x90;
+    /* 0xF4 */ f32 field_0x94;
+    /* 0xF8 */ f32 field_0x98;
+    /* 0xFC */ f32 field_0x9c;
+    /* 0x100 */ f32 field_0xa0;
+    /* 0x104 */ f32 field_0xa4;
+    /* 0x108 */ f32 field_0xa8;
+    /* 0x10C */ f32 field_0xac;
+    /* 0x110 */ f32 field_0xb0;
+    /* 0x114 */ f32 field_0xb4;
+    /* 0x118 */ f32 field_0xb8;
+    /* 0x11C */ f32 field_0xbc;
+    /* 0x120 */ f32 field_0xc0;
+    /* 0x124 */ f32 field_0xc4;
+    /* 0x128 */ f32 field_0xc8;
+    /* 0x12C */ f32 field_0xcc;
+    /* 0x130 */ f32 field_0xd0;
+    /* 0x134 */ f32 field_0xd4;
+    /* 0x138 */ f32 field_0xd8;
+    /* 0x13C */ f32 field_0xdc;
+    /* 0x140 */ f32 field_0xe0;
+    /* 0x144 */ u16 field_0xe4;
+    /* 0x146 */ s8 field_0xe6;
+    /* 0x147 */ s8 field_0xe7;
+    /* 0x148 */ s8 field_0xe8;
+    /* 0x149 */ u8 field_0xe9;
+    /* 0x14A */ s8 field_0xea;
+    /* 0x14B */ s8 field_0xeb;
+    /* 0x14C */ s8 field_0xec;
+    /* 0x14D */ s8 field_0xed;
+    /* 0x14E */ s8 field_0xee;
+    /* 0x14F */ u8 field_0xef;
+    /* 0x150 */ u8 field_0xf0;
+    /* 0x151 */ u8 field_0xf1;
+    /* 0x152 */ u8 field_0xf2;
+    /* 0x153 */ u8 field_0xf3;
+    /* 0x154 */ s8 field_0xf4;
+    /* 0x155 */ u8 field_0xf5;
+    /* 0x156 */ u8 field_0xf6;
+    /* 0x157 */ s8 field_0xf7;
+    /* 0x158 */ bool field_0xf8;
+    /* 0x159 */ bool field_0xf9;
 };
 
 class dMenu_DmapMapCtrl_c : public dMenu_StageMapCtrl_c {
@@ -210,7 +212,7 @@ public:
     virtual void getInitDispCenter(f32*, f32*);
     virtual void getZoomMinMaxCheck(f32*, f32*, f32*, f32*, bool*, bool*);
     virtual f32 getZoomCmPerPixel();
-    virtual void draw();
+    virtual void draw(bool);
 };
 
 #endif /* D_MENU_D_MENU_DMAP_MAP_H */

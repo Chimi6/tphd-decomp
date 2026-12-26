@@ -108,6 +108,14 @@ public:
     static u8 mNowStayFloorNoDecisionFlg;
 };
 
+/* HD: new functions of d_tres.cpp: whether the event of such an icon (type 9, type 10) has come */
+bool dTres_isOpenPlaceIcon(dTres_c::data_s const*);
+bool dTres_isOpenEventIcon(dTres_c::data_s const*);
+/* HD: whether an icon that needs a switch may be shown yet (two of them wait for a visited room) */
+bool dTres_isOpenSwitchIcon(int i_saveTbl, int i_swBit);
+/* HD: how many coaches there are now */
+extern int daNpcCoach_num;
+
 /* HD: kept in dSv_reserve_c, which is not known any better yet */
 struct dMapInfo_savePoint_s {
     /* 0x00 */ char mStageName[8];
@@ -126,7 +134,7 @@ public:
         mRoomNoSingle = 0;
         mRenderedFloor = 0;
         mIsDraw = false;
-        mIsColorIcon = false;
+        mIsColorIcon = true;
     }
 
     s8 calcFloorNoForObjectByMapPathRend(f32, int) const;
@@ -200,7 +208,7 @@ public:
     virtual ~renderingPlusDoorAndCursor_c() {}
     virtual void afterDrawPath();
     virtual f32 getIconSize(u8) const = 0;
-    virtual f32 getIconSize2(u8) const = 0;
+    virtual f32 getDispScale() const = 0;
     virtual const Vec* getIconPosition(dTres_c::typeGroupData_c*) const;
     virtual dTres_c::typeGroupData_c* getFirstData(u8);
     virtual dTres_c::typeGroupData_c* getNextData(dTres_c::typeGroupData_c*);

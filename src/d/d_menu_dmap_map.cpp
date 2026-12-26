@@ -110,6 +110,22 @@ bool renderingDmap_c::isDrawIconSingle2(dTres_c::data_s const* i_data, bool para
             rt = true;
         }
         break;
+    // HD: new
+    case 17:
+        if (param_2 && param_1) {
+            rt = true;
+        }
+        break;
+    case 18:
+        if (param_2 && param_1) {
+            rt = dTres_isOpenPlaceIcon(i_data);
+        }
+        break;
+    case 19:
+        if (param_1) {
+            rt = dTres_isOpenEventIcon(i_data);
+        }
+        break;
     }
 
     return rt;
@@ -225,53 +241,12 @@ static u32 const l_paletteDmap_m[60] ATTRIBUTE_ALIGN(32) = {
     0x00000000,
 };
 
-const GXColor* renderingDmap_c::getColor(int param_0) {
-    static const GXColor l_dungeon_offColor[] = {
-        {0x08, 0x00, 0x00, 0x00},
-        {0x0C, 0x00, 0x00, 0x00},
-        {0x10, 0x00, 0x00, 0x00},
-        {0x04, 0x00, 0x00, 0x00},
-        {0x14, 0x00, 0x00, 0x00},
-        {0x18, 0x00, 0x00, 0x00},
-        {0x1C, 0x00, 0x00, 0x00},
-        {0x20, 0x00, 0x00, 0x00},
-        {0x24, 0x00, 0x00, 0x00},
-    };
-
-    static const GXColor l_dungeon_onColor[] = {
-        {0x28, 0x00, 0x00, 0x00},
-        {0x2C, 0x00, 0x00, 0x00},
-        {0x30, 0x00, 0x00, 0x00},
-        {0x04, 0x00, 0x00, 0x00},
-        {0x34, 0x00, 0x00, 0x00},
-        {0x38, 0x00, 0x00, 0x00},
-        {0x3C, 0x00, 0x00, 0x00},
-        {0x40, 0x00, 0x00, 0x00},
-        {0x44, 0x00, 0x00, 0x00},
-    };
-
-    static const GXColor l_dungeon_stayColor[] = {
-        {0x48, 0x00, 0x00, 0x00},
-        {0x4C, 0x00, 0x00, 0x00},
-        {0x50, 0x00, 0x00, 0x00},
-        {0x04, 0x00, 0x00, 0x00},
-        {0x54, 0x00, 0x00, 0x00},
-        {0x58, 0x00, 0x00, 0x00},
-        {0x5C, 0x00, 0x00, 0x00},
-        {0x60, 0x00, 0x00, 0x00},
-        {0x64, 0x00, 0x00, 0x00},
-    };
-
-    const GXColor* var_r28;
-
-    var_r28 = l_dungeon_offColor;
+// HD: the colors themselves are in dRenderingFDAmap_c::getColor
+int renderingDmap_c::getColorType() {
     if (mRoomNo == mRoomNoSingle) {
-        var_r28 = l_dungeon_stayColor;
-    } else if (dMapInfo_n::isVisitedRoom(mRoomNo)) {
-        var_r28 = l_dungeon_onColor;
+        return 2;
     }
-
-    return &var_r28[param_0];
+    return dMapInfo_n::isVisitedRoom(mRoomNo);
 }
 
 void renderingDmap_c::afterDrawPath() {
@@ -281,21 +256,26 @@ void renderingDmap_c::afterDrawPath() {
 void* dMdm_HIO_prm_res_dst_s::m_res;
 
 void dMenu_DmapMap_c::_create(u16 param_0, u16 param_1, u16 param_2, u16 param_3,
-                              void* res) {
+                              void* res, bool i_isFreeMove) {
     JUT_ASSERT(1569, res != NULL);
+    mIsFreeMove = i_isFreeMove;
     dMdm_HIO_prm_res_dst_s::m_res = res;
     field_0x84 = 120;
     setTexture(param_0, param_1, param_2, param_3);
+    dRenderingMap_c::setPalette(1, 0, (const u16*)res, 120);
 }
 
 void dMenu_DmapMap_c::_delete() {
     for (int i = 0; i < 2; i++) {
         if (mMapImage_p[i] != NULL) {
-            delete[] mMapImage_p[i];
+            GXHD_deleteImage(mMapImage_p[i]);
+            GXHD_freeImageKey(mMapImage_p[i]);
+            mMapImage_p[i] = NULL;
         }
 
         if (mResTIMG[i] != NULL) {
             delete[] mResTIMG[i];
+            mResTIMG[i] = NULL;
         }
     }
 }
@@ -303,7 +283,8 @@ void dMenu_DmapMap_c::_delete() {
 void dMenu_DmapMap_c::setTexture(u16 param_0, u16 param_1, u16 param_2, u16 param_3) {
     for (int lp1 = 0; lp1 < 2; lp1++) {
         u32 var_r27 = GXGetTexBufferSize(param_0, param_1, 9, 0, 0);
-        mMapImage_p[lp1] = new (0x20) u8[var_r27];
+        mMapImage_p[lp1] = (u8*)GXHD_allocImageKey(var_r27);
+        GXHD_getImage(GX_TF_RGBA8, param_0, param_1, mMapImage_p[lp1], 0);
         JUT_ASSERT(1672, mMapImage_p[lp1] != NULL);
         mRend[lp1].init(mMapImage_p[lp1], param_0, param_1, param_2, param_3);
 
@@ -314,9 +295,11 @@ void dMenu_DmapMap_c::setTexture(u16 param_0, u16 param_1, u16 param_2, u16 para
 }
 
 void dMenu_DmapMap_c::setPos(int param_0, int param_1, f32 param_2, f32 param_3, f32 param_4,
-                             bool param_5, f32 param_6) {
-    mRend[0].entry(param_2, param_3, param_4, dComIfGp_roomControl_getStayNo(), param_0, param_6);
-    mRend[1].entry(param_2, param_3, param_4, dComIfGp_roomControl_getStayNo(), param_1, param_6);
+                             bool param_5, f32 param_6, bool i_now) {
+    mRend[0].entry(param_2, param_3, param_4, dComIfGp_roomControl_getStayNo(), param_0, i_now,
+                   param_6);
+    mRend[1].entry(param_2, param_3, param_4, dComIfGp_roomControl_getStayNo(), param_1, i_now,
+                   param_6);
 }
 
 f32 dMenu_StageMapCtrl_c::getMapBlendPer() const {
@@ -332,22 +315,22 @@ f32 dMenu_StageMapCtrl_c::getMapBlendPer() const {
 
 f32 dMenu_StageMapCtrl_c::getPixelStageSizeX() const {
     f32 var_f31 = dMpath_c::getSizeX();
-    return var_f31 * (1.0f / field_0xbc);
+    return var_f31 / field_0xbc;
 }
 
 f32 dMenu_StageMapCtrl_c::getPixelStageSizeZ() const {
     f32 var_f31 = dMpath_c::getSizeZ();
-    return var_f31 * (1.0f / field_0xbc);
+    return var_f31 / field_0xbc;
 }
 
 f32 dMenu_StageMapCtrl_c::getPixelCenterX() const {
     f32 var_f31 = dMpath_c::getCenterX();
-    return (1.0f / field_0xbc) * (field_0x9c - var_f31);
+    return (field_0x9c - var_f31) / field_0xbc;
 }
 
 f32 dMenu_StageMapCtrl_c::getPixelCenterZ() const {
     f32 var_f31 = dMpath_c::getCenterZ();
-    return (1.0f / field_0xbc) * (field_0xa0 - var_f31);
+    return (field_0xa0 - var_f31) / field_0xbc;
 }
 
 void dMenu_StageMapCtrl_c::initGetTreasureList(u8 param_0, s8 param_1) {
@@ -358,11 +341,8 @@ void dMenu_StageMapCtrl_c::initGetTreasureList(u8 param_0, s8 param_1) {
 }
 
 inline static s16 rightModeCnvRot(s16 param_0) {
-#if PLATFORM_WII
-    return -param_0;
-#else
-    return param_0;
-#endif
+    // HD: left and right are swapped as on the Wii, but only in the Hero mode
+    return g_mapNotMirrored ? param_0 : -param_0;
 }
 
 bool dMenu_StageMapCtrl_c::getTreasureList(f32* o_posX, f32* o_posY, s8* param_2, u8* o_swbit,
@@ -399,21 +379,18 @@ bool dMenu_StageMapCtrl_c::getTreasureList(f32* o_posX, f32* o_posY, s8* param_2
 }
 
 inline static f32 rightModeCnvPos(f32 param_0) {
-#if PLATFORM_WII
-    return -param_0;
-#else
-    return param_0;
-#endif
+    // HD: left and right are swapped as on the Wii, but only in the Hero mode
+    return g_mapNotMirrored ? param_0 : -param_0;
 }
 
 void dMenu_StageMapCtrl_c::cnvPosTo2Dpos(f32 param_0, f32 param_1, f32* param_2,
                                          f32* param_3) const {
     if (param_2 != NULL) {
-        *param_2 = (0.5f * field_0x94) + rightModeCnvPos((1.0f / field_0xbc) * (param_0 - field_0x9c));
+        *param_2 = (0.5f * field_0x94) + rightModeCnvPos((param_0 - field_0x9c) / field_0xbc);
     }
 
     if (param_3 != NULL) {
-        *param_3 = (0.5f * field_0x98) + ((1.0f / field_0xbc) * (param_1 - field_0xa0));
+        *param_3 = (0.5f * field_0x98) + ((param_1 - field_0xa0) / field_0xbc);
     }
 }
 
@@ -649,6 +626,13 @@ void dMenu_DmapMapCtrl_c::calcZoomCenter(f32* param_0, f32* param_1) {
 }
 
 f32 dMenu_DmapMapCtrl_c::getZoomCmPerPixel() {
+    // HD: a third of the size of the whole map, or 40 if that is closer
+    if (mIsFreeMove) {
+        f32 small = field_0xdc < 40.0f ? field_0xdc : 40.0f;
+        f32 third = field_0xdc * (1.0f / 3.0f);
+        return small > third ? small : third;
+    }
+
     f32 var_f30 = field_0x98 < field_0x94 ? field_0x98 : field_0x94;
 
     stage_stag_info_class* pstag = dComIfGp_getStage()->getStagInfo();
@@ -744,12 +728,14 @@ static process_fn init_process[] = {
 };
 
 void dMenu_StageMapCtrl_c::initZoomIn(u8 param_0) {
-    f32 sp10 = 0.0f;
-    f32 spC = 0.0f;
-    calcZoomCenter(&sp10, &spC);
+    if (!mIsFreeMove) {
+        f32 sp10 = 0.0f;
+        f32 spC = 0.0f;
+        calcZoomCenter(&sp10, &spC);
 
-    field_0xac = sp10;
-    field_0xb0 = spC;
+        field_0xac = sp10;
+        field_0xb0 = spC;
+    }
     field_0xe0 = getZoomCmPerPixel();
     field_0xf2 = param_0;
     field_0xf5 = 1;
@@ -759,19 +745,21 @@ void dMenu_StageMapCtrl_c::initZoomIn(u8 param_0) {
 
 void dMenu_StageMapCtrl_c::initZoomIn(u8 param_0, f32 param_1, f32 param_2) {
     field_0xe0 = getZoomCmPerPixel();
-    field_0xac = field_0xa4 + (field_0xdc * param_1);
-    field_0xb0 = field_0xa8 + (field_0xdc * param_2);
+    if (!mIsFreeMove) {
+        field_0xac = field_0xa4 + (field_0xdc * param_1);
+        field_0xb0 = field_0xa8 + (field_0xdc * param_2);
 
-    if (field_0xac < field_0xc8) {
-        field_0xac = field_0xc8;
-    } else if (field_0xac > field_0xcc) {
-        field_0xac = field_0xcc;
-    }
+        if (field_0xac < field_0xc8) {
+            field_0xac = field_0xc8;
+        } else if (field_0xac > field_0xcc) {
+            field_0xac = field_0xcc;
+        }
 
-    if (field_0xb0 < field_0xd0) {
-        field_0xb0 = field_0xd0;
-    } else if (field_0xb0 > field_0xd4) {
-        field_0xb0 = field_0xd4;
+        if (field_0xb0 < field_0xd0) {
+            field_0xb0 = field_0xd0;
+        } else if (field_0xb0 > field_0xd4) {
+            field_0xb0 = field_0xd4;
+        }
     }
 
     field_0xf2 = param_0;
@@ -813,8 +801,10 @@ void dMenu_StageMapCtrl_c::initZoomOut(u8 param_0) {
 }
 
 void dMenu_StageMapCtrl_c::initZoomWait(f32 param_0, f32 param_1) {
-    field_0xac = param_0;
-    field_0xb0 = param_1;
+    if (!mIsFreeMove) {
+        field_0xac = param_0;
+        field_0xb0 = param_1;
+    }
 
     field_0x9c = field_0xac;
     field_0xa0 = field_0xb0;
@@ -838,30 +828,32 @@ bool dMenu_DmapMapCtrl_c::isEnableZoomMove() const {
 }
 
 void dMenu_StageMapCtrl_c::zoomWait_proc() {
-    if (isEnableZoomMove()) {
-        if (field_0xf8 == 0 && fabsf(field_0xb4) > 0.01f) {
-            field_0xac += field_0xb4;
+    if (!mIsFreeMove) {
+        if (isEnableZoomMove()) {
+            if (field_0xf8 == 0 && fabsf(field_0xb4) > 0.01f) {
+                field_0xac += field_0xb4;
+            }
+            if (field_0xf9 == 0 && fabsf(field_0xb8) > 0.01f) {
+                field_0xb0 += field_0xb8;
+            }
         }
-        if (field_0xf9 == 0 && fabsf(field_0xb8) > 0.01f) {
-            field_0xb0 += field_0xb8;
-        }
-    }
 
-    if (field_0xf8 == 0) {
-        if (field_0xac <= field_0xc8) {
-            field_0xac = field_0xc8;
+        if (field_0xf8 == 0) {
+            if (field_0xac <= field_0xc8) {
+                field_0xac = field_0xc8;
+            }
+            if (field_0xac >= field_0xcc) {
+                field_0xac = field_0xcc;
+            }
         }
-        if (field_0xac >= field_0xcc) {
-            field_0xac = field_0xcc;
-        }
-    }
 
-    if (field_0xf9 == 0) {
-        if (field_0xb0 <= field_0xd0) {
-            field_0xb0 = field_0xd0;
-        }
-        if (field_0xb0 >= field_0xd4) {
-            field_0xb0 = field_0xd4;
+        if (field_0xf9 == 0) {
+            if (field_0xb0 <= field_0xd0) {
+                field_0xb0 = field_0xd0;
+            }
+            if (field_0xb0 >= field_0xd4) {
+                field_0xb0 = field_0xd4;
+            }
         }
     }
 
@@ -904,9 +896,10 @@ void dMenu_StageMapCtrl_c::move() {
     }
 }
 
-void dMenu_DmapMapCtrl_c::draw() {
+void dMenu_DmapMapCtrl_c::draw(bool i_now) {
     if (field_0xef != 0) {
-        setPos(field_0xeb, field_0xec, field_0x9c, field_0xa0, field_0xbc, true, field_0xd8);
+        setPos(field_0xeb, field_0xec, field_0x9c, field_0xa0, field_0xbc, true, field_0xd8,
+               i_now);
     }
 }
 
@@ -920,13 +913,13 @@ s8 dMenu_StageMapCtrl_c::getPlayerStayFloorNo() const {
 }
 
 void dMenu_StageMapCtrl_c::_create(u16 param_0, u16 param_1, u16 param_2, u16 param_3,
-                                   void* param_4) {
-    s8 var_r31;
+                                   void* param_4, bool i_isFreeMove) {
+    s8 var_r31 = 0;
     if (dMapInfo_c::getNowStayFloorNoDecisionFlg()) {
         var_r31 = dMapInfo_c::getNowStayFloorNo();
     }
 
-    _create(param_0, param_1, param_2, param_3, var_r31, param_4);
+    _create(param_0, param_1, param_2, param_3, var_r31, param_4, i_isFreeMove);
 }
 
 f32 dMenu_StageMapCtrl_c::m_zoomCenterMinX;
@@ -938,7 +931,7 @@ f32 dMenu_StageMapCtrl_c::m_zoomCenterMinZ;
 f32 dMenu_StageMapCtrl_c::m_zoomCenterMaxZ;
 
 void dMenu_StageMapCtrl_c::_create(u16 param_0, u16 param_1, u16 param_2, u16 param_3,
-                                   s8 param_4, void* param_5) {
+                                   s8 param_4, void* param_5, bool i_isFreeMove) {
     field_0xe6 = dComIfGp_roomControl_getStayNo();
     field_0xe7 = param_4;
     field_0xeb = field_0xe7;
@@ -954,13 +947,14 @@ void dMenu_StageMapCtrl_c::_create(u16 param_0, u16 param_1, u16 param_2, u16 pa
     field_0x98 = param_3;
     f32 var_f26 = field_0x98 > field_0x94 ? field_0x98 : field_0x94;
 
-    dMenu_DmapMap_c::_create(param_0, param_1, param_2, param_3, param_5);
+    dMenu_DmapMap_c::_create(param_0, param_1, param_2, param_3, param_5, i_isFreeMove);
     
     getInitDispCenter(&field_0x9c, &field_0xa0);
     field_0xa4 = field_0x9c;
     field_0xa8 = field_0xa0;
 
-    getInitWholeMapScale(&field_0xdc, 1.2f * dMpath_c::getSizeX(), 1.2f * dMpath_c::getSizeZ(), 288.0f, 297.0f);
+    getInitWholeMapScale(&field_0xdc, 1.2f * dMpath_c::getSizeX(), 1.2f * dMpath_c::getSizeZ(),
+                         field_0x94, field_0x98);
     field_0xbc = field_0xdc;
 
     getZoomMinMaxCheck(&field_0xc8, &field_0xcc, &field_0xd0, &field_0xd4, &field_0xf8, &field_0xf9);

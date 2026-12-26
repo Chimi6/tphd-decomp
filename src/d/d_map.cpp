@@ -6,6 +6,7 @@
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/d_map.h"
+#include "d/d_map_gx.h"
 #include "JSystem/JHostIO/JORFile.h"
 #include "JSystem/JHostIO/JORServer.h"
 #include "JSystem/JUtility/JUTTexture.h"
@@ -506,7 +507,8 @@ void dMap_HIO_list_c::copyBufToHio(const char* param_1) {
 f32 renderingAmap_c::getIconSize(u8 i_typeGroup) const {
     static f32 const l_iconSize[] = {
         0.12f, 0.12f, 0.08f, 0.12f, 0.08f, 0.16f, 0.12f, 0.0f,  0.12f,
-        0.08f, 0.08f, 0.08f, 0.08f, 0.08f, 0.08f, 0.08f, 0.08f,
+        0.08f, 0.08f, 0.08f, 0.08f, 0.08f, 0.08f, 0.08f, 0.08f, 0.12f,
+        0.12f, 0.16f,
     };
 
     JUT_ASSERT(1012, (i_typeGroup >= 0) && (i_typeGroup < dTres_c::TYPE_GROUP_ENUM_NUMBER));
@@ -599,58 +601,8 @@ int renderingAmap_c::getDispType() const {
     return disp_type;
 }
 
-void renderingAmap_c::beforeDrawPath() {
-    static const GXColor roomSizeColor = {92, 0, 0, 0};
-
-#if DEBUG
-    if (!dMap_HIO_prm_res_dst_s::m_other.field_0x22) {
-        field_0x38 = 2;
-        return;
-    }
-#endif
-    if (isDrawOutSideTrim()) {
-        field_0x38 = 0;
-        getOutSideBlackLineNumber();
-
-        do {
-            drawPath();
-        } while (isOutSideBlackLine());
-
-        field_0x38 = 2;
-    }
-#if DEBUG
-    if (dMap_HIO_prm_res_dst_s::m_other.field_0x34) {
-        GXSetMisc(GX_MT_XF_FLUSH, 0);
-        f32 f31 = dMpath_c::getMinX();
-        f32 f30 = dMpath_c::getMinZ();
-        f32 f29 = dMpath_c::getMaxX();
-        f32 f28 = dMpath_c::getMaxZ();
-        if (getStayType() == 0 && dMap_HIO_prm_res_dst_s::m_res->field_0x1ae > 0) {
-            f31 -= dMap_HIO_prm_res_dst_s::m_res->field_0x1b0 / 12 * mCmPerTexel;
-            f30 -= dMap_HIO_prm_res_dst_s::m_res->field_0x1b0 / 12 * mCmPerTexel;
-            f29 += dMap_HIO_prm_res_dst_s::m_res->field_0x1b0 / 12 * mCmPerTexel;
-            f28 += dMap_HIO_prm_res_dst_s::m_res->field_0x1b0 / 12 * mCmPerTexel;
-        }
-        setTevSettingNonTextureDirectColor();
-        GXClearVtxDesc();
-        GXSetVtxDesc(GX_VA_POS,GX_DIRECT);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XY, GX_F32, 0);
-        GXSetLineWidth(dMap_HIO_prm_res_dst_s::m_other.field_0x36, GX_TO_ZERO);
-        GXSetTevColor(GX_TEVREG0, roomSizeColor);
-        GXBegin(GX_LINESTRIP, GX_VTXFMT0, 5);
-        GXPosition2f32(f31, f30);
-        GXPosition2f32(f29, f30);
-        GXPosition2f32(f29, f28);
-        GXPosition2f32(f31, f28);
-        GXPosition2f32(f31, f30);
-        GXEnd();
-        GXClearVtxDesc();
-        GXSetVtxDesc(GX_VA_POS, GX_INDEX16);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XY, GX_F32, 0);
-        GXSetMisc(GX_MT_XF_FLUSH, 8);
-    }
-#endif
-}
+// HD: no black outline any more
+void renderingAmap_c::beforeDrawPath() {}
 
 void renderingAmap_c::afterDrawPath() {
     renderingPlusDoorAndCursor_c::afterDrawPath();
@@ -693,21 +645,9 @@ void renderingAmap_c::drawPath() {
 }
 
 void renderingAmap_c::rendering(dDrawPath_c::line_class const* i_line) {
-    if (isDrawType(i_line->field_0x0)) {
-        if (isDrawOutSideTrim() && field_0x38 != 2) {
-            if (i_line->field_0x1 == 2) {
-                renderingDecoration(i_line);
-            }
-        } else if (i_line->field_0x1 == 4) {
-            field_0x3c = 0;
-
-            while (field_0x3c < 2) {
-                renderingDecoration(i_line);
-                field_0x3c++;
-            }
-        } else {
-            dDrawPath_c::rendering(i_line);
-        }
+    // HD: the borders of the regions are no longer drawn
+    if (isDrawType(i_line->field_0x0) && i_line->field_0x1 != 4) {
+        dDrawPath_c::rendering(i_line);
     }
 }
 
@@ -720,42 +660,9 @@ f32 renderingAmap_c::getRestartCursorSize() {
 }
 
 void renderingAmap_c::rendering(dDrawPath_c::poly_class const* i_poly) {
-    if (isDrawType(i_poly->field_0x0) && (!isDrawOutSideTrim() || field_0x38 == 2)) {
+    if (isDrawType(i_poly->field_0x0)) {
         dDrawPath_c::rendering(i_poly);
     }
-}
-
-bool renderingAmap_c::isDrawOutSideTrim() {
-    bool rt = false;
-
-    if (getDispType() == 0 || getDispType() == 4 || getDispType() == 3 || getDispType() == 2 ||
-        getDispType() == 5)
-    {
-        rt = dMap_HIO_prm_res_dst_s::m_res->field_0x1ae > 0;
-#if DEBUG
-        if (!dMap_HIO_prm_res_dst_s::m_other.field_0x22) {
-            rt = 0;
-        }
-#endif
-    }
-
-    return rt;
-}
-
-int renderingAmap_c::getOutSideBlackLineNumber() {
-    m_outSideBlackLineCnt = 0;
-    return dMap_HIO_prm_res_dst_s::m_res->field_0x1ae;
-}
-
-bool renderingAmap_c::isOutSideBlackLine() {
-    bool rt = false;
-    m_outSideBlackLineCnt++;
-
-    if (m_outSideBlackLineCnt < dMap_HIO_prm_res_dst_s::m_res->field_0x1ae) {
-        rt = true;
-    }
-
-    return rt;
 }
 
 int renderingAmap_c::getLineWidthSub(int i_no) {
@@ -779,51 +686,6 @@ int renderingAmap_c::getLineWidthSub(int i_no) {
     return pat[i_no];
 }
 
-s32 renderingAmap_c::getDecorationLineWidth(int param_0) {
-    int var_r31 = 0;
-
-    if (param_0 == 4) {
-        switch (field_0x3c) {
-        case 0:
-            var_r31 = dMap_HIO_prm_res_dst_s::m_res->field_0x1a8;
-            break;
-        case 1:
-            var_r31 = dMap_HIO_prm_res_dst_s::m_res->field_0x1a9;
-            break;
-        }
-
-        return var_r31;
-    }
-
-    switch (m_outSideBlackLineCnt) {
-    case 0:
-        var_r31 = dMap_HIO_prm_res_dst_s::m_res->field_0x1b0;
-        break;
-    case 1:
-        var_r31 = dMap_HIO_prm_res_dst_s::m_res->field_0x1b2;
-        break;
-    case 2:
-        var_r31 = dMap_HIO_prm_res_dst_s::m_res->field_0x1b4;
-        break;
-    case 3:
-        var_r31 = dMap_HIO_prm_res_dst_s::m_res->field_0x1b6;
-        break;
-    default:
-        JUT_ASSERT(1484, FALSE);
-        break;
-    }
-
-    if (var_r31 > 0) {
-        var_r31 += getLineWidthSub(param_0);
-
-        if (var_r31 > 0xFF) {
-            var_r31 = 0xFF;
-        }
-    }
-
-    return var_r31;
-}
-
 int renderingAmap_c::getLineWidth(int i_no) {
     int r30 = 0;
     int r31 = 0;
@@ -833,86 +695,22 @@ int renderingAmap_c::getLineWidth(int i_no) {
     return r31;
 }
 
-const GXColor* dMap_c::getColor(int i_no) {
-    static GXColor const l_dungeon_offColor[] = {
-        {0x08, 0x00, 0x00, 0x00}, {0x0C, 0x00, 0x00, 0x00}, {0x10, 0x00, 0x00, 0x00},
-        {0x04, 0x00, 0x00, 0x00}, {0x14, 0x00, 0x00, 0x00}, {0x18, 0x00, 0x00, 0x00},
-        {0x1C, 0x00, 0x00, 0x00}, {0x20, 0x00, 0x00, 0x00}, {0x24, 0x00, 0x00, 0x00},
-    };
-
-    static GXColor const l_dungeon_onColor[] = {
-        {0x28, 0x00, 0x00, 0x00}, {0x2C, 0x00, 0x00, 0x00}, {0x30, 0x00, 0x00, 0x00},
-        {0x04, 0x00, 0x00, 0x00}, {0x34, 0x00, 0x00, 0x00}, {0x38, 0x00, 0x00, 0x00},
-        {0x3C, 0x00, 0x00, 0x00}, {0x40, 0x00, 0x00, 0x00}, {0x44, 0x00, 0x00, 0x00},
-    };
-
-    static GXColor const l_dungeon_stayColor[] = {
-        {0x48, 0x00, 0x00, 0x00}, {0x4C, 0x00, 0x00, 0x00}, {0x50, 0x00, 0x00, 0x00},
-        {0x04, 0x00, 0x00, 0x00}, {0x54, 0x00, 0x00, 0x00}, {0x58, 0x00, 0x00, 0x00},
-        {0x5C, 0x00, 0x00, 0x00}, {0x60, 0x00, 0x00, 0x00}, {0x64, 0x00, 0x00, 0x00},
-    };
-
-    const GXColor* color_tbl = l_dungeon_offColor;
-
+// HD: 0 not visited, 1 visited, 2 the room the player is in
+int dMap_c::getColorType() {
     if (field_0x8e == 2 && field_0x8f != 0 && field_0x8f < 6) {
-        if (mRoomNoSingle == field_0x88) {
-            if (mRoomNo == field_0x88) {
-                color_tbl = l_dungeon_stayColor;
-            } else if (mRoomNo == field_0x84) {
-                color_tbl = l_dungeon_onColor;
-            }
-        } else if (mRoomNo == field_0x88) {
-            color_tbl = l_dungeon_onColor;
-        } else if (mRoomNo == field_0x84) {
-            color_tbl = l_dungeon_stayColor;
+        bool isOld = mRoomNoSingle == field_0x88;
+        if (mRoomNo == field_0x88) {
+            return isOld ? 2 : 1;
         }
-    } else if (mRoomNo == mRoomNoSingle) {
-        color_tbl = l_dungeon_stayColor;
-    } else if (dMapInfo_n::isVisitedRoom(mRoomNo)) {
-        color_tbl = l_dungeon_onColor;
-    }
-
-    return &color_tbl[i_no];
-}
-
-GXColor* renderingAmap_c::getLineColor(int param_0, int param_1) {
-    static GXColor backColor = {0x04, 0x00, 0x00, 0x00};
-    GXColor* color = &backColor;
-
-    if (param_1 == 4) {
-        switch (field_0x3c) {
-        case 0:
-            static const GXColor borderColor0 = {0xB4, 0x00, 0x00, 0x00};
-            *color = borderColor0;
-            break;
-        case 1:
-            static const GXColor borderColor1 = {0xB8, 0x00, 0x00, 0x00};
-            *color = borderColor1;
-            break;
-        default:
-            JUT_ASSERT(1636, FALSE);
-            break;
+        if (mRoomNo == field_0x84) {
+            return isOld ? 1 : 2;
         }
-    } else {
-        *color = *getColor(param_0);
+        return 0;
     }
-
-    return color;
-}
-
-const GXColor* renderingAmap_c::getDecoLineColor(int param_0, int param_1) {
-    if (isDrawOutSideTrim() && field_0x38 != 2) {
-        static GXColor const colorTable[] = {
-            {0xBC, 0x00, 0x00, 0x00},
-            {0xC0, 0x00, 0x00, 0x00},
-            {0xC4, 0x00, 0x00, 0x00},
-            {0xC8, 0x00, 0x00, 0x00},
-        };
-        JUT_ASSERT(1690, m_outSideBlackLineCnt < ARRAY_SIZEU(colorTable));
-        return &colorTable[m_outSideBlackLineCnt];
-    } else {
-        return getLineColor(param_0, param_1);
+    if (mRoomNo == mRoomNoSingle) {
+        return 2;
     }
+    return dMapInfo_n::isVisitedRoom(mRoomNo) ? 1 : 0;
 }
 
 const Vec* dMap_c::getIconPosition(dTres_c::typeGroupData_c* i_data) const {
@@ -1046,7 +844,10 @@ bool renderingAmap_c::isDrawIconSingle2(dTres_c::data_s const* i_data, bool para
                  (i_data->mSwBit != 255 && dComIfGs_isSwitch(i_data->mSwBit, i_data->mRoomNo))) &&
                 param_1)
             {
-                var_r31 = true;
+                // HD: two of them wait for a room
+                var_r31 = dTres_isOpenSwitchIcon(
+                    dStage_stagInfo_GetSaveTbl(dComIfGp_getStage()->getStagInfo()),
+                    i_data->mSwBit);
             }
         }
         break;
@@ -1136,6 +937,8 @@ bool renderingAmap_c::isDrawIconSingle2(dTres_c::data_s const* i_data, bool para
         if (stay_type == 0 && i_data->mNo != 0xFF && dComIfGs_isTbox(i_data->mNo) && param_1) {
             var_r31 = true;
         }
+        // HD: only while the coach is there
+        var_r31 &= daNpcCoach_num > 0;
         break;
     case 11:
         if (stay_type == 1 && var_r23 && param_1) {
@@ -1175,6 +978,22 @@ bool renderingAmap_c::isDrawIconSingle2(dTres_c::data_s const* i_data, bool para
             !dComIfGs_isTbox(i_data->mNo) && var_r23 && param_1)
         {
             var_r31 = true;
+        }
+        break;
+    // HD: new
+    case 17:
+        if (param_2 && param_1) {
+            var_r31 = true;
+        }
+        break;
+    case 18:
+        if (param_2 && param_1) {
+            var_r31 = dTres_isOpenPlaceIcon(i_data);
+        }
+        break;
+    case 19:
+        if (param_1) {
+            var_r31 = dTres_isOpenEventIcon(i_data);
         }
         break;
     case 6:
@@ -1251,10 +1070,6 @@ bool dMap_c::isRendAllRoom() const {
     return rt;
 }
 
-bool dMap_c::isSpecialOutline() {
-    return false;
-}
-
 void dMap_c::copyPalette() {
     JUT_ASSERT(2435, m_res != NULL);
 
@@ -1281,7 +1096,7 @@ void dMap_c::resCopy() {
     }
 }
 
-dMap_c::dMap_c(int param_0, int param_1, int param_2, int param_3) {
+dMap_c::dMap_c(int param_0, int param_1, int param_2, int param_3, u8 i_isZoomSaved) {
     m_res_src = NULL;
     m_res = NULL;
     mResTIMG = NULL;
@@ -1310,6 +1125,13 @@ dMap_c::dMap_c(int param_0, int param_1, int param_2, int param_3) {
     field_0x8e = 0;
     field_0x8f = 0;
     field_0x90 = 0;
+
+    mZoom = 0;
+    mZoomRate = 0.0f;
+    mDispCenterX = 0.0f;
+    mDispCenterZ = 0.0f;
+    mDispCmPerTexel = 1.0f;
+    mIsZoomSaved = i_isZoomSaved;
 
 #if DEBUG
     field_0x91 = 0;
@@ -1360,9 +1182,9 @@ dMap_c::dMap_c(int param_0, int param_1, int param_2, int param_3) {
         field_0x74 = dMap_HIO_prm_res_dst_s::m_res->field_0x1b0 / 6;
     }
 
-    int buffer_size = GXGetTexBufferSize(param_2, param_3, 9, GX_FALSE, 0);
-    mImage_p = new (0x20) u8[buffer_size];
-    JUT_ASSERT(2638, mImage_p != NULL);
+    int buffer_size = GXGetTexBufferSize(param_2, param_3, GX_TF_RGBA8, GX_FALSE, 0);
+    mImage_p = (u8*)GXHD_allocImageKey(buffer_size);
+    GXHD_getImage(GX_TF_RGBA8, mTexSizeX, mTexSizeY, mImage_p, 0);
 
     renderingDAmap_c::init(mImage_p, mTexSizeX, mTexSizeY, mTexSizeX, mTexSizeY);
 
@@ -1370,6 +1192,10 @@ dMap_c::dMap_c(int param_0, int param_1, int param_2, int param_3) {
     JUT_ASSERT(2647, mResTIMG != NULL);
 
     makeResTIMG(mResTIMG, mTexSizeX, mTexSizeY, mImage_p, (u8*)m_res, 0x33);
+    setPalette(0, 0, (const u16*)m_res, 0xCC);
+
+    // HD: with i_isZoomSaved, mZoom and mZoomRate start with the saved option: the byte after
+    // mTransformStatus in dSv_player_status_a_c, which has no getter yet
 }
 
 #if DEBUG
@@ -1392,7 +1218,8 @@ void dMap_c::changeTextureSize(int param_1, int param_2, int param_3) {
 
 void dMap_c::_remove() {
     if (mImage_p != NULL) {
-        delete[] mImage_p;
+        GXHD_deleteImage(mImage_p);
+        GXHD_freeImageKey(mImage_p);
         mImage_p = NULL;
     }
 
@@ -1598,7 +1425,7 @@ void dMap_c::calcMapCmPerTexel(int i_roomNo, f32* ip_cmPerTexel) {
     }
 }
 
-inline void getRGBA_RGB5A3(const dMpath_RGB5A3_palDt_s& palette, u8& r, u8& g, u8& b, u8& a) {
+static void getRGBA_RGB5A3(const dMpath_RGB5A3_palDt_s& palette, u8& r, u8& g, u8& b, u8& a) {
     u16 temp_r0;
     int t_r;
     int t_g;
@@ -1657,6 +1484,7 @@ void dMap_c::setMapPaletteColorAlphaPer(int i_paletteNo, f32 param_1) {
     temp_r31.field_0x6.color = r30;
     DCStoreRange(&dMap_HIO_prm_res_dst_s::m_res->palette_data[paletteNo],
                  sizeof(dMpath_RGB5A3_palDt_s));
+    setPalette(1, paletteNo * 4, &temp_r31.field_0x0.color, 4);
 }
 
 void dMap_c::copyPalette(int i_dstPaletteNo, int i_srcPaletteNo, f32 param_2) {
@@ -1685,6 +1513,7 @@ void dMap_c::copyPalette(int i_dstPaletteNo, int i_srcPaletteNo, f32 param_2) {
     temp_r31.field_0x6.color = r30;
     DCStoreRange(&dMap_HIO_prm_res_dst_s::m_res->palette_data[i_dstPaletteNo],
                  sizeof(dMpath_RGB5A3_palDt_s));
+    setPalette(1, i_dstPaletteNo * 4, &temp_r31.field_0x0.color, 4);
 }
 
 void dMap_c::setAmapPaletteColor(int i_paletteNo, u8 i_r, u8 i_g, u8 i_b, u8 i_scaledA) {
@@ -1706,6 +1535,7 @@ void dMap_c::setAmapPaletteColor(int i_paletteNo, u8 i_r, u8 i_g, u8 i_b, u8 i_s
     temp_r31.field_0x6.color = r30;
     DCStoreRange(&dMap_HIO_prm_res_dst_s::m_res->palette_data[i_paletteNo],
                  sizeof(dMpath_RGB5A3_palDt_s));
+    setPalette(1, i_paletteNo * 4, &temp_r31.field_0x0.color, 4);
 }
 
 int dMap_c::getDispType() const {
@@ -1750,6 +1580,21 @@ bool dMap_c::isDrawRoomIcon(int param_0, int param_1) const {
     return var_r30;
 }
 
+// HD: left and right are swapped in the Hero mode
+static f32 mirrorX(f32 i_x) {
+    return g_mapNotMirrored ? i_x : -i_x;
+}
+
+static f32 lerp(f32 i_from, f32 i_to, f32 i_rate) {
+    if (i_rate <= 0.0f) {
+        return i_from;
+    }
+    if (i_rate >= 1.0f) {
+        return i_to;
+    }
+    return i_from + (i_to - i_from) * i_rate;
+}
+
 void dMap_c::_move(f32 i_centerX, f32 i_centerZ, int i_roomNo, f32 param_3) {
     if (mStayRoomNo == -1) {
         mStayRoomNo = i_roomNo;
@@ -1767,36 +1612,23 @@ void dMap_c::_move(f32 i_centerX, f32 i_centerZ, int i_roomNo, f32 param_3) {
         calcMapCmPerTexel(field_0x80, &field_0x58);
         getPack(field_0x80, &mPackX, &mPackZ);
 
-        #if PLATFORM_WII
-            mCenterX -= mPackX;
-            mCenterZ -= mPackZ;
-            mCenterX -= field_0x64;
-            mCenterZ += mPackPlusZ;
-        #else
-            mCenterX += mPackX;
-            mCenterZ -= mPackZ;
-            mCenterX += field_0x64;
-            mCenterZ += mPackPlusZ;
-        #endif
+        mCenterX += mirrorX(mPackX);
+        mCenterZ -= mPackZ;
+        mCenterX += mirrorX(field_0x64);
+        mCenterZ += mPackPlusZ;
     }
 
     if (getStayType() == 0 && dComIfGs_isSaveDunSwitch(0x32) &&
         strcmp(dComIfGp_getStartStageName(), "F_SP121") == 0)
     {
-#if DEBUG || PLATFORM_WII
         field_0x64 = 33830.0f;
-#else
-        field_0x64 = 0.0f;
-#endif
         mPackPlusZ = -3710.0f;
 
         f32 temp = (field_0x58 * (f32)(field_0x74 + 4)) * 0.5f;
 #if DEBUG
         mRightEdgePlus = -(((dMpath_c::getMinZ() - (-127103.67f)) - temp) / field_0x58);
-#elif PLATFORM_WII
-        mRightEdgePlus = -(((dMpath_c::getMinX() - (-127103.67f)) - temp) / field_0x58);
 #else
-        mRightEdgePlus = 0.0f;
+        mRightEdgePlus = -(((dMpath_c::getMinX() - (-127103.67f)) - temp) / field_0x58);
 #endif
 
         mTopEdgePlus = ((-22397.0f - dMpath_c::getMinZ()) - temp) / field_0x58;
@@ -1839,11 +1671,7 @@ void dMap_c::_move(f32 i_centerX, f32 i_centerZ, int i_roomNo, f32 param_3) {
             calcMapCmPerTexel(field_0x80, &field_0x58);
             getPack(field_0x80, &mPackX, &mPackZ);
 
-            #if PLATFORM_WII
-                mCenterX -= mPackX;
-            #else
-                mCenterX += mPackX;
-            #endif
+            mCenterX += mirrorX(mPackX);
             mCenterZ -= mPackZ;
         }
         break;
@@ -1923,11 +1751,7 @@ void dMap_c::_move(f32 i_centerX, f32 i_centerZ, int i_roomNo, f32 param_3) {
                 calcMapCmPerTexel(field_0x80, &field_0x58);
                 getPack(field_0x80, &mPackX, &mPackZ);
 
-                #if PLATFORM_WII
-                    mCenterX -= mPackX;
-                #else
-                    mCenterX += mPackX;
-                #endif
+                mCenterX += mirrorX(mPackX);
                 mCenterZ -= mPackZ;
                 field_0x8f = 4;
 #if DEBUG
@@ -2019,11 +1843,7 @@ void dMap_c::_move(f32 i_centerX, f32 i_centerZ, int i_roomNo, f32 param_3) {
 
             sp14 += temp_f31_2 * (spC - sp14);
             sp10 += temp_f31_2 * (sp8 - sp10);
-            #if PLATFORM_WII
-                mCenterX -= sp14;
-            #else
-                mCenterX += sp14;
-            #endif
+            mCenterX += mirrorX(sp14);
             mCenterZ -= sp10;
             break;
         }
@@ -2062,11 +1882,39 @@ void dMap_c::_move(f32 i_centerX, f32 i_centerZ, int i_roomNo, f32 param_3) {
         OS_REPORT("mCenterX<%10.3f>mCenterZ<%10.3f>\n", mCenterX, mCenterZ);
     }
 #endif
+
+    // HD: the zoom takes 15 frames
+    f32 scale[2] = {1.0f, 0.5f};
+    int zoom = mZoomRate;
+    if (zoom < 0) {
+        zoom = 0;
+    } else if (zoom > 1) {
+        zoom = 1;
+    }
+    mDispCmPerTexel = field_0x58 * lerp(scale[zoom], scale[zoom + 1], mZoomRate - (f32)zoom);
+    mDispCenterX = lerp(mCenterX, i_centerX, mZoomRate);
+    mDispCenterZ = lerp(mCenterZ, i_centerZ, mZoomRate);
+
+    f32 goal = (u32)mZoom;
+    if (mZoomRate != goal) {
+        if (mZoomRate < goal) {
+            mZoomRate += 1.0f / 15.0f;
+            if (mZoomRate > goal) {
+                mZoomRate = goal;
+            }
+        } else {
+            mZoomRate -= 1.0f / 15.0f;
+            if (mZoomRate < goal) {
+                mZoomRate = goal;
+            }
+        }
+    }
 }
 
-void dMap_c::_draw() {
+void dMap_c::_draw(bool i_now) {
     if (mStayRoomNo >= 0 && field_0x8d != 0) {
-        entry(mCenterX, mCenterZ, field_0x58, mStayRoomNo, dMapInfo_c::getNowStayFloorNo());
+        entry(mDispCenterX, mDispCenterZ, mDispCmPerTexel, mStayRoomNo,
+              dMapInfo_c::getNowStayFloorNo(), i_now);
 #if DEBUG
         field_0x91 = 0;
 #endif

@@ -265,12 +265,15 @@ public:
 
 class dRenderingMap_c : public dDrawPathWithNormalPattern_c {
 public:
-    static void makeResTIMG(ResTIMG*, u16, u16, u8*);
+    static void makeResTIMG(ResTIMG*, u16, u16, u8*, u8*, u16);
+    static void setPalette(int, int, const u16*, int);
     void renderingMap();
     static void setDrawKind(int);
 
     // HD: 0 while a dungeon's map is drawn, 1 for the field map; nothing seems to read it
     static int m_drawKind;
+    /* HD: the palettes of the maps as full colors: [0] map and dungeon map, [1] field map */
+    static GXColor m_palette[2][256];
 
     virtual ~dRenderingMap_c() {}
     // HD: which of the colors is used
