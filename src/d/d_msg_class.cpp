@@ -2492,6 +2492,13 @@ bool jmessage_tSequenceProcessor::do_tag(u32 i_tag, void const* i_data, u32 i_si
             do_space(i_tag);
             return true;
         case MSGTAG_WII_MSGID_OVERRIDE:
+        case MSGTAG_HD_MSGID_OVERRIDE:
+            return true;
+        }
+        return false;
+    case MSGTAG_GROUP(7):  // HD: new
+        if ((i_tag & 0xFF00FFFF) >= 1 && (i_tag & 0xFF00FFFF) <= 15) {
+            do_space(i_tag);
             return true;
         }
     }
@@ -3242,9 +3249,57 @@ bool jmessage_tRenderingProcessor::do_tag(u32 i_tag, void const* i_data, u32 i_s
             do_outfont(7, 0);
             return 1;
         case MSGTAG_WII_MSGID_OVERRIDE:
+        case MSGTAG_HD_MSGID_OVERRIDE:
             return 1;
         default:
             break;
+        }
+        break;
+    case MSGTAG_GROUP(7):  // HD: new
+        switch (i_tag & 0xFF00FFFF) {
+        case 1:
+        case 15:
+            do_outfont(71, 0);
+            return 1;
+        case 2:
+            do_outfont(72, 0);
+            return 1;
+        case 3:
+            do_outfont(73, 0);
+            return 1;
+        case 4:
+            do_outfont(74, 0);
+            return 1;
+        case 5:
+            do_outfont(70, 0);
+            return 1;
+        case 6:
+            do_outfont(7, 0);
+            return 1;
+        case 7:
+            do_outfont(75, 0);
+            return 1;
+        case 8:
+            do_outfont(49, 0);
+            return 1;
+        case 9:
+            do_outfont(65, 0);
+            return 1;
+        case 10:
+            do_outfont(68, 0);
+            return 1;
+        case 11:
+            do_outfont(67, 0);
+            return 1;
+        case 12:
+            do_outfont(54, 0);
+            return 1;
+        case 13:
+            do_outfont(76, 0);
+            return 1;
+        case 14:
+            do_outfont(77, 0);
+            return 1;
         }
         break;
     }
@@ -4292,6 +4347,11 @@ bool jmessage_string_tMeasureProcessor::do_tag(u32 i_tag, void const* i_data, u3
         }
         break;
     }
+    case MSGTAG_GROUP(7):  // HD: new
+        fontsize.mSizeX += var_f30;
+        mpReference->addLineLength(mpReference->getLineCountNowPage(), fontsize.mSizeX);
+        mpReference->setOutfontLength(mpReference->getLineCountNowPage(), fontsize.mSizeX);
+        break;
     }
 
     return true;
@@ -4914,8 +4974,55 @@ bool jmessage_string_tRenderingProcessor::do_tag(u32 i_tag, void const* i_data, 
             break;
         }
         break;
+    case MSGTAG_GROUP(7):  // HD: new
+        switch (i_tag & 0xFF00FFFF) {
+        case 1:
+        case 15:
+            do_outfont(71);
+            return 1;
+        case 2:
+            do_outfont(72);
+            return 1;
+        case 3:
+            do_outfont(73);
+            return 1;
+        case 4:
+            do_outfont(74);
+            return 1;
+        case 5:
+            do_outfont(70);
+            return 1;
+        case 6:
+            do_outfont(7);
+            return 1;
+        case 7:
+            do_outfont(75);
+            return 1;
+        case 8:
+            do_outfont(49);
+            return 1;
+        case 9:
+            do_outfont(65);
+            return 1;
+        case 10:
+            do_outfont(68);
+            return 1;
+        case 11:
+            do_outfont(67);
+            return 1;
+        case 12:
+            do_outfont(54);
+            return 1;
+        case 13:
+            do_outfont(76);
+            return 1;
+        case 14:
+            do_outfont(77);
+            return 1;
+        }
+        break;
     }
- 
+
     return 1;
 }
 
