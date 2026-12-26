@@ -17,6 +17,7 @@
 #include "d/d_msg_scrn_explain.h"
 #include "m_Do/m_Do_graphic.h"
 #include "d/actor/d_a_midna.h"
+#include "d/actor/d_a_npc.h"
 #include <cstring>
 
 #if PLATFORM_WII
@@ -296,6 +297,14 @@ dMenu_Fmap2DBack_c::~dMenu_Fmap2DBack_c() {
 }
 
 void dMenu_Fmap2DBack_c::draw() {
+    // HD: the picture on the GamePad does not follow the slide of the screen
+    f32 transX = mTransX;
+    f32 transZ = mTransZ;
+    if (dHd_getDrawScreen() == 1) {
+        mTransX = 0.0f;
+        mTransZ = 0.0f;
+    }
+
     calcBlink();
 
     J2DGrafContext* grafPort = dComIfGp_getCurrentGrafPort();
@@ -343,7 +352,7 @@ void dMenu_Fmap2DBack_c::draw() {
         drawDebugStageArea();
     }
 
-    if (mMapDrawFlag && mpSpotTexture[0]) {
+    if (mMapDrawFlag && mpSpotTexture[dHd_getDrawScreen() == 1] != NULL) {
         if (g_fmapHIO.mDisplayRegionGrid && g_fmapHIO.mRegionGridWidth > 0.0f) {
             regionGridDraw();
         }
@@ -383,82 +392,19 @@ void dMenu_Fmap2DBack_c::draw() {
     grafPort->scissor(scissorLeft, scissorTop, scissorWidth, scissorHeight);
     grafPort->setScissor();
 
-    #if PLATFORM_WII
-    if (!dComIfGs_getOptPointer() && isArrowDrawFlag()) {
-    #else
-    if (isArrowDrawFlag()) {
-    #endif
-        f32 fVar2 = 0.0f;
-        f32 fVar3 = 0.0f;
-        f32 fVar4, fVar5;
-
-        if (mMapZoomRate > 1.0f && mMapZoomRate < 2.0f) {
-            f32 tmp = 2.0f - mMapZoomRate;
-            if (field_0x11a4 != 0.0f) {
-                fVar2 = field_0x11a4 * tmp;
-            }
-            if (field_0x11a8 != 0.0f) {
-                fVar3 = field_0x11a8 * tmp;
-            }
-            fVar4 = field_0x11ac;
-            fVar5 = field_0x11b0;
-        } else {
-            fVar4 = mStageTransX;
-            fVar5 = mStageTransZ;
-        }
-
-        calcAllMapPos2D((mArrowPos3DX + control_xpos + fVar2) - fVar4,
-                        (mArrowPos3DZ + control_ypos + fVar3) - fVar5, &mArrowPos2DX,
-                        &mArrowPos2DY);
-
-#if PLATFORM_WII
-        f32 arrowPosX = getMirrorPosX(mArrowPos2DX, 0.0f);
-#endif
-
-        field_0x11e0 -= g_fmapHIO.mCursorSpeed;
-
-        if (field_0x11e0 < 0.0f) {
-            field_0x11e0 += 360.0f;
-        }
-
-        mpPointParent->getPanePtr()->rotate(mpPointParent->getSizeX() / 2.0f,
-                                            mpPointParent->getSizeY() / 2.0f, ROTATE_Z,
-                                            field_0x11e0);
-
-        if (g_fmapHIO.mCursorDebugON) {
-            mpPointParent->scale(g_fmapHIO.mCursorScale, g_fmapHIO.mCursorScale);
-
-            static const u64 cur_tag[4] = {MULTI_CHAR('f_po_ru'), MULTI_CHAR('f_po_rd'), MULTI_CHAR('f_po_ld'), MULTI_CHAR('f_po_lu')};
-
-            for (int i = 0; i < 4; i++) {
-                J2DPicture* picture = static_cast<J2DPicture*>(mpPointScreen->search(cur_tag[i]));
-                picture->setBlackWhite(g_fmapHIO.mCursorBlack, g_fmapHIO.mCursorWhite);
-            }
-        }
-
-        mpPointParent->setAlphaRate(mArrowAlpha * mSpotTextureFadeAlpha);
-#if PLATFORM_WII
-        arrowPosX += mTransX;
-        J2DOrthoGraph ortho(0.0f, 0.0f, 640.0f, 456.0f, -1.0f, 1.0f);
-        ortho.setOrtho(JGeometry::TBox2<f32>(mDoGph_gInf_c::getMinXF(), mDoGph_gInf_c::getMinYF(), mDoGph_gInf_c::getMinXF() + mDoGph_gInf_c::getWidthF(), mDoGph_gInf_c::getMinYF() + mDoGph_gInf_c::getHeightF()), -1.0f, 1.0f);
-        // There's still a register issue somewhere, but I've got no idea how to fix it
-        mpPointParent->translate((arrowPosX - 304.0f) * (608.0f / (ortho.getOrtho()->f.x - ortho.getOrtho()->i.x)) + 304.0f + mTransX, mArrowPos2DY + mTransZ);
-#else
-        mpPointParent->translate(mArrowPos2DX + mTransX, mArrowPos2DY + mTransZ);
-#endif
-        mpPointScreen->draw(0.0f, 0.0f, grafPort);
-    }
-
     if (g_fmapHIO.mDisplayReferenceArea) {
-        J2DDrawFrame(mTransX + getMapAreaGlobalPosX(), mTransZ + getMapAreaGlobalPosY(),
-                     getMapAreaSizeX(), getMapAreaSizeY(), JUtility::TColor(255, 255, 255, 255), 6);
-        J2DFillBox(getMapAreaGlobalCenterPosX() - 3.0f, getMapAreaGlobalCenterPosY() - 3.0f, 6.0f,
-                   6.0f, JUtility::TColor(255, 255, 255, 255));
+        f32 pos_y = mTransZ + getMapAreaGlobalPosY();
+        f32 size_x = getMapAreaSizeX();
+        f32 size_y = getMapAreaSizeY();
+        J2DDrawFrame(mTransX + getMapAreaGlobalPosX(), pos_y, size_x, size_y,
+                     JUtility::TColor(255, 255, 255, 255), 6);
+        pos_y = getMapAreaGlobalCenterPosY() - 3.0f;
+        J2DFillBox(getMapAreaGlobalCenterPosX() - 3.0f, pos_y, 6.0f, 6.0f,
+                   JUtility::TColor(255, 255, 255, 255));
     }
 
     if (field_0x122d) {
         mpMeterHaihai->drawHaihai(field_0x122d);
-        field_0x122d = 0;
     }
 
     if (g_fmapHIO.mRangeCheck && !g_fmapHIO.mRangeCheckDrawPriority) {
@@ -470,7 +416,98 @@ void dMenu_Fmap2DBack_c::draw() {
     mpBackTex->draw(mTransX + mDoGph_gInf_c::getMinXF(),
                     mTransZ + mDoGph_gInf_c::getMinYF(), mDoGph_gInf_c::getWidthF(),
                     mDoGph_gInf_c::getHeightF(), false, false, false);
+
+    mTransX = transX;
+    mTransZ = transZ;
 }
+
+// HD: the cursor has a pass of its own, only while the screen does not slide
+void dMenu_Fmap2DBack_c::drawCursor() {
+    if (mTransX != 0.0f || mTransZ != 0.0f) {
+        return;
+    }
+
+    J2DGrafContext* grafPort = dComIfGp_getCurrentGrafPort();
+    grafPort->setup2D();
+
+    if (!isArrowDrawFlag()) {
+        return;
+    }
+
+    f32 offset_x = 0.0f;
+    f32 offset_z = 0.0f;
+    f32 trans_x, trans_z;
+
+    if (mMapZoomRate > 1.0f && mMapZoomRate < 2.0f) {
+        f32 rate = 2.0f - mMapZoomRate;
+        if (field_0x11a4 != 0.0f) {
+            offset_x = field_0x11a4 * rate;
+        }
+        if (field_0x11a8 != 0.0f) {
+            offset_z = field_0x11a8 * rate;
+        }
+        trans_x = field_0x11ac;
+        trans_z = field_0x11b0;
+    } else {
+        trans_x = mStageTransX;
+        trans_z = mStageTransZ;
+    }
+
+    calcAllMapPos2D((mArrowPos3DX + control_xpos + offset_x) - trans_x,
+                    (mArrowPos3DZ + control_ypos + offset_z) - trans_z, &mArrowPos2DX,
+                    &mArrowPos2DY);
+
+    f32 arrowPosX = mArrowPos2DX;
+    f32 mirrorPosX = getMirrorPosX(arrowPosX, 0.0f);
+    if (!g_mapNotMirrored) {
+        arrowPosX = mirrorPosX;
+    } else {
+        mArrowPos2DX = mirrorPosX;
+    }
+
+    if (g_fmapHIO.mCursorDebugON) {
+        mpPointParent->scale(g_fmapHIO.mCursorScale, g_fmapHIO.mCursorScale);
+
+        static const u64 cur_tag[4] = {MULTI_CHAR('f_po_ru'), MULTI_CHAR('f_po_rd'),
+                                       MULTI_CHAR('f_po_ld'), MULTI_CHAR('f_po_lu')};
+
+        for (int i = 0; i < 4; i++) {
+            J2DPicture* picture = static_cast<J2DPicture*>(mpPointScreen->search(cur_tag[i]));
+            picture->setBlackWhite(g_fmapHIO.mCursorBlack, g_fmapHIO.mCursorWhite);
+        }
+    }
+
+    mpPointParent->setAlphaRate(mArrowAlpha * mSpotTextureFadeAlpha);
+
+    arrowPosX += mTransX;
+    J2DOrthoGraph ortho(0.0f, 0.0f, 640.0f, 456.0f, -1.0f, 1.0f);
+    ortho.setOrtho(
+        JGeometry::TBox2<f32>(mDoGph_gInf_c::getMinXF(), mDoGph_gInf_c::getMinYF(),
+                              mDoGph_gInf_c::getMinXF() + mDoGph_gInf_c::getWidthF(),
+                              mDoGph_gInf_c::getMinYF() + mDoGph_gInf_c::getHeightF()),
+        -1.0f, 1.0f);
+    mpPointParent->translate(
+        (arrowPosX - 304.0f) * (608.0f / (ortho.getOrtho()->f.x - ortho.getOrtho()->i.x)) +
+            304.0f + mTransX,
+        mArrowPos2DY + mTransZ);
+    mpPointScreen->draw(0.0f, 0.0f, grafPort);
+}
+
+struct regionTexSize_t {
+    f32 width;
+    f32 height;
+};
+
+static regionTexSize_t l_regionTexSize[8] = {
+    {105.0f, 89.0f},
+    {144.0f, 106.0f},
+    {144.0f, 184.0f},
+    {146.0f, 212.0f},
+    {102.0f, 120.0f},
+    {165.0f, 137.0f},
+    {44.0f, 50.0f},
+    {344.0f, 360.0f},
+};
 
 void dMenu_Fmap2DBack_c::setRegionTexData(u8 i_areaType, ResTIMG* i_timg, f32 i_originX,
                                           f32 i_originZ, f32 i_posX, f32 i_posZ, f32 i_scale,
@@ -487,8 +524,9 @@ void dMenu_Fmap2DBack_c::setRegionTexData(u8 i_areaType, ResTIMG* i_timg, f32 i_
     mRegionOriginZ[i_areaType] = i_originZ;
     mRegionTexData[i_areaType].mScale = i_scale * 100.0f;
 
-    f32 width = i_timg->width;
-    f32 height = i_timg->height;
+    // HD: the textures are larger, the sizes on the map are still the old ones
+    f32 width = l_regionTexSize[i_areaType].width;
+    f32 height = l_regionTexSize[i_areaType].height;
 
     f32 min_x = (mRegionOriginX[i_areaType] + i_posX) -
                 ((width * 0.5f) * mRegionTexData[i_areaType].mScale);
@@ -703,8 +741,8 @@ void dMenu_Fmap2DBack_c::calcAllMapPos2D(f32 param_0, f32 param_1, f32* outX, f3
 }
 
 void dMenu_Fmap2DBack_c::calcAllMapPosWorld(f32 param_0, f32 param_1, f32* outX, f32* outZ) {
-    f32 midX = (mRegionTexData[mRegionCursor].mMinX + mRegionTexData[mRegionCursor].mMaxX) * 0.5f;
-    f32 midY = (mRegionTexData[mRegionCursor].mMinZ + mRegionTexData[mRegionCursor].mMaxZ) * 0.5f;
+    f32 sumX = mRegionTexData[mRegionCursor].mMinX + mRegionTexData[mRegionCursor].mMaxX;
+    f32 sumY = mRegionTexData[mRegionCursor].mMinZ + mRegionTexData[mRegionCursor].mMaxZ;
     f32 tmp3 = (mRegionMinMapX[mRegionCursor] + field_0xf0c[mRegionCursor]) +
                mRegionMapSizeX[mRegionCursor] * mZoom * 0.5f;
     f32 tmp4 = (mRegionMinMapY[mRegionCursor] + field_0xf2c[mRegionCursor]) +
@@ -712,9 +750,11 @@ void dMenu_Fmap2DBack_c::calcAllMapPosWorld(f32 param_0, f32 param_1, f32* outX,
     f32 tmp3_ = param_0 - tmp3;
     f32 tmp4_ = param_1 - tmp4;
     f32 tmp5 = field_0xf98 / getMapScissorAreaSizeRealY();
+    f32 offsX = tmp3_ * tmp5;
+    f32 offsY = tmp4_ * tmp5;
 
-    *outX = midX + (tmp3_ * tmp5);
-    *outZ = midY + (tmp4_ * tmp5);
+    *outX = sumX * 0.5f + offsX;
+    *outZ = sumY * 0.5f + offsY;
 }
 
 void dMenu_Fmap2DBack_c::setSpotPane(int i_screen, ResTIMG* i_timg) {
@@ -735,8 +775,8 @@ void dMenu_Fmap2DBack_c::deleteSpotPane() {
 void dMenu_Fmap2DBack_c::zoomMapCalc(f32 i_zoom) {
     mMapZoomRate = i_zoom;
     field_0xfa8 = i_zoom;
-    mZoom = getAllMapZoomRate() +
-                  (i_zoom * (getRegionMapZoomRate(mRegionCursor) - getAllMapZoomRate()));
+    f32 allZoomRate = getAllMapZoomRate();
+    mZoom = allZoomRate + (i_zoom * (getRegionMapZoomRate(mRegionCursor) - allZoomRate));
     calcRenderingScale();
 
     f32 centerX = getMapAreaGlobalCenterPosX();
@@ -773,10 +813,10 @@ void dMenu_Fmap2DBack_c::zoomMapCalc(f32 i_zoom) {
         if (i != mRegionCursor) {
             field_0xf0c[i] =
                 field_0xf0c[mRegionCursor] +
-                (mRegionMinMapX[i] - mRegionMinMapX[mRegionCursor]) * (mZoom - getAllMapZoomRate());
+                (mRegionMinMapX[i] - mRegionMinMapX[mRegionCursor]) * (mZoom - allZoomRate);
             field_0xf2c[i] =
                 field_0xf2c[mRegionCursor] +
-                (mRegionMinMapY[i] - mRegionMinMapY[mRegionCursor]) * (mZoom - getAllMapZoomRate());
+                (mRegionMinMapY[i] - mRegionMinMapY[mRegionCursor]) * (mZoom - allZoomRate);
         }
     }
 
@@ -790,9 +830,9 @@ void dMenu_Fmap2DBack_c::zoomMapCalc(f32 i_zoom) {
     calcRenderingPos();
     setSpotCursor(mSpotCursor);
 
-    field_0xfb8 =
-        ((mRegionMapSizeX[mRegionCursor] + (i_zoom * (getMapAreaSizeX() - mRegionMapSizeX[mRegionCursor]))) /
-         getMapAreaSizeX());
+    f32 areaSizeX = getMapAreaSizeX();
+    f32 regionSizeX = mRegionMapSizeX[mRegionCursor];
+    field_0xfb8 = (regionSizeX + (i_zoom * (areaSizeX - regionSizeX))) / areaSizeX;
 }
 
 void dMenu_Fmap2DBack_c::zoomMapCalc2(f32 param_0) {
@@ -853,14 +893,15 @@ void dMenu_Fmap2DBack_c::zoomMapCalc2(f32 param_0) {
             mRegionMinMapY[mRegionCursor];
     }
 
+    f32 allZoomRate = getAllMapZoomRate();
     for (int i = 0; i < 8; i++) {
         if (i != mRegionCursor) {
             field_0xf0c[i] =
                 field_0xf0c[mRegionCursor] +
-                (mRegionMinMapX[i] - mRegionMinMapX[mRegionCursor]) * (mZoom - getAllMapZoomRate());
+                (mRegionMinMapX[i] - mRegionMinMapX[mRegionCursor]) * (mZoom - allZoomRate);
             field_0xf2c[i] =
                 field_0xf2c[mRegionCursor] +
-                (mRegionMinMapY[i] - mRegionMinMapY[mRegionCursor]) * (mZoom - getAllMapZoomRate());
+                (mRegionMinMapY[i] - mRegionMinMapY[mRegionCursor]) * (mZoom - allZoomRate);
         }
     }
 
@@ -876,8 +917,7 @@ void dMenu_Fmap2DBack_c::zoomMapCalc2(f32 param_0) {
 
 void dMenu_Fmap2DBack_c::zoomMapCalcHIO() {
     if (mZoom != getSpotMapZoomRate()) {
-        f32 spotZoomRate = getSpotMapZoomRate();
-        f32 regionZoomRate = getRegionMapZoomRate(mRegionCursor);
+        getRegionMapZoomRate(mRegionCursor);
         mZoom = getSpotMapZoomRate();
         calcRenderingScale();
 
@@ -909,14 +949,15 @@ void dMenu_Fmap2DBack_c::zoomMapCalcHIO() {
                                         mRegionMinMapY[mRegionCursor];
         }
 
+        f32 allZoomRate = getAllMapZoomRate();
         for (int i = 0; i < 8; i++) {
             if (i != mRegionCursor) {
                 field_0xf0c[i] =
                     field_0xf0c[mRegionCursor] + (mRegionMinMapX[i] - mRegionMinMapX[mRegionCursor]) *
-                                                    (mZoom - getAllMapZoomRate());
+                                                    (mZoom - allZoomRate);
                 field_0xf2c[i] =
                     field_0xf2c[mRegionCursor] + (mRegionMinMapY[i] - mRegionMinMapY[mRegionCursor]) *
-                                                    (mZoom - getAllMapZoomRate());
+                                                    (mZoom - allZoomRate);
             }
         }
 
@@ -1162,7 +1203,7 @@ void dMenu_Fmap2DBack_c::setIcon2DPos(u8 param_0, f32 param_1, f32 param_2, f32 
 
     f32 sp30 = mMapZoomRate;
     u8 uVar9 = 1;
-    if (param_0 == 17) {
+    if (param_0 >= ICON_LINK_e && param_0 <= ICON_UNK_20_e) {
         uVar9 = 2;
 
         f32 dVar11 = 0.0f;
@@ -1744,10 +1785,10 @@ void dMenu_Fmap2DBack_c::scrollAreaDraw() {
         calcAllMapPos2D(x_min - mStageTransX, z_min - mStageTransZ, &local_4c, &local_50);
         calcAllMapPos2D(x_max - mStageTransX, z_max - mStageTransZ, &local_54, &local_58);
 
-        #if PLATFORM_WII
-        local_4c = getMirrorPosX(local_4c, 0.0f);
-        local_54 = getMirrorPosX(local_54, 0.0f);
-        #endif
+        if (!g_mapNotMirrored) {
+            local_4c = getMirrorPosX(local_4c, 0.0f);
+            local_54 = getMirrorPosX(local_54, 0.0f);
+        }
 
         J2DDrawLine(local_4c, local_50, local_4c, local_58,
                     JUtility::TColor(255, 255, 255, 255), 6);
@@ -2436,22 +2477,15 @@ dMenu_Fmap2DTop_c::dMenu_Fmap2DTop_c(JKRExpHeap* i_heap, STControl* i_stick) {
     mTransY = 0.0f;
     mpPortalBin = NULL;
     mpScrnExplain = NULL;
+    mpBack = NULL;
 
     mpTitleScreen = new J2DScreen();
-    JUT_ASSERT(3872, mpTitleScreen != NULL);
-#if PLATFORM_GCN
-    bool fg = mpTitleScreen->setPriority("zelda_map_screen_title.blo", 0x1020000,
-                                         dComIfGp_getFmapResArchive());
-#else
-    bool fg = mpTitleScreen->setPriority("zelda_map_screen_title_revo.blo", 0x1020000,
-                                         dComIfGp_getFmapResArchive());
-#endif
-    JUT_ASSERT(3877, fg != false);
-
+    mpIconScreen = new J2DScreen();
+    mpTitleScreen->setPriority("zelda_map_screen_title_revo.blo", 0x1020000,
+                               dComIfGp_getFmapResArchive());
     dPaneClass_showNullPane(mpTitleScreen);
     mpTitleRoot = new CPaneMgrAlphaMorf(mpTitleScreen, 'ROOT', 2, NULL);
-    JUT_ASSERT(3881, mpTitleRoot != NULL);
-#if PLATFORM_SHIELD || PLATFORM_WII
+
     for (int i = 0; i < 2; i++) {
         mpArrowLAlpha[i] = NULL;
         mpArrowRAlpha[i] = NULL;
@@ -2461,47 +2495,18 @@ dMenu_Fmap2DTop_c::dMenu_Fmap2DTop_c(JKRExpHeap* i_heap, STControl* i_stick) {
     mpAnalogStick = NULL;
     mpDpad = NULL;
     mpTitleScreen->search(MULTI_CHAR('tri_Null'))->hide();
-#endif
-#if PLATFORM_GCN
-    mpArrowLAlpha[0] = new CPaneMgrAlpha(mpTitleScreen, MULTI_CHAR('yaji_04'), 0, NULL);
-    mpArrowLAlpha[1] = new CPaneMgrAlpha(mpTitleScreen, MULTI_CHAR('yaji_05'), 0, NULL);
-    mpArrowRAlpha[0] = new CPaneMgrAlpha(mpTitleScreen, MULTI_CHAR('yaji_06'), 0, NULL);
-    mpArrowRAlpha[1] = new CPaneMgrAlpha(mpTitleScreen, MULTI_CHAR('yaji_07'), 0, NULL);
-    
-    mpDpadAlpha = new CPaneMgrAlpha(mpTitleScreen, MULTI_CHAR('juji_c_n'), 2, NULL);
-    mpDpadAlpha->setAlphaRate(0.0f);
-    mpAnalogStickAlpha = new CPaneMgrAlpha(mpTitleScreen, 'as_n', 2, NULL);
-    mpAnalogStickAlpha->setAlphaRate(0.0f);
-    mpAnalogStick = new CPaneMgr(mpTitleScreen, 'as_n', 0, NULL);
-    mpDpad = new CPaneMgr(mpTitleScreen, MULTI_CHAR('juji_c_n'), 0, NULL);
-#endif
-#if PLATFORM_SHIELD || PLATFORM_WII
-    mpButtonA = new CPaneMgr(mpTitleScreen, MULTI_CHAR('abtn_n'), 2, NULL);
-    JUT_ASSERT(3935, mpButtonA != NULL);
-    mpButtonB = new CPaneMgr(mpTitleScreen, MULTI_CHAR('bbtn_n'), 2, NULL);
-    JUT_ASSERT(3938, mpButtonB != NULL);
+
+    // HD: the button pictures are in the screen of the collection
+    mpIconScreen->setPriority("zelda_collect_soubi_do_icon_parts_revo.blo", 0x20000,
+                              dComIfGp_getCollectResArchive());
+    dPaneClass_showNullPane(mpIconScreen);
+
+    mpButtonA = new CPaneMgr(mpIconScreen, MULTI_CHAR('g_abtn_n'), 2, NULL);
+    mpButtonB = new CPaneMgr(mpIconScreen, MULTI_CHAR('g_bbtn_n'), 2, NULL);
     mpButtonZ = new CPaneMgr(mpTitleScreen, MULTI_CHAR('j_scal_n'), 2, NULL);
-    JUT_ASSERT(3941, mpButtonZ != NULL);
     mpButtonTextA = new CPaneMgr(mpTitleScreen, MULTI_CHAR('a_text_n'), 2, NULL);
-    JUT_ASSERT(3953, mpButtonTextA != NULL);
     mpButtonTextB = new CPaneMgr(mpTitleScreen, MULTI_CHAR('b_text_n'), 2, NULL);
-    JUT_ASSERT(3956, mpButtonTextB != NULL);
     mpButtonTextZ = new CPaneMgr(mpTitleScreen, MULTI_CHAR('z_text_n'), 2, NULL);
-    JUT_ASSERT(3959, mpButtonTextZ != NULL);
-#else
-    mpButtonA = new CPaneMgr(mpTitleScreen, MULTI_CHAR('abtn_n1'), 2, NULL);
-    JUT_ASSERT(3935, mpButtonA != NULL);
-    mpButtonB = new CPaneMgr(mpTitleScreen, MULTI_CHAR('bbtn_n1'), 2, NULL);
-    JUT_ASSERT(3938, mpButtonB != NULL);
-    mpButtonZ = new CPaneMgr(mpTitleScreen, MULTI_CHAR('zbtn_n1'), 2, NULL);
-    JUT_ASSERT(3941, mpButtonZ != NULL);
-    mpButtonTextA = new CPaneMgr(mpTitleScreen, MULTI_CHAR('a_text_n'), 2, NULL);
-    JUT_ASSERT(3953, mpButtonTextA != NULL);
-    mpButtonTextB = new CPaneMgr(mpTitleScreen, MULTI_CHAR('b_text_n'), 2, NULL);
-    JUT_ASSERT(3956, mpButtonTextB != NULL);
-    mpButtonTextZ = new CPaneMgr(mpTitleScreen, MULTI_CHAR('z_text_n'), 2, NULL);
-    JUT_ASSERT(3959, mpButtonTextZ != NULL);
-#endif
     mpButtonA->setAlphaRate(0.0f);
     mpButtonB->setAlphaRate(0.0f);
     mpButtonZ->setAlphaRate(0.0f);
@@ -2510,16 +2515,13 @@ dMenu_Fmap2DTop_c::dMenu_Fmap2DTop_c(JKRExpHeap* i_heap, STControl* i_stick) {
     mpButtonTextZ->setAlphaRate(0.0f);
 
     mpNamePane = new CPaneMgr(mpTitleScreen, MULTI_CHAR('name_n'), 0, NULL);
-    JUT_ASSERT(3970, mpNamePane != NULL);
     mpSubPane = new CPaneMgr(mpTitleScreen, MULTI_CHAR('sub_n_n'), 0, NULL);
-    JUT_ASSERT(3974, mpSubPane != NULL);
 
     if (dMeter2Info_getMapStatus() == 9) {
         mpNamePane->hide();
         mpSubPane->hide();
     }
     mpContPane = new CPaneMgr(mpTitleScreen, MULTI_CHAR('cont_n'), 0, NULL);
-    JUT_ASSERT(3984, mpContPane != NULL);
 
     mTitlePosX = mTitlePosY = 0.0f;
     mTitleScale = 1.0f;
@@ -2532,153 +2534,60 @@ dMenu_Fmap2DTop_c::dMenu_Fmap2DTop_c(JKRExpHeap* i_heap, STControl* i_stick) {
     mDoIconPosX = mDoIconPosY = 0.0f;
     mDoIconScale = 1.0f;
 
-    OSInitFastCast();
-#if PLATFORM_GCN
-    mpAnm = static_cast<J2DAnmTextureSRTKey*>(J2DAnmLoaderDataBase::load(
-        JKRFileLoader::getGlbResource("zelda_map_screen_title.btk", dComIfGp_getFmapResArchive())));
-#else
-    void* v = JKRGetNameResource("zelda_map_screen_title_revo.btk", dComIfGp_getFmapResArchive());
-    mpAnm = static_cast<J2DAnmTextureSRTKey*>(J2DAnmLoaderDataBase::load(v));
-#endif
-    mpAnm->searchUpdateMaterialID(mpTitleScreen);
-
-    mAnmFrame = 0.0f;
-
-    static const u64 area_name[3] = {MULTI_CHAR('i_name_s'), MULTI_CHAR('i_name') ,MULTI_CHAR('i_name1')};
-    static const u64 farea_name[3] = {MULTI_CHAR('f_name_1'), MULTI_CHAR('f_name3'), MULTI_CHAR('f_name2')};
-    for (int i = 0; i < 3; i++) {
-#if VERSION == VERSION_GCN_JPN
-        static_cast<J2DTextBox*>(mpTitleScreen->search(area_name[i]))
-            ->setFont(mDoExt_getRubyFont());
-        static_cast<J2DTextBox*>(mpTitleScreen->search(area_name[i]))->setString(0x40, "");
-        mpTitleScreen->search(farea_name[i])->hide();
-#else
-        static_cast<J2DTextBox*>(mpTitleScreen->search(farea_name[i]))
-            ->setFont(mDoExt_getRubyFont());
+    // HD: one text box for every name
+    static const u64 area_name[2] = {MULTI_CHAR('i_name_s'), MULTI_CHAR('i_name')};
+    static const u64 farea_name[2] = {MULTI_CHAR('f_name_1'), MULTI_CHAR('f_name2')};
+    for (int i = 0; i < 2; i++) {
+        static_cast<J2DTextBox*>(mpTitleScreen->search(farea_name[i]))->setFont(mDoExt_getRubyFont());
         static_cast<J2DTextBox*>(mpTitleScreen->search(farea_name[i]))->setString(0x40, "");
         mpTitleScreen->search(area_name[i])->hide();
-#endif
     }
-#if PLATFORM_GCN
-    static const u64 sfont_name[7] = {
-        MULTI_CHAR('sfont00'), MULTI_CHAR('sfontl0'), MULTI_CHAR('sfontl1'), MULTI_CHAR('sfontl2'), MULTI_CHAR('sfontb0'), MULTI_CHAR('sfontb1'), MULTI_CHAR('sfontb2')
-    };
-    static const u64 ffont_name[7] = {
-        MULTI_CHAR('ffont00'), MULTI_CHAR('ffontl0'), MULTI_CHAR('ffontl1'), MULTI_CHAR('ffontl2'), MULTI_CHAR('ffontb0'), MULTI_CHAR('ffontb3'), MULTI_CHAR('ffontb4')
-    };
-#else
-    static const u64 sfont_name[7] = {
-        MULTI_CHAR('sfont00'), MULTI_CHAR('sfontl0'), MULTI_CHAR('sfontl1'), MULTI_CHAR('sfontl2'), MULTI_CHAR('sfontb0'), MULTI_CHAR('sfontb1'), MULTI_CHAR('sfontb2')
-    };
-    static const u64 ffont_name[7] = {
-        MULTI_CHAR('ffont01'), MULTI_CHAR('ffontl3'), MULTI_CHAR('ffontl4'), MULTI_CHAR('ffontl5'), MULTI_CHAR('ffontb3'), MULTI_CHAR('ffontb4'), MULTI_CHAR('ffontb5')
-    };
-#endif
-    for (int i = 0; i < 7; i++) {
-#if VERSION == VERSION_GCN_JPN
-        static_cast<J2DTextBox*>(mpTitleScreen->search(sfont_name[i]))
-            ->setFont(mDoExt_getRubyFont());
-        static_cast<J2DTextBox*>(mpTitleScreen->search(sfont_name[i]))->setString(0x40, "");
-        mpTitleScreen->search(ffont_name[i])->hide();
-#else
-        static_cast<J2DTextBox*>(mpTitleScreen->search(ffont_name[i]))
-            ->setFont(mDoExt_getRubyFont());
-        static_cast<J2DTextBox*>(mpTitleScreen->search(ffont_name[i]))->setString(0x40, "");
-        mpTitleScreen->search(sfont_name[i])->hide();
-#endif
-    }
+
+    static_cast<J2DTextBox*>(mpTitleScreen->search(MULTI_CHAR('ffontl4')))->setFont(mDoExt_getRubyFont());
+    static_cast<J2DTextBox*>(mpTitleScreen->search(MULTI_CHAR('ffontl4')))->setString(0x40, "");
     setTitleNameString(0x3e0);
 
     static const u64 cont_zt[5] = {MULTI_CHAR('cont_zt'), MULTI_CHAR('cont_zt1'), MULTI_CHAR('cont_zt2'), MULTI_CHAR('cont_zt3'), MULTI_CHAR('cont_zt4')};
     static const u64 font_zt[5] = {MULTI_CHAR('font_zt1'), MULTI_CHAR('font_zt2'), MULTI_CHAR('font_zt3'), MULTI_CHAR('font_zt4'), MULTI_CHAR('font_zt5')};
     for (int i = 0; i < 5; i++) {
-#if VERSION == VERSION_GCN_JPN
-        static_cast<J2DTextBox*>(mpTitleScreen->search(cont_zt[i]))
-            ->setFont(mDoExt_getMesgFont());
-        static_cast<J2DTextBox*>(mpTitleScreen->search(cont_zt[i]))->setString(0x20, "");
-        mpTitleScreen->search(font_zt[i])->hide();
-#else
-        static_cast<J2DTextBox*>(mpTitleScreen->search(font_zt[i]))
-            ->setFont(mDoExt_getMesgFont());
+        static_cast<J2DTextBox*>(mpTitleScreen->search(font_zt[i]))->setFont(mDoExt_getMesgFont());
         static_cast<J2DTextBox*>(mpTitleScreen->search(font_zt[i]))->setString(0x20, "");
         mpTitleScreen->search(cont_zt[i])->hide();
-#endif
     }
     setZButtonString(0x529, 0xff);
-#if PLATFORM_GCN
-    static const u64 cont_bt[5] = {MULTI_CHAR('cont_bt1'), MULTI_CHAR('cont_bt2'), MULTI_CHAR('cont_bt3'), MULTI_CHAR('cont_bt4'), MULTI_CHAR('cont_bt')};
-    static const u64 font_bt[5] = {MULTI_CHAR('font_bt1'), MULTI_CHAR('font_bt2'), MULTI_CHAR('font_bt3'), MULTI_CHAR('font_bt4'), MULTI_CHAR('font_bt5')};
-#else
-    static const u64 cont_bt[5] = {MULTI_CHAR('cont_bt1'), MULTI_CHAR('cont_bt2'), MULTI_CHAR('cont_bt3'), MULTI_CHAR('cont_bt4'), MULTI_CHAR('cont_bt8')};
-    static const u64 font_bt[5] = {MULTI_CHAR('font_bt1'), MULTI_CHAR('font_bt2'), MULTI_CHAR('font_bt3'), MULTI_CHAR('font_bt4'), MULTI_CHAR('font_bt5')};
-#endif
-    for (int i = 0; i < 5; i++) {
-#if VERSION == VERSION_GCN_JPN
-        static_cast<J2DTextBox*>(mpTitleScreen->search(cont_bt[i]))
-            ->setFont(mDoExt_getMesgFont());
+
+    static const u64 cont_bt[2] = {MULTI_CHAR('cont_bt1'), MULTI_CHAR('cont_bt')};
+    for (int i = 0; i < 2; i++) {
+        static_cast<J2DTextBox*>(mpTitleScreen->search(cont_bt[i]))->setFont(mDoExt_getMesgFont());
         static_cast<J2DTextBox*>(mpTitleScreen->search(cont_bt[i]))->setString(0x20, "");
-        mpTitleScreen->search(font_bt[i])->hide();
-#else
-        static_cast<J2DTextBox*>(mpTitleScreen->search(font_bt[i]))
-            ->setFont(mDoExt_getMesgFont());
-        static_cast<J2DTextBox*>(mpTitleScreen->search(font_bt[i]))->setString(0x20, "");
-        mpTitleScreen->search(cont_bt[i])->hide();
-#endif
     }
     setBButtonString(0x522, 0xff);
 
-    static const u64 cont_at[5] = {MULTI_CHAR('cont_at'), MULTI_CHAR('cont_at1'), MULTI_CHAR('cont_at2'), MULTI_CHAR('cont_at3'), MULTI_CHAR('cont_at4')};
-    static const u64 font_at[5] = {MULTI_CHAR('font_at1'), MULTI_CHAR('font_at2'), MULTI_CHAR('font_at3'), MULTI_CHAR('font_at4'), MULTI_CHAR('font_at5')};
-    for (int i = 0; i < 5; i++) {
-#if VERSION == VERSION_GCN_JPN
-        static_cast<J2DTextBox*>(mpTitleScreen->search(cont_at[i]))
-            ->setFont(mDoExt_getMesgFont());
+    static const u64 cont_at[2] = {MULTI_CHAR('cont_at1'), MULTI_CHAR('cont_at')};
+    for (int i = 0; i < 2; i++) {
+        static_cast<J2DTextBox*>(mpTitleScreen->search(cont_at[i]))->setFont(mDoExt_getMesgFont());
         static_cast<J2DTextBox*>(mpTitleScreen->search(cont_at[i]))->setString(0x20, "");
-        mpTitleScreen->search(font_at[i])->hide();
-#else
-        static_cast<J2DTextBox*>(mpTitleScreen->search(font_at[i]))
-            ->setFont(mDoExt_getMesgFont());
-        static_cast<J2DTextBox*>(mpTitleScreen->search(font_at[i]))->setString(0x20, "");
-        mpTitleScreen->search(cont_at[i])->hide();
-#endif
     }
     setAButtonString(0x527, 0xff);
 
-#if PLATFORM_GCN
-    static const u64 juji_c[5] = {MULTI_CHAR('juji_c00'), MULTI_CHAR('juji_c01'), MULTI_CHAR('juji_c02'), MULTI_CHAR('juji_c03'), MULTI_CHAR('juji_c04')};
-    static const u64 fuji_c[5] = {MULTI_CHAR('fuji_c00'), MULTI_CHAR('fuji_c01'), MULTI_CHAR('fuji_c02'), MULTI_CHAR('fuji_c03'), MULTI_CHAR('fuji_c04')};
+    static const u64 font_zt2[5] = {MULTI_CHAR('font_zt6'), MULTI_CHAR('font_zt7'), MULTI_CHAR('font_zt8'), MULTI_CHAR('font_zt9'), MULTI_CHAR('font_z10')};
     for (int i = 0; i < 5; i++) {
-#if VERSION == VERSION_GCN_JPN
-        static_cast<J2DTextBox*>(mpTitleScreen->search(juji_c[i]))
-            ->setFont(mDoExt_getMesgFont());
-        static_cast<J2DTextBox*>(mpTitleScreen->search(juji_c[i]))->setString(0x20, "");
-        mpTitleScreen->search(fuji_c[i])->hide();
-#else
-        static_cast<J2DTextBox*>(mpTitleScreen->search(fuji_c[i]))
-            ->setFont(mDoExt_getMesgFont());
-        static_cast<J2DTextBox*>(mpTitleScreen->search(fuji_c[i]))->setString(0x20, "");
-        mpTitleScreen->search(juji_c[i])->hide();
-#endif
+        J2DTextBox* text = static_cast<J2DTextBox*>(mpTitleScreen->search(font_zt2[i]));
+        text->setFont(mDoExt_getMesgFont());
+        text->setString(0x10, "");
+        dMeter2Info_getStringKanji(0x3f9, text->getStringPtr(), NULL);
     }
-    setCrossLRString(0x3f9);
 
-    static const u64 ast_c[5] = {MULTI_CHAR('ast_00'), MULTI_CHAR('ast_01'), MULTI_CHAR('ast_02'), MULTI_CHAR('ast_03'), MULTI_CHAR('ast_04')};
-    static const u64 fst_c[5] = {MULTI_CHAR('fst_00'), MULTI_CHAR('fst_01'), MULTI_CHAR('fst_02'), MULTI_CHAR('fst_03'), MULTI_CHAR('fst_04')};
-    for (int i = 0; i < 5; i++) {
-#if VERSION == VERSION_GCN_JPN
-        static_cast<J2DTextBox*>(mpTitleScreen->search(ast_c[i]))
-            ->setFont(mDoExt_getMesgFont());
-        static_cast<J2DTextBox*>(mpTitleScreen->search(ast_c[i]))->setString(0x20, "");
-        mpTitleScreen->search(fst_c[i])->hide();
-#else
-        static_cast<J2DTextBox*>(mpTitleScreen->search(fst_c[i]))
-            ->setFont(mDoExt_getMesgFont());
-        static_cast<J2DTextBox*>(mpTitleScreen->search(fst_c[i]))->setString(0x20, "");
-        mpTitleScreen->search(ast_c[i])->hide();
-#endif
+    J2DPane* poe_count = mpTitleScreen->search(MULTI_CHAR('poecnt_n'));
+    J2DTextBox* poe_text =
+        static_cast<J2DTextBox*>(mpTitleScreen->search(MULTI_CHAR('poecnt_t')));
+    if (poe_text != NULL) {
+        poe_text->setFont(mDoExt_getMesgFont());
+        poe_text->setString(0x20, "");
     }
-    set3DStickString(0x524);
-#endif
+    if (poe_count != NULL) {
+        poe_count->hide();
+    }
 
     setHIO(true);
 }
@@ -2688,8 +2597,9 @@ dMenu_Fmap2DTop_c::~dMenu_Fmap2DTop_c() {
     delete mpTitleScreen;
     mpTitleScreen = NULL;
     delete mpTitleRoot;
-    if (mpTitleRoot != NULL) {
-    }
+    mpTitleRoot = NULL;
+    delete mpIconScreen;
+    mpIconScreen = NULL;
     delete mpButtonA;
     mpButtonA = NULL;
     delete mpButtonB;
@@ -2727,23 +2637,19 @@ dMenu_Fmap2DTop_c::~dMenu_Fmap2DTop_c() {
     for (int i = 0; i < 2; i++) {
         if (mpArrowLAlpha[i] != NULL) {
             delete mpArrowLAlpha[i];
-            if (mpArrowLAlpha[i] != NULL) {
-            }
+            mpArrowLAlpha[i] = NULL;
         }
         if (mpArrowRAlpha[i] != NULL) {
             delete mpArrowRAlpha[i];
-            if (mpArrowRAlpha[i] != NULL) {
-            }
+            mpArrowRAlpha[i] = NULL;
         }
     }
-    delete mpAnm;
-    mpAnm = NULL;
 }
 
 void dMenu_Fmap2DTop_c::_execute() {
     switch (mAlphaButtonA) {
     case ALPHA_MIN:
-        setAlphaAnimeMax(mpButtonA);
+        setAlphaAnimeMid(mpButtonA);
         setAlphaAnimeMin(mpButtonTextA);
         break;
     case ALPHA_MID:
@@ -2757,7 +2663,7 @@ void dMenu_Fmap2DTop_c::_execute() {
 
     switch (mAlphaButtonB) {
     case ALPHA_MIN:
-        setAlphaAnimeMax(mpButtonB);
+        setAlphaAnimeMid(mpButtonB);
         setAlphaAnimeMin(mpButtonTextB);
         break;
     case ALPHA_MID:
@@ -2771,7 +2677,7 @@ void dMenu_Fmap2DTop_c::_execute() {
 
     switch (mAlphaButtonZ) {
     case ALPHA_MIN:
-        setAlphaAnimeMax(mpButtonZ);
+        setAlphaAnimeMin(mpButtonZ);
         setAlphaAnimeMin(mpButtonTextZ);
         break;
     case ALPHA_MID:
@@ -2823,6 +2729,14 @@ void dMenu_Fmap2DTop_c::setAllAlphaRate(f32 i_rate, bool i_init) {
 }
 
 void dMenu_Fmap2DTop_c::draw() {
+    // HD: the picture on the GamePad does not follow the slide of the screen
+    f32 transX = mTransX;
+    f32 transY = mTransY;
+    if (dHd_getDrawScreen() == 1) {
+        mTransX = 0.0f;
+        mTransY = 0.0f;
+    }
+
     u32 scissor_left, scissor_top, scissor_width, scissor_height;
     J2DOrthoGraph* ctx = static_cast<J2DOrthoGraph*>(dComIfGp_getCurrentGrafPort());
     ctx->setup2D();
@@ -2832,82 +2746,63 @@ void dMenu_Fmap2DTop_c::draw() {
     mpTitleScreen->draw(mTransX, mTransY, ctx);
     ctx->scissor(scissor_left, scissor_top, scissor_width, scissor_height);
     ctx->setScissor();
+    if (mpIconScreen != NULL) {
+        mpIconScreen->draw(mTransX, mTransY, ctx);
+    }
+    if (mpBack != NULL) {
+        mpBack->drawCursor();
+    }
     if (mpScrnExplain) {
         mpScrnExplain->draw(ctx);
     }
-}
 
-void dMenu_Fmap2DTop_c::btkAnimeLoop(J2DAnmTextureSRTKey* i_anm, f32 i_delta) {
-    if (i_anm) {
-        mAnmFrame += i_delta;
-        if (mAnmFrame >= i_anm->getFrameMax()) {
-            mAnmFrame -= i_anm->getFrameMax();
-        }
-        i_anm->setFrame(mAnmFrame);
-    } else {
-        mAnmFrame = 0.0f;
-    }
-
-    mpTitleScreen->search(MULTI_CHAR('spot_0'))->setAnimation(i_anm);
-    mpTitleScreen->animation();
-}
-
-void dMenu_Fmap2DTop_c::setMoyaAlpha(u8 i_alpha) {
-    mpTitleScreen->search(MULTI_CHAR('spot_0'))->setAlpha(i_alpha);
+    mTransX = transX;
+    mTransY = transY;
 }
 
 void dMenu_Fmap2DTop_c::setTitleNameString(u32 param_0) {
-#if VERSION == VERSION_GCN_JPN
-    static const u64 sfont_name[7] = {
-        MULTI_CHAR('sfont00'), MULTI_CHAR('sfontl0'), MULTI_CHAR('sfontl1'), MULTI_CHAR('sfontl2'), MULTI_CHAR('sfontb0'), MULTI_CHAR('sfontb1'), MULTI_CHAR('sfontb2')
-    };
-#define setTitleNameString_font_name sfont_name
-#elif PLATFORM_GCN
-    static const u64 ffont_name[7] = {
-        MULTI_CHAR('ffont00'), MULTI_CHAR('ffontl0'), MULTI_CHAR('ffontl1'), MULTI_CHAR('ffontl2'), MULTI_CHAR('ffontb0'), MULTI_CHAR('ffontb3'), MULTI_CHAR('ffontb4')
-    };
-#define setTitleNameString_font_name ffont_name
-#else
-    static const u64 ffont_name[7] = {
-        MULTI_CHAR('ffont01'), MULTI_CHAR('ffontl3'), MULTI_CHAR('ffontl4'), MULTI_CHAR('ffontl5'), MULTI_CHAR('ffontb3'), MULTI_CHAR('ffontb4'), MULTI_CHAR('ffontb5')
-    };
-#define setTitleNameString_font_name ffont_name
-#endif
-    for (int i = 0; i < 7; i++) {
-        if (param_0 == 0) {
-            strcpy(((J2DTextBox*)(mpTitleScreen->search(setTitleNameString_font_name[i])))
-                       ->getStringPtr(),
-                   "");
-        } else {
-            dMeter2Info_getStringKanji(
-                param_0,
-                ((J2DTextBox*)(mpTitleScreen->search(setTitleNameString_font_name[i])))
-                    ->getStringPtr(),
-                NULL);
-        }
+    J2DTextBox* text = static_cast<J2DTextBox*>(mpTitleScreen->search(MULTI_CHAR('ffontl4')));
+    if (param_0 == 0) {
+        strcpy(text->getStringPtr(), "");
+    } else {
+        dMeter2Info_getStringKanji(param_0, text->getStringPtr(), NULL);
     }
 }
 
 void dMenu_Fmap2DTop_c::setAreaNameString(u32 param_0) {
-#if VERSION == VERSION_GCN_JPN
-    static const u64 iarea_name[3] = {MULTI_CHAR('i_name_s'), MULTI_CHAR('i_name'), MULTI_CHAR('i_name1')};
-#define setAreaNameString_area_name iarea_name
-#else
-    static const u64 farea_name[3] = {MULTI_CHAR('f_name_1'), MULTI_CHAR('f_name3'), MULTI_CHAR('f_name2')};
-#define setAreaNameString_area_name farea_name
-#endif
-    for (int i = 0; i < 3; i++) {
+    static const u64 farea_name[2] = {MULTI_CHAR('f_name_1'), MULTI_CHAR('f_name2')};
+    for (int i = 0; i < 2; i++) {
+        J2DTextBox* text = static_cast<J2DTextBox*>(mpTitleScreen->search(farea_name[i]));
         if (param_0 == 0) {
-            strcpy(((J2DTextBox*)(mpTitleScreen->search(setAreaNameString_area_name[i])))
-                       ->getStringPtr(),
-                   "");
+            strcpy(text->getStringPtr(), "");
         } else {
-            dMeter2Info_getStringKanji(
-                param_0,
-                ((J2DTextBox*)(mpTitleScreen->search(setAreaNameString_area_name[i])))
-                    ->getStringPtr(),
-                NULL);
+            dMeter2Info_getStringKanji(param_0, text->getStringPtr(), NULL);
         }
+    }
+}
+
+// HD: how many souls of the region are found, once the counter is known to the player
+void dMenu_Fmap2DTop_c::setPoeCountString(u8 i_region) {
+    J2DPane* pane = mpTitleScreen->search(MULTI_CHAR('poecnt_n'));
+    J2DTextBox* text = static_cast<J2DTextBox*>(mpTitleScreen->search(MULTI_CHAR('poecnt_t')));
+    int found = 0;
+    int all = 0;
+
+    if (daNpcT_chkEvtBit(0x1c8)) {
+        dHd_getPoeCount(i_region, &found, &all);
+        if (pane != NULL) {
+            if (all > 0 && text != NULL) {
+                char buf[8];
+                sprintf(buf, "%d/%d", found, all);
+                text->setFont(mDoExt_getSubFont());
+                text->setString(buf);
+                pane->show();
+            } else {
+                pane->hide();
+            }
+        }
+    } else if (pane != NULL) {
+        pane->hide();
     }
 }
 
@@ -2924,11 +2819,7 @@ void dMenu_Fmap2DTop_c::setZButtonString(u32 param_0, u8 i_alpha) {
     #define setZButtonString_font_zt font_zt
 #endif
     if (param_0 == 0 || !isWarpAccept()) {
-#if PLATFORM_GCN
-        mAlphaButtonZ = ALPHA_MID;
-#else
         mAlphaButtonZ = ALPHA_MIN;
-#endif
     } else {
         for (int i = 0; i < 5; i++) {
             dMeter2Info_getStringKanji(
@@ -2950,20 +2841,14 @@ void dMenu_Fmap2DTop_c::setZButtonString(u32 param_0, u8 i_alpha) {
 }
 
 void dMenu_Fmap2DTop_c::setBButtonString(u32 param_0, u8 i_alpha) {
-#if VERSION == VERSION_GCN_JPN
-    static const u64 cont_bt[5] = {MULTI_CHAR('cont_bt1'), MULTI_CHAR('cont_bt2'), MULTI_CHAR('cont_bt3'), MULTI_CHAR('cont_bt4'), MULTI_CHAR('cont_bt')};
-#define setBButtonString_font_bt cont_bt
-#else
-    static const u64 font_bt[5] = {MULTI_CHAR('font_bt1'), MULTI_CHAR('font_bt2'), MULTI_CHAR('font_bt3'), MULTI_CHAR('font_bt4'), MULTI_CHAR('font_bt5')};
-#define setBButtonString_font_bt font_bt
-#endif
+    static const u64 cont_bt[2] = {MULTI_CHAR('cont_bt1'), MULTI_CHAR('cont_bt')};
     if (param_0 == 0) {
         mAlphaButtonB = ALPHA_MIN;
     } else {
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 2; i++) {
             dMeter2Info_getStringKanji(
                 param_0,
-                ((J2DTextBox*)(mpTitleScreen->search(setBButtonString_font_bt[i])))->getStringPtr(),
+                ((J2DTextBox*)(mpTitleScreen->search(cont_bt[i])))->getStringPtr(),
                 NULL);
         }
 
@@ -2976,13 +2861,7 @@ void dMenu_Fmap2DTop_c::setBButtonString(u32 param_0, u8 i_alpha) {
 }
 
 void dMenu_Fmap2DTop_c::setAButtonString(u32 param_0, u8 i_alpha) {
-#if VERSION == VERSION_GCN_JPN
-    static const u64 cont_at[5] = {MULTI_CHAR('cont_at'), MULTI_CHAR('cont_at1'), MULTI_CHAR('cont_at2'), MULTI_CHAR('cont_at3'), MULTI_CHAR('cont_at4')};
-#define setAButtonString_font_at cont_at
-#else
-    static const u64 font_at[5] = {MULTI_CHAR('font_at1'), MULTI_CHAR('font_at2'), MULTI_CHAR('font_at3'), MULTI_CHAR('font_at4'), MULTI_CHAR('font_at5')};
-#define setAButtonString_font_at font_at
-#endif
+    static const u64 cont_at[2] = {MULTI_CHAR('cont_at1'), MULTI_CHAR('cont_at')};
 
 #if PLATFORM_WII
     if(param_0 == 0x3F9) {
@@ -2996,10 +2875,10 @@ void dMenu_Fmap2DTop_c::setAButtonString(u32 param_0, u8 i_alpha) {
     if (param_0 == 0) {
         mAlphaButtonA = ALPHA_MIN;
     } else {
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 2; i++) {
             dMeter2Info_getStringKanji(
                 param_0,
-                ((J2DTextBox*)(mpTitleScreen->search(setAButtonString_font_at[i])))->getStringPtr(),
+                ((J2DTextBox*)(mpTitleScreen->search(cont_at[i])))->getStringPtr(),
                 NULL);
         }
 
@@ -3011,55 +2890,9 @@ void dMenu_Fmap2DTop_c::setAButtonString(u32 param_0, u8 i_alpha) {
     }
 }
 
-void dMenu_Fmap2DTop_c::setCrossLRString(u32 param_0) {
-#if PLATFORM_GCN || (VERSION == VERSION_SHIELD)
-#if VERSION == VERSION_GCN_JPN
-    static const u64 juji_c[5] = {MULTI_CHAR('juji_c00'), MULTI_CHAR('juji_c01'), MULTI_CHAR('juji_c02'), MULTI_CHAR('juji_c03'), MULTI_CHAR('juji_c04')};
-#else
-    static const u64 juji_c[5] = {MULTI_CHAR('fuji_c00'), MULTI_CHAR('fuji_c01'), MULTI_CHAR('fuji_c02'), MULTI_CHAR('fuji_c03'), MULTI_CHAR('fuji_c04')};
-#endif
-    if (param_0 == 0) {
-        for (int i = 0; i < 5; i++) {
-            J2DTextBox* text_box = static_cast<J2DTextBox*>(mpTitleScreen->search(juji_c[i]));
-            strcpy(text_box->getStringPtr(), "");
-        }
-        mpTitleScreen->search(MULTI_CHAR('juy_sha0'))->show();
-        mAlphaDpad = 1;
-    } else {
-        for (int i = 0; i < 5; i++) {
-            J2DTextBox* text_box = static_cast<J2DTextBox*>(mpTitleScreen->search(juji_c[i]));
-            dMeter2Info_getStringKanji(param_0, text_box->getStringPtr(), NULL);
-        }
-        mpTitleScreen->search(MULTI_CHAR('juy_sha0'))->show();
-        mAlphaDpad = 2;
-    }
-#endif
-}
+void dMenu_Fmap2DTop_c::setCrossLRString(u32 param_0) {}
 
-void dMenu_Fmap2DTop_c::set3DStickString(u32 param_0) {
-#if PLATFORM_GCN || (VERSION == VERSION_SHIELD)
-#if VERSION == VERSION_GCN_JPN
-    static const u64 ast_c[5] = {MULTI_CHAR('ast_00'), MULTI_CHAR('ast_01'), MULTI_CHAR('ast_02'), MULTI_CHAR('ast_03'), MULTI_CHAR('ast_04')};
-#else
-    static const u64 ast_c[5] = {MULTI_CHAR('fst_00'), MULTI_CHAR('fst_01'), MULTI_CHAR('fst_02'), MULTI_CHAR('fst_03'), MULTI_CHAR('fst_04')};
-#endif
-    if (param_0 == 0) {
-        for (int i = 0; i < 5; i++) {
-            J2DTextBox* text_box = static_cast<J2DTextBox*>(mpTitleScreen->search(ast_c[i]));
-            strcpy(text_box->getStringPtr(), "");
-        }
-        mpTitleScreen->search(MULTI_CHAR('as_sha0'))->show();
-        mAlphaAnalogStick = 1;
-    } else {
-        for (int i = 0; i < 5; i++) {
-            J2DTextBox* text_box = static_cast<J2DTextBox*>(mpTitleScreen->search(ast_c[i]));
-            dMeter2Info_getStringKanji(param_0, text_box->getStringPtr(), NULL);
-        }
-        mpTitleScreen->search(MULTI_CHAR('as_sha0'))->show();
-        mAlphaAnalogStick = 2;
-    }
-#endif
-}
+void dMenu_Fmap2DTop_c::set3DStickString(u32 param_0) {}
 
 void dMenu_Fmap2DTop_c::createExplain(JKRExpHeap* i_heap, STControl* i_stick) {
     if (!mpScrnExplain) {

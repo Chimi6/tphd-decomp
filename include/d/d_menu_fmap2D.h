@@ -13,6 +13,7 @@ class dMsgScrnExplain_c;
 
 // HD: 0 while the TV picture is drawn, 1 for the GamePad
 int dHd_getDrawScreen();
+void dHd_getPoeCount(int i_region, int* o_found, int* o_all);
 
 class dMenu_Fmap2DBack_c : public dDlst_base_c, public dMenuMapCommon_c {
 public:
@@ -86,7 +87,7 @@ public:
 
     virtual void draw();
     virtual ~dMenu_Fmap2DBack_c();
-    virtual void draw2();  // HD
+    virtual void drawCursor();  // HD
 
     void setDebugData(dMenu_FmapMap_c* fmap_map, dMenu_Fmap_region_data_c* region_data,
                       int param_2) {
@@ -311,10 +312,9 @@ public:
     dMenu_Fmap2DTop_c(JKRExpHeap*, STControl*);
     void _execute();
     void setAllAlphaRate(f32, bool);
-    void btkAnimeLoop(J2DAnmTextureSRTKey*, f32);
-    void setMoyaAlpha(u8);
     void setTitleNameString(u32);
     void setAreaNameString(u32);
+    void setPoeCountString(u8);  // HD
     void setZButtonString(u32, u8);
     void setBButtonString(u32, u8);
     void setAButtonString(u32, u8);
@@ -344,7 +344,7 @@ public:
     dMsgScrnExplain_c* getScrnExplainPtr() { return mpScrnExplain; }
 
     void setPortalBin(void* i_bin) { mpPortalBin = i_bin; }
-    void btkAnimeLoop(f32 i_delta) { btkAnimeLoop(mpAnm, i_delta); }
+    void setBack(dMenu_Fmap2DBack_c* i_back) { mpBack = i_back; }  // HD
 
     enum Arrow {
         ARROW_UP = 1,
@@ -365,7 +365,7 @@ public:
     /* 0x04 */ JKRExpHeap* mpHeap;
     /* 0x08 */ J2DScreen* mpTitleScreen;
     /* 0x0C */ CPaneMgrAlphaMorf* mpTitleRoot;
-    /* 0x10 */ J2DAnmTextureSRTKey* mpAnm;
+    /* 0x10 */ J2DScreen* mpIconScreen;  // HD: buttons
     /* 0x14 */ u8 field_0x14[4];
     /* 0x18 */ CPaneMgr* mpButtonA;
     /* 0x1C */ CPaneMgr* mpButtonB;
@@ -386,30 +386,30 @@ public:
     /* 0x64 */ u8 field_0x64[8];
     /* 0x6C */ dMsgScrnExplain_c* mpScrnExplain;
     /* 0x70 */ void* mpPortalBin;
-    /* 0x74 */ f32 mAnmFrame;
-    /* 0x78 */ f32 mTransX;
-    /* 0x7C */ f32 mTransY;
-    /* 0x80 */ f32 mAlphaRate;
-    /* 0x84 */ f32 mTitlePosX;
-    /* 0x88 */ f32 mTitlePosY;
-    /* 0x8C */ f32 mTitleScale;
-    /* 0x90 */ f32 mSubTitlePosX;
-    /* 0x94 */ f32 mSubTitlePosY;
-    /* 0x98 */ f32 mSubTitleScale;
-    /* 0x9C */ f32 mAreaMovementPosX;
-    /* 0xA0 */ f32 mAreaMovementPosY;
-    /* 0xA4 */ f32 mAreaMovementScale;
-    /* 0xA8 */ f32 mClosingPosX;
-    /* 0xAC */ f32 mClosingPosY;
-    /* 0xB0 */ f32 mClosingScale;
-    /* 0xB4 */ f32 mDoIconPosX;
-    /* 0xB8 */ f32 mDoIconPosY;
-    /* 0xBC */ f32 mDoIconScale;
-    /* 0xC0 */ u8 mAlphaButtonA;
-    /* 0xC1 */ u8 mAlphaButtonB;
-    /* 0xC2 */ u8 mAlphaButtonZ;
-    /* 0xC3 */ u8 mAlphaAnalogStick;
-    /* 0xC4 */ u8 mAlphaDpad;
- };
+    /* 0x74 */ f32 mTransX;
+    /* 0x78 */ f32 mTransY;
+    /* 0x7C */ f32 mAlphaRate;
+    /* 0x80 */ f32 mTitlePosX;
+    /* 0x84 */ f32 mTitlePosY;
+    /* 0x88 */ f32 mTitleScale;
+    /* 0x8C */ f32 mSubTitlePosX;
+    /* 0x90 */ f32 mSubTitlePosY;
+    /* 0x94 */ f32 mSubTitleScale;
+    /* 0x98 */ f32 mAreaMovementPosX;
+    /* 0x9C */ f32 mAreaMovementPosY;
+    /* 0xA0 */ f32 mAreaMovementScale;
+    /* 0xA4 */ f32 mClosingPosX;
+    /* 0xA8 */ f32 mClosingPosY;
+    /* 0xAC */ f32 mClosingScale;
+    /* 0xB0 */ f32 mDoIconPosX;
+    /* 0xB4 */ f32 mDoIconPosY;
+    /* 0xB8 */ f32 mDoIconScale;
+    /* 0xBC */ u8 mAlphaButtonA;
+    /* 0xBD */ u8 mAlphaButtonB;
+    /* 0xBE */ u8 mAlphaButtonZ;
+    /* 0xBF */ u8 mAlphaAnalogStick;
+    /* 0xC0 */ u8 mAlphaDpad;
+    /* 0xC4 */ dMenu_Fmap2DBack_c* mpBack;  // HD: its cursor is drawn over the title
+ };  // Size: 0xC8
 
 #endif /* D_MENU_D_MENU_FMAP2D_H */
