@@ -120,20 +120,20 @@ public:
     u32 getHeapSize() { return mSize; }
 
 protected:
-    /* 0x00 */  // vtable
-    /* 0x04 */  // JKRDisposer
+    /* 0x00 */  // JKRDisposer
+    /* 0x14 */  // vtable
     /* 0x18 */ OSMutex mMutex;
-    /* 0x30 */ u8* mStart;
-    /* 0x34 */ u8* mEnd;
-    /* 0x38 */ u32 mSize;
-    /* 0x3C */ bool mDebugFill;
-    /* 0x3D */ bool mCheckMemoryFilled;
-    /* 0x3E */ u8 mAllocationMode;  // EAllocMode?
-    /* 0x3F */ u8 mGroupId;
-    /* 0x40 */ JSUTree<JKRHeap> mChildTree;
-    /* 0x5C */ JSUList<JKRDisposer> mDisposerList;
-    /* 0x68 */ bool mErrorFlag;
-    /* 0x69 */ bool mInitFlag;
+    /* 0x44 */ u8* mStart;
+    /* 0x48 */ u8* mEnd;
+    /* 0x4C */ u32 mSize;
+    /* 0x50 */ bool mDebugFill;
+    /* 0x51 */ bool mCheckMemoryFilled;
+    /* 0x52 */ u8 mAllocationMode;  // EAllocMode?
+    /* 0x53 */ u8 mGroupId;
+    /* 0x54 */ JSUTree<JKRHeap> mChildTree;
+    /* 0x70 */ JSUList<JKRDisposer> mDisposerList;
+    /* 0x7C */ bool mErrorFlag;
+    /* 0x7D */ bool mInitFlag;
 
 public:
     static bool initArena(char** memory, u32* size, int maxHeaps);
@@ -166,7 +166,7 @@ public:
     static JKRHeap* getSystemHeap() { return sSystemHeap; }
     static JKRHeap* getCurrentHeap();  // HD: every thread has its own
     static void setSystemHeap(JKRHeap* heap) { sSystemHeap = heap; }
-    static void setCurrentHeap(JKRHeap* heap) { sCurrentHeap = heap; }
+    static void setCurrentHeap(JKRHeap* heap);
 
     static void setState_u32ID_(TState* state, u32 id) { state->mId = id; }
     static void setState_uUsedSize_(TState* state, u32 usedSize) { state->mUsedSize = usedSize; }
@@ -190,7 +190,6 @@ public:
     static JKRHeap* sRootHeap2;
 
     static JKRHeap* sSystemHeap;
-    static JKRHeap* sCurrentHeap;
 
     static JKRErrorHandler mErrorHandler;
 };
