@@ -66,6 +66,8 @@ public:
     /* 0x35 */ u8 mAttnCursorDisappearFrames;
     /* 0x38 */ f32 field_0x38;
     /* 0x3C */ f32 field_0x3c;
+    /* 0x40 */ f32 field_0x40;  // HD: new
+    /* 0x44 */ f32 field_0x44;  // HD: new
 #if DEBUG
     /* 0x44 */ s32 mDebugDispPosX;
     /* 0x48 */ s32 mDebugDispPosY;
@@ -108,8 +110,8 @@ public:
 #endif
     }
 
-    /* 0x40 vtable */
-};  // Size: 0x44
+    /* 0x48 vtable */
+};  // Size: 0x4C
 
 class dAttLook_c {
 public:
@@ -230,6 +232,9 @@ public:
     int lostCheck();
     void judgementStatus4Hold();
     void judgementStatus4Switch();
+    int pointTarget();
+    int setCursor();
+    fopAc_ac_c* getPointedActor();
     int Run();
     void Draw();
     void lockSoundStart(u32);
@@ -257,6 +262,7 @@ public:
         draw[1].field_0x173 = 3;
     }
     BOOL chkFlag(u32 flag) { return (mFlags & flag) ? TRUE : FALSE; }
+    void offHdFlag(u32 flag) { field_hd_0x51c &= ~flag; }
     void setFlag(u32 flag) { mFlags |= flag; }
     void clrFlag(u32 flag) { mFlags &= ~flag; }
     bool LockEdge() { return chkFlag(8) || chkFlag(0x20); }
@@ -286,8 +292,8 @@ public:
     void keepLock(int timer) { mAttnBlockTimer = timer; }
     bool Lockon() { return LockonTruth() || chkFlag(0x20000000); }  // only matches with -O2?
 
-    static type_tbl_entry loc_type_tbl[3];
-    static type_tbl_entry act_type_tbl[5];
+    static type_tbl_entry loc_type_tbl[6];
+    static type_tbl_entry act_type_tbl[6];
     static dist_entry dist_table[234];
     static int loc_type_num;
     static int act_type_num;
@@ -333,15 +339,13 @@ public:
     /* 0x4B4 */ dAttLook_c mLookTarget;
     /* 0x4C4 */ int mAttnBlockTimer;
     /* 0x4C8 */ fopAc_ac_c* mpKeepTarget;  // HD: new, its weight is higher
-    /* 0x4CC */ int field_hd_0x4cc;
+    /* 0x4CC */ fpc_ProcID mKeepTargetID;
     /* 0x4D0 */ dAttParam_c mAttParam;
-    /* 0x514 */ u8 field_0x514[4];
-    /* 0x518 */ u32 field_hd_0x518;
     /* 0x51C */ u32 field_hd_0x51c;
     /* 0x520 */ fpc_ProcID mEnemyActorID;
     /* 0x524 */ f32 mEnemyDist;
 };  // Size: 0x528
 
-STATIC_ASSERT(sizeof(dAttention_c) == 0x51C);
+STATIC_ASSERT(sizeof(dAttention_c) == 0x528);
 
 #endif /* D_D_ATTENTION_H */
