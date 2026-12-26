@@ -1535,7 +1535,9 @@ int daAlink_c::procSwimDamage() {
     if (checkAnmEnd(frame_ctrl)) {
         if (!checkNextActionSwim()) {
             int rt = procSwimWaitInit(0);
-            field_0x32d0 = 1;  // HD: new
+            if (rt) {
+                field_0x32d0 = 1;  // HD: new
+            }
             return rt;
         }
     } else if (frame_ctrl->getFrame() > field_0x3478) {
