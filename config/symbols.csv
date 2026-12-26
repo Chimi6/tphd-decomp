@@ -3820,7 +3820,6 @@ address,file,name
 02B7D770,,_ZN15J3DVertexBuffer27allocTransformedVtxPosArrayEv
 02B7D848,,_ZN15J3DVertexBuffer27allocTransformedVtxNrmArrayEv
 02B7DA58,,_ZN14J3DDrawMtxDataC2Ev
-02B63250,,_ZN13J3DDrawBuffer10initializeEv
 02B6337C,,_ZN13J3DDrawBuffer11allocBufferEm
 02B63408,,_ZN13J3DDrawBuffer12entryMatSortEP12J3DMatPacket
 02B635A4,,_ZN13J3DDrawBuffer15entryMatAnmSortEP12J3DMatPacket
@@ -4010,11 +4009,8 @@ address,file,name
 02B65B90,,_Z23J3DFifoLoadNrmMtxImm3x3PA3_fm
 02B65B94,,_Z25J3DFifoLoadNrmMtxToTexMtxPA4_fm
 02B65C10,,_Z28J3DFifoLoadNrmMtxToTexMtx3x3PA3_fm
-02B7A574,,_ZNK6J3DSys14loadNrmMtxIndxEit
-02B7A580,,_ZNK6J3DSys14loadPosMtxIndxEit
 02B7A51C,,_ZN6J3DSys8reinitGXEv
 02B632D8,,_ZN13J3DDrawBufferD2Ev
-02B63338,,_ZN13J3DDrawBuffer9frameInitEv
 02B638E0,,_ZNK13J3DDrawBuffer4drawEv
 02BC7738,,_ZN15J3DJointFactoryC2ERK13J3DJointBlock
 02BC77A0,,_ZN15J3DJointFactory6createEi
@@ -4095,3 +4091,13 @@ address,file,name
 02BDC4C0,,GXLoadPosMtxImm
 02BDC558,,GXLoadNrmMtxImm
 02BDC5D4,,GXLoadNrmMtxImm3x3
+02B63250,,_ZN13J3DDrawBuffer9frameInitEv
+02B63338,,_ZN13J3DDrawBuffer10initializeEv
+02B7A574,,_ZNK6J3DSys14loadPosMtxIndxEit
+02B7A580,,_ZNK6J3DSys14loadNrmMtxIndxEit
+02BDC53C,,GXLoadPosMtxIndx
+02BDC650,,GXLoadNrmMtxIndx3x3
+101961BC,,_ZN6J3DSys19sTexCoordScaleTableE
+10196330,libs/JSystem/src/J3DGraphBase/J3DTevs.cpp,_ZL16j3dTexCoordTable
+101980FC,,j3dTevSwapTableTable
+101984FC,,j3dAlphaCmpTable

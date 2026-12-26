@@ -353,8 +353,8 @@ void J3DGDSetTexImgPtr(GXTexMapID id, void* image_ptr) {
 }
 
 void J3DGDSetTexImgPtrRaw(GXTexMapID id, u32 image_ptr_raw) {
-    GDOverflowCheck(5);
-    J3DGDWriteBPCmd(BP_IMAGE_PTR(image_ptr_raw, J3DGDTexImage3Ids[id]));
+    // HD: the whole value, without cutting it to the register's 21 bits
+    J3DGDWriteBPCmd((J3DGDTexImage3Ids[id] << 24) | image_ptr_raw);
 }
 
 void J3DGDSetTexTlut(GXTexMapID id, u32 tmem_addr, GXTlutFmt format) {
