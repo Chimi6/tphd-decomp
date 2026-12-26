@@ -2070,3 +2070,5 @@ address,file,name
 101452B0,src/d/d_camera.cpp,_ZZN9dCamera_c13subjectCameraElE4zoom
 101452CC,src/d/d_camera.cpp,_ZGVZN9dCamera_c13observeCameraElE10stickScale
 101452D4,src/d/d_camera.cpp,_ZZN9dCamera_c13observeCameraElE10stickScale
+02BEAFE8,,_ZNK7cSAngle3SinEv
+028DABE0,,_ZN9dCamera_c9resetGearEv

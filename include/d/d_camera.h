@@ -1160,6 +1160,7 @@ public:
     f32 getZoomValue(const dCamZoomParam* i_param, int i_no);
     void adjustZoomCushion(f32* io_cushion, f32 i_target);
     void updateZoom();
+    void resetGear();
 
     static engine_fn engine_tbl[];
 
