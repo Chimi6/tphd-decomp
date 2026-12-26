@@ -5118,9 +5118,9 @@ bool dCamera_c::lockonCamera(s32 param_0) {
         case 0:
             setZoomValue(zoom, ZOOM_DIST_MIN_e, 0.0f);
             setZoomValue(zoom, ZOOM_DIST_MAX_e, 0.0f);
+            setZoomValue(zoom, ZOOM_FOVY_e, 0.0f);
             setZoomValue(zoom, ZOOM_CENTER_HEIGHT_e, val25);
             setZoomValue(zoom, ZOOM_LATITUDE_e, val15);
-            setZoomValue(zoom, ZOOM_FOVY_e, 0.0f);
             mZoomState = 1;
             break;
         case 1:
@@ -5159,7 +5159,6 @@ bool dCamera_c::lockonCamera(s32 param_0) {
     f32 curveWeight = mCamSetup.CurveWeight();
     f32 lockon_release_distance = attention->LockonReleaseDistanse();
     f32 sp1A0;
-    f32 sp19C = 10000.0f;
 
     if (mpLockonTarget != NULL) {
         cXyz target_attention_pos = attentionPos(mpLockonTarget);
@@ -5189,8 +5188,6 @@ bool dCamera_c::lockonCamera(s32 param_0) {
         if (sp1A0 > 1.0f) {
             sp1A0 = 1.0f;
         }
-
-        sp19C = dCamMath::xyzHorizontalDistance(target_attention_pos, player_attention_pos);
     } else {
         OS_REPORT("NULL TARGET&&&&&&&&&&&&& \n");
         globe.Val(mCamSetup.ParallelDist(), cSAngle::_0, directionOf(mpPlayerActor));
@@ -9646,7 +9643,7 @@ bool dCamera_c::rideCamera(s32 param_0) {
 
     cSGlobe sp258 = mViewCache.mEye - mViewCache.mCenter;
     f32 sp15C = 0.25f;
-    if (wk->field_0x9c != 0 && mCamParam.Flag(param_0, 0x100) != 0) {
+    if (wk->field_0x9c != 0 && (mCamParam.Flag(param_0, 0x100) != 0 || mGear == 2)) {
         if (player->checkBoardRide()) {
             sp258.V(sp260.V() + wk->field_0x9c->shape_angle.x);
         } else {
@@ -10974,7 +10971,7 @@ s16 dCamera_c::runEventRecoveryTrans() {
 #if PLATFORM_GCN
         if (field_0x668 >= mRecovery.field_0x8.field_0x1e) {
 #else
-        if ((int)field_0x170 >= mRecovery.field_0x8.field_0x1e) {
+        if (field_0x170 >= mRecovery.field_0x8.field_0x1e) {
 #endif
             mRecovery.field_0x8.field_0x1e = 0;
         } else {
