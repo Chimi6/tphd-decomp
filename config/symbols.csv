@@ -1888,3 +1888,9 @@ address,file,name
 101236A4,src/d/d_menu_insect.cpp,_ZL8l_bloObj
 101236A8,src/d/d_menu_insect.cpp,_ZL15l_cursorOffsetX
 101236AC,src/d/d_menu_insect.cpp,_ZL15l_cursorOffsetY
+029F6A20,,_ZN9dMq_HIO_cC2Ev
+029F6B4C,,_ZN9dMq_HIO_cD2Ev
+029F6B50,,_ZN9dMq_HIO_cD0Ev
+029F6A60,,_ZN23dDlst_MenuQuitExplain_c4drawEv
+029F6B64,,_ZN23dDlst_MenuQuitExplain_cD0Ev
+029F6A70,,_ZN12dMenu_Quit_cD2Ev
