@@ -49,6 +49,9 @@ bool helper(u32 a) { return a >= helper_lo && a < helper_hi; }
 
 Image begun, begun_mask;  // objects the start of the program fills: their values, and which bytes those are
 std::unordered_map<u32, u32> alias;  // a second copy of a library function -> the first
+std::map<u32, u32> objects;  // our variables: address -> length
+// does an access at a, counted from an address inside one of our variables, leave that variable?
+bool strays(u32 from, u32 a) { auto o = objects.upper_bound(from); if (o == objects.begin()) return false; --o; return from < o->first + o->second && (a < o->first || a >= o->first + o->second); }
 const Image* image_at(u32 a) { for (auto& i : images) if (a >= i.addr && a - i.addr < i.data.size()) return &i; return nullptr; }
 
 // bytes our code reads as a bool: whatever else the input is, these are 0 or 1, as they are in the game
@@ -291,6 +294,7 @@ bool Machine::step() {
         case 234: t = (u64)ra + xer_ca + 0xFFFFFFFF; xer_ca = t >> 32; dst(t); goto next; case 232: t = (u64)(u32)~ra + xer_ca + 0xFFFFFFFF; xer_ca = t >> 32; dst(t); goto next;
         case 491: dst(rb == 0 || (ra == 0x80000000 && rb == ~0u) ? ((s32)ra < 0 ? ~0u : 0) : (u32)((s32)ra / (s32)rb)); goto next; case 459: dst(rb ? ra / rb : 0); goto next;
         case 75: if (x == 75) { dst((s64)(s32)ra * (s32)rb >> 32); goto next; } break; case 11: if (x == 11) { dst((u64)ra * rb >> 32); goto next; } break; }
+        if (sideB && !startup && A) switch (x) { case 23: case 87: case 279: case 343: case 535: case 599: if (strays(ra, eax()) || strays(rb, eax())) loose = true; }  // an indexed read
         switch (x) {
         case 0: icmp(D >> 2, (s32)ra, (s32)rb, og[A], og[B]); break; case 32: icmp(D >> 2, ra, rb, og[A].x == 3 ? Origin{} : og[A], og[B].x == 3 ? Origin{} : og[B]); break;
         case 28: dsa(s & rb); break; case 60: dsa(s & ~rb); break; case 124: dsa(~(s | rb)); break; case 284: dsa(~(s ^ rb)); break; case 316: dsa(s ^ rb); break; case 412: dsa(s | ~rb); break; case 444: dsa(s | rb, D == B ? og[D] : Origin{}); break; case 476: dsa(~(s & rb)); break;
@@ -314,7 +318,6 @@ bool Machine::step() {
     if (!fault.empty()) return false;
     pc += 4; return true; }
 
-std::map<u32, u32> objects;  // our variables: address -> length
 
 struct Fn { std::string name; u32 a, sa, b, sb; std::string args; char ret; int retsize; };
 std::unordered_map<u32, u32> locals;

@@ -25,7 +25,7 @@ from rpx import ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 42  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 43  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport"}  # debug messages: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen"}  # done by the engine itself: often built into the caller
 
