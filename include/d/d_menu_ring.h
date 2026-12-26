@@ -14,31 +14,6 @@ class dMsgString_c;
 class dMenu_ItemExplain_c;
 class dSelect_cursor_c;
 
-// HD: new, the item ring on the GamePad: what dHdPadScreen_c::mpItems points to while the ring is open
-class dHdPadRingBase_c {
-public:
-    virtual void _dummy();
-    virtual void selectSlot(int i_slot);
-};
-
-class dHdPadRing_c : public dHdPadRingBase_c {
-public:
-    enum {
-        ITEM_PANE_e = 0x15,  // first of the panes with the items of the buttons
-    };
-
-    void setItem(int i_pane, u8 i_item);
-    void updateNumbers();
-
-    u8 getPointedSlot() { return mPointedSlot; }
-    bool isTouched() { return mTouchState >= 2; }
-
-    /* 0x004 */ u8 field_0x4[0x398 - 0x4];
-    /* 0x398 */ u8 mPointedSlot;
-    /* 0x399 */ u8 field_0x399[4];
-    /* 0x39D */ u8 mTouchState;
-};
-
 class dMenu_Ring_c : public dDlst_base_c {
 public:
     enum dMenu_Ring_Status {
@@ -240,7 +215,7 @@ private:
     /* 0x701 */ u8 field_0x701;
     /* 0x702 */ u8 field_0x702;
     /* 0x703 */ u8 field_0x703;
-    /* 0x704 */ dHdPadRing_c* mpPadItems;
+    /* 0x704 */ ZeldaItemScreen* mpPadItems;  // HD: the items on the GamePad
 };
 
 #endif /* D_MENU_D_MENU_RING_H */

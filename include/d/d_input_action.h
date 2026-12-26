@@ -3,6 +3,10 @@
 
 #include "SSystem/SComponent/c_xyz.h"
 
+namespace SRInput {
+class Controller;
+}
+
 // HD: buttons and sticks are read as named actions ("LockOn", "Camera"), not from the pad itself.
 // All names here are ours.
 
@@ -47,6 +51,8 @@ class dInputSetRef_c;
 
 class dInputMap_c {
 public:
+    void setController(SRInput::Controller* i_controller);
+    void setLayout(int i_layout);  // of the buttons
     void find(dInputAction_c* o_action, const char* i_name);
     void findSet(dInputSetRef_c* o_set, const char* i_name);
 

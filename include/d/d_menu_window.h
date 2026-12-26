@@ -22,7 +22,7 @@ class dMenu_Stamp_c;
 class dDlst_MenuPause_c;
 class dFile_select_c;
 class dHdDialog_c;
-class dHdPadRingItems_c;
+class ZeldaProItems;
 class dMenu_save_c;
 
 BOOL dMw_UP_TRIGGER();
@@ -270,7 +270,7 @@ private:
     /* 0x130 */ dMenu_Fishing_c* mpMenuFishing;
     /* 0x134 */ dMenu_Skill_c* mpMenuSkill;
     /* 0x138 */ dMenu_Insect_c* mpMenuInsect;
-    /* 0x13C */ dHdPadRingItems_c* mpPadRing;  // HD: new, the ring's items on the GamePad
+    /* 0x13C */ ZeldaProItems* mpPadRing;  // HD: new, the ring's items on the GamePad
     /* 0x140 */ dDlst_MenuPause_c* mpPause;  // HD: new, "look at the GamePad"
     /* 0x144 */ dHdDialog_c* mpDialog;  // HD: new
     /* 0x148 */ int mMemSize;

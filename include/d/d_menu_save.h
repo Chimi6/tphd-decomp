@@ -23,7 +23,7 @@ class J2DTextBox;
 class J2DPicture;
 class dHdDialog_c;
 class dFile_amiibo_c;
-class dFile_report_c;
+class dLos_record_c;
 
 class dDlst_MenuSaveExplain_c : public dDlst_base_c {
 public:
@@ -90,9 +90,9 @@ public:
     /* 0x50 */ virtual ~dFile_amiibo_c();
 };
 
-class dFile_report_c {
+class dLos_record_c {
 public:
-    dFile_report_c(JKRArchive*, u8);
+    dLos_record_c(JKRArchive*, u8);
     void init();
     void setMessage(int);
     void draw();
@@ -102,7 +102,7 @@ public:
     /* 0x14 */ u8 field_0x14[0x30];
     /* 0x44 */ dFile_amiibo_c* mpAmiibo;
     /* 0x48 */ u8 field_0x48[0x5C];
-    /* 0xA4 */ virtual ~dFile_report_c();
+    /* 0xA4 */ virtual ~dLos_record_c();
 };
 
 class dMenu_save_c {
@@ -384,7 +384,7 @@ public:
     /* 0x0034 */ dFile_warning_c* mWarning;
     /* 0x0038 */ dFile_info_c* mFileInfo[3];
     /* 0x0044 */ dFile_amiibo_c* mpAmiibo;
-    /* 0x0048 */ dFile_report_c* mpReport;
+    /* 0x0048 */ dLos_record_c* mpReport;
     /* 0x004C */ dHdDialog_c* mpDialog;
     /* 0x0050 */ J2DAnmTransform* field_0x40;
     /* 0x0054 */ J2DAnmTransform* field_0x44;
