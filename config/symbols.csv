@@ -5374,3 +5374,8 @@ address,file,name
 02AECEC8,,_ZN13mDoGph_gInf_c7fadeOutEfR8_GXColor
 02AECF0C,,_ZN13mDoGph_gInf_c9fadeOut_fEfR8_GXColor
 02AECF50,,_ZN13mDoGph_gInf_c7fadeOutEf
+02920CA4,,_ZN12dEvDtEvent_c11forceFinishEv
+02924160,,_ZN16dEvent_manager_c9SequencerEv
+0291C5F8,src/d/d_event.cpp,_ZN12_GLOBAL__N_125clear_tmpflag_for_messageEv
+028FDE54,,_ZN9dCamera_c10QuickStartEv
+02AECF5C,,_ZN13mDoGph_gInf_c10onWideZoomEv
