@@ -1043,6 +1043,7 @@ public:
 
     class anmCsr_c : public mDoGph_gInf_c::csr_c {
     public:
+        anmCsr_c(const char* i_action) : csr_c(i_action) {}
         virtual ~anmCsr_c() {}
         void draw(f32, f32);
 
