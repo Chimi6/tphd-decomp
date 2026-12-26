@@ -500,3 +500,10 @@ address,file,name
 029E3828,,_ZN17dMenu_Fmap2DTop_c18setTitleNameStringEm
 029E5A84,,_ZN17dMenu_Fmap2DTop_c17setPoeCountStringEh
 0227D60C,,_Z15dHd_getPoeCountiPiS_
+029E1700,,_ZN18dMenu_Fmap2DBack_c12allmap_move2EP9STControl
+029E1DC0,,_ZN18dMenu_Fmap2DBack_c13regionMapMoveEP9STControl
+029E23E4,,_ZN18dMenu_Fmap2DBack_c12stageMapMoveEP9STControlhb
+029E16AC,,_ZNK12dHdUiEntry_c8getValueEv
+02BFD26C,,_Z16dHd_getNullValuev
+02BFE600,,_ZN10dHdUiMgr_c9findValueEP13dHdUiHandle_cPKc
+100CC374,,dHd_zeroValue

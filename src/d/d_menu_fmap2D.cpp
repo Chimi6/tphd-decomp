@@ -30,6 +30,51 @@ dComIfG_inf_c::baseCsr_c* l_anmCsr;
 // HD: the interface entry whose textures follow the touch cursor of the maps
 static dHdUiHandle_c l_mapCursor;
 
+// HD: what the handle leads to: the state of the touch cursor and its place on the screen
+struct dHdUiEntry_c {
+    enum {
+        FLAG_ACTIVE = 1,
+        FLAG_SINGLE = 2,
+        FLAG_ARRAY = 4,
+    };
+
+    /* 0x00 */ u8 field_0x00[0x8];
+    /* 0x08 */ u8 mFlags;
+    /* 0x09 */ u8 mIndex;
+    /* 0x0A */ u8 mHasValue;
+    /* 0x0B */ u8 field_0x0b[0xD];
+    /* 0x18 */ f32* mpValue;
+
+    const f32* getValue() const;
+};
+
+// HD: the value that entries without one of their own give
+const f32* dHd_getNullValue();
+extern const f32 dHd_zeroValue[];
+
+const f32* dHdUiEntry_c::getValue() const {
+    if (mHasValue & 1) {
+        if (mpValue != NULL) {
+            if (mFlags & FLAG_SINGLE) {
+                return mpValue;
+            }
+            if (mFlags & FLAG_ARRAY) {
+                return mpValue + mIndex;
+            }
+        }
+        return dHd_getNullValue();
+    }
+    return dHd_zeroValue;
+}
+
+static dHdUiEntry_c* getMapCursor() {
+    return static_cast<dHdUiEntry_c*>(l_mapCursor.mpEntry);
+}
+
+static bool isMapCursorActive() {
+    return (getMapCursor()->mFlags & dHdUiEntry_c::FLAG_ACTIVE) != 0;
+}
+
 dMenu_Fmap2DBack_c::dMenu_Fmap2DBack_c() {
     dMeter2Info_setMapDrugFlag(0);
 
@@ -1045,69 +1090,52 @@ void dMenu_Fmap2DBack_c::allmap_move2(STControl* param_0) {
     f32 sp48, sp44;
     f32 sp40, sp3C;
 
-#if PLATFORM_WII
-    if(dComIfGs_getOptPointer()) {
-        calcAllMapPosWorld(getMapScissorAreaLX(), getMapScissorAreaLY(), &sp48, &sp44);
-        calcAllMapPosWorld(getMapScissorAreaLX() + getMapScissorAreaSizeRealX(),
-                       getMapScissorAreaLY() + getMapScissorAreaSizeRealY(), &sp40, &sp3C);
-    }
-    else {
-        Mtx local_50;
-        Vec local_2c = mpMapArea->getGlobalVtx(mpMapArea->getPanePtr(), &local_50, 0, true, 0);
-        Vec local_20 = mpMapArea->getGlobalVtx(mpMapArea->getPanePtr(), &local_50, 3, true, 0);
-
-        f32 temp1 = mDoGph_gInf_c::getHeightF() / 456.0f;
-        f32 temp2 = mDoGph_gInf_c::getWidthF() / 640.0f;
-        f32 p0 = (local_20.x - mDoGph_gInf_c::getMinXF()) / temp1;
-        f32 p1 = (local_2c.y) / temp2;
-        f32 a0 = (local_2c.x - local_20.x) / temp1;
-        f32 a1 = (local_20.y - local_2c.y) / temp2;
-        calcAllMapPosWorld(p0, p1, &sp48, &sp44);
-        calcAllMapPosWorld(p0 + a0,
-                       p1 + a1, &sp40, &sp3C);
-    }
-#else
     calcAllMapPosWorld(getMapScissorAreaLX(), getMapScissorAreaLY(), &sp48, &sp44);
-    calcAllMapPosWorld(getMapScissorAreaLX() + getMapScissorAreaSizeRealX(),
-                   getMapScissorAreaLY() + getMapScissorAreaSizeRealY(), &sp40, &sp3C);
-#endif
+    f32 left = getMapScissorAreaLX();
+    f32 right = left + getMapScissorAreaSizeRealX();
+    f32 top = getMapScissorAreaLY();
+    calcAllMapPosWorld(right, top + getMapScissorAreaSizeRealY(), &sp40, &sp3C);
 
-    int r26 = 0;
-
-#if PLATFORM_WII
-    if(dComIfGs_getOptPointer()) {
-        Vec2& pos = mReCPd::getDpd2DPos(0);
-        f32 temp1 = field_0x11bc;
-        f32 temp2 = field_0x11c0;
-        calcAllMapPosWorld(pos.x, pos.y, &field_0x11bc, &field_0x11c0);
-        if(field_0x11bc >= sp48 && field_0x11bc <= sp40 && field_0x11c0 >= sp44 && field_0x11c0 <= sp3C) {
-            r26 = 1;
+    bool r26 = false;
+    if (isMapCursorActive()) {
+        // HD: the arrow follows the finger, and stops at the edge once it leaves the map
+        const f32* pos = getMapCursor()->getValue();
+        f32 pos_x = pos[0];
+        f32 pos_y = pos[1];
+        if (!g_mapNotMirrored) {
+            pos_x = getMirrorPosX(pos_x, 0.0f);
+        }
+        f32 last_x = field_0x11bc;
+        f32 last_y = field_0x11c0;
+        calcAllMapPosWorld(pos_x, pos_y, &field_0x11bc, &field_0x11c0);
+        if (field_0x11bc >= sp48 && field_0x11bc <= sp40 && field_0x11c0 >= sp44 &&
+            field_0x11c0 <= sp3C)
+        {
+            r26 = true;
             control_xpos = field_0x11bc - mArrowPos3DX;
             control_ypos = field_0x11c0 - mArrowPos3DZ;
-        }
-        else if(temp1 >= sp48 && temp1 <= sp40 && temp2 >= sp44 && temp2 <= sp3C) {
-            temp1 = field_0x11bc;
-            temp2 = field_0x11c0;
-            if(field_0x11bc < sp48) {
-                temp1 = sp48;
+        } else if (last_x >= sp48 && last_x <= sp40 && last_y >= sp44 && last_y <= sp3C) {
+            f32 x = field_0x11bc;
+            f32 y = field_0x11c0;
+            if (field_0x11bc < sp48) {
+                x = sp48;
             }
-            if(field_0x11bc > sp40) {
-                temp1 = sp40;
+            if (field_0x11bc > sp40) {
+                x = sp40;
             }
-            if(field_0x11c0 < sp44) {
-                temp2 = sp44;
+            if (field_0x11c0 < sp44) {
+                y = sp44;
             }
-            if(field_0x11c0 > sp3C) {
-                temp2 = sp3C;
+            if (field_0x11c0 > sp3C) {
+                y = sp3C;
             }
-            r26 = 1;
-            control_xpos = temp1 - mArrowPos3DX;
-            control_ypos = temp2 - mArrowPos3DZ;
+            r26 = true;
+            control_xpos = x - mArrowPos3DX;
+            control_ypos = y - mArrowPos3DZ;
         }
     }
-#endif
 
-    if (r26 == 0) {
+    if (!r26) {
         f32 spC = g_fmapHIO.mScrollSpeedSlowBound < g_fmapHIO.mScrollSpeedFastBound ?
                                g_fmapHIO.mScrollSpeedSlowBound :
                                g_fmapHIO.mScrollSpeedFastBound;
@@ -1116,11 +1144,9 @@ void dMenu_Fmap2DBack_c::allmap_move2(STControl* param_0) {
                                g_fmapHIO.mScrollSpeedFastBound;
 
         f32 stickValue = param_0->getValueStick();
-        #if PLATFORM_WII
-        if(dComIfGs_getOptPointer()) {
+        if (isMapCursorActive()) {
             stickValue = 0.0f;
         }
-        #endif
         if (stickValue >= spC) {
             s16 angle = param_0->getAngleStick();
             f32 local_68 = (mTexMaxX - mTexMinX);
@@ -1136,16 +1162,11 @@ void dMenu_Fmap2DBack_c::allmap_move2(STControl* param_0) {
             f32 delta_y = speed * cM_ssin(angle);
             f32 delta_x = speed * cM_scos(angle);
 
-            #if PLATFORM_WII
-                if(dComIfGs_getOptPointer()) {
-                    control_xpos += delta_y;
-                }
-                else {
-                    control_xpos -= delta_y;
-                }
-            #else
+            if (isMapCursorActive() == !g_mapNotMirrored) {
                 control_xpos += delta_y;
-            #endif
+            } else {
+                control_xpos -= delta_y;
+            }
         
             control_ypos += delta_x;
         }
@@ -1173,12 +1194,6 @@ void dMenu_Fmap2DBack_c::allmap_move2(STControl* param_0) {
     f32 sp14, sp10;
     calcAllMapPos2D((mArrowPos3DX + control_xpos) - mStageTransX,
                     (mArrowPos3DZ + control_ypos) - mStageTransZ, &sp14, &sp10);
-
-    #if PLATFORM_WII
-        if(dComIfGs_getOptPointer()) {
-            sp14 = getMirrorPosX(sp14, 0.0f);
-        }
-    #endif
 
     mSelectRegion = 0xff;
     for (int i = 7; i >= 0; i--) {
@@ -2046,68 +2061,52 @@ void dMenu_Fmap2DBack_c::setBaseBackAlpha(u8 param_0) {
 void dMenu_Fmap2DBack_c::regionMapMove(STControl* i_stick) {
     f32 min_x, min_y, max_x, max_y;
 
-#if PLATFORM_WII
-    if(dComIfGs_getOptPointer()) {
-        calcAllMapPosWorld(getMapScissorAreaLX(), getMapScissorAreaLY(), &min_x, &min_y);
-        calcAllMapPosWorld(getMapScissorAreaLX() + getMapScissorAreaSizeRealX(),
-                       getMapScissorAreaLY() + getMapScissorAreaSizeRealY(), &max_x, &max_y);
-    }
-    else {
-        Mtx local_50;
-        Vec local_2c = mpMapArea->getGlobalVtx(mpMapArea->getPanePtr(), &local_50, 0, true, 0);
-        Vec local_20 = mpMapArea->getGlobalVtx(mpMapArea->getPanePtr(), &local_50, 3, true, 0);
-
-        f32 temp1 = mDoGph_gInf_c::getHeightF() / 456.0f;
-        f32 temp2 = mDoGph_gInf_c::getWidthF() / 640.0f;
-        f32 p0 = (local_20.x - mDoGph_gInf_c::getMinXF()) / temp1;
-        f32 p1 = (local_2c.y) / temp2;
-        f32 a0 = (local_2c.x - local_20.x) / temp1;
-        f32 a1 = (local_20.y - local_2c.y) / temp2;
-        calcAllMapPosWorld(p0, p1, &min_x, &min_y);
-        calcAllMapPosWorld(p0 + a0,
-                       p1 + a1, &max_x, &max_y);
-    }
-#else
     calcAllMapPosWorld(getMapScissorAreaLX(), getMapScissorAreaLY(), &min_x, &min_y);
-    calcAllMapPosWorld(getMapScissorAreaLX() + getMapScissorAreaSizeRealX(),
-                       getMapScissorAreaLY() + getMapScissorAreaSizeRealY(), &max_x, &max_y);
-#endif
+    f32 left = getMapScissorAreaLX();
+    f32 right = left + getMapScissorAreaSizeRealX();
+    f32 top = getMapScissorAreaLY();
+    calcAllMapPosWorld(right, top + getMapScissorAreaSizeRealY(), &max_x, &max_y);
 
-    int r27 = 0;
-#if PLATFORM_WII
-    if(dComIfGs_getOptPointer()) {
-        Vec2& pos = mReCPd::getDpd2DPos(0);
-        f32 temp1 = field_0x11bc;
-        f32 temp2 = field_0x11c0;
-        calcAllMapPosWorld(getMirrorPosX(pos.x, 0.0f), pos.y, &field_0x11bc, &field_0x11c0);
-        if(field_0x11bc >= min_x && field_0x11bc <= max_x && field_0x11c0 >= min_y && field_0x11c0 <= max_y) {
-            r27 = 1;
+    bool r27 = false;
+    if (isMapCursorActive()) {
+        // HD: the arrow follows the finger, and stops at the edge once it leaves the map
+        const f32* pos = getMapCursor()->getValue();
+        f32 pos_x = pos[0];
+        f32 pos_y = pos[1];
+        if (!g_mapNotMirrored) {
+            pos_x = getMirrorPosX(pos_x, 0.0f);
+        }
+        f32 last_x = field_0x11bc;
+        f32 last_y = field_0x11c0;
+        calcAllMapPosWorld(pos_x, pos_y, &field_0x11bc, &field_0x11c0);
+        if (field_0x11bc >= min_x && field_0x11bc <= max_x && field_0x11c0 >= min_y &&
+            field_0x11c0 <= max_y)
+        {
+            r27 = true;
             control_xpos = field_0x11bc - mArrowPos3DX;
             control_ypos = field_0x11c0 - mArrowPos3DZ;
-        }
-        else if(temp1 >= min_x && temp1 <= max_x && temp2 >= min_y && temp2 <= max_y) {
-            temp1 = field_0x11bc;
-            temp2 = field_0x11c0;
-            if(field_0x11bc < min_x) {
-                temp1 = min_x;
+        } else if (last_x >= min_x && last_x <= max_x && last_y >= min_y && last_y <= max_y) {
+            f32 x = field_0x11bc;
+            f32 y = field_0x11c0;
+            if (field_0x11bc < min_x) {
+                x = min_x;
             }
-            if(field_0x11bc > max_x) {
-                temp1 = max_x;
+            if (field_0x11bc > max_x) {
+                x = max_x;
             }
-            if(field_0x11c0 < min_y) {
-                temp2 = min_y;
+            if (field_0x11c0 < min_y) {
+                y = min_y;
             }
-            if(field_0x11c0 > max_y) {
-                temp2 = max_y;
+            if (field_0x11c0 > max_y) {
+                y = max_y;
             }
-            r27 = 1;
-            control_xpos = temp1 - mArrowPos3DX;
-            control_ypos = temp2 - mArrowPos3DZ;
+            r27 = true;
+            control_xpos = x - mArrowPos3DX;
+            control_ypos = y - mArrowPos3DZ;
         }
     }
-#endif
 
-    if (r27 == 0) {
+    if (!r27) {
         f32 slow_bound = g_fmapHIO.mScrollSpeedSlowBound < g_fmapHIO.mScrollSpeedFastBound ?
                              g_fmapHIO.mScrollSpeedSlowBound :
                              g_fmapHIO.mScrollSpeedFastBound;
@@ -2116,11 +2115,9 @@ void dMenu_Fmap2DBack_c::regionMapMove(STControl* i_stick) {
                              g_fmapHIO.mScrollSpeedFastBound;
 
         f32 stick_value = i_stick->getValueStick();
-#if PLATFORM_WII
-        if(dComIfGs_getOptPointer()) {
+        if (isMapCursorActive()) {
             stick_value = 0.0f;
         }
-#endif
         if (stick_value >= slow_bound) {
             s16 angle = i_stick->getAngleStick();
             f32 local_68 = mTexMaxX - mTexMinX;
@@ -2138,16 +2135,11 @@ void dMenu_Fmap2DBack_c::regionMapMove(STControl* i_stick) {
             f32 speed_y = speed * cM_ssin(angle);
             f32 speed_x = speed * cM_scos(angle);
 
-#if PLATFORM_WII
-            if(dComIfGs_getOptPointer()) {
+            if (isMapCursorActive() == !g_mapNotMirrored) {
                 control_xpos += speed_y;
-            }
-            else {
+            } else {
                 control_xpos -= speed_y;
             }
-#else
-            control_xpos += speed_y;
-#endif
             control_ypos += speed_x;
         }
     }
@@ -2199,6 +2191,46 @@ void dMenu_Fmap2DBack_c::stageMapMove(STControl* i_stick, u8 param_1, bool param
     f32 trans_x = mStageTransX;
     f32 trans_z = mStageTransZ;
 
+    if (isMapCursorActive()) {
+        // HD: the map can be dragged with the finger
+        const f32* pos = getMapCursor()->getValue();
+        f32 pos_x = pos[0];
+        f32 pos_y = pos[1];
+        Mtx mtx;
+        Vec corner0 = mpMapArea->getGlobalVtx(mpMapArea->getPanePtr(), &mtx, 0, true, 0);
+        Vec corner3 = mpMapArea->getGlobalVtx(mpMapArea->getPanePtr(), &mtx, 3, true, 0);
+        if (!(getMapCursor()->mFlags & dHdUiEntry_c::FLAG_SINGLE) && pos_x >= corner0.x &&
+            pos_x <= corner3.x && pos_y >= corner0.y && pos_y <= corner3.y &&
+            !dMeter2Info_isTouchKeyCheck(12) && field_0x1238 != 0)
+        {
+            if (!g_mapNotMirrored) {
+                pos_x = getMirrorPosX(pos_x, 0.0f);
+            }
+            f32 world_x, world_y;
+            calcAllMapPosWorld(pos_x, pos_y, &world_x, &world_y);
+            if (field_0x1238 == 1) {
+                field_0x11c4 = world_x;
+                field_0x11c8 = world_y;
+                field_0x11cc = mStageTransX;
+                field_0x11d0 = mStageTransZ;
+                field_0x1238 = 2;
+                Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_DPD_HOLD_ON, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+                dMeter2Info_set2DVibration();
+                dMeter2Info_setMapDrugFlag(1);
+            } else {
+                mStageTransX = field_0x11cc - (world_x - field_0x11c4);
+                mStageTransZ = field_0x11d0 - (world_y - field_0x11c8);
+                bVar6 = true;
+            }
+        }
+    } else if (field_0x1238 != 1) {
+        if (field_0x1238 == 2) {
+            Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_DPD_HOLD_OFF, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+            dMeter2Info_setMapDrugFlag(0);
+        }
+        field_0x1238 = 1;
+    }
+
     if (stick_value >= slow_bound && param_2 && field_0x1238 != 2) {
         bVar6 = true;
         s16 angle = i_stick->getAngleStick();
@@ -2216,25 +2248,28 @@ void dMenu_Fmap2DBack_c::stageMapMove(STControl* i_stick, u8 param_1, bool param
         f32 speed = base_speed / 100.0f * local_78;
         f32 speed_x = speed * cM_ssin(angle);
         f32 speed_z = speed * cM_scos(angle);
-        #if PLATFORM_WII
-        if(dComIfGs_getOptPointer()) {
-            mStageTransX += speed_x;
+        if (isMapCursorActive()) {
+            if (!g_mapNotMirrored) {
+                mStageTransX += speed_x;
+            } else {
+                mStageTransX -= speed_x;
+            }
             mStageTransZ -= speed_z;
-        }
-        else {
-            mStageTransX -= speed_x;
+        } else {
+            if (!g_mapNotMirrored) {
+                mStageTransX -= speed_x;
+            } else {
+                mStageTransX += speed_x;
+            }
             mStageTransZ += speed_z;
         }
-        #else
-        mStageTransX += speed_x;
-        mStageTransZ += speed_z;
-        #endif
     } else if (!param_2) {
         return;
     }
     f32 center_x, center_y;
-    calcAllMapPosWorld(getMapAreaGlobalCenterPosX(), getMapAreaGlobalCenterPosY(),
-                       &center_x, &center_y);
+    f32 area_x = getMapAreaGlobalCenterPosX();
+    f32 area_y = getMapAreaGlobalCenterPosY();
+    calcAllMapPosWorld(area_x, area_y, &center_x, &center_y);
     calcAllMapPosWorld(getMapScissorAreaLX(), getMapScissorAreaLY(), &min_x, &min_y);
 
     if (g_fmapHIO.mScrollRangeDebugON) {
@@ -2276,10 +2311,10 @@ void dMenu_Fmap2DBack_c::stageMapMove(STControl* i_stick, u8 param_1, bool param
 
     field_0x122d = 0;
     if (mStageTransX > -(center_x - min_x)) {
-        field_0x122d |= (u8)1;
+        field_0x122d |= (u8)(g_mapNotMirrored ? 1 : 4);
     }
     if (mStageTransX < -(center_x - max_x)) {
-        field_0x122d |= (u8)4;
+        field_0x122d |= (u8)(g_mapNotMirrored ? 4 : 1);
     }
     if (mStageTransZ > -(center_y - min_y)) {
         field_0x122d |= (u8)8;
