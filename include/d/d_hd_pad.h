@@ -12,6 +12,7 @@ bool dHdPad_isMenuLeft();
 bool dHdPad_isMenuRight();
 bool dHdPad_isMenuPageLeft();
 bool dHdPad_isMenuPageRight();
+bool dHdPad_isExitMenu();
 
 u32 dHdPad_getHoldX(int i_pad);
 u32 dHdPad_getHoldY(int i_pad);

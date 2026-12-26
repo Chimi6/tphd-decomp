@@ -609,7 +609,7 @@ class Unit:
                 lines.append(f"builtin {self.where[n]:X} {n}")
         for n, (kinds, ret, size_, g, f, outs, less) in self.sigs.items():
             if n in self.where and n not in RUNTIME:
-                back = 1 if ret == "v" else 2 if ret == "f" else 4 if size_ == 8 or size_ > 104 else 3
+                back = 5 if ret == "v" and re.search(r"C[12]E", n) else 1 if ret == "v" else 2 if ret == "f" else 4 if size_ == 8 or size_ > 104 else 3
                 at = jumps.get(self.where[n], self.where[n])
                 uses, slot = USES.get(at, 0xFFFF), 0
                 for x in kinds:  # a 64-bit argument starts at an odd register: the one before it holds nothing

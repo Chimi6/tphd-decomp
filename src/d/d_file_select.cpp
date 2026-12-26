@@ -124,7 +124,6 @@ static dFs_HIO_c g_fsHIO;
 
 // HD: new, the cursor of the menu and the screens it can touch
 static dComIfG_inf_c::baseCsr_c* l_baseCsr;
-bool dHdPad_isExitMenu();  // HD: the action "Exit Menu"
 
 static dCsr_mng_c::csr_c* l_csr;
 static dCsr_mng_c::bloObj_c* l_selObj;
