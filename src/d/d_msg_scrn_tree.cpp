@@ -153,7 +153,7 @@ dMsgScrnTree_c::~dMsgScrnTree_c() {
     delete field_0xc8;
     field_0xc8 = NULL;
 
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
         delete mpTm_c[i];
         mpTm_c[i] = NULL;
 
