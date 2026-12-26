@@ -146,10 +146,9 @@ private:
     /* 0x574 */ Z2CreatureEnemy mSound;
     /* 0x618 */ fopAc_ac_c* mpLockActor;
     /* 0x61C */ fpc_ProcID mBalloon2DId;
+    /* HD 0x624 */ u8 field_hd_0x624[0x8];  // HD: not used by the functions seen so far
     /* 0x620 */ Mtx mLegR3Mtx;
-    u8 field_hd_0x654[0x4];  // HD: not named yet, the place is only known roughly
     /* 0x650 */ cXyz mWallHitEffPos[3];
-    u8 field_hd_0x67c[0x4];  // HD: not named yet, the place is only known roughly
     /* 0x674 */ cXyz field_0x674;
     /* 0x680 */ cXyz field_0x680;
     /* 0x68C */ cXyz mDemoCamCenter;
