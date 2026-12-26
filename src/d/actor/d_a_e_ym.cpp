@@ -3360,7 +3360,7 @@ int daE_YM_c::CreateHeap() {
     }
 
     if (mType == 6) {
-        field_0x6d0 = new cXyz[45];
+        field_0x6d0 = new cXyz[46];
     }
 
     return 1;
