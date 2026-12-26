@@ -3,6 +3,8 @@
 #include "d/d_msg_scrn_light.h"
 #include "JSystem/J2DGraph/J2DAnmLoader.h"
 #include "JSystem/J2DGraph/J2DGrafContext.h"
+#include "JSystem/J2DGraph/J2DMaterial.h"
+#include "JSystem/J2DGraph/J2DPicture.h"
 #include "JSystem/J2DGraph/J2DScreen.h"
 #include "d/d_com_inf_game.h"
 #include "d/d_pane_class.h"
@@ -27,7 +29,7 @@ public:
     };
 
     /* 0x04 */ s8 field_0x04;
-    /* 0x05 */ bool mDebugON;
+    /* 0x05 */ u8 mDebugON;
     /* 0x06 */ u8 mBlackR[COLOR_MAX_e];
     /* 0x0F */ u8 mWhiteR[COLOR_MAX_e];
     /* 0x18 */ u8 mBlackG[COLOR_MAX_e];
@@ -145,6 +147,10 @@ dMsgScrnLight_c::dMsgScrnLight_c(u8 i_colorType, u8 param_1) {
 
     mpParent_c->getPanePtr()->setAnimation(mpBck);
     mpParent_c->getPanePtr()->setAnimation(mpBpk);
+    // HD: a flag of the material, not in the reference
+    J2DMaterial* material = static_cast<J2DPicture*>(mpParent_c->getPanePtr())->getMaterial();
+    material->field_0x8 |= 0x80000000;
+
     mPlayAnim = true;
     mAlpha = 0.0f;
 }

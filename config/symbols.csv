@@ -93,3 +93,5 @@ address,file,name
 02A87878,,_ZN14dMsgScrnTalk_c13isTouchSelectEi
 02A80DDC,,_ZN14dMsgScrnItem_c13isPointSelectEv
 02A80E08,,_ZN14dMsgScrnItem_c13isTouchSelectEi
+02A82CE4,,_ZN19dMsgScrnLight_HIO_cC1Ev
+02A82E54,,_ZN19dMsgScrnLight_HIO_c11updateColorEh
