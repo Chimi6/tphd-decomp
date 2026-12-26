@@ -104,6 +104,11 @@ public:
     static void setTalkHeap(void*);
     void setTalkHeapLocal(void*);
     static void* getTalkHeap();
+    static const char* getLanguageName();
+    bool isButtonWaitLocal();
+    static bool isButtonWait();
+    static bool isTouchSelect();
+    void setStaffRollFlagLocal(u8);
     bool isDraw();
     void setButtonStatusLocal();
     void setDemoMessageLocal(u32);
@@ -315,7 +320,7 @@ public:
     /* 0x19D */ u8 mSelectCancelPos;
     /* 0x19E */ u8 mSelectPushFlag;
     /* 0x19F */ u8 field_0x19f;
-    /* 0x1A0 */ u8 field_0x1a0;  // HD: new
+    /* 0x1A0 */ u8 mTouchSelect;  // HD: new
     /* 0x1A1 */ u8 mItemEquipButton;
     /* 0x1A2 */ u8 mArrowNum;
     /* 0x1A3 */ char mWord[200];
@@ -335,7 +340,7 @@ public:
     /* 0x4CF */ bool mKillMessageFlag;
     /* 0x4D0 */ u8 mEquipBombInfo;
     /* 0x4D1 */ u8 field_0x4d1;
-    /* 0x4D2 */ u8 field_0x4d2;  // HD: new
+    /* 0x4D2 */ u8 mStaffRollFlag;  // HD: new
 };
 
 s16 dMsgObject_getGroupID();

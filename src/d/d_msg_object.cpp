@@ -18,8 +18,10 @@
 #include "d/actor/d_a_player.h"
 #include "d/actor/d_a_alink.h"
 #include "d/d_demo.h"
+#include "d/d_hd_pad.h"
 #include "d/d_meter2_info.h"
 #include "d/d_meter2.h"
+#include "d/d_map_gx.h"
 #include "d/actor/d_a_midna.h"
 #include "f_op/f_op_msg_mng.h"
 #include <cstdio>
@@ -122,14 +124,14 @@ dMsgObject_HIO_c::dMsgObject_HIO_c() {
     mBoxMidnaHaloAlpha = 1.0f;
     mBoxWolfHaloAlpha = 0.3f;
     mBoxTalkHaloAlpha = 1.0f;
-#if REGION_JPN
-    mBoxTalkScaleX = 1.1f;
-#else
-    mBoxTalkScaleX = 1.2f;
-#endif
+    if (dComIfGp_getLanguage() == 0) {
+        mBoxTalkScaleX = 1.1f;
+    } else {
+        mBoxTalkScaleX = 1.2f;
+    }
     mBoxNaviScaleX = 1.0f;
     mBoxMidnaScaleX = 1.0f;
-    mBoxItemScaleX = 1.05f;
+    mBoxItemScaleX = 1.12f;
     mBoxStoneScaleX = 1.0f;
     mBoxWoodScaleX = 1.0f;
     mBoxBookScaleX = 1.0f;
@@ -180,11 +182,11 @@ dMsgObject_HIO_c::dMsgObject_HIO_c() {
     mStageTitleDisplayType = 0;
     mBoxItemSizeX = 0.75f;
     mBoxItemSizeY = 0.75f;
-    mBoxItemPosX = -5.0f;
+    mBoxItemPosX = -17.0f;
     mBoxItemPosY = -1.0f;
     mBoxItemTextSizeX = 0.95f;
     mBoxItemTextSizeY = 0.95f;
-    mBoxItemTextPosX = -30.0f;
+    mBoxItemTextPosX = -54.0f;
     mBoxItemTextPosY = -1.0f;
     for (int i = 0; i < 10; i++) {
         mBoxStartBlack[0][i].set(0, 0, 0, 0);
@@ -273,7 +275,7 @@ dMsgObject_HIO_c::dMsgObject_HIO_c() {
     mDisplaySpeed = 1;
     mHaloDelayFrameSpirit = 0;
     mDisplaySpeedSpirit = 4;
-    mMessageDisplay = 0;
+    mMessageDisplay = 1;
     mPikariHaloDelay_spirit = 0;
     mPikariScale = 1.5f;
     mPikariMoyaR0.r = 0xff;
@@ -398,7 +400,7 @@ int dMsgObject_c::_create(msg_class* param_1) {
     setStatusLocal(1);
     mpMsgString = new dMsgString_c();
     JUT_ASSERT(1366, mpMsgString != NULL);
-    field_0x4d2 = 0;
+    mStaffRollFlag = 0;
     return 4;
 }
 
@@ -434,21 +436,19 @@ int dMsgObject_c::_execute() {
     }
     dMeter2Info_decMsgKeyWaitTimer();
     field_0x4c7 = mpCtrl->update();
-    if (g_MsgObject_HIO_c.mMessageDisplay) {
-        if (mpRefer->getRevoMessageID() != 0) {
-            mpCtrl->reset();
-            mpCtrl->resetResourceCache();
-            mpRefer->resetCharCountBuffer();
-            mpCtrl->setMessageCode(mpRefer->getRevoMessageID());
-            mpRefer->setRevoMessageID(0);
-            jmessage_tReference* pRef = (jmessage_tReference*)mpRenProc->getReference();
-            strcpy(pRef->getTextPtr(), "");
-            strcpy(pRef->getTextSPtr(), "");
-            strcpy(pRef->getRubyPtr(), "");
-            for (int i = 0; i < 3; i++) {
-                strcpy(pRef->getSelTextPtr(i), "");
-                strcpy(pRef->getSelRubyPtr(i), "");
-            }
+    if (mpRefer->getRevoMessageID() != 0) {
+        mpCtrl->reset();
+        mpCtrl->resetResourceCache();
+        mpRefer->resetCharCountBuffer();
+        mpCtrl->setMessageCode(mpRefer->getRevoMessageID());
+        mpRefer->setRevoMessageID(0);
+        jmessage_tReference* pRef = (jmessage_tReference*)mpRenProc->getReference();
+        strcpy(pRef->getTextPtr(), "");
+        strcpy(pRef->getTextSPtr(), "");
+        strcpy(pRef->getRubyPtr(), "");
+        for (int i = 0; i < 3; i++) {
+            strcpy(pRef->getSelTextPtr(i), "");
+            strcpy(pRef->getSelRubyPtr(i), "");
         }
         field_0x4c7 = mpCtrl->update();
     }
@@ -673,8 +673,8 @@ u32 dMsgObject_c::getMessageIndex(u32 param_0) {
 }
 
 u32 dMsgObject_c::getRevoMessageIndex(u32 param_1) {
-    if (!g_MsgObject_HIO_c.mMessageDisplay) {
-        return param_1;
+    if (param_1 == 0) {
+        return 612;
     }
     u32 msgIndexCount;
     JMSMesgInfo_c* pMsg;
@@ -688,7 +688,9 @@ u32 dMsgObject_c::getRevoMessageIndex(u32 param_1) {
     for (; i < msgIndexCount; i++) {
         if (pMsg->entries[i].message_id == param_1) {
             s8* ptr = (s8*)pMsg + pMsg->header.size + pMsg->entries[i].string_offset + 8;
-            if (ptr[0] == 26 && ptr[2] == 3 && (s8)ptr[4] == 0) {
+            if (ptr[0] == 26 && ptr[2] == 3 &&
+                (ptr[4] == 0x15 || (ptr[4] == 0 && !g_mapNotMirrored))) {
+                // HD: 0x15 is the text for the Wii version's mirrored world
                 rv = pMsg->entries[*(int*)(ptr + 5)].message_id;
             } else {
                 rv = param_1;
@@ -787,25 +789,26 @@ void dMsgObject_c::openProc() {
             }
             pRef->setStopFlag(0);
         } else {
-            if (mDoCPd_c::getTrigA(0)) {
+            // HD: an answer can be touched on the GamePad
+            if (dHdPad_isMenuAccept() || mpScrnDraw->isTouchSelect(getSelectCursorPosLocal())) {
                 if (getSelectCursorPosLocal() != 0xff) {
-                    field_0x19f = 1;
                     field_0x166 = 9;
+                    field_0x19f = 1;
+                    mTouchSelect = mpScrnDraw->isTouchSelect(getSelectCursorPosLocal());
                 }
-            } else if (mDoCPd_c::getTrigB(0) && getSelectCancelPos() != 0) {
+            } else if (dHdPad_isMenuBack() && getSelectCancelPos() != 0) {
                 setSelectCursorPosLocal(getSelectCancelPos() - 1);
                 uVar12 = 1;
                 field_0x19f = 2;
                 field_0x166 = 9;
             }
+            u8 cursorPos = getSelectCursorPosLocal();
             if (mpRefer->getMsgID() == 0x7fa) {
-                mpScrnDraw->selectAnimeMove(2, getSelectCursorPosLocal(), uVar12);
+                mpScrnDraw->selectAnimeMove(2, cursorPos, uVar12);
+            } else if (cursorPos != 0xff) {
+                mpScrnDraw->selectAnimeMove(2, cursorPos + 1, uVar12);
             } else {
-                if (getSelectCursorPosLocal() != 0xff) {
-                    mpScrnDraw->selectAnimeMove(2, getSelectCursorPosLocal() + 1, uVar12);
-                } else {
-                    mpScrnDraw->selectAnimeMove(2, getSelectCursorPosLocal(), uVar12);
-                }
+                mpScrnDraw->selectAnimeMove(2, cursorPos, uVar12);
             }
         }
     }
@@ -888,7 +891,7 @@ void dMsgObject_c::outnowProc() {
     jmessage_tReference* pRef =
         (jmessage_tReference*)mpRenProc->getReference();
     if (pRef->getCharAllAlphaRate() < 1.0f) {
-        if (mDoCPd_c::getTrigA(0)) {
+        if (dHdPad_isMenuAccept()) {
             pRef->setCharAllAlphaRate(1.0f);
         } else {
             pRef->addCharAllAlphaRate();
@@ -907,6 +910,9 @@ void dMsgObject_c::outnowProc() {
             setStatusLocal(5);
             pRef->setStopFlag(0);
         } else if (pRef->getStopFlag() == 7) {
+            if (mStaffRollFlag) {
+                return;  // HD
+            }
             field_0x192 = 1;
             if (mNoDemoFlag && !field_0x4d1) {
                 setStatusLocal(14);
@@ -989,7 +995,7 @@ void dMsgObject_c::continueProc() {
     {
         mpScrnDraw->arwAnimeMove();
     }
-    if (((mDoCPd_c::getTrigA(0) == 0 && mDoCPd_c::getTrigB(0) == 0) || !isHowlMessage()) &&
+    if (((!dHdPad_isMenuAccept() && !dHdPad_isMenuBack()) || !isHowlMessage()) &&
         isSend())
     {
         mpCtrl->render_synchronize();
@@ -1030,59 +1036,67 @@ void dMsgObject_c::selectProc() {
         field_0x19f = 0;
     }
     if (mpScrnDraw->isSelect() || getStatusLocal() == 20) {
-        mpRefer->selectMessage();
+        if (!mpScrnDraw->isPointSelect()) {
+            mpRefer->selectMessage();
+        }
         if (dMeter2Info_isShopTalkFlag()) {
             dComIfGp_setAStatusForce(0x2a, 0);
         }
     }
-    if (mDoCPd_c::getTrigA(0)) {
+    if (dHdPad_isMenuAccept() || mpScrnDraw->isTouchSelect(getSelectCursorPosLocal())) {
         if (getSelectCursorPosLocal() != 0xff) {
             field_0x19f = 1;
+            mTouchSelect = mpScrnDraw->isTouchSelect(getSelectCursorPosLocal());
         }
-    } else if (mDoCPd_c::getTrigB(0) &&
+    } else if (dHdPad_isMenuBack() &&
                (((mpScrnDraw->isSelect() || getStatusLocal() == 20) && getSelectCancelPos() != 0)))
     {
         setSelectCursorPosLocal(getSelectCancelPos() - 1);
         uVar7 = true;
-        if (getStatusLocal() == 8) {
+        u16 status = getStatusLocal();
+        if (status == 8) {
             if (getSelectCancelPos() <= 2) {
-                if (getSelectCursorPosLocal() != 0xff) {
-                    mpScrnDraw->selectAnimeMove(2, getSelectCursorPosLocal() + 1, 1);
+                u8 cursorPos = getSelectCursorPosLocal();
+                if (cursorPos != 0xff) {
+                    mpScrnDraw->selectAnimeMove(2, cursorPos + 1, 1);
                 } else {
-                    mpScrnDraw->selectAnimeMove(2, (int)getSelectCursorPosLocal(), 1);
+                    mpScrnDraw->selectAnimeMove(2, cursorPos, 1);
                 }
             }
-        } else if (getStatusLocal() == 9 && getSelectCancelPos() <= 3) {
+        } else if (status == 9 && getSelectCancelPos() <= 3) {
             mpScrnDraw->selectAnimeMove(3, getSelectCursorPosLocal(), 1);
         }
         field_0x19f = 2;
     }
     jmessage_tReference* pRef = (jmessage_tReference*)mpRenProc->getReference();
-    if (getStatusLocal() == 8) {
+    u16 status = getStatusLocal();
+    if (status == 8) {
         if (isMidonaMessage() && field_0x19f != 0) {
             if (field_0x19f == 2 && getSelectCancelPos() == 3) {
                 iVar8 = true;
             } else {
                 while (!iVar8) {
-                    if (getSelectCursorPosLocal() != 0xff) {
-                        iVar8 =
-                            mpScrnDraw->selectAnimeMove(2, getSelectCursorPosLocal() + 1, uVar7);
+                    u8 cursorPos = getSelectCursorPosLocal();
+                    if (cursorPos != 0xff) {
+                        iVar8 = mpScrnDraw->selectAnimeMove(2, cursorPos + 1, uVar7);
                     } else {
-                        iVar8 =
-                            mpScrnDraw->selectAnimeMove(2, (int)getSelectCursorPosLocal(), uVar7);
+                        iVar8 = mpScrnDraw->selectAnimeMove(2, cursorPos, uVar7);
                     }
                 }
             }
         } else if (field_0x19f == 2 && getSelectCancelPos() == 3) {
             iVar8 = true;
-        } else if (getSelectCursorPosLocal() != 0xff) {
-            iVar8 = mpScrnDraw->selectAnimeMove(2, getSelectCursorPosLocal() + 1, uVar7);
         } else {
-            iVar8 = mpScrnDraw->selectAnimeMove(2, (int)getSelectCursorPosLocal(), uVar7);
+            u8 cursorPos = getSelectCursorPosLocal();
+            if (cursorPos != 0xff) {
+                iVar8 = mpScrnDraw->selectAnimeMove(2, cursorPos + 1, uVar7);
+            } else {
+                iVar8 = mpScrnDraw->selectAnimeMove(2, cursorPos, uVar7);
+            }
         }
         pRef->setStopFlag(0);
     } else {
-        if (getStatusLocal() == 9) {
+        if (status == 9) {
             if (isMidonaMessage() && field_0x19f != 0) {
                 if (field_0x19f == 2 && getSelectCancelPos() == 4) {
                     iVar8 = true;
@@ -1097,14 +1111,14 @@ void dMsgObject_c::selectProc() {
                 iVar8 = mpScrnDraw->selectAnimeMove(3, getSelectCursorPosLocal(), uVar7);
             }
             pRef->setStopFlag(0);
-        } else if (getStatusLocal() == 20) {
+        } else if (status == 20) {
             iVar8 = true;
         }
     }
     field_0xfc->select_idx = pRef->getSelectPos();
     if (isSend() && field_0x19f != 0 && iVar8) {
         field_0x19f = 0;
-        if (mDoCPd_c::getTrigB(0)) {
+        if (dHdPad_isMenuBack()) {
             mSelectPushFlag = 2;
         } else {
             mSelectPushFlag = 1;
@@ -1134,7 +1148,7 @@ void dMsgObject_c::inputProc() {
     mpRefer->inputNumber();
     if (isSend()) {
         field_0x195 = 0;
-        if (mDoCPd_c::getTrigA(0)) {
+        if (dHdPad_isMenuAccept()) {
                          /* dSv_event_tmp_flag_c::T_0080 - Kakariko Village - Put money in fundraiser box */
             BOOL iVar2 = dComIfGs_isTmpBit(dSv_event_tmp_flag_c::tempBitLabels[80]);
                                         /* dSv_event_flag_c::F_0802 - Faron Woods - Trill attacks when stealing */
@@ -1172,7 +1186,7 @@ void dMsgObject_c::inputProc() {
             }
             dMeter2Info_offShopTalkFlag();
             setStatusLocal(14);
-        } else if (mDoCPd_c::getTrigB(0)) {
+        } else if (dHdPad_isMenuBack()) {
             /* dSv_event_tmp_flag_c::T_0080 - Kakariko Village - Put money in fundraiser box */
             dComIfGs_offTmpBit(dSv_event_tmp_flag_c::tempBitLabels[80]);
             dMeter2Info_offShopTalkFlag();
@@ -1192,12 +1206,12 @@ void dMsgObject_c::finishProc() {
     {
         mpScrnDraw->dotAnimeMove();
     }
-    if (isHowlMessage() && ((dMsgScrnHowl_c*)mpScrnDraw)->isKeyCheck() && mDoCPd_c::getTrigB(0)) {
+    if (isHowlMessage() && ((dMsgScrnHowl_c*)mpScrnDraw)->isKeyCheck() && dHdPad_isMenuBack()) {
         dMsgObject_onMsgSend();
     }
     u8 sendRes = isSend();
-    if (((mDoCPd_c::getTrigA(0) == 0 &&
-         (mDoCPd_c::getTrigB(0) == 0 || ((dMsgScrnHowl_c*)mpScrnDraw)->isKeyCheck())) ||
+    if (((!dHdPad_isMenuAccept() &&
+         (!dHdPad_isMenuBack() || ((dMsgScrnHowl_c*)mpScrnDraw)->isKeyCheck())) ||
         !isHowlMessage()) && sendRes != 0)
     {
         if (mpRefer->getMsgID() == 0xc4e) {
@@ -1214,7 +1228,9 @@ void dMsgObject_c::finishProc() {
 void dMsgObject_c::endProc() {
     field_0x166++;
     s16 sVar4 = 5;
-    if (isKanbanMessage() || isBookMessage()) {
+    bool isKanban = isKanbanMessage();
+    bool isBook = isBookMessage();
+    if (isKanban || isBook) {
         sVar4 = g_MsgObject_HIO_c.field_0x304;
     } else if (isPlaceMessage() || isStaffMessage()) {
         sVar4 = g_MsgObject_HIO_c.mStageTitleFadeOut;
@@ -1223,7 +1239,7 @@ void dMsgObject_c::endProc() {
     }
     f32 dVar6 = (f32)field_0x166 / sVar4;
     mpScrnDraw->fukiAlpha(1.0f - dVar6);
-    if (isBookMessage()) {
+    if (isBook) {
         mpScrnDraw->fukiScale(1.0f - dVar6);
     }
     mpOutFont->setAlphaRatio(1.0f - dVar6);
@@ -1365,6 +1381,10 @@ void dMsgObject_c::talkStartInit() {
             mpScrnDraw = pData;
             break;
         case 7:
+            if (mStaffRollFlag) {
+                mpScrnDraw = new dMsgScrnStaffRoll_c();  // HD
+                break;
+            }
             pData = new dMsgScrnStaff_c(((jmessage_tReference*)mpRenProc->getReference())->getArrange());
             JUT_ASSERT(3083, pData != NULL);
             mpScrnDraw = pData;
@@ -1555,7 +1575,7 @@ u8 dMsgObject_c::isSend() {
         if (pRef->getSendFlag() == 5) {
             if (getStatusLocal() == 21) {
                 setButtonStatusLocal();
-                if (mDoCPd_c::getTrigA(0) != 0 || mDoCPd_c::getTrigB(0) != 0) {
+                if (dHdPad_isMenuAccept() || dHdPad_isMenuBack()) {
                     return 2;
                 }
                 return 0;
@@ -1574,7 +1594,7 @@ u8 dMsgObject_c::isSend() {
         }
         if (pRef->getSendFlag() == 2) {
             setButtonStatusLocal();
-            if (mDoCPd_c::getTrigA(0) != 0 || mDoCPd_c::getTrigB(0) != 0) {
+            if (dHdPad_isMenuAccept() || dHdPad_isMenuBack()) {
                 return 2;
             }
         }
@@ -1587,7 +1607,7 @@ u8 dMsgObject_c::isSend() {
                 return 2;
             }
         } else {
-            if (mDoCPd_c::getTrigA(0) != 0 || mDoCPd_c::getTrigB(0) != 0) {
+            if (dHdPad_isMenuAccept() || dHdPad_isMenuBack()) {
                 return 2;
             }
             if (mesgCancelButton) {
@@ -1602,41 +1622,31 @@ u8 dMsgObject_c::isSend() {
     }
 }
 
+// HD: the folder of the texts; the European version has its own English, French and Spanish
+const char* dMsgObject_c::getLanguageName() {
+    bool isEurope = dComIfGp_getRegion() == 4;
+
+    switch (dComIfGp_getLanguage()) {
+    case 0:
+        return "jp";
+    case 2:
+        return isEurope ? "fr" : "usfr";
+    case 3:
+        return "de";
+    case 4:
+        return "it";
+    case 5:
+        return isEurope ? "sp" : "ussp";
+    default:
+        return isEurope ? "uk" : "us";
+    }
+}
+
 void dMsgObject_c::readMessageGroupLocal(mDoDvdThd_mountXArchive_c** p_arcMount) {
-#if AVOID_UB
-    // largest possible value msgGroup appears to be 99, but just in case
-    // we leave enough space to fit INT_MAX
     static char arcName[32];
-#else
-    // We write at least 23 bytes into this which causes an overflow,
-    // but in practice arcName is followed by two bytes of padding
-    // at the end of .bss which mitigates the problem.
-    static char arcName[22];
-#endif
 
     int msgGroup = dStage_stagInfo_GetMsgGroup(dComIfGp_getStage()->getStagInfo());
-    #if REGION_PAL
-    switch (dComIfGs_getPalLanguage()) {
-    case dSv_player_config_c::LANGUAGE_GERMAN:
-        sprintf(arcName, "/res/Msgde/bmgres%d.arc", msgGroup);
-        break;
-    case dSv_player_config_c::LANGUAGE_FRENCH:
-        sprintf(arcName, "/res/Msgfr/bmgres%d.arc", msgGroup);
-        break;
-    case dSv_player_config_c::LANGUAGE_SPANISH:
-        sprintf(arcName, "/res/Msgsp/bmgres%d.arc", msgGroup);
-        break;
-    case dSv_player_config_c::LANGUAGE_ITALIAN:
-        sprintf(arcName, "/res/Msgit/bmgres%d.arc", msgGroup);
-        break;
-    default:
-        sprintf(arcName, "/res/Msguk/bmgres%d.arc", msgGroup);
-    }
-    #elif REGION_JPN
-    sprintf(arcName, "/res/Msgjp/bmgres%d.arc", msgGroup);
-    #else
-    sprintf(arcName, "/res/Msgus/bmgres%d.arc", msgGroup);
-    #endif
+    sprintf(arcName, "/res/Msg%s/bmgres%d.arc", getLanguageName(), msgGroup);
 
     *p_arcMount = mDoDvdThd_mountXArchive_c::create(arcName, 0, JKRArchive::MOUNT_MEM, NULL);
 
@@ -1858,6 +1868,9 @@ const char* dMsgObject_c::getBombName() {
         i_cursorPos = i_selectPos;
     }
     JUT_ASSERT(4083, i_cursorPos >= 0 && i_cursorPos < dSv_player_item_c::BOMB_BAG_MAX);
+    if (getBombMessageIDLocal(i_cursorPos) == 0) {
+        return "";  // HD
+    }
     JMSMesgInfo_c* info_header_p = (JMSMesgInfo_c*)((char*)mpMsgRes + 0x20);
     char* data_ptr = (char*)info_header_p + info_header_p->header.size;
     JMSMesgEntry_c* info_entries = (JMSMesgEntry_c*)((char*)info_header_p + 0x10);
@@ -1936,11 +1949,12 @@ int dMsgObject_c::getBombBuyPriceLocal(u8 param_0) {
 }
 
 void dMsgObject_c::addSelectBomBag(u8 param_1) {
+    u8 num = field_0x18f;
     if (param_1 == 0xff) {
-        param_1 = field_0x18f;
+        param_1 = num;
     }
-    mSelectBombBag[field_0x18f] = param_1;
-    field_0x18f++;
+    mSelectBombBag[num] = param_1;
+    field_0x18f = num + 1;
     OS_REPORT("addSelectBombBag ==> %d, %d\n", field_0x18f, param_1);
 }
 
@@ -1964,8 +1978,8 @@ s16 dMsgObject_c::getSelectBombPriceLocal() {
     u8 i_selectPos = getSelectCursorPos();
     JUT_ASSERT(4276, i_selectPos >= 0 && i_selectPos < dSv_player_item_c::BOMB_BAG_MAX);
     u8 i_cursorPos = field_0x18f != 0 ? getSelectBomBag(i_selectPos) : i_selectPos++;
-    u16 uVar1 = getBombBuyPriceLocal(getBombMessageIDLocal(i_cursorPos));
     int num = getSelectBombNum();
+    int uVar1 = getBombBuyPriceLocal(getBombMessageIDLocal(i_cursorPos));
     return (num * uVar1) / 10.0f;
 }
 
@@ -2013,6 +2027,11 @@ void dMsgObject_c::setShopWaitTimer(u8 timer) {
     dMsgObject_getMsgObjectClass()->setShopWaitTimerLocal(timer);
 }
 
+// HD: new
+void dMsgObject_c::setStaffRollFlagLocal(u8 flag) {
+    mStaffRollFlag = flag;
+}
+
 void dMsgObject_c::setSelectWordFlagLocal(u8 param_0) {
     mSelectWordFlag = param_0;
 }
@@ -2050,6 +2069,8 @@ void dMsgObject_c::setKillMessageFlag() {
 }
 
 void dMsgObject_c::setKillMessageFlagLocal() {
+    OSReport("Force Delete message call!! ===> %d, %d, %d\n", field_0x4d1,
+             dComIfGp_event_runCheck() ? 1 : 0, getStatusLocal());
     if (!dComIfGp_event_runCheck()) {
         if (getStatusLocal() != 1) {
             if (getStatusLocal() == 11) {
@@ -2097,9 +2118,45 @@ void* dMsgObject_c::getTalkHeap() {
     return dMsgObject_getMsgObjectClass()->getTalkHeapLocal();
 }
 
+// HD: new; the message waits for a button
+bool dMsgObject_c::isButtonWaitLocal() {
+    if (dMsgObject_getMsgObjectClass() != NULL) {
+        u16 status = getStatusLocal();
+        switch ((u8)status) {
+        case 5:
+        case 8:
+        case 9:
+        case 15:
+        case 16:
+        case 20:
+        case 21: {
+            jmessage_tReference* pRef = (jmessage_tReference*)mpRenProc->getReference();
+            if (pRef->getSendFlag() == 0 ||
+                (pRef->getSendFlag() == 2 && status == field_0x164))
+            {
+                return true;
+            }
+            break;
+        }
+        }
+    }
+    return false;
+}
+
+// HD: new
+bool dMsgObject_c::isButtonWait() {
+    return dMsgObject_getMsgObjectClass()->isButtonWaitLocal();
+}
+
+// HD: new; the last answer was touched on the GamePad
+bool dMsgObject_c::isTouchSelect() {
+    return dMsgObject_getMsgObjectClass()->mTouchSelect ? true : false;
+}
+
 bool dMsgObject_c::isDraw() {
-    if ((getStatusLocal() != 0 && getStatusLocal() != 1 && field_0x4c4 == 0) &&
-        (getStatusLocal() != 11 && (getStatusLocal() != 6 || field_0x162 != 15)))
+    u16 status = getStatusLocal();
+    if ((status != 0 && status != 1 && field_0x4c4 == 0) &&
+        (status != 11 && (status != 6 || field_0x162 != 15)))
     {
         return true;
     }
@@ -2108,21 +2165,22 @@ bool dMsgObject_c::isDraw() {
 
 void dMsgObject_c::setButtonStatusLocal() {
     jmessage_tReference* pRef = (jmessage_tReference*)mpRenProc->getReference();
-    if (field_0x164 == getStatusLocal() && (pRef->getSendFlag() != 1 && pRef->getSendFlag() != 3) &&
+    u16 status = getStatusLocal();
+    if (field_0x164 == status && (pRef->getSendFlag() != 1 && pRef->getSendFlag() != 3) &&
         pRef->getSendFlag() != 4 && pRef->getSendFlag() != 6 && pRef->getSendFlag() != 2)
     {
-        if (getStatusLocal() == 0x10) {
+        if (status == 0x10) {
             if (isHowlMessage()) {
                 dComIfGp_setDoStatusForce(5, 0);
                 dComIfGp_setAStatusForce(42, 0);
             } else {
                 dComIfGp_setDoStatusForce(35, 0);
             }
-        } else if (getStatusLocal() == 8 || getStatusLocal() == 9 ||
-            getStatusLocal() == 20)
+        } else if (status == 8 || status == 9 ||
+            status == 20)
         {
             dComIfGp_setDoStatusForce(0x22, 0);
-        } else if (getStatusLocal() == 21) {
+        } else if (status == 21) {
             dComIfGp_setDoStatusForce(0x22, 0);
             dComIfGp_setAStatusForce(0x2a, 0);
         } else {
@@ -2155,7 +2213,6 @@ void dMsgObject_c::setSmellTypeLocal(u8 smellType) {
     mSmellType = smellType;
     dComIfGs_onItemFirstBit(smellType);
     dComIfGs_setCollectSmell(mSmellType);
-    dComIfGs_setSelectItemIndex(2, mSmellType);
 }
 
 u8 dMsgObject_c::getSelectCursorPosLocal() {

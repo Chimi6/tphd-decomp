@@ -20,4 +20,13 @@ public:
     /* 0xD0 */ f32 field_0xd0;
 };
 
+// HD: new
+class dMsgScrnStaffRoll_c : public dMsgScrnBase_c {
+public:
+    dMsgScrnStaffRoll_c();
+    virtual ~dMsgScrnStaffRoll_c();
+
+    u8 field_0xd0[0x148 - 0xd0];
+};
+
 #endif /* MSG_SCRN_D_MSG_SCRN_STAFF_H */

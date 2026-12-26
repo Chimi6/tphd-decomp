@@ -513,7 +513,7 @@ address,file,name
 02A6C8A8,,_ZN12dMsgObject_c22isHowlHearingModeLocalEv
 02A6C8F8,,_ZN12dMsgObject_c17isHowlHearingModeEv
 02A6BA40,,_ZN12dMsgObject_c21readMessageGroupLocalEPP25mDoDvdThd_mountXArchive_c
-02A67F54,,_ZN12dMsgObject_c8stopProcEv
+02A67F54,,_ZN8JMessage8TControl18render_synchronizeEv
 02A6B2F4,,_ZN12dMsgObject_c13talkStartInitEv
 02A6A334,,_Z24dMsgObject_getTotalPricev
 02A67CA8,,_ZN12dMsgObject_c9isMsgSendEv
@@ -536,3 +536,13 @@ address,file,name
 02A69DB0,,_ZL18dMsgObject_ExecuteP12dMsgObject_c
 02A69FD8,,_ZL17dMsgObject_DeleteP12dMsgObject_c
 02A6A5EC,,_ZN20dMsgObject_HowlHIO_cC1Ev
+02A18A50,,_Z19dHdPad_isMenuAcceptv
+02A195D0,,_Z17dHdPad_isMenuBackv
+02A6C130,,_ZN12dMsgObject_c17isButtonWaitLocalEv
+02A6C1E4,,_ZN12dMsgObject_c12isButtonWaitEv
+02A6C1F0,,_ZN12dMsgObject_c13isTouchSelectEv
+02A6B968,,_ZN12dMsgObject_c15getLanguageNameEv
+02A6C5A0,,_ZN12dMsgObject_c21setStaffRollFlagLocalEh
+02A84E84,,_ZN19dMsgScrnStaffRoll_cC1Ev
+02B13ECC,,_ZN8JMessage8TControl14setMessageCodeEtt
+02B13DD8,,_ZN8JMessage8TControl23setMessageCode_inReset_EPKNS_10TProcessorEtt
