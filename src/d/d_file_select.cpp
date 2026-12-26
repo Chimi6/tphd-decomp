@@ -574,7 +574,7 @@ void dFile_select_c::dataSelectInAnmSet() {
 
     for (int i = 0; i < 3; i++) {
         if (!mIsNoData[i]) {
-            OSTime time = *mFileInfo[i]->getSaveTime();
+            OSTime time = mFileInfo[i]->getSaveTime();
             if (OSTicksToSeconds(newest) < OSTicksToSeconds(time)) {
                 newest = time;
                 mSelectNum = i;
@@ -1461,7 +1461,7 @@ void dFile_select_c::nameInputFade() {
     if (mFadeTimer == 0) {
         char name[32];
         headerTxtSet(900, 1, 1);
-        dMeter2Info_getString(899, name, NULL);
+        dName_getHorseName(name);
         dComIfGs_setHorseName(name);
         mpName->setNextNameStr(dComIfGs_getHorseName());
         mpName->initial();
@@ -3959,9 +3959,9 @@ void dFile_select_c::MemCardErrMsgWaitNoSaveSel() {
         mSelIcon->setAlphaRate(1.0f);
     
         char namebuf[32];
-        dMeter2Info_getString(0x382, namebuf, 0);
+        dName_getUserName(namebuf);
         dComIfGs_setPlayerName(namebuf);
-        dMeter2Info_getString(899, namebuf, 0);
+        dName_getHorseName(namebuf);
         dComIfGs_setHorseName(namebuf);
         mpName->setNextNameStr(dComIfGs_getPlayerName());
         mpName->initial();
@@ -4339,8 +4339,8 @@ bool dFile_select_c::fileInfoScaleAnm() {
 void dFile_select_c::nameMoveAnmInitSet(int param_1, int param_2) {
     if (param_1 == 3359) {
         field_0x0128 = true;
-    }
-    if (param_1 == 3369) {
+        mpName->entryCursor();
+    } else if (param_1 == 3369) {
         mpName->hideIcon();
     }
     mNameBasePane->setAnimation(field_0x0094);

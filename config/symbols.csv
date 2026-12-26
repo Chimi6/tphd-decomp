@@ -4373,3 +4373,13 @@ address,file,name
 101699C0,,_ZZN7dName_c10MenuSelectEvE8exitMenu
 02A8A700,src/d/d_name.cpp,_ZN10dCsr_mng_c5csr_cC1EPKc
 02A8A7DC,src/d/d_name.cpp,_ZN10dCsr_mng_c8bloObj_cC1Ev
+0294B5CC,,_ZN16dDlst_FileInfo_c4drawEv
+0294BD6C,,_ZN12dFile_info_cC1EP10JKRArchiveh
+0294BE48,,_ZN12dFile_info_cD1Ev
+0294BF1C,,_ZN12dFile_info_c11setHeartCntEP10dSv_save_c
+0294C0F0,,_ZN12dFile_info_c11setSaveDateEP10dSv_save_c
+0294C2D4,,_ZN12dFile_info_c7setItemEib
+0294C308,,_ZN12dFile_info_c11setProgressEP10dSv_save_c
+0294C620,,_ZN12dFile_info_c11setLocationEP10dSv_save_c
+0294DAD8,,_ZN12dFile_info_c11setStampNumEP10dSv_save_c
+0294DC74,,_ZN12dFile_info_c11setHeroMarkEP10dSv_save_c
