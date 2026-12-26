@@ -25,7 +25,7 @@ from rpx import ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 23  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 25  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport"}  # debug messages: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen"}  # done by the engine itself: often built into the caller
 
@@ -272,7 +272,7 @@ class Types:
                     p = self.pointee(node)
                     if p and 0 < p[0] <= 0x40 and not p[1] and not p[2]:
                         outs.append((g, p[0]))
-                    elif p and 0 < p[0] <= 0x40 and not p[1]:  # this: only when the object is a local variable
+                    elif p and 0 < p[0] <= 0x800 and not p[1]:  # this, or something big: only when it is a local variable
                         outs.append((200 + g, p[0]))
                     # what the callee only reads (100 + register): const, or a class passed by value
                     size = p[0] if p and p[1] and not p[2] else 0 if p else self.size(node)
@@ -290,6 +290,11 @@ class Types:
         r = re.search(r"\b(void|float|double|ptr|i\d+)\s*$", re.sub(r"(range|dereferenceable|dereferenceable_or_null)\([^)]*\)", "", head).strip())
         r = r[1] if r else "void"
         size = {"i1": 1, "i8": 1, "i16": 2, "i64": 8}.get(r, 4)
+        node = types[0] if types and r in ("i32", "i64") else None
+        while node and self.meta.get(node, "").startswith("!DIDerivedType") and re.search("DW_TAG_(typedef|const_type)", self.meta[node]):
+            node = self.field(node, "baseType")
+        if node and re.search(r"!DICompositeType\(tag: DW_TAG_(structure|class|union)", self.meta.get(node, "")):
+            size = 100 + self.size(node)  # in registers
         return kinds, "v" if r == "void" else "f" if r in ("float", "double") else "i", size, g, f, outs, small(head)
 
 
@@ -524,7 +529,7 @@ class Unit:
                 lines.append(f"builtin {self.where[n]:X} {n}")
         for n, (kinds, ret, size_, g, f, outs, less) in self.sigs.items():
             if n in self.where and n not in RUNTIME:
-                back = 1 if ret == "v" else 2 if ret == "f" else 4 if size_ == 8 else 3
+                back = 1 if ret == "v" else 2 if ret == "f" else 4 if size_ == 8 or size_ > 104 else 3
                 lines.append(f"sig {self.where[n]:X} {g} {f} {less} {back} {USES.get(self.where[n], 0xFFFF)} " + " ".join(f"{r} {z}" for r, z in outs if z))
         lines += [f"gap {x:X} {y:X}" for x, y in self.gaps]
         lines += [f"object {self.base[q] + v:X} {z:X}" for n, q, v, z, kind, _ in self.obj.symbols if kind == 1 and z and q in self.base]

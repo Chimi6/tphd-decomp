@@ -513,7 +513,7 @@ index 0000000..202d5e8
 +}
 +} // namespace ghs
 diff --git a/clang/lib/CodeGen/ItaniumCXXABI.cpp b/clang/lib/CodeGen/ItaniumCXXABI.cpp
-index 2f43eb6..c9df483 100644
+index 2f43eb6..1332111 100644
 --- a/clang/lib/CodeGen/ItaniumCXXABI.cpp
 +++ b/clang/lib/CodeGen/ItaniumCXXABI.cpp
 @@ -21,6 +21,7 @@
@@ -693,8 +693,20 @@ index 2f43eb6..c9df483 100644
    // In Itanium, a member function pointer is not null if 'ptr' is not null.
    llvm::Value *Ptr = Builder.CreateExtractValue(MemPtr, 0, "memptr.ptr");
  
-@@ -1387,12 +1501,14 @@ bool ItaniumCXXABI::classifyReturnType(CGFunctionInfo &FI) const {
+@@ -1385,14 +1499,26 @@ bool ItaniumCXXABI::classifyReturnType(CGFunctionInfo &FI) const {
+   if (!RD)
+     return false;
  
++  // GHS: up to 8 bytes come back in r3 and r4, the first byte at the top of r3
++  if (ghs::on(CGM.getContext()) && !RD->isEmpty() && RD->hasTrivialCopyConstructor()) {
++    uint64_t Size = CGM.getContext().getTypeSize(FI.getReturnType());
++    if (Size && Size <= 64) {
++      FI.getReturnInfo() = ABIArgInfo::getDirect(
++          llvm::Type::getIntNTy(CGM.getLLVMContext(), Size > 32 ? 64 : 32));
++      return true;
++    }
++  }
++
    // If C++ prohibits us from making a copy, return by address using the target
    // hook getSRetAddrSpace to decide the AS.
 -  if (!RD->canPassInRegisters()) {
@@ -709,7 +721,7 @@ index 2f43eb6..c9df483 100644
      return true;
    }
    return false;
-@@ -2190,6 +2306,15 @@ ItaniumCXXABI::getVTableAddressPoint(BaseSubobject Base,
+@@ -2190,6 +2316,15 @@ ItaniumCXXABI::getVTableAddressPoint(BaseSubobject Base,
        CGM.getItaniumVTableContext().getVTableLayout(VTableClass);
    VTableLayout::AddressPointLocation AddressPoint =
        Layout.getAddressPoint(Base);
@@ -725,7 +737,7 @@ index 2f43eb6..c9df483 100644
    llvm::Value *Indices[] = {
      llvm::ConstantInt::get(CGM.Int32Ty, 0),
      llvm::ConstantInt::get(CGM.Int32Ty, AddressPoint.VTableIndex),
-@@ -2306,6 +2431,13 @@ CGCallee ItaniumCXXABI::getVirtualFunctionPointer(CodeGenFunction &CGF,
+@@ -2306,6 +2441,13 @@ CGCallee ItaniumCXXABI::getVirtualFunctionPointer(CodeGenFunction &CGF,
    }
  
    uint64_t VTableIndex = CGM.getItaniumVTableContext().getMethodVTableIndex(GD);
@@ -739,7 +751,7 @@ index 2f43eb6..c9df483 100644
    llvm::Value *VFunc, *VTableSlotPtr = nullptr;
    auto &Schema = CGM.getCodeGenOpts().PointerAuth.CXXVirtualFunctionPointers;
  
-@@ -2550,6 +2682,8 @@ void ARMCXXABI::EmitReturnFromThunk(CodeGenFunction &CGF,
+@@ -2550,6 +2692,8 @@ void ARMCXXABI::EmitReturnFromThunk(CodeGenFunction &CGF,
  /************************** Array allocation cookies **************************/
  
  CharUnits ItaniumCXXABI::getArrayCookieSizeImpl(QualType elementType) {
@@ -748,7 +760,7 @@ index 2f43eb6..c9df483 100644
    // The array cookie is a size_t; pad that up to the element alignment.
    // The cookie is actually right-justified in that space.
    return std::max(CharUnits::fromQuantity(CGM.SizeSizeInBytes),
-@@ -2563,6 +2697,18 @@ Address ItaniumCXXABI::InitializeArrayCookie(CodeGenFunction &CGF,
+@@ -2563,6 +2707,18 @@ Address ItaniumCXXABI::InitializeArrayCookie(CodeGenFunction &CGF,
                                               QualType ElementType) {
    assert(requiresArrayCookie(expr));
  
@@ -767,7 +779,7 @@ index 2f43eb6..c9df483 100644
    unsigned AS = NewPtr.getAddressSpace();
  
    ASTContext &Ctx = getContext();
-@@ -2604,6 +2750,9 @@ Address ItaniumCXXABI::InitializeArrayCookie(CodeGenFunction &CGF,
+@@ -2604,6 +2760,9 @@ Address ItaniumCXXABI::InitializeArrayCookie(CodeGenFunction &CGF,
  llvm::Value *ItaniumCXXABI::readArrayCookieImpl(CodeGenFunction &CGF,
                                                  Address allocPtr,
                                                  CharUnits cookieSize) {
@@ -777,7 +789,7 @@ index 2f43eb6..c9df483 100644
    // The element size is right-justified in the cookie.
    Address numElementsPtr = allocPtr;
    CharUnits numElementsOffset = cookieSize - CGF.getSizeSize();
-@@ -2756,7 +2905,11 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
+@@ -2756,7 +2915,11 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
  
    llvm::IntegerType *guardTy;
    CharUnits guardAlignment;
@@ -790,7 +802,7 @@ index 2f43eb6..c9df483 100644
      guardTy = CGF.Int8Ty;
      guardAlignment = CharUnits::One();
    } else {
-@@ -2798,6 +2951,8 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
+@@ -2798,6 +2961,8 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
      guard->setDLLStorageClass(var->getDLLStorageClass());
      // If the variable is thread-local, so is its guard variable.
      guard->setThreadLocalMode(var->getThreadLocalMode());
@@ -799,7 +811,7 @@ index 2f43eb6..c9df483 100644
      guard->setAlignment(guardAlignment.getAsAlign());
  
      // The ABI says: "It is suggested that it be emitted in the same COMDAT
-@@ -2843,7 +2998,8 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
+@@ -2843,7 +3008,8 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
    if (!threadsafe || MaxInlineWidthInBits) {
      // Load the first byte of the guard variable.
      llvm::LoadInst *LI =
@@ -809,7 +821,7 @@ index 2f43eb6..c9df483 100644
  
      // Itanium ABI:
      //   An implementation supporting thread-safety on multiprocessor
-@@ -2875,7 +3031,7 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
+@@ -2875,7 +3041,7 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
      //   variable; all other bits are platform defined. Bit 0 shall be 0 when the
      //   variable is not initialized and 1 when it is.
      llvm::Value *V =
@@ -818,7 +830,7 @@ index 2f43eb6..c9df483 100644
              ? Builder.CreateAnd(LI, llvm::ConstantInt::get(CGM.Int8Ty, 1))
              : LI;
      llvm::Value *NeedsInit = Builder.CreateIsNull(V, "guard.uninitialized");
-@@ -2919,6 +3075,8 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
+@@ -2919,6 +3085,8 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
      CGF.EHStack.pushCleanup<CallGuardAbort>(EHCleanup, guard);
  
      CGF.EmitBlock(InitBlock);
@@ -827,7 +839,7 @@ index 2f43eb6..c9df483 100644
    } else if (!D.isLocalVarDecl()) {
      // For non-local variables, store 1 into the first byte of the guard
      // variable before the object initialization begins so that references
-@@ -2937,7 +3095,7 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
+@@ -2937,7 +3105,7 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
      // Call __cxa_guard_release.  This cannot throw.
      CGF.EmitNounwindRuntimeCall(getGuardReleaseFn(CGM, guardPtrTy),
                                  guardAddr.emitRawPointer(CGF));
