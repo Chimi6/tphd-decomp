@@ -18,6 +18,11 @@ class dMenu_Letter_c;
 class dMenu_Option_c;
 class dMenu_Ring_c;
 class dMenu_Skill_c;
+class dMenu_Stamp_c;
+class dDlst_MenuPause_c;
+class dFile_select_c;
+class dHdDialog_c;
+class dHdPadRingItems_c;
 class dMenu_save_c;
 
 BOOL dMw_UP_TRIGGER();
@@ -34,6 +39,8 @@ void dMw_onPauseWindow();
 void dMw_offPauseWindow();
 void dMw_onMenuRing();
 void dMw_offMenuRing();
+void dMw_openMenuUi();
+void dMw_closeMenuUi();
 
 class dDlst_MENU_CAPTURE_c;
 
@@ -47,34 +54,49 @@ public:
         /* 0x04 */ COLLECT_OPEN,
         /* 0x05 */ COLLECT_MOVE,
         /* 0x06 */ COLLECT_CLOSE,
-        /* 0x07 */ FMAP_OPEN,
-        /* 0x08 */ FMAP_MOVE,
-        /* 0x09 */ FMAP_CLOSE,
-        /* 0x0A */ DMAP_OPEN,
-        /* 0x0B */ DMAP_MOVE,
-        /* 0x0C */ DMAP_CLOSE,
-        /* 0x0D */ SAVE_OPEN,
-        /* 0x0E */ SAVE_MOVE,
-        /* 0x0F */ SAVE_CLOSE,
-        /* 0x10 */ OPTIONS_OPEN,
-        /* 0x11 */ OPTIONS_MOVE,
-        /* 0x12 */ OPTIONS_CLOSE,
-        /* 0x13 */ LETTER_OPEN,
-        /* 0x14 */ LETTER_MOVE,
-        /* 0x15 */ LETTER_CLOSE,
-        /* 0x16 */ FISHING_OPEN,
-        /* 0x17 */ FISHING_MOVE,
-        /* 0x18 */ FISHING_CLOSE,
-        /* 0x19 */ SKILL_OPEN,
-        /* 0x1A */ SKILL_MOVE,
-        /* 0x1B */ SKILL_CLOSE,
-        /* 0x1C */ INSECT_OPEN,
-        /* 0x1D */ INSECT_MOVE,
-        /* 0x1E */ INSECT_CLOSE,
-        /* 0x1F */ INSECT_AGITHA_OPEN1,
-        /* 0x20 */ INSECT_AGITHA_OPEN2,
-        /* 0x21 */ INSECT_AGITHA_MOVE,
-        /* 0x22 */ INSECT_AGITHA_CLOSE,
+        /* 0x07 */ RING_TO_COLLECT,  // HD: new
+        /* 0x08 */ COLLECT_TO_RING,  // HD: new
+        /* 0x09 */ FMAP_OPEN,
+        /* 0x0A */ FMAP_MOVE,
+        /* 0x0B */ FMAP_CLOSE,
+        /* 0x0C */ DMAP_OPEN,
+        /* 0x0D */ DMAP_MOVE,
+        /* 0x0E */ DMAP_CLOSE,
+        /* 0x0F */ SAVE_OPEN,
+        /* 0x10 */ SAVE_MOVE,
+        /* 0x11 */ SAVE_CLOSE,
+        /* 0x12 */ OPTIONS_OPEN,
+        /* 0x13 */ OPTIONS_MOVE,
+        /* 0x14 */ OPTIONS_CLOSE,
+        /* 0x15 */ LETTER_OPEN,
+        /* 0x16 */ LETTER_MOVE,
+        /* 0x17 */ LETTER_CLOSE,
+        /* 0x18 */ FISHING_OPEN,
+        /* 0x19 */ FISHING_MOVE,
+        /* 0x1A */ FISHING_CLOSE,
+        /* 0x1B */ SKILL_OPEN,
+        /* 0x1C */ SKILL_MOVE,
+        /* 0x1D */ SKILL_CLOSE,
+        /* 0x1E */ INSECT_OPEN,
+        /* 0x1F */ INSECT_MOVE,
+        /* 0x20 */ INSECT_CLOSE,
+        /* 0x21 */ STAMP_OPEN,  // HD: new, the stamp book
+        /* 0x22 */ STAMP_MOVE,
+        /* 0x23 */ STAMP_CLOSE,
+        /* 0x24 */ INSECT_AGITHA_OPEN1,
+        /* 0x25 */ INSECT_AGITHA_OPEN2,
+        /* 0x26 */ INSECT_AGITHA_MOVE,
+        /* 0x27 */ INSECT_AGITHA_CLOSE,
+        /* 0x28 */ FILE_SELECT_OPEN,  // HD: new, load a game from the pause menu
+        /* 0x29 */ FILE_SELECT_MOVE,
+        /* 0x2A */ FILE_SELECT_CLOSE,
+        /* 0x2B */ FILE_SELECT_LOAD,
+        /* 0x2C */ SAVE6_OPEN,  // HD: new, the save screen of type 6 (with its own music)
+        /* 0x2D */ SAVE6_MOVE,
+        /* 0x2E */ SAVE6_CLOSE,
+        /* 0x2F */ SAVE7_OPEN,  // HD: new, the save screen of type 7
+        /* 0x30 */ SAVE7_MOVE,
+        /* 0x31 */ SAVE7_CLOSE,
     };
 
     void key_wait_init(u8);
@@ -112,6 +134,22 @@ public:
     void insect_open2_init(u8);
     void insect_move_init(u8);
     void insect_close_init(u8);
+    // HD: new
+    void ring_to_collect_init(u8);
+    void collect_to_ring_init(u8);
+    void collect_stamp_open_init(u8);
+    void collect_stamp_move_init(u8);
+    void collect_stamp_close_init(u8);
+    void file_select_open_init(u8);
+    void file_select_move_init(u8);
+    void file_select_close_init(u8);
+    void file_select_load_init(u8);
+    void save6_open_init(u8);
+    void save6_move_init(u8);
+    void save6_close_init(u8);
+    void save7_open_init(u8);
+    void save7_move_init(u8);
+    void save7_close_init(u8);
     void key_wait_proc();
     void ring_open_proc();
     void ring_move_proc();
@@ -147,6 +185,22 @@ public:
     void insect_open2_proc();
     void insect_move_proc();
     void insect_close_proc();
+    // HD: new
+    void ring_to_collect_proc();
+    void collect_to_ring_proc();
+    void collect_stamp_open_proc();
+    void collect_stamp_move_proc();
+    void collect_stamp_close_proc();
+    void file_select_open_proc();
+    void file_select_move_proc();
+    void file_select_close_proc();
+    void file_select_load_proc();
+    void save6_open_proc();
+    void save6_move_proc();
+    void save6_close_proc();
+    void save7_open_proc();
+    void save7_move_proc();
+    void save7_close_proc();
     void dMw_capture_create();
     void dMw_capture_delete();
     void dMw_ring_create(u8);
@@ -157,7 +211,7 @@ public:
     bool dMw_fmap_delete(bool);
     void dMw_dmap_create();
     bool dMw_dmap_delete(bool);
-    void dMw_save_create();
+    void dMw_save_create(u8);
     bool dMw_save_delete();
     void dMw_option_create();
     bool dMw_option_delete();
@@ -169,6 +223,10 @@ public:
     bool dMw_skill_delete();
     void dMw_insect_create(u8);
     bool dMw_insect_delete();
+    void dMw_stamp_create();  // HD: new
+    bool dMw_stamp_delete();
+    void dMw_file_select_create();
+    bool dMw_file_select_delete();
     void dMw_onButtonBit(u8);
     void dMw_offButtonBit(u8);
     BOOL dMw_isButtonBit(u8);
@@ -195,42 +253,47 @@ public:
     bool isFadeNowCheck() { return mDoGph_gInf_c::getFader()->getStatus() == 1; }
 
 private:
-    /* 0x100 */ JKRExpHeap* mpHeap;
-    /* 0x104 */ STControl* mpStick;
-    /* 0x108 */ CSTControl* mpCStick;
-    /* 0x10C */ dDlst_MENU_CAPTURE_c* mpCapture;
-    /* 0x110 */ dMenu_Ring_c* mpMenuRing;
-    /* 0x114 */ dMenu_Collect_c* mpMenuCollect;
-    /* 0x118 */ dMenu_Dmap_c* mpMenuDmap;
-    /* 0x11C */ dMenu_Fmap_c* mpMenuFmap;
-    /* 0x120 */ dMenu_save_c* mpMenuSave;
+    /* 0x0FC */ JKRExpHeap* mpHeap;
+    /* 0x100 */ STControl* mpStick;
+    /* 0x104 */ CSTControl* mpCStick;
+    /* 0x108 */ dDlst_MENU_CAPTURE_c* mpCapture;
+    /* 0x10C */ dMenu_Ring_c* mpMenuRing;
+    /* 0x110 */ dMenu_Collect_c* mpMenuCollect;
+    /* 0x114 */ dMenu_Dmap_c* mpMenuDmap;
+    /* 0x118 */ dMenu_Fmap_c* mpMenuFmap;
+    /* 0x11C */ dMenu_save_c* mpMenuSave;
+    /* 0x120 */ dFile_select_c* mpFileSelect;  // HD: new
     /* 0x124 */ dMenu_Option_c* mpMenuOption;
     /* 0x128 */ dMenu_Letter_c* mpMenuLetter;
-    /* 0x12C */ dMenu_Fishing_c* mpMenuFishing;
-    /* 0x130 */ dMenu_Skill_c* mpMenuSkill;
-    /* 0x134 */ dMenu_Insect_c* mpMenuInsect;
-    /* 0x138 */ int mMemSize;
-    /* 0x13C */ f32 mFmapStageTransX;
-    /* 0x140 */ f32 mFmapStageTransZ;
-    /* 0x144 */ u8 field_0x144;
-    /* 0x145 */ u8 mButtonBits;
-    /* 0x146 */ u8 mMenuProc;
-    /* 0x147 */ u8 mShowFlag;
-    /* 0x148 */ s8 field_0x148;
-    /* 0x149 */ u8 field_0x149;
-    /* 0x14A */ u8 field_0x14A;
-    /* 0x14B */ u8 field_0x14B;
-    /* 0x14C */ u8 field_0x14C;
-    /* 0x14D */ u8 field_0x14D;
-    /* 0x14E */ u8 mFmapProcess;
-    /* 0x14F */ u8 mFmapRegionCursor;
-    /* 0x150 */ u8 mFmapStageCursor;
-    /* 0x151 */ u8 field_0x151;
-    /* 0x152 */ u8 field_0x152;
-    /* 0x153 */ u8 field_0x153;
-    /* 0x154 */ bool mPauseWindow;
-    /* 0x155 */ u8 field_hd_0x155[0x14];  // HD: new; the place is only known roughly
-    /* 0x165 */ bool mStampNotice;         // HD: new
+    /* 0x12C */ dMenu_Stamp_c* mpMenuStamp;  // HD: new
+    /* 0x130 */ dMenu_Fishing_c* mpMenuFishing;
+    /* 0x134 */ dMenu_Skill_c* mpMenuSkill;
+    /* 0x138 */ dMenu_Insect_c* mpMenuInsect;
+    /* 0x13C */ dHdPadRingItems_c* mpPadRing;  // HD: new, the ring's items on the GamePad
+    /* 0x140 */ dDlst_MenuPause_c* mpPause;  // HD: new, "look at the GamePad"
+    /* 0x144 */ dHdDialog_c* mpDialog;  // HD: new
+    /* 0x148 */ int mMemSize;
+    /* 0x14C */ f32 mFmapStageTransX;
+    /* 0x150 */ f32 mFmapStageTransZ;
+    /* 0x154 */ u8 field_0x144;
+    /* 0x155 */ u8 mButtonBits;
+    /* 0x156 */ u8 mMenuProc;
+    /* 0x157 */ u8 mShowFlag;
+    /* 0x158 */ s8 field_0x148;
+    /* 0x159 */ u8 field_0x149;
+    /* 0x15A */ u8 field_0x14A;
+    /* 0x15B */ u8 field_0x14B;
+    /* 0x15C */ u8 field_0x14C;
+    /* 0x15D */ u8 field_0x14D;
+    /* 0x15E */ u8 mFmapProcess;
+    /* 0x15F */ u8 mFmapRegionCursor;
+    /* 0x160 */ u8 mFmapStageCursor;
+    /* 0x161 */ u8 field_0x151;
+    /* 0x162 */ u8 field_0x152;
+    /* 0x163 */ u8 field_0x153;
+    /* 0x164 */ bool mPauseWindow;
+    /* 0x165 */ bool mStampNotice;  // HD: new
+    /* 0x166 */ u8 field_hd_0x166;  // HD: new, asks for the save screen of type 7
 };
 
 #endif /* D_MENU_D_MENU_WINDOW_H */
