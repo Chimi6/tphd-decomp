@@ -26,12 +26,7 @@ bool renderingDmap_c::isDrawIconSingle2(dTres_c::data_s const* i_data, bool para
 
     bool rt = false;
     int var_r27 = dTres_c::getTypeToTypeGroupNo(i_data->mType);
-    bool is_get_map = false;
     bool is_get_compass = false;
-
-    if (dMapInfo_n::chkGetMap()) {
-        is_get_map = true;
-    }
 
     if (dMapInfo_n::chkGetCompass()) {
         is_get_compass = true;

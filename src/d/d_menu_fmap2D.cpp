@@ -2544,8 +2544,8 @@ dMenu_Fmap2DTop_c::dMenu_Fmap2DTop_c(JKRExpHeap* i_heap, STControl* i_stick) {
     mpButtonA = new CPaneMgr(mpIconScreen, MULTI_CHAR('g_abtn_n'), 2, NULL);
     mpButtonB = new CPaneMgr(mpIconScreen, MULTI_CHAR('g_bbtn_n'), 2, NULL);
     mpButtonZ = new CPaneMgr(mpTitleScreen, MULTI_CHAR('j_scal_n'), 2, NULL);
-    mpButtonTextA = new CPaneMgr(mpTitleScreen, MULTI_CHAR('a_text_n'), 2, NULL);
-    mpButtonTextB = new CPaneMgr(mpTitleScreen, MULTI_CHAR('b_text_n'), 2, NULL);
+    mpButtonTextA = new CPaneMgr(mpIconScreen, MULTI_CHAR('a_text_n'), 2, NULL);
+    mpButtonTextB = new CPaneMgr(mpIconScreen, MULTI_CHAR('b_text_n'), 2, NULL);
     mpButtonTextZ = new CPaneMgr(mpTitleScreen, MULTI_CHAR('z_text_n'), 2, NULL);
     mpButtonA->setAlphaRate(0.0f);
     mpButtonB->setAlphaRate(0.0f);
@@ -2557,10 +2557,6 @@ dMenu_Fmap2DTop_c::dMenu_Fmap2DTop_c(JKRExpHeap* i_heap, STControl* i_stick) {
     mpNamePane = new CPaneMgr(mpTitleScreen, MULTI_CHAR('name_n'), 0, NULL);
     mpSubPane = new CPaneMgr(mpTitleScreen, MULTI_CHAR('sub_n_n'), 0, NULL);
 
-    if (dMeter2Info_getMapStatus() == 9) {
-        mpNamePane->hide();
-        mpSubPane->hide();
-    }
     mpContPane = new CPaneMgr(mpTitleScreen, MULTI_CHAR('cont_n'), 0, NULL);
 
     mTitlePosX = mTitlePosY = 0.0f;
@@ -2598,15 +2594,15 @@ dMenu_Fmap2DTop_c::dMenu_Fmap2DTop_c(JKRExpHeap* i_heap, STControl* i_stick) {
 
     static const u64 cont_bt[2] = {MULTI_CHAR('cont_bt1'), MULTI_CHAR('cont_bt')};
     for (int i = 0; i < 2; i++) {
-        static_cast<J2DTextBox*>(mpTitleScreen->search(cont_bt[i]))->setFont(mDoExt_getMesgFont());
-        static_cast<J2DTextBox*>(mpTitleScreen->search(cont_bt[i]))->setString(0x20, "");
+        static_cast<J2DTextBox*>(mpIconScreen->search(cont_bt[i]))->setFont(mDoExt_getMesgFont());
+        static_cast<J2DTextBox*>(mpIconScreen->search(cont_bt[i]))->setString(0x20, "");
     }
     setBButtonString(0x522, 0xff);
 
     static const u64 cont_at[2] = {MULTI_CHAR('cont_at1'), MULTI_CHAR('cont_at')};
     for (int i = 0; i < 2; i++) {
-        static_cast<J2DTextBox*>(mpTitleScreen->search(cont_at[i]))->setFont(mDoExt_getMesgFont());
-        static_cast<J2DTextBox*>(mpTitleScreen->search(cont_at[i]))->setString(0x20, "");
+        static_cast<J2DTextBox*>(mpIconScreen->search(cont_at[i]))->setFont(mDoExt_getMesgFont());
+        static_cast<J2DTextBox*>(mpIconScreen->search(cont_at[i]))->setString(0x20, "");
     }
     setAButtonString(0x527, 0xff);
 
@@ -2888,7 +2884,7 @@ void dMenu_Fmap2DTop_c::setBButtonString(u32 param_0, u8 i_alpha) {
         for (int i = 0; i < 2; i++) {
             dMeter2Info_getStringKanji(
                 param_0,
-                ((J2DTextBox*)(mpTitleScreen->search(cont_bt[i])))->getStringPtr(),
+                ((J2DTextBox*)(mpIconScreen->search(cont_bt[i])))->getStringPtr(),
                 NULL);
         }
 
@@ -2918,7 +2914,7 @@ void dMenu_Fmap2DTop_c::setAButtonString(u32 param_0, u8 i_alpha) {
         for (int i = 0; i < 2; i++) {
             dMeter2Info_getStringKanji(
                 param_0,
-                ((J2DTextBox*)(mpTitleScreen->search(cont_at[i])))->getStringPtr(),
+                ((J2DTextBox*)(mpIconScreen->search(cont_at[i])))->getStringPtr(),
                 NULL);
         }
 

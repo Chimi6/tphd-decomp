@@ -33,6 +33,13 @@ public:
     void draw();
     void update();
     bool dpdMove(s8 i_floorAll, s8 i_bottomFloor, s8 i_playerFloor, const u8* i_items, u8 i_state);
+    void baseScreenInit();
+    void mapScreenInit();
+    void setFloorMessage();
+    void createExplain();
+    void mapIconScaleSet(u8 i_isZoom);
+    void iconScaleAnmInit(f32 i_start, f32 i_end, u8 i_frame);
+    bool iconScaleAnm();
 
     void setAllTrans(f32 i_x, f32 i_y) {
         mTransX = i_x;
@@ -69,21 +76,26 @@ public:
     /* 0xD3C */ spec_c mSpec;
     /* 0xD50 */ f32 mTransX;
     /* 0xD54 */ f32 mTransY;
-    /* 0xD58 */ u8 field_0xd58[0xd60 - 0xd58];
+    /* 0xD58 */ f32 mMapWidth;
+    /* 0xD5C */ f32 mMapHeight;
     /* 0xD60 */ f32 mIconScale;
-    /* 0xD64 */ u8 field_0xd64[0xd6c - 0xd64];
+    /* 0xD64 */ f32 mScaleAnmStart;
+    /* 0xD68 */ f32 mScaleAnmEnd;
     /* 0xD6C */ f32 mTouchX;  // from the middle of the map
     /* 0xD70 */ f32 mTouchY;
     /* 0xD74 */ f32 mBackAlpha;
-    /* 0xD78 */ u8 field_0xd78[0xd80 - 0xd78];
+    /* 0xD78 */ f32 mIconPosX;
+    /* 0xD7C */ f32 mIconPosY;
     /* 0xD80 */ u8 mIsExplain;
-    /* 0xD81 */ u8 field_0xd81[2];
+    /* 0xD81 */ u8 mScaleAnmFrame;
+    /* 0xD82 */ u8 mScaleAnmTimer;
     /* 0xD83 */ bool mIsTouchLock;  // until the finger is taken away
     /* 0xD84 */ u8 mTouchMap;       // 1: the finger is on the map
     /* 0xD85 */ s8 mTouchFloor;
     /* 0xD86 */ u8 mTouchItem;
     /* 0xD87 */ u8 mTouchZoom;  // 1: larger, 0: smaller
-    /* 0xD88 */ u8 field_0xd88[4];
+    /* 0xD88 */ s8 mPlayerFloor;
+    /* 0xD89 */ u8 field_0xd89;
 };
 
 // the map of a dungeon
@@ -101,13 +113,20 @@ public:
     bool isOpen() const { return mpMapCtrl != NULL; }
 
     s8 getFloorAll() { return mFloorAll - mBottomFloor + 1; }
+    s8 getFloorPos(s8 i_floorNo) { return i_floorNo - mBottomFloor; }
     s8 getCurFloorPos();
     void drawFloorScreenBack(J2DScreen* i_screen, f32 i_transX, f32 i_transY, J2DOrthoGraph* i_graf);
     void drawFloorScreenTop(J2DScreen* i_screen, f32 i_transX, f32 i_transY, J2DOrthoGraph* i_graf);
     void setMapTexture();
     void create();
+    void screenInit();
+    void iconMoveCalc();
+    void getPlayerIconPos(s8 i_floorNo, f32 i_scale);
+    void getIconPos(s8 i_floorNo, f32 i_scale);
     void moveItems();
     void mapControl();
+    void changeFloor(bool i_isZoomOut);
+    void keepCenter();
 
     void process0_init();
     void process0_move();
@@ -138,8 +157,8 @@ public:
     /* 0x094 */ JKRArchive* mpResArchive;
     /* 0x098 */ JKRExpHeap* mpHeap;
     /* 0x09C */ JKRExpHeap* mpMapHeap;
-    /* 0x0A0 */ u8* mpItemTexBuf;
-    /* 0x0A4 */ STControl* mpSelStick;
+    /* 0x0A0 */ STControl* mpSelStick;
+    /* 0x0A4 */ STControl* mpStick;
     /* 0x0A8 */ CSTControl* mpScrollStick;
     /* 0x0AC */ dCsr_mng_c::csr_c* mpCsr;
     /* 0x0B0 */ void* mpBinData;
@@ -152,28 +171,32 @@ public:
     /* 0x0E8 */ f32 mSizeZ;
     /* 0x0EC */ f32 mDragX;
     /* 0x0F0 */ f32 mDragY;
-    /* 0x0F4 */ cXyz field_0xf4;
-    /* 0x100 */ f32 field_0x100;
-    /* 0x104 */ bool field_0x104;
-    /* 0x108 */ cXyz field_0x108;
+    /* 0x0F4 */ cXyz mCenter;     // the point the finger moved the map to
+    /* 0x100 */ f32 mCenterRate;  // 0: the player is in the middle, 1: mCenter is
+    /* 0x104 */ bool mIsCenterMoved;
+    /* 0x108 */ cXyz mPlayerPos;  // where the player was when the map was moved
     /* 0x114 */ Vec mStayIconPos[2];
     /* 0x12C */ s8 mCurFloor;
-    /* 0x12D */ s8 field_0x12d;
+    /* 0x12D */ s8 mPrevFloor;
     /* 0x12E */ s8 mFloorAll;
     /* 0x12F */ s8 mBottomFloor;
     /* 0x130 */ s8 mPlayerFloor;
     /* 0x131 */ s8 mBossFloor;
     /* 0x132 */ u8 mItem[3];
-    /* 0x135 */ u8 field_0x135[2];
+    /* 0x135 */ u8 mItemNo;  // the item that is explained
+    /* 0x136 */ u8 mFloorAnmFrame;
     /* 0x137 */ u8 mProcess;
-    /* 0x138 */ u8 field_0x138;
+    /* 0x138 */ u8 mExplainStatus;
     /* 0x139 */ u8 mKeyNum;
-    /* 0x13A */ u8 field_0x13a[2];
-    /* 0x13C */ u8 field_0x13c;
+    /* 0x13A */ u8 mPoeFound;
+    /* 0x13B */ u8 mPoeAll;
+    /* 0x13C */ u8 mIsZoom;
     /* 0x13D */ u8 field_0x13d;
-    /* 0x13E */ u8 field_0x13e;
-    /* 0x13F */ u8 field_0x13f[3];
-    /* 0x142 */ u8 field_0x142;
+    /* 0x13E */ u8 mDragState;  // 2: the finger moves the map
+    /* 0x13F */ u8 mIsFirstZoom;
+    /* 0x140 */ u8 mIsMapTouch;
+    /* 0x141 */ u8 mIsZoomMove;
+    /* 0x142 */ u8 mIsZoomOut;  // after the floor has changed
 };
 
 // the map of the field
