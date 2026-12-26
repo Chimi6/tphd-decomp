@@ -1302,6 +1302,7 @@ static int npc_ks_demo_02(npc_ks_class* i_this) {
                 anm_init(i_this, 25, 2.0f, 0, 1.0f);
                 i_this->sound.startCreatureVoice(Z2SE_KOSARU_V_JUMP, -1);
                 actor->speedF = 0.0f;
+                dComIfGp_getEvent()->reset(actor);
                 leader->demo_mode = 60;
             }
             break;
@@ -2803,7 +2804,6 @@ static void demo_camera(npc_ks_class* i_this) {
             if (mae.x * mae.x + mae.z * mae.z < 10000.0f) {
                 OS_REPORT("////////KS PL REVISED \n");
                 i_this->demo_way.x += + 200.0f + JREG_F(7);
-                i_this->demo_way.z += JREG_F(8);
             }
 
             i_this->demo_eye = actor->eyePos;
@@ -6834,9 +6834,12 @@ static int daNpc_Ks_Execute(npc_ks_class* i_this) {
         setPlayerPosAndAngle(&ato, actor->home.angle.y);
 
         if (i_this->field_0x620 == 2) {
-            if (i_this->field_0x604 < 0 && i_this->field_0x602 < 0) {
+            // HD: the right moment lasts longer, the button shows only in its first half
+            if (i_this->field_0x604 < 950 && i_this->field_0x602 < 2500) {
                 dComIfGp_event_offHindFlag(2);
-                dComIfGp_setDoStatusForce(1, 2);
+                if (i_this->field_0x604 < 475) {
+                    dComIfGp_setDoStatusForce(1, 2);
+                }
             }
 
             player->changeDemoParam0(1);
@@ -7426,6 +7429,7 @@ static int daNpc_Ks_Create(fopAc_ac_c* actor) {
                                 &i_this->AcchCir, fopAcM_GetSpeed_p(actor), NULL, NULL);
         i_this->AcchCir.SetWall(50.0f, 50.0f);
         i_this->count = cM_rndF(65536.0f);
+        i_this->mCallAccepted = -1;
         saru_p[i_this->set_id] = i_this;
 
         if (arg0 != 0 && i_this->monkey_room_no < 8) {

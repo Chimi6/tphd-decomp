@@ -304,7 +304,7 @@ int daNpc_ZelR_c::isDelete() {
     
     switch (mType) {
         case TYPE_0:
-            return daNpcT_chkEvtBit(0x2d) != 0;
+            return daNpcT_chkEvtBit(0x2d) == 0;  // HD: the other way round
         default:
             return 1;
     }
@@ -331,7 +331,7 @@ void daNpc_ZelR_c::afterJntAnm(int param_1) {
     if (param_1 == 1) {
         mDoMtx_stack_c::YrotM(mStagger.getAngleZ(1));
         mDoMtx_stack_c::ZrotM(-mStagger.getAngleX(1));
-    } else if (param_1 == 3) {
+    } else if (param_1 == 4) {
         mDoMtx_stack_c::YrotM(mStagger.getAngleZ(0));
         mDoMtx_stack_c::ZrotM(-mStagger.getAngleX(0));
     }
@@ -419,7 +419,7 @@ BOOL daNpc_ZelR_c::evtTalk() {
 
 BOOL daNpc_ZelR_c::evtCutProc() {
     BOOL rv = FALSE;
-    int staffId = dComIfGp_getEventManager().getMyStaffId("ZelR", this, -1);
+    int staffId = dComIfGp_getEventManager().getMyStaffId("ZelRo", this, -1);
     if (staffId != -1) {
         mStaffId = staffId;
         int actIdx = dComIfGp_getEventManager().getMyActIdx(mStaffId, &mCutNameList, 1, 0, 0);
