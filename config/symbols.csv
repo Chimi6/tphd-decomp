@@ -99,7 +99,7 @@ address,file,name
 028D8C48,,_ZN13dInputState_c8getStickEv
 1012D554,,g_inputMaps
 028D9EB8,src/d/d_camera.cpp,_ZL12checkFreeAimv
-028E1F08,,_ZN9dCamera_c10initializeEP12camera_classP10fopAc_ac_cjj
+028E1F08,,_ZN9dCamera_c10initializeEP12camera_classP10fopAc_ac_cmm
 028E19E0,,_ZN9dCamera_c7initPadEv
 028E1924,,_ZN9dCamera_c11initMonitorEv
 028E1D7C,,_ZN9dCamera_c19setStageMapToolDataEv
@@ -107,3 +107,10 @@ address,file,name
 028E3184,,_ZN9dCamera_cC1EP12camera_class
 10145274,src/d/d_camera.cpp,_ZGVZN9dCamera_c8nextModeElE6lockon
 10145278,src/d/d_camera.cpp,_ZZN9dCamera_c8nextModeElE6lockon
+02BEAE24,,_ZN7cSAngleC1ERKS_
+02BEB87C,,_ZN7cSGlobeC1ERKS_
+02C411F4,,tanf
+02BF0CC8,,_Z25cM3d_Len3dSqPntAndSegLinePK8cM3dGLinPK3VecPS2_Pf
+028FE93C,,_ZN9dCstick_c5ShiftEm
+028FF144,,_ZN11dCamSetup_c14PlayerHideDistEv
+028FED60,,_ZN11dCamParam_c11SearchStyleEm

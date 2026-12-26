@@ -138,7 +138,7 @@ static cXyz relationalPos2(fopAc_ac_c* i_actor1, fopAc_ac_c* i_actor2, cXyz* par
         globe2.U(diff_globe.U() + globe2.U());
         diff_globe.R(0.5f * diff_globe.R() * angle.Cos() * param_3);
         cXyz ret = mid + diff_globe.Xyz() + globe2.Xyz();
-        return ret;
+        return cXyz(ret.x, ret.y, ret.z);
     }
 }
 
@@ -1017,6 +1017,12 @@ void dCamera_c::debugDrawInit() {
 #endif
 }
 
+// HD: the option to aim without the lock-on button is on, and the button is not held
+static bool checkFreeAim() {
+    static dInputAction_c lockon("LockOn");
+    return !lockon.get()->checkHold() && (dComIfGs_getOptCameraControl() & 0x10);
+}
+
 bool dCamera_c::Run() {
     daAlink_c* link = daAlink_getAlinkActorClass();
     daMidna_c* midna = daPy_py_c::getMidnaActor();
@@ -1192,11 +1198,9 @@ bool dCamera_c::Run() {
         if (mCamParam.CheckFlag(0x4)) {
             mBumpCheckFlags = 0x0;
         }
-#if PLATFORM_WII
-        if (mCurMode == 7 && !dComIfGp_checkPlayerStatus0(mPadID, 0x200000)) {
+        if (mCurMode == 7 && checkFreeAim() && !dComIfGp_checkPlayerStatus0(mPadID, 0x200000)) {
             mBumpCheckFlags = 0x2000;
         }
-#endif
     }
 
     mFovy = mViewCache.mFovy;
@@ -1221,6 +1225,9 @@ bool dCamera_c::Run() {
     } else {
         mControlledYaw = mDirection.U().Inv();
     }
+
+    // HD: here Link is told whether the angle is held (020CFE10, a new function of daAlink_c
+    // that d_a_alink.h does not have yet): link->...(mFakeAngleSys.field_0x0)
 
     if (mCamSetup.CheckFlag(0x8000)) {
         int x = 20;
@@ -1656,12 +1663,6 @@ void dCamera_c::SetTagData(fopAc_ac_c* param_0, s32 param_1, u16 param_2, u8 par
 
 void dCamera_c::setRoomMapToolData(dCamMapToolData* i_toolData, s32 param_1, s32 i_roomNo) {
     i_toolData->Set(param_1, i_roomNo, NULL, 0xFF, 0xFF);
-}
-
-// HD: the option to aim without the lock-on button is on, and the button is not held
-static bool checkFreeAim() {
-    static dInputAction_c lockon("LockOn");
-    return !lockon.get()->checkHold() && (dComIfGs_getOptCameraControl() & 0x10);
 }
 
 s32 dCamera_c::nextMode(s32 i_curMode) {
@@ -2443,7 +2444,7 @@ cXyz dCamera_c::relationalPos(fopAc_ac_c* i_actor1, fopAc_ac_c* i_actor2, cXyz* 
         offset_globe.U(delta_globe.U() + offset_globe.U());
         delta_globe.R(0.5f * delta_globe.R() * angle.Cos() * param_3);
         cXyz ret = mid + delta_globe.Xyz() + offset_globe.Xyz();
-        return ret;
+        return cXyz(ret.x, ret.y, ret.z);
     }
 }
 
@@ -2811,7 +2812,7 @@ cSAngle dCamera_c::forwardCheckAngle() {
     if (ret <= cSAngle::_0) {
         ret *= 0.75f;
     }
-    return ret;
+    return cSAngle(ret);
 }
 
 bool dCamera_c::bumpCheck(u32 i_flags) {
@@ -2956,7 +2957,19 @@ bool dCamera_c::bumpCheck(u32 i_flags) {
     cXyz vec = eye + norm_dir_vec * gaze_back_margin;
     bool var_r26 = false;
 
-    if (i_flags & 0xb7) {
+    if (checkFreeAim() && (i_flags & 0x2000)) {
+        // HD: free aiming keeps the camera close when something is behind it
+        f32 radius = direction.R();
+        vec = eye + norm_dir_vec * 20.0f;
+        if (lineBGCheck(&center, &vec, 0x40b7)) {
+            setFlag(0x80);
+            if (radius > 70.0f) {
+                radius = 70.0f;
+            }
+        }
+        direction.R(mDirection.R() + (radius - mDirection.R()) * 0.25f);
+        eye = center + direction.Xyz();
+    } else if (i_flags & 0xb7) {
         if (lineBGCheck(&center, &vec, &lin_chk1, i_flags)) {
 #if DEBUG
             dDbgCamera.SetlChk(lin_chk1);
@@ -5467,7 +5480,8 @@ bool dCamera_c::talktoCamera(s32 param_0) {
             sp288.Val(sp540.U() - directionOf(listener));
             sp15B0 = positionOf(listener) + dCamMath::xyzRotateY(sp15BC, sp288);
             sp15BC = attentionPos(speaker) - positionOf(speaker);
-            sp288.Val(sp540.U().Inv() - directionOf(speaker));
+            cSAngle speaker_dir = directionOf(speaker);
+            sp288.Val(sp540.U().Inv() - speaker_dir);
             sp15A4 = positionOf(speaker) + dCamMath::xyzRotateY(sp15BC, sp288);
         }
 
@@ -10403,6 +10417,10 @@ bool dCamera_c::currentEvCamera() {
         mBumpCheckFlags = 0;
     }
 
+    if (checkFreeAim() && mCurMode == 7 && !dComIfGp_checkPlayerStatus0(mPadID, 0x200000)) {
+        mBumpCheckFlags = 0x2000;
+    }
+
     return true;
 }
 
@@ -10838,20 +10856,14 @@ static void view_setup(camera_process_class* i_this) {
     dComIfGd_setViewport(viewport);
     dComIfGd_setView(view);
 
-    f32 far;
-    f32 var_f30;
+    // HD: things are drawn at least up to 18000
+    f32 far = dStage_stagInfo_GetCullPoint(dComIfGp_getStageStagInfo());
+    if (far <= 18000.0f) {
+        far = 18000.0f;
+    }
+
     if (getComStat(8)) {
         far = view->far;
-    } else {
-#if DEBUG
-        if (g_envHIO.mOther.mAdjustCullFar != 0) {
-            var_f30 = g_envHIO.mOther.mCullFarValue;
-        } else
-#endif
-        {
-            var_f30 = dStage_stagInfo_GetCullPoint(dComIfGp_getStageStagInfo());
-        }
-        far = var_f30;
     }
 
     mDoLib_clipper::setup(view->fovy, view->aspect, view->near, far);
