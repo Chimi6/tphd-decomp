@@ -1088,7 +1088,7 @@ void daAlink_c::setShapeAngleToTalkActor() {
             (partner_name != fpcNm_Tag_Mwait_e || !static_cast<daTagMwait_c*>(partner_p)->checkEndMessage()) &&
             (partner_name != fpcNm_Tag_Mhint_e || !static_cast<daTagMhint_c*>(partner_p)->checkNoAttention()) &&
             (partner_name != fpcNm_Tag_Mstop_e || !static_cast<daTagMstop_c*>(partner_p)->checkNoAttention()) &&
-            partner_name != fpcNm_MIDNA_e)
+            partner_name != fpcNm_Obj_WindStone_e && partner_name != fpcNm_MIDNA_e)
         {
             s16 target;
             if (partner_name == fpcNm_Tag_Mhint_e || partner_name == fpcNm_Tag_Mstop_e) {
@@ -1307,7 +1307,9 @@ BOOL daAlink_c::checkDeadAction(int param_0) {
 
                 return commonFallInit(1);
             }
-        } else if (dComIfGs_getLife() == 0 && !checkResetFlg0(RFLG0_UNK_400) && dComIfGs_checkBottle(dItemNo_FAIRY_e)) {
+        } else if (dComIfGs_getLife() == 0 && !checkResetFlg0(RFLG0_UNK_400) && dComIfGs_checkBottle(dItemNo_FAIRY_e) &&
+                   dComIfG_getHdTrial() == NULL)
+        {
             makeFairy(&current.pos, 0);
             dComIfGs_setBottleItemIn(dItemNo_FAIRY_e, dItemNo_EMPTY_BOTTLE_e);
         }
