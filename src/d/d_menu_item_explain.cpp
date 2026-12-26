@@ -7,6 +7,10 @@
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/d_menu_item_explain.h"
+#include "d/d_hd_screen.h"
+#include "d/d_input_action.h"
+#include "d/d_menu_window.h"
+#include "d/d_pane_class.h"
 #include "JSystem/J2DGraph/J2DTextBox.h"
 #include "JSystem/JKernel/JKRExpHeap.h"
 #include "JSystem/JUtility/JUTTexture.h"
@@ -42,7 +46,7 @@ static moveFunc move_process[] = {
 };
 
 dMenu_ItemExplain_c::dMenu_ItemExplain_c(JKRExpHeap* i_heap, JKRArchive* i_archive,
-                                         STControl* i_stick, bool param_3) {
+                                         bool param_3) {
     static const u64 name_tag[4] = {
         MULTI_CHAR('item_n04'),
         MULTI_CHAR('item_n05'),
@@ -81,19 +85,19 @@ dMenu_ItemExplain_c::dMenu_ItemExplain_c(JKRExpHeap* i_heap, JKRArchive* i_archi
     field_0xde = 0;
     offForceButton();
     trans(0.0f, 0.0f);
-    field_0x74 = 0;
-    field_0x14 = 0;
+    mpSetScreen = 0;
+    mpSetInfoText = 0;
     for (int i = 0; i < 4; i++) {
-        field_0x28[i] = 0;
+        mpSetNameText[i] = 0;
     }
     for (int i = 0; i < 2; i++) {
-        field_0x44[i] = 0;
-        field_0xa0[i] = 0;
+        mpSetParent[i] = 0;
+        mpSetButton[i] = 0;
     }
-    field_0x50 = 0;
-    field_0x5c = 0;
+    mpSetLabel = 0;
+    mpSetBase = 0;
     for (int i = 0; i < 3; i++) {
-        field_0x60[i] = 0;
+        mpTriangle[i] = 0;
     }
     field_0xdc = 0;
     mpInfoString = new dMsgString_c(1);
@@ -106,24 +110,25 @@ dMenu_ItemExplain_c::dMenu_ItemExplain_c(JKRExpHeap* i_heap, JKRArchive* i_archi
     mDescAlpha = 0.0f;
     field_0x78 = 0;
     mAlphaRatio = 201.0f;
-#if VERSION == VERSION_GCN_JPN
-    mpInfoText = new CPaneMgr(mpInfoScreen, MULTI_CHAR('i_text4'), 0, NULL);
-    mpInfoScreen->search(MULTI_CHAR('i_text1'))->hide();
-#else
-    mpInfoText = new CPaneMgr(mpInfoScreen, MULTI_CHAR('i_text1'), 0, NULL);
-    mpInfoScreen->search(MULTI_CHAR('i_text4'))->hide();
-#endif
+    // HD: the language is chosen at run time
+    if (dComIfGp_getLanguage() == 0) {
+        mpInfoText = new CPaneMgr(mpInfoScreen, MULTI_CHAR('i_text4'), 0, NULL);
+        mpInfoScreen->search(MULTI_CHAR('i_text1'))->hide();
+    } else {
+        mpInfoText = new CPaneMgr(mpInfoScreen, MULTI_CHAR('i_text1'), 0, NULL);
+        mpInfoScreen->search(MULTI_CHAR('i_text4'))->hide();
+    }
     ((J2DTextBox*)(mpInfoText->getPanePtr()))->setFont(mDoExt_getMesgFont());
-    ((J2DTextBox*)(mpInfoText->getPanePtr()))->setString(0x200, "");
+    ((J2DTextBox*)(mpInfoText->getPanePtr()))->setString(0x400, "");
     mpInfoText->show();
     for (int i = 0; i < 4; i++) {
-#if VERSION == VERSION_GCN_JPN
-        mpNameText[i] = new CPaneMgr(mpInfoScreen, name_tag[i], 0, NULL);
-        mpInfoScreen->search(fame_tag[i])->hide();
-#else
-        mpNameText[i] = new CPaneMgr(mpInfoScreen, fame_tag[i], 0, NULL);
-        mpInfoScreen->search(name_tag[i])->hide();
-#endif
+        if (dComIfGp_getLanguage() == 0) {
+            mpNameText[i] = new CPaneMgr(mpInfoScreen, name_tag[i], 0, NULL);
+            mpInfoScreen->search(fame_tag[i])->hide();
+        } else {
+            mpNameText[i] = new CPaneMgr(mpInfoScreen, fame_tag[i], 0, NULL);
+            mpInfoScreen->search(name_tag[i])->hide();
+        }
         ((J2DTextBox*)(mpNameText[i]->getPanePtr()))->setFont(mDoExt_getMesgFont());
         ((J2DTextBox*)(mpNameText[i]->getPanePtr()))->setString(0x20, "");
     }
@@ -157,11 +162,51 @@ dMenu_ItemExplain_c::dMenu_ItemExplain_c(JKRExpHeap* i_heap, JKRArchive* i_archi
         mpItemNumTex[i] = new J2DPicture(texResource);
         mpInfoScreen->search(MULTI_CHAR('info_n1'))->appendChild(mpItemNumTex[i]);
         mpItemNumTex[i]->move(i * 16.0f + (mpInfoIcon->getPosX() + mpInfoIcon->getSizeX() * 0.5f),
-                              mpInfoIcon->getPosY() + mpInfoIcon->getSizeY() - 3.0f);
+                              mpInfoIcon->getPosY() + mpInfoIcon->getSizeY());
         mpItemNumTex[i]->resize(16.0f, 16.0f);
     }
 
-    if (param_3 == 1) {
+    if (field_0xe5 == 1) {
+        // HD: the same text in the layout with the buttons
+        mpSetScreen = new J2DScreen();
+        mpSetScreen->setPriority("zelda_item_set_info.blo", 0x20000, mpArchive);
+        mpSetParent[0] = new CPaneMgr(mpSetScreen, MULTI_CHAR('n_all'), 2, NULL);
+        mpSetParent[1] = new CPaneMgr(mpSetScreen, MULTI_CHAR('n_all1'), 2, NULL);
+        mpSetLabel = new CPaneMgr(mpSetScreen, MULTI_CHAR('label_n'), 0, NULL);
+        mpSetBase = new CPaneMgrAlpha(mpSetScreen, MULTI_CHAR('base_a_n'), 2, NULL);
+        if (dComIfGp_getLanguage() == 0) {
+            mpSetInfoText = new CPaneMgr(mpSetScreen, MULTI_CHAR('i_text4'), 0, NULL);
+            mpSetScreen->search(MULTI_CHAR('i_text1'))->hide();
+        } else {
+            mpSetInfoText = new CPaneMgr(mpSetScreen, MULTI_CHAR('i_text1'), 0, NULL);
+            mpSetScreen->search(MULTI_CHAR('i_text4'))->hide();
+        }
+        ((J2DTextBox*)(mpSetInfoText->getPanePtr()))->setFont(mDoExt_getMesgFont());
+        ((J2DTextBox*)(mpSetInfoText->getPanePtr()))->setString(0x200, "");
+        mpSetInfoText->show();
+        for (int i = 0; i < 4; i++) {
+            // the other names are hidden in the first layout, not in this one
+            if (dComIfGp_getLanguage() == 0) {
+                mpSetNameText[i] = new CPaneMgr(mpSetScreen, name_tag[i], 0, NULL);
+                mpInfoScreen->search(fame_tag[i])->hide();
+            } else {
+                mpSetNameText[i] = new CPaneMgr(mpSetScreen, fame_tag[i], 0, NULL);
+                mpInfoScreen->search(name_tag[i])->hide();
+            }
+            ((J2DTextBox*)(mpSetNameText[i]->getPanePtr()))->setFont(mDoExt_getMesgFont());
+            ((J2DTextBox*)(mpSetNameText[i]->getPanePtr()))->setString(0x20, "");
+        }
+        mpTriangle[0] = new CPaneMgrAlpha(mpSetScreen, MULTI_CHAR('tri_un'), 0, NULL);
+        mpTriangle[0]->setAlphaRate(0.0f);
+        mpTriangle[1] = new CPaneMgrAlpha(mpSetScreen, MULTI_CHAR('tri_l'), 0, NULL);
+        mpTriangle[1]->setAlphaRate(0.0f);
+        mpTriangle[2] = new CPaneMgrAlpha(mpSetScreen, MULTI_CHAR('tri_r'), 0, NULL);
+        mpTriangle[2]->setAlphaRate(0.0f);
+        mpSetButton[0] = mpSetScreen->search(MULTI_CHAR('jbtn_n'));
+        mpSetButton[1] = mpSetScreen->search(MULTI_CHAR('bbtn_n'));
+    }
+
+    if (param_3) {
         texResource = (ResTIMG*)dComIfGp_getMain2DArchive()->getResource('TIMG', "tt_block8x8.bti");
         mpBackTex = new J2DPicture(texResource);
         mpBackTex->setBlackWhite(JUtility::TColor(0, 0, 0, 0), JUtility::TColor(0, 0, 0, 0xff));
@@ -170,11 +215,9 @@ dMenu_ItemExplain_c::dMenu_ItemExplain_c(JKRExpHeap* i_heap, JKRArchive* i_archi
         mpBackTex = NULL;
     }
     mpArrow = NULL;
-    if (i_stick != NULL) {
-        mpSelect_c = NULL;
-    } else {
-        mpSelect_c = NULL;
-    }
+    mpSelect_c = NULL;
+    mpHeap->getTotalFreeSize();
+    mpHeap->getTotalFreeSize();
 }
 
 dMenu_ItemExplain_c::~dMenu_ItemExplain_c() {
@@ -205,44 +248,44 @@ dMenu_ItemExplain_c::~dMenu_ItemExplain_c() {
         mpNameText[i] = NULL;
     }
 
-    if (field_0x74 != NULL) {
-        delete field_0x74;
-        field_0x74 = NULL;
+    if (mpSetScreen != NULL) {
+        delete mpSetScreen;
+        mpSetScreen = NULL;
     }
 
     for (int i = 0; i < 2; i++) {
-        if (field_0x44[i] != NULL) {
-            delete field_0x44[i];
-            field_0x44[i] = NULL;
+        if (mpSetParent[i] != NULL) {
+            delete mpSetParent[i];
+            mpSetParent[i] = NULL;
         }
     }
 
-    if (field_0x50 != NULL) {
-        delete field_0x50;
-        field_0x50 = NULL;
+    if (mpSetLabel != NULL) {
+        delete mpSetLabel;
+        mpSetLabel = NULL;
     }
 
-    if (field_0x5c != NULL) {
-        delete field_0x5c;
-        field_0x5c = NULL;
+    if (mpSetBase != NULL) {
+        delete mpSetBase;
+        mpSetBase = NULL;
     }
 
-    if (field_0x14 != NULL) {
-        delete field_0x14;
-        field_0x14 = NULL;
+    if (mpSetInfoText != NULL) {
+        delete mpSetInfoText;
+        mpSetInfoText = NULL;
     }
 
     for (int i = 0; i < 4; i++) {
-        if (field_0x28[i] != NULL) {
-            delete field_0x28[i];
-            field_0x28[i] = NULL;
+        if (mpSetNameText[i] != NULL) {
+            delete mpSetNameText[i];
+            mpSetNameText[i] = NULL;
         }
     }
 
     for (int i = 0; i < 3; i++) {
-        if (field_0x60[i] != NULL) {
-            delete field_0x60[i];
-            field_0x60[i] = NULL;
+        if (mpTriangle[i] != NULL) {
+            delete mpTriangle[i];
+            mpTriangle[i] = NULL;
         }
     }
 
@@ -298,6 +341,9 @@ void dMenu_ItemExplain_c::move() {
     }
     if (g_ringHIO.mItemDescAlpha != mDescAlpha) {
         mDescAlpha = g_ringHIO.mItemDescAlpha;
+        if (mpSetBase != NULL) {
+            mpSetBase->setAlphaRate(mDescAlpha);
+        }
     }
 }
 
@@ -309,24 +355,61 @@ void dMenu_ItemExplain_c::draw(J2DOrthoGraph* i_graph) {
                 mpParent[i]->paneTrans(field_0xd4 + g_ringHIO.mItemDescPosX,
                                        field_0xd8 + g_ringHIO.mItemDescPosY);
             }
+            if (mpSetParent[i] != NULL) {
+                mpSetParent[i]->scale(g_ringHIO.mItemDescScale, g_ringHIO.mItemDescScale);
+                mpSetParent[i]->paneTrans(field_0xd4 + g_ringHIO.mItemDescPosX,
+                                          field_0xd8 + g_ringHIO.mItemDescPosY);
+            }
         }
         mpLabel->scale(g_ringHIO.mItemDescTitleScale, g_ringHIO.mItemDescTitleScale);
         mpLabel->paneTrans(g_ringHIO.mItemDescTitlePosX, g_ringHIO.mItemDescTitlePosY);
+        if (mpSetLabel != NULL) {
+            mpSetLabel->scale(g_ringHIO.mItemDescTitleScale, g_ringHIO.mItemDescTitleScale);
+            mpSetLabel->paneTrans(g_ringHIO.mItemDescTitlePosX, g_ringHIO.mItemDescTitlePosY);
+        }
         if (mpBackTex != NULL) {
             mpBackTex->draw(0.0f, 0.0f, FB_WIDTH_BASE, FB_HEIGHT_BASE, false, false, false);
         }
-        if (field_0xc8 != field_0xd0) {
+        if (field_0xc8 != field_0xd0 || field_0xde != field_hd_0xd8 || field_0xdf != field_hd_0xd9) {
             field_0xd0 = field_0xc8;
+            field_hd_0xd8 = field_0xde;
+            field_hd_0xd9 = field_0xdf;
             for (int i = 0; i < 4; i++) {
                 mpInfoString->getString(field_0xcc, (J2DTextBox*)mpNameText[i]->getPanePtr(), NULL,
                                         NULL, NULL, 0);
+                if (mpSetNameText[i] != NULL) {
+                    mpInfoString->getString(field_0xcc, (J2DTextBox*)mpSetNameText[i]->getPanePtr(),
+                                            NULL, NULL, NULL, 0);
+                }
             }
-            mpInfoString->getString(field_0xc8, (J2DTextBox*)mpInfoText->getPanePtr(), NULL, NULL,
-                                    NULL, 0);
+            CPaneMgr* text = field_0xe6 != 0 && mpSetInfoText != NULL ? mpSetInfoText : mpInfoText;
+            mpInfoString->getString(field_0xc8, (J2DTextBox*)text->getPanePtr(), NULL, NULL, NULL, 0);
         }
-        mpInfoScreen->draw(0.0f, 0.0f, (J2DGrafContext*)i_graph);
-        mpInfoString->drawOutFontLocal((J2DTextBox*)mpInfoText->getPanePtr(), -1.0f);
-        drawKantera();
+        if (mpSetScreen != NULL && field_0xe6 != 0) {
+            // the arrows at the buttons fade in and out
+            field_0xdc++;
+            if ((s16)field_0xdc >= g_drawHIO.field_0x422 + g_drawHIO.field_0x424) {
+                field_0xdc = 0;
+            }
+            s16 frame = field_0xdc;
+            f32 alpha;
+            if (frame < g_drawHIO.field_0x422) {
+                alpha = (f32)frame / (f32)g_drawHIO.field_0x422;
+            } else {
+                alpha = (f32)(g_drawHIO.field_0x422 + g_drawHIO.field_0x424 - frame) / (f32)g_drawHIO.field_0x424;
+            }
+            for (int i = 0; i < 3; i++) {
+                if (mpTriangle[i] != NULL) {
+                    mpTriangle[i]->setAlphaRate(alpha);
+                }
+            }
+            mpSetScreen->draw(0.0f, 0.0f, (J2DGrafContext*)i_graph);
+            mpInfoString->drawOutFontLocal((J2DTextBox*)mpSetInfoText->getPanePtr(), -1.0f);
+        } else {
+            mpInfoScreen->draw(0.0f, 0.0f, (J2DGrafContext*)i_graph);
+            mpInfoString->drawOutFontLocal((J2DTextBox*)mpInfoText->getPanePtr(), -1.0f);
+            drawKantera();
+        }
         if (mpSelect_c != NULL) {
             // the magic numbers here are correlated with the framebuffer size, but
             // were likely either chosen by hand or had multiple arithmetic
@@ -343,7 +426,7 @@ void dMenu_ItemExplain_c::draw(J2DOrthoGraph* i_graph) {
 void dMenu_ItemExplain_c::drawKantera() {
     if (field_0xe1 == 0x48) {
         mpKanteraMeter->setPos(mpInfoIcon->getGlobalPosX() + -57.0f,
-                               mpInfoIcon->getGlobalPosY() + mpInfoIcon->getSizeY() + 5.0f);
+                               mpInfoIcon->getGlobalPosY() + mpInfoIcon->getSizeY() + 43.0f);
         mpKanteraMeter->setScale(1.0f, 1.0f);
         mpKanteraMeter->setNowGauge(dComIfGs_getMaxOil(), dComIfGs_getOil());
         mpKanteraMeter->setAlphaRate(mpInfoIcon->getAlphaRate());
@@ -440,24 +523,35 @@ void dMenu_ItemExplain_c::move_proc() {
     if (field_0xe1 == 0x25 && field_0xe5 == 2 && mpArrow != NULL) {
         mpArrow->arwAnimeMove();
     }
-    if (!mDoCPd_c::getTrigA(PAD_1) && !mDoCPd_c::getTrigB(PAD_1) && mForceButton == 0) {
-        if (field_0xe7 == 0) {
-            return;
-        }
-        if (!mDoCPd_c::getTrigX(PAD_1) && !mDoCPd_c::getTrigY(PAD_1)) {
-            return;
-        }
+    // HD: the text also closes with "Info" or by a touch
+    static dInputAction_c infoAction("Info");
+    static dInputAction_c touchAction("LEGACY_cursor");
+
+    bool isDRC = dHdController_c::getInstance()->getType() == dHdController_c::DRC_e;
+    bool isEnd;
+    if (field_0xe5 == 1) {
+        isEnd = dMw_A_TRIGGER() || dMw_B_TRIGGER() || infoAction.get()->checkTrig() ||
+                (isDRC && touchAction.get()->checkTrig());
+    } else {
+        isEnd = dMw_A_TRIGGER() || dMw_B_TRIGGER() || touchAction.get()->checkTrig() || mForceButton != 0 ||
+                (field_0xe7 != 0 && (mDoCPd_c::getTrigX(PAD_1) || mDoCPd_c::getTrigY(PAD_1)));
     }
+    if (!isEnd) {
+        return;
+    }
+
     if (mForceButton != 0) {
         mEndButton = 6;
-    } else if (mDoCPd_c::getTrigA(PAD_1)) {
+    } else if (dMw_A_TRIGGER()) {
         mEndButton = 1;
-    } else if (mDoCPd_c::getTrigB(PAD_1)) {
+    } else if (dMw_B_TRIGGER()) {
         mEndButton = 2;
     } else if (mDoCPd_c::getTrigX(PAD_1)) {
         mEndButton = 3;
     } else if (mDoCPd_c::getTrigY(PAD_1)) {
         mEndButton = 4;
+    } else if (infoAction.get()->checkTrig()) {
+        mEndButton = 7;
     }
     mStatus = 5;
     Z2GetAudioMgr()->seStart(Z2SE_SY_EXP_WIN_CLOSE, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);

@@ -3,6 +3,7 @@
 
 #include "d/d_drawlist.h"
 
+class CPaneMgrAlpha;
 class CPaneMgr;
 class J2DTextBox;
 class STControl;
@@ -16,7 +17,7 @@ class J2DOrthoGraph;
 
 class dMenu_ItemExplain_c {
 public:
-    dMenu_ItemExplain_c(JKRExpHeap*, JKRArchive*, STControl*, bool);
+    dMenu_ItemExplain_c(JKRExpHeap*, JKRArchive*, bool);
     virtual ~dMenu_ItemExplain_c();
     void move();
     void draw(J2DOrthoGraph*);
@@ -57,26 +58,26 @@ private:
     /* 0x04 */ JKRArchive* mpArchive;
     /* 0x08 */ dMsgString_c* mpInfoString;
     /* 0x0C */ CPaneMgr* mpInfoText;
-    /* 0x10 */ J2DPane* field_0x14;  // actual data type not known
+    /* 0x10 */ CPaneMgr* mpSetInfoText;
     /* 0x14 */ CPaneMgr* mpNameText[4];
-    /* 0x24 */ J2DPane* field_0x28[4];  // actual data type not known
+    /* 0x24 */ CPaneMgr* mpSetNameText[4];
     /* 0x34 */ CPaneMgr* mpInfoIcon;
     /* 0x38 */ CPaneMgr* mpParent[2];
-    /* 0x40 */ J2DPane* field_0x44[2];  // actual data type not known
+    /* 0x40 */ CPaneMgr* mpSetParent[2];
     /* 0x48 */ CPaneMgr* mpLabel;
-    /* 0x4C */ J2DPane* field_0x50;  // actual data type not known
+    /* 0x4C */ CPaneMgr* mpSetLabel;
     /* 0x50 */ u8 field_0x54[0x5C - 0x54];
-    /* 0x58 */ J2DPane* field_0x5c;     // actual data type not known
-    /* 0x5C */ J2DPane* field_0x60[3];  // actual data type not known
+    /* 0x58 */ CPaneMgrAlpha* mpSetBase;
+    /* 0x5C */ CPaneMgrAlpha* mpTriangle[3];
     /* 0x68 */ dKantera_icon_c* mpKanteraMeter;
     /* 0x6C */ J2DScreen* mpInfoScreen;
-    /* 0x70 */ J2DPane* field_0x74;  // actual data type not known
+    /* 0x70 */ J2DScreen* mpSetScreen;  // HD: the text for the items that are set on a button
     /* 0x74 */ int field_0x78;
     /* 0x78 */ J2DPicture* mpExpItemPane[3];
     /* 0x84 */ ResTIMG* mpExpItemTex[4];
     /* 0x94 */ dMsgScrnArrow_c* mpArrow;
     /* 0x98 */ dMsgScrn3Select_c* mpSelect_c;
-    /* 0x9C */ int field_0xa0[2];
+    /* 0x9C */ J2DPane* mpSetButton[2];
     /* 0xA4 */ J2DPicture* mpItemNumTex[3];
     /* 0xB0 */ J2DPicture* mpBackTex;
     /* 0xB4 */ f32 mAlphaRatio;
