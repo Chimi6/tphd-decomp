@@ -1428,7 +1428,7 @@ void renderingPlusDoorAndCursor_c::drawTreasure(int i_afterPlayer) {
 
     // where the game was saved last
     const dMapInfo_savePoint_s* point = getSavePoint(
-        (const dMapInfo_savePoint_s*)&g_dComIfG_gameInfo.info.getSavedata().reserve);
+        (const dMapInfo_savePoint_s*)&g_dComIfG_gameInfo.info.getSavedata().getSavePoint());
     if (mIsColorIcon && i_afterPlayer == 0 &&
         (point->mStageName[0] == 'F' || point->mStageName[0] == 'D' ||
          point->mStageName[0] == 'R') &&

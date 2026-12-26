@@ -116,7 +116,7 @@ bool dTres_isOpenSwitchIcon(int i_saveTbl, int i_swBit);
 /* HD: how many coaches there are now */
 extern int daNpcCoach_num;
 
-/* HD: kept in dSv_reserve_c, which is not known any better yet */
+/* HD: the same as dSv_savePoint_c */
 struct dMapInfo_savePoint_s {
     /* 0x00 */ char mStageName[8];
     /* 0x08 */ f32 mPosX;

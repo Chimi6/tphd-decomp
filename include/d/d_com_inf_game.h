@@ -1838,7 +1838,7 @@ inline u8 dComIfGs_getClearCount() {
 inline int dComIfGs_getStampNum() {
     int num = 0;
     for (int i = 0; i < 50; i++) {
-        if (g_dComIfG_gameInfo.info.getSavedata().getReserve().getStamp().isStamp(i)) {
+        if (g_dComIfG_gameInfo.info.getSavedata().getStamp().isStamp(i)) {
             num++;
         }
     }

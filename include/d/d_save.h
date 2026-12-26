@@ -163,7 +163,7 @@ public:
     void setTransformStatus(u8 i_status) { mTransformStatus = i_status; }
 
 private:
-    /* 0x00 */ u16 field_hd_0x0;  // HD: new
+    /* 0x00 */ u16 field_hd_0x0;  // HD: new; 1 in a new save
                u16 mMaxLife;
     /* 0x02 */ u16 mLife;
     /* 0x04 */ u16 mRupee;
@@ -307,6 +307,7 @@ public:
     void init();
     void setItem(int i_slotNo, u8 i_itemNo);
     u8 getItem(int i_slotNo, bool i_checkCombo) const;
+    u8 getMixItem(u8 i_selectSlot, u8 i_mixSlot) const;  // HD: new
     void setLineUpItem();
     u8 getLineUpItem(int i_slotNo) const;
     void setBottleItemIn(u8 curItemIn, u8 newItemIn);
@@ -881,20 +882,62 @@ private:
 // HD: new; the collected stamps, one bit each
 class dSv_stamp_c {
 public:
+    void init();
     bool isStamp(int i_no) const;
     void setStamp(int i_no, bool i_on);
 
     /* 0x0 */ u64 mFlags;
 };  // Size: 0x8
 
+/* HD: new. Where the game was saved; the maps show it */
+class dSv_savePoint_c {
+public:
+    void init();
+    void set(const char* i_stage, const cXyz* i_pos, s16 i_roomNo, s8 i_floorNo, s8 i_startLayer,
+             s16 i_startPoint, s8 i_layerNo);
+
+    /* 0x00 */ char mStageName[8];
+    /* 0x08 */ f32 mPosX;
+    /* 0x0C */ f32 mPosZ;
+    /* 0x10 */ s16 mRoomNo;
+    /* 0x12 */ s8 mStartLayer;
+    /* 0x13 */ s8 mFloorNo;
+    /* 0x14 */ s16 mStartPoint;
+    /* 0x16 */ s8 mLayerNo;
+    /* 0x17 */ u8 field_0x17[1];
+};  // Size: 0x18
+
+/* HD: new */
 class dSv_reserve_c {
 public:
-    dSv_stamp_c& getStamp() { return mStamp; }
+    void init();
 
-private:
-    /* 0x00 */ u8 unk[0x48];
-    /* 0x48 */ dSv_stamp_c mStamp;  // HD: new
-};  // Size: 0x50
+    /* 0x00 */ u8 field_0x0[6][8];
+};  // Size: 0x30
+
+/* HD: new. An amiibo figure's number, as the reader gives it */
+struct dSv_tagId_s {
+    /* 0x0 */ u8 mLength;
+    /* 0x1 */ u8 mId[10];
+};  // Size: 0xB
+
+/* HD: new. Which figures were used today */
+class dSv_tagUse_c {
+public:
+    enum { ENTRY_MAX = 10 };
+
+    void init();
+    int use(const dSv_tagId_s* i_id, BOOL i_record);
+
+    struct entry_s {
+        /* 0x00 */ s64 mTime;
+        /* 0x08 */ dSv_tagId_s mId;
+        /* 0x13 */ u8 field_0x13[0x20 - 0x13];
+    };  // Size: 0x20
+
+    /* 0x000 */ entry_s mEntry[ENTRY_MAX];
+    /* 0x140 */ u8 field_0x140[0x28];
+};  // Size: 0x168
 
 class dSv_save_c {
 public:
@@ -918,16 +961,22 @@ public:
     static const int STAGE_MAX = 32;
     static const int STAGE2_MAX = 64;
 
-    dSv_reserve_c& getReserve() { return reserve; }
+    dSv_savePoint_c& getSavePoint() { return mSavePoint; }
+    dSv_stamp_c& getStamp() { return mStamp; }
+    dSv_tagUse_c& getTagUse() { return mTagUse; }
 
     // private:
     /* 0x000 */ dSv_player_c mPlayer;
     /* 0x1F0 */ dSv_event_c mEvent;  // HD: before the stages' bits, not after them
     /* 0x2F0 */ dSv_memory_c mSave[STAGE_MAX];
     /* 0x6F0 */ dSv_memory2_c mSave2[STAGE2_MAX];
-    /* 0x8F0 */ dSv_reserve_c reserve;
+    /* 0x8F0 */ dSv_savePoint_c mSavePoint;  // HD: new, like the next two
+    /* 0x908 */ dSv_reserve_c mReserve;
+    /* 0x938 */ dSv_stamp_c mStamp;
     /* 0x940 */ dSv_MiniGame_c mMiniGame;
-};  // Size: 0x958
+    /* 0x958 */ dSv_tagUse_c mTagUse;  // HD: new
+    /* 0xAC0 */ u8 mReserve2[0x338];   // HD: new
+};  // Size: 0xDF8
 
 class flagFile_c : public JORReflexible {
 public:
@@ -1017,7 +1066,6 @@ public:
     /* 0x000 */ u8 unk_0x2[0x48 - 0x2];
 #endif
     /* 0x000 */ dSv_save_c mSavedata;
-    /* 0x958 */ u8 field_hd_0x958[0x4A0];  // HD: new; its start is only known to lie after 0x948
     /* 0xDF8 */ dSv_memory_c mMemory;
     /* 0x978 */ dSv_danBit_c mDan;
     /* 0x9B4 */ dSv_zone_c mZone[ZONE_MAX];

@@ -2663,7 +2663,7 @@ struct dMenu_Fmap_savedMark_c {
 };
 
 void dMenu_Fmap_c::drawSavedMarkIcon() {
-    dMenu_Fmap_savedMark_c* mark = (dMenu_Fmap_savedMark_c*)&dComIfGs_getSaveData()->reserve;
+    dMenu_Fmap_savedMark_c* mark = (dMenu_Fmap_savedMark_c*)&dComIfGs_getSaveData()->getSavePoint();
     char kind = mark->mStageName[0];
     if ((kind != 'F' && kind != 'D' && kind != 'R') || mark->mStageName[1] != '_') {
         return;

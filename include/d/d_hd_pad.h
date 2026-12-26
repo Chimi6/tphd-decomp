@@ -8,4 +8,6 @@
 bool dHdPad_isMenuUp();
 bool dHdPad_isMenuDown();
 
+extern u32 g_pointerSetting;  // set by the calibration menu, read by the pointer
+
 #endif /* D_D_HD_PAD_H */

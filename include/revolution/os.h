@@ -94,7 +94,20 @@ u8 __gUnknown800030E3 AT_ADDRESS(OS_BASE_CACHED | 0x30E3);
 #define __OSDeviceCheckCode     (*(vu8*)(OS_BASE_CACHED | 0x319C))
 #endif
 
-#define OS_BUS_CLOCK   __OSBusClock
+/* HD: the Wii U's system tells its clocks */
+#ifdef __cplusplus
+extern "C" {
+#endif
+struct OSSystemInfo {
+    /* 0x0 */ u32 busClockSpeed;
+    /* 0x4 */ u32 coreClockSpeed;
+};
+struct OSSystemInfo* OSGetSystemInfo(void);
+#ifdef __cplusplus
+}
+#endif
+
+#define OS_BUS_CLOCK   (OSGetSystemInfo()->busClockSpeed)
 #define OS_CORE_CLOCK  __OSCoreClock
 #define OS_TIMER_CLOCK (OS_BUS_CLOCK/4)
 
