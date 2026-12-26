@@ -559,3 +559,16 @@ address,file,name
 02A5F140,,_ZN35jmessage_string_tSequenceProcessorC1EPK26jmessage_string_tReferenceP24jmessage_string_tControl
 02A5F310,,_ZN36jmessage_string_tRenderingProcessorC1EPK26jmessage_string_tReference
 02B13EEC,,_ZN8JMessage8TControl12setMessageIDEmmPb
+02A7DB10,,_ZN14dMsgScrnHowl_c10isKeyCheckEv
+029682D8,,_Z7isStamph
+02AA7854,,_ZNK11dSv_stamp_c7isStampEi
+02AA78A0,,_ZN11dSv_stamp_c8setStampEib
+02A3CCC0,,_ZN13dMeter2Info_c12setItemColorEhP10J2DPictureS1_S1_S1_
+02BEBCCC,,_ZN6mReCPd8getTrigAEm
+02BEBCE4,,_ZN6mReCPd8getTrigBEm
+02BEBCA8,,_ZN6mReCPd8getTrigZEm
+02BEBCE8,,_ZN6mReCPd8getTrigXEm
+02BEBD00,,_ZN6mReCPd8getTrigYEm
+02BEBCC0,,_ZN6mReCPd8getTrigREm
+02BEBCC8,,_ZN6mReCPd8getTrigLEm
+02BEBD18,,_ZN6mReCPd12getTrigStartEm

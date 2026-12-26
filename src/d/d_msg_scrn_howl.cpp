@@ -4,6 +4,7 @@
 
 #include "d/dolzel.h" // IWYU pragma: keep
 
+#include "d/d_hd_pad.h"
 #include "d/d_msg_scrn_howl.h"
 #include "m_Do/m_Do_controller_pad.h"
 #include "m_Do/m_Do_graphic.h"
@@ -47,7 +48,7 @@ static dMsgScrnHowl_cFunc process[5] = {
     &dMsgScrnHowl_c::guide_off_test_proc,
 };
 
-dMsgScrnHowl_c::dMsgScrnHowl_c() {
+dMsgScrnHowl_c::dMsgScrnHowl_c() : dMsgScrnBase_c("Howling") {
     static u64 ylinen_tag[3] = {
         MULTI_CHAR('ylinen00'),
         MULTI_CHAR('ylinen02'),
@@ -334,7 +335,7 @@ void dMsgScrnHowl_c::guide_on_proc() {
         if (field_0x2195 == 1) {
             field_0x2195 = 2;
         }
-        if (mDoCPd_c::getTrigB(0) != 0 && field_0x2195 == 2) {
+        if (dHdPad_isMenuBack() && field_0x2195 == 2) {
             resetLine();
         }
     } else {
@@ -370,7 +371,7 @@ void dMsgScrnHowl_c::guide_stop_proc() {
         resetLine();
         field_0x2798 = 1;
     } else {
-        if (mDoCPd_c::getTrigB(0) != 0) {
+        if (dHdPad_isMenuBack()) {
             resetLine();
             field_0x2798 = 3;
         }

@@ -50,6 +50,7 @@ struct dMsgScrnHowl_c : public dMsgScrnBase_c {
     /* 0x00F0 */ CPaneMgr* mpABase;
     /* 0x00F4 */ CPaneMgr* mpButtonIcon[2];
     /* 0x00FC */ CPaneMgr* mpButtonText[2];
+    u8 field_hd_0x104[0xC];  // HD: not named yet, the place is only known roughly
     /* 0x0104 */ J2DPicture* mpTopBall;
     /* 0x0108 */ J2DPicture* mpTopBallTail[5];
     /* 0x011C */ J2DPicture* mpDot;

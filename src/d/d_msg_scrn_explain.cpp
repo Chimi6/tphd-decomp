@@ -1,5 +1,7 @@
 #include "d/dolzel.h" // IWYU pragma: keep
 
+#include "d/d_hd_pad.h"
+#include "m_Re/m_Re_controller_pad.h"
 #include "d/d_msg_scrn_explain.h"
 #include "JSystem/J2DGraph/J2DScreen.h"
 #include "d/d_lib.h"
@@ -17,7 +19,7 @@
 #if VERSION == VERSION_GCN_JPN
 #define STR_BUF_LEN 528
 #else
-#define STR_BUF_LEN 512
+#define STR_BUF_LEN 0x400  // HD: was 0x200
 #endif
 
 static dMsgScrnExplain_c::ProcFunc init_process[] = {
@@ -95,11 +97,12 @@ dMsgScrnExplain_c::dMsgScrnExplain_c(STControl* i_stick, u8 param_1, bool i_isUs
         mpTxScreen->search(MULTI_CHAR('n_3fline'))->hide();
         mpTxScreen->search(MULTI_CHAR('n_e4line'))->hide();
 
-#if VERSION == VERSION_GCN_JPN
-        field_0x50 = 0.0f;
-#else
-        field_0x50 = -10.0f;
-#endif
+        // HD: the language is chosen at run time
+        if (dComIfGp_getLanguage() == 0) {
+            field_0x50 = 0.0f;
+        } else {
+            field_0x50 = -10.0f;
+        }
         field_0x4c = 0.0f;
     } else {
         fg = mpTxScreen->setPriority("zelda_message_window_text.blo", 0x20000,
@@ -109,46 +112,36 @@ dMsgScrnExplain_c::dMsgScrnExplain_c(STControl* i_stick, u8 param_1, bool i_isUs
 
         mpScreen->search(MULTI_CHAR('n_all'))->scale(g_MsgObject_HIO_c.mBoxTalkScaleX,
                                          g_MsgObject_HIO_c.mBoxTalkScaleY);
-#if VERSION == VERSION_GCN_JPN
-        field_0x50 = 0.0f;
+        if (dComIfGp_getLanguage() == 0) {
+            field_0x50 = 0.0f;
 
-        if (dComIfGs_getOptRuby() == 0) {
             mpTm_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3flin'), 0, NULL);
             mpTm_c[1] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t3f_s'), 0, NULL);
 
-            mpTmr_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3f'), 0, NULL);
-            mpTmr_c[1] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3f_s'), 0, NULL);
+            if (dComIfGs_getOptRuby() == 0) {
+                mpTmr_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3f'), 0, NULL);
+                mpTmr_c[1] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3f_s'), 0, NULL);
+            } else {
+                mpTmr_c[0] = NULL;
+                mpTmr_c[1] = NULL;
+            }
 
             mpTxScreen->search(MULTI_CHAR('n_3line'))->hide();
             mpTxScreen->search(MULTI_CHAR('n_3fline'))->show();
             mpTxScreen->search(MULTI_CHAR('n_e4line'))->hide();
         } else {
-            mpTm_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3line'), 0, NULL);
-            mpTm_c[1] = new CPaneMgr(mpTxScreen, 't3_s', 0, NULL);
+            field_0x50 = -10.0f;
+
+            mpTm_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_e4lin'), 0, NULL);
+            mpTm_c[1] = new CPaneMgr(mpTxScreen, 't4_s', 0, NULL);
 
             mpTmr_c[0] = NULL;
             mpTmr_c[1] = NULL;
 
-            mpTxScreen->search(MULTI_CHAR('n_3line'))->show();
+            mpTxScreen->search(MULTI_CHAR('n_3line'))->hide();
             mpTxScreen->search(MULTI_CHAR('n_3fline'))->hide();
-            mpTxScreen->search(MULTI_CHAR('n_e4line'))->hide();
+            mpTxScreen->search(MULTI_CHAR('n_e4line'))->show();
         }
-#else
-        field_0x50 = -10.0f;
-
-        mpTm_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_e4lin'), 0, NULL);
-        JUT_ASSERT(162, mpTm_c[0] != NULL);
-
-        mpTm_c[1] = new CPaneMgr(mpTxScreen, 't4_s', 0, NULL);
-        JUT_ASSERT(165, mpTm_c[1] != NULL);
-
-        mpTmr_c[0] = NULL;
-        mpTmr_c[1] = NULL;
-
-        mpTxScreen->search(MULTI_CHAR('n_3line'))->hide();
-        mpTxScreen->search(MULTI_CHAR('n_3fline'))->hide();
-        mpTxScreen->search(MULTI_CHAR('n_e4line'))->show();
-#endif
 
         if (param_1 == 2 || param_1 == 4) {
             field_0x4c = 0.0f;
@@ -163,7 +156,7 @@ dMsgScrnExplain_c::dMsgScrnExplain_c(STControl* i_stick, u8 param_1, bool i_isUs
 #if VERSION == VERSION_GCN_JPN
         ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setString(0x210, "");
 #else
-        ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setString(0x200, "");
+        ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setString(0x400, "");  // HD: was 0x200
 #endif
         ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setLineSpace(lineSpace);
 
@@ -172,7 +165,7 @@ dMsgScrnExplain_c::dMsgScrnExplain_c(STControl* i_stick, u8 param_1, bool i_isUs
 #if VERSION == VERSION_GCN_JPN
             ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setString(0x210, "");
 #else
-            ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setString(0x200, "");
+            ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setString(0x400, "");  // HD: was 0x200
 #endif
             ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setLineSpace(lineSpace);
         }
@@ -218,10 +211,10 @@ dMsgScrnExplain_c::dMsgScrnExplain_c(STControl* i_stick, u8 param_1, bool i_isUs
         mpSelect_c = NULL;
     }
 
-    Vec vtxCenter = mpArw_c->getGlobalVtxCenter(false, 0);
+    Vec vtxCenter = mpArw_c->getGlobalVtxCenter(true, 0);
     mpArrow_c->setPos(vtxCenter.x, vtxCenter.y);
 
-    Vec vtxCenter2 = mpMg_c[0]->getGlobalVtxCenter(false, 0);
+    Vec vtxCenter2 = mpMg_c[0]->getGlobalVtxCenter(true, 0);
     mpMg_c[1]->translate(vtxCenter2.x + field_0x50, vtxCenter2.y);
 }
 
@@ -423,11 +416,11 @@ void dMsgScrnExplain_c::move_proc() {
         return;
     }
 
-    if (mDoCPd_c::getTrigA(PAD_1) ||
+    if (mReCPd::getTrigA(PAD_1) ||
         ((field_0x58 &&
-          (mDoCPd_c::getTrigB(PAD_1) || mDoCPd_c::getTrigZ(PAD_1) || mDoCPd_c::getTrigX(PAD_1) ||
-           mDoCPd_c::getTrigY(PAD_1) || mDoCPd_c::getTrigStart(PAD_1) ||
-           mDoCPd_c::getTrigR(PAD_1) || mDoCPd_c::getTrigL(PAD_1) || mForceSelect))))
+          (mReCPd::getTrigB(PAD_1) || mReCPd::getTrigZ(PAD_1) || mReCPd::getTrigX(PAD_1) ||
+           mReCPd::getTrigY(PAD_1) || mReCPd::getTrigStart(PAD_1) ||
+           mReCPd::getTrigR(PAD_1) || mReCPd::getTrigL(PAD_1) || mForceSelect))))
     {
         mStatus = STATUS_CLOSE_e;
         dMeter2Info_set2DVibrationM();
@@ -493,23 +486,35 @@ void dMsgScrnExplain_c::move_select_init() {
     mpArrow_c->arwAnimeInit();
 }
 
+// HD: new; the warp was confirmed on the touch screen
+bool l_isWarpTouch;
+
 void dMsgScrnExplain_c::move_select_proc() {
     if (mKeyWaitTimer > 0) {
         mKeyWaitTimer--;
     } else {
         mpStick->checkTrigger();
 
-        if (checkTriggerA()) {
-            if (field_0x64 == 2) {
-                if (mSelCursor == 0) {
-                    dMeter2Info_setWarpStatus(3);
-                    Z2GetAudioMgr()->seStart(Z2SE_WARP_MAP_DECIDE, NULL, 0, 0, 1.0f, 1.0f, -1.0f,
-                                             -1.0f, 0);
-                } else {
-                    Z2GetAudioMgr()->seStart(Z2SE_SY_CURSOR_CANCEL, NULL, 0, 0, 1.0f, 1.0f, -1.0f,
-                                             -1.0f, 0);
+        // HD: an answer can be touched where the text asks about the warp
+        if (field_0x64 == 2 &&
+            (dHdPad_isMenuAccept() || mpSelect_c->isTouchSelect(mSelCursor)))
+        {
+            if (mSelCursor == 0) {
+                if (mpSelect_c->isTouchSelect(0)) {
+                    l_isWarpTouch = true;
                 }
-            } else if (field_0x66 == 0) {
+                dMeter2Info_setWarpStatus(3);
+                Z2GetAudioMgr()->seStart(Z2SE_WARP_MAP_DECIDE, NULL, 0, 0, 1.0f, 1.0f, -1.0f,
+                                         -1.0f, 0);
+            } else {
+                Z2GetAudioMgr()->seStart(Z2SE_SY_CURSOR_CANCEL, NULL, 0, 0, 1.0f, 1.0f, -1.0f,
+                                         -1.0f, 0);
+            }
+
+            mStatus = STATUS_CLOSE_e;
+            mDoAud_seStart(Z2SE_SY_EXP_WIN_CLOSE, NULL, 0, 0);
+        } else if (checkTriggerA()) {
+            if (field_0x66 == 0) {
                 mDoAud_seStart(Z2SE_SY_TALK_CURSOR_OK, NULL, 0, 0);
             }
 
@@ -541,9 +546,7 @@ void dMsgScrnExplain_c::move_select_proc() {
                 Z2GetAudioMgr()->seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0, 1.0f, 1.0f, -1.0f,
                                          -1.0f, 0);
             }
-        }
-        #if !PLATFORM_GCN
-        else if (mpSelect_c->getDPDPoint() != 0xFF) {
+        } else if (mpSelect_c->getDPDPoint() != 0xFF) {
             if (mSelCursor != mpSelect_c->getDPDPoint() && field_0x62 != mpSelect_c->getDPDPoint()) {
                 mSelCursor = mpSelect_c->getDPDPoint();
                 Z2GetAudioMgr()->seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 1, 0, 1.0f, 1.0f, -1.0f,
@@ -553,7 +556,6 @@ void dMsgScrnExplain_c::move_select_proc() {
         }
 
         field_0x62 = mpSelect_c->getDPDPoint();
-        #endif
     }
 
     if (mStatus == STATUS_MOVE_SELECT_e) {
@@ -638,7 +640,7 @@ f32 dMsgScrnExplain_c::getAlphaRatio() {
 }
 
 bool dMsgScrnExplain_c::checkTriggerA() {
-    if (mDoCPd_c::getTrigA(PAD_1)) {
+    if (dHdPad_isMenuAccept()) {
         return true;
     } else {
         return false;
@@ -646,7 +648,7 @@ bool dMsgScrnExplain_c::checkTriggerA() {
 }
 
 bool dMsgScrnExplain_c::checkTriggerB() {
-    if (mDoCPd_c::getTrigB(PAD_1)) {
+    if (dHdPad_isMenuBack()) {
         return true;
     } else {
         return false;

@@ -1830,6 +1830,17 @@ inline u8 dComIfGs_getClearCount() {
     return g_dComIfG_gameInfo.info.getPlayer().getPlayerInfo().getClearCount();
 }
 
+// HD: new; how many of the 50 stamps are collected
+inline int dComIfGs_getStampNum() {
+    int num = 0;
+    for (int i = 0; i < 50; i++) {
+        if (g_dComIfG_gameInfo.info.getSavedata().getReserve().getStamp().isStamp(i)) {
+            num++;
+        }
+    }
+    return num;
+}
+
 // Ruby inline names are from TWW debug.
 inline u8 dComIfGs_getOptRuby() {
     return g_dComIfG_gameInfo.info.getPlayer().getConfig().getRuby();
