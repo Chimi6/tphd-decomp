@@ -14,6 +14,8 @@ class J2DPicture;
 class J2DScreen;
 class J2DTextBox;
 class JKRExpHeap;
+class dGamepad_Dmap_c;
+class dGamepad_Fmap_c;
 class dKantera_icon_c;
 class dMenu_ItemExplain_c;
 class dMsgString_c;
@@ -174,6 +176,7 @@ public:
     /* 0x408 */ f32 mScale;
 };
 
+// what the GamePad shows while the game is on the TV: the items or one of the two maps, and the buttons for them
 class dHdPadScreen_c {
 public:
     enum {
@@ -182,18 +185,62 @@ public:
         MAP_FIELD_e,
     };
 
+    enum Mode_e {
+        MODE_MAP_e,
+        MODE_ITEMS_e,
+        MODE_RING_e,  // the items, opened by the item ring
+    };
+
+    dHdPadScreen_c();
+    ~dHdPadScreen_c();
+
+    static void create();
+    static void remove();
+
+    void setMode(int i_mode, bool i_se);
     void setMapType(int i_type);
+    void updateItems();
     void setMirror();
     void openRing();
     void closeRing();
-    void updateItems();
+    void moveButtons();
+    void move();
+    void draw();
+    void drawLogo();
+    bool isTransformTouch();  // "Z" on the touch screen
 
     /* 0x00 */ int mMode;
     /* 0x04 */ ZeldaDRCItems* mpItems;
-    /* 0x08 */ u8 field_0x8[9];
-    /* 0x11 */ u8 field_0x11;
-    /* 0x12 */ u8 field_0x12[0x5b - 0x12];
+    /* 0x08 */ J2DScreen* mpLogoScreen;
+    /* 0x0C */ J2DScreen* mpScreen;
+    /* 0x10 */ bool mIsActive;
+    /* 0x11 */ bool mIsDraw;  // set by the menus, for one frame
+    /* 0x14 */ dMsgString_c* mpString;
+    /* 0x18 */ J2DPane* mpItemButton;
+    /* 0x1C */ J2DPane* mpItemButtonText;
+    /* 0x20 */ J2DPane* mpMapButton;
+    /* 0x24 */ J2DPane* mpMapButtonText;
+    /* 0x28 */ J2DPane* mpTransformButton;
+    /* 0x2C */ J2DPicture* mpLinkPicture;
+    /* 0x30 */ J2DPicture* mpWolfPicture;
+    /* 0x34 */ J2DPane* mpArrow;
+    /* 0x38 */ J2DTextBox* mpItemText;
+    /* 0x3C */ J2DTextBox* mpMapText;
+    /* 0x40 */ J2DTextBox* mpLogoText;
+    /* 0x44 */ f32 mItemTextY;
+    /* 0x48 */ f32 mMapTextY;
+    /* 0x4C */ f32 mLinkScale;
+    /* 0x50 */ f32 mWolfScale;
+    /* 0x54 */ f32 mArrowAngle;
+    /* 0x58 */ s16 mLogoTextAngle;
+    /* 0x5A */ u8 mDarkness;
     /* 0x5B */ s8 mItemsLock;
+    /* 0x5C */ s8 mBlackLock;
+    /* 0x5D */ s8 mFadeWait;
+    /* 0x5E */ bool mIsTransformTouch;
+    /* 0x5F */ u8 field_0x5f;
+    /* 0x60 */ dGamepad_Dmap_c* mpDmap;
+    /* 0x64 */ dGamepad_Fmap_c* mpFmap;
 };
 
 extern dHdPadScreen_c* g_padScreen;

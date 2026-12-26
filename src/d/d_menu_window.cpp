@@ -875,14 +875,14 @@ void dMw_c::key_wait_proc() {
 }
 
 void dMw_c::ring_open_proc() {
-    g_padScreen->field_0x11 = 1;
+    g_padScreen->mIsDraw = true;
     if (mpMenuRing == NULL || mpMenuRing->isOpen()) {
         mMenuProc = RING_MOVE;
     }
 }
 
 void dMw_c::ring_move_proc() {
-    g_padScreen->field_0x11 = 1;
+    g_padScreen->mIsDraw = true;
     if (mpPadRing != NULL) {
         mpPadRing->move();
     }
@@ -903,7 +903,7 @@ void dMw_c::ring_move_proc() {
 }
 
 void dMw_c::ring_close_proc() {
-    g_padScreen->field_0x11 = 1;
+    g_padScreen->mIsDraw = true;
     if (mpMenuRing == NULL || mpMenuRing->isClose()) {
         mMenuProc = NO_MENU;
         dMeter2Info_offMenuInForce(2);
@@ -992,7 +992,7 @@ void dMw_c::ring_to_collect_proc() {
         dComIfGp_setHeapLockFlag(1);
         mMenuProc = COLLECT_OPEN;
     } else {
-        g_padScreen->field_0x11 = 1;
+        g_padScreen->mIsDraw = true;
     }
 }
 
@@ -2160,7 +2160,7 @@ int dMw_c::_execute() {
                 dMw_capture_create();
             }
             if (mpCapture != NULL) {
-                g_padScreen->field_0x11 = 1;
+                g_padScreen->mIsDraw = true;
             }
             mpDialog->move(false);
         } else {
