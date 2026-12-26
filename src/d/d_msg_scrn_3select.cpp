@@ -925,16 +925,14 @@ void dMsgScrn3Select_c::selectTrans() {
 
     f32 sp68[3];
     for (int i = 0; i < 3; i++) {
-#if VERSION == VERSION_GCN_JPN
-        if (dComIfGs_getOptRuby() == 0 && (field_0x126 & (u8)(1 << i)) != 0) {
+        if (dComIfGp_getLanguage() != 0) {
             sp68[i] = 0.0f;
+        } else if (dComIfGs_getOptRuby() == 0 && (field_0x126 & (u8)(1 << i)) != 0) {
+            sp68[i] = 1.0f;
         } else {
             f32 temp = mpTmSel_c[i]->getInitPosY();
-            sp68[i] = mpScreen->search(tag_n[i])->getBounds().i.y - temp;
+            sp68[i] = mpScreen->search(tag_n[i])->getBounds().i.y + 4.0f - temp;
         }
-#else
-        sp68[i] = 0.0f;
-#endif
     }
 
     if (mWidth == 1.0f) {
