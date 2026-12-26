@@ -2050,6 +2050,10 @@ void dMenu_Dmap_c::_create() {
 
     field_0x17e = 0;
     (this->*map_init_process[field_0x17e])();
+
+    OS_REPORT("MenuDmap create==================> %d bytes use,  %d bytes remain\n", sp30 - field_0xe8->getTotalFreeSize(), field_0xe8->getTotalFreeSize());
+    OS_REPORT("MenuDmap create最大===========> %d bytes max\n", field_0xe8->getFreeSize());
+    OS_REPORT("MenuDmap Heap Size==================> %d bytes use,  %d bytes remain\n", sp28 - mDmapHeap->getTotalFreeSize(), mDmapHeap->getTotalFreeSize());
 }
 
 void dMenu_Dmap_c::_move() {
