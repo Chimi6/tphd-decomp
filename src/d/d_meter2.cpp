@@ -311,7 +311,7 @@ int dMeter2_c::_execute() {
     moveLightDrop();
     moveRupee();
     moveKey();
-    mpMeterDraw->moveTouchStatus();
+    mpMeterDraw->moveItemB();
     mpMeterDraw->setAStatusForce(dComIfGp_getAStatusForce());
 
     // HD: a pressed touch button takes the place of A and B
@@ -1072,8 +1072,14 @@ void dMeter2_c::moveLightDrop() {
         scale = g_drawHIO.mLightDrop.mVesselTalkScale;
         alpha = g_drawHIO.mLightDrop.mVesselAlpha[1];
     } else {
-        pos_x = g_drawHIO.mLightDrop.mVesselPosX;
-        pos_y = g_drawHIO.mLightDrop.mVesselPosY;
+        // HD: a 4:3 picture has its own position
+        if (mDoGph_gInf_c::isWide()) {
+            pos_x = g_drawHIO.mLightDrop.mVesselPosX;
+            pos_y = g_drawHIO.mLightDrop.mVesselPosY;
+        } else {
+            pos_x = g_drawHIO.mLightDrop.mVesselPosX_4x3;
+            pos_y = g_drawHIO.mLightDrop.mVesselPosY_4x3;
+        }
         scale = g_drawHIO.mLightDrop.mVesselScale;
         alpha = g_drawHIO.mLightDrop.mVesselAlpha[0];
     }
@@ -2603,9 +2609,9 @@ void dMeter2_c::moveTouchSubMenu() {
     if (field_0x174[0] == 0.0f || field_0x174[1] == 0.0f || field_0x174[2] == 0.0f ||
         field_0x174[3] == 0.0f || field_0x174[4] == 0.0f || field_0x174[0] == 6.1f)
     {
-        mpMeterDraw->setTouchButtonHide(true);
+        mpMeterDraw->setTouchButtonSelect(true);
     } else {
-        mpMeterDraw->setTouchButtonHide(false);
+        mpMeterDraw->setTouchButtonSelect(false);
     }
 
     for (int i = 0; i < 5; i++) {
@@ -3536,12 +3542,12 @@ void dMeter2_c::alphaAnimeButtonCross() {
         daPy_getPlayerActorClass()->checkEnemyAttentionLock() || dMeter2Info_isGameStatus(1))
     {
         if (mStatus & (0x40000000 | 0x1000)) {
-            mpMeterDraw->setAlphaButtonCrossItemAnimeMax();
+            mpMeterDraw->setAlphaTextCAnimeMax();
         } else {
-            mpMeterDraw->setAlphaButtonCrossItemAnimeMin();
+            mpMeterDraw->setAlphaTextCAnimeMin();
         }
         mpMeterDraw->setAlphaButtonCrossAnimeMin();
-        mpMeterDraw->setAlphaButtonCrossMapAnimeMin();
+        mpMeterDraw->setAlphaMapAnimeMin();
 
         if ((!dComIfGp_event_chkEventFlag(0x40) || dMeter2Info_isGameStatus(2) ||
              (mStatus & 0x100)) &&
@@ -3551,14 +3557,14 @@ void dMeter2_c::alphaAnimeButtonCross() {
         }
     } else {
         mpMeterDraw->setAlphaButtonCrossAnimeMax();
-        mpMeterDraw->setAlphaButtonCrossItemAnimeMin();
+        mpMeterDraw->setAlphaTextCAnimeMin();
 
         if (dMeter2Info_isSub2DStatus(1) ||
             (!dMeterMap_c::isFmapScreen() && !dMeterMap_c::isDmapScreen()))
         {
-            mpMeterDraw->setAlphaButtonCrossMapAnimeMin();
+            mpMeterDraw->setAlphaMapAnimeMin();
         } else {
-            mpMeterDraw->setAlphaButtonCrossMapAnimeMax();
+            mpMeterDraw->setAlphaMapAnimeMax();
         }
 
         if (field_0x190 < 5) {
