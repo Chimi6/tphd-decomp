@@ -5747,3 +5747,9 @@ address,file,name
 100DDF14,src/d/actor/d_a_e_rdy.cpp,_ZZL18setMidnaBindEffectP13fopEn_enemy_cP15Z2CreatureEnemyP4cXyzS4_E5e_env
 100DDF1C,src/d/actor/d_a_e_rdy.cpp,_ZZL18setMidnaBindEffectP13fopEn_enemy_cP15Z2CreatureEnemyP4cXyzS4_E6eff_id
 02AD3E68,,_Z20fopKyM_createMpillarPK4cXyzf
+02553D40,,_ZN10daNpcIns_c13chkFindPlayerEv
+100F79B8,,_ZN10daNpcIns_c11mEvtSeqListE
+1010B0CC,,_ZN12daNpc_ZelR_c12mCutNameListE
+1010B0C4,,_ZN12daNpc_ZelR_c8mCutListE
+100F38BC,,_ZN13daNpc_Fairy_c12mCutNameListE
+100F3904,,_ZN13daNpc_Fairy_c8mCutListE
