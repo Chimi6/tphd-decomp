@@ -8,9 +8,28 @@ class COutFont_c;
 class CPaneMgr;
 struct CharInfo_c;
 
+// HD: an entry of a new interface manager, found by name. Every message screen has one.
+struct dHdUiHandle_c {
+    dHdUiHandle_c() : mpEntry(NULL), mpName(NULL), field_0x08(-1), field_0x0a(-1) {}
+
+    /* 0x00 */ void* mpEntry;
+    /* 0x04 */ const char* mpName;
+    /* 0x08 */ s16 field_0x08;
+    /* 0x0A */ s16 field_0x0a;
+};
+
+class dHdUiMgr_c {
+public:
+    void find(dHdUiHandle_c*, const char*);
+    void regist(dHdUiHandle_c*);
+    void release(dHdUiHandle_c*);
+};
+
+extern dHdUiMgr_c* g_dHdUiMgr;
+
 class dMsgScrnBase_c : public dDlst_base_c {
 public:
-    dMsgScrnBase_c();
+    dMsgScrnBase_c(const char*);
     void init();
     void drawOutFont(f32, f32, f32);
     void setString(char*, char*);
@@ -33,8 +52,8 @@ public:
     virtual int field_vt13() { return 0; }
     virtual int field_vt14() { return 0; }
     virtual void selectAnimeInit(u8, u8, f32, u8) {}
-    virtual bool selectAnimeMove(u8, u8, bool) { return false; }
-    virtual bool selectAnimeEnd() { return false; }
+    virtual bool selectAnimeMove(u8, u8, bool) { return true; }
+    virtual bool selectAnimeEnd() { return true; }
     virtual void fukiScale(f32);
     virtual void fukiTrans(f32, f32);
     virtual void fukiAlpha(f32);
@@ -67,10 +86,7 @@ public:
     void setMsgID(u16 msgID) { mMsgID = msgID; }
     void setOutFont(COutFont_c* font) { mpOutFont = font; }
 
-    // HD: three words the reference does not have
-    /* 0x04 */ u32 field_0x04;
-    /* 0x08 */ u32 field_0x08;
-    /* 0x0C */ u32 field_0x0c;
+    /* 0x04 */ dHdUiHandle_c mUiHandle;
     /* 0x10 */ J2DScreen* mpScreen;
     /* 0x14 */ CPaneMgr* mpPmP_c;
     /* 0x18 */ CPaneMgr* mpTm_c[7];

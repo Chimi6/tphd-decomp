@@ -13,11 +13,24 @@
 void J2DBeginDrawBatch();
 void J2DEndDrawBatch();
 
-dMsgScrnBase_c::dMsgScrnBase_c() {
+dMsgScrnBase_c::dMsgScrnBase_c(const char* i_name) {
     init();
+
+    if (i_name != NULL) {
+        dHdUiHandle_c handle;
+        handle.mpName = i_name;
+        handle.field_0x08 = 0;
+        g_dHdUiMgr->find(&handle, i_name);
+        mUiHandle = handle;
+        g_dHdUiMgr->regist(&mUiHandle);
+    }
 }
 
-dMsgScrnBase_c::~dMsgScrnBase_c() {}
+dMsgScrnBase_c::~dMsgScrnBase_c() {
+    if (mUiHandle.mpEntry != NULL) {
+        g_dHdUiMgr->release(&mUiHandle);
+    }
+}
 
 void dMsgScrnBase_c::init() {
     mpScreen = NULL;
