@@ -1288,6 +1288,11 @@ int daObjCarry_c::CreateInit_tsubo() {
 
 int daObjCarry_c::CreateInit_ootubo() {
     mode_init_wait();
+    // HD: the pots next to the mirror are seen in it
+    if (strcmp(dComIfGp_getStartStageName(), "F_SP117") == 0 && dComIfGp_getStartStageRoomNo() == 2) {
+        mIsMirror = true;
+    }
+
     return 1;
 }
 
@@ -1329,6 +1334,7 @@ int daObjCarry_c::CreateInit_ironball() {
     u32 at_type = mCyl.GetAtType();
     mCyl.SetAtType(at_type | AT_TYPE_IRON_BALL);
     mCyl.SetAtSe(6);
+    mIsMirror = true;
     return 1;
 }
 
@@ -2176,7 +2182,7 @@ int daObjCarry_c::draw() {
 
     mDoExt_modelUpdateDL(mpModel);
 
-    if (mType == TYPE_IRON_BALL) {
+    if (mIsMirror) {
         daMirror_c::entry(mpModel);
     }
 

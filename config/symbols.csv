@@ -5753,3 +5753,15 @@ address,file,name
 1010B0C4,,_ZN12daNpc_ZelR_c8mCutListE
 100F38BC,,_ZN13daNpc_Fairy_c12mCutNameListE
 100F3904,,_ZN13daNpc_Fairy_c8mCutListE
+100F34CC,src/d/actor/d_a_npc_fairy.cpp,_ZL13l_resNameList
+026E0280,,_ZN12daObjCarry_c4drawEv
+026E91E8,src/d/actor/d_a_obj_carry.cpp,_ZN12daObjCarry_c17CreateInit_ootuboEv
+1005F35C,,_ZN12daObjCarry_c5mDataE
+1010CF3C,src/d/actor/d_a_obj_carry.cpp,_ZZN12daObjCarry_c21obj_execute_proc_callEvE11l_type_func
+1010D08C,src/d/actor/d_a_obj_carry.cpp,_ZZN12daObjCarry_c14eff_break_callEvE11l_type_func
+1010CDD4,src/d/actor/d_a_obj_carry.cpp,_ZZN12daObjCarry_c19cc_damage_proc_callEvE11l_type_func
+10111050,src/d/actor/d_a_obj_kgate.cpp,_ZZN12daObjKGate_c15event_proc_callEvE6l_func
+10111068,src/d/actor/d_a_obj_kgate.cpp,_ZZN12daObjKGate_c6actionEvE6l_func
+101388D4,src/d/actor/d_a_mg_fish.cpp,_ZL5l_HIO
+101388D0,src/d/actor/d_a_mg_fish.cpp,_ZL9s_fish_ct
+100E3C64,src/d/actor/d_a_mg_fish.cpp,_ZL9swim_path
