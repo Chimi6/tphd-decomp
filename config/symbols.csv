@@ -445,3 +445,15 @@ address,file,name
 02A210DC,,_ZN9dMeter2_c22alphaAnimeTouchSubMenuEv
 02A4B26C,,_ZN14dMeterHaihai_cC1Eh
 02A38044,,_Z31dMeter2Info_is2DActiveTouchAreav
+029EFD28,,_ZN16dMenuMapCommon_c13clearIconInfoEv
+029EFDC0,,_ZN16dMenuMapCommon_cC2Ev
+029EFEA8,,_ZN16dMenuMapCommon_cD2Ev
+029F0E70,,_ZN16dMenuMapCommon_c12getIconSizeXEh
+029F10E4,,_ZN16dMenuMapCommon_c12getIconSizeYEh
+029F133C,,_ZN16dMenuMapCommon_c11setIconInfoEhfffffh
+029F18CC,,_ZN16dMenuMapCommon_c19getMirrorCenterPosXEff
+029F21A0,,_ZN16dMenuMapCommon_c13setBlendRatioEhff
+029F225C,,_ZN16dMenuMapCommon_c9iconScaleEifff
+029F2728,,_ZN16dMenuMapCommon_c15setIconSizeRateEf
+029F2730,,_ZN16dMenuMapCommon_c9blinkMoveEs
+02B363F0,,_ZN10J2DPictureC1EPK7ResTIMG
