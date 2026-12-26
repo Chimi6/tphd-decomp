@@ -27,7 +27,7 @@ int main(int argc, char **argv) {
 X
 flags="-O2 -DNDEBUG -fno-exceptions -w $("$LLVM/bin/llvm-config" --cppflags) -std=c++17 -Illvm/clang/lib/CodeGen -Illvm/clang/lib/AST"
 src="main.cpp $(ls llvm/clang/tools/driver/*.cpp) llvm/clang/lib/AST/RecordLayoutBuilder.cpp llvm/clang/lib/AST/VTableBuilder.cpp"
-for f in CGRecordLayoutBuilder CGExprConstant CGClass CGExprCXX CodeGenModule CGVTables ItaniumCXXABI; do src="$src llvm/clang/lib/CodeGen/$f.cpp"; done
+for f in $(git -C llvm diff --name-only -- clang/lib/CodeGen | sed -n "s,.*/\([A-Za-z]*\)\.cpp,\1,p"); do src="$src llvm/clang/lib/CodeGen/$f.cpp"; done
 echo "$src" | tr ' ' '\n' | xargs -P 6 -I{} sh -c 'c++ '"$flags"' -c {} -o $(basename {} .cpp).o'
 libs=$(ls "$LLVM"/lib/libclang[A-Z]*.a)
 c++ ./*.o -Wl,--start-group $libs -Wl,--end-group -L"$LLVM/lib" -lLLVM -Wl,-rpath,"$LLVM/lib" -o clang

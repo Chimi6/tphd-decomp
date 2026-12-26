@@ -451,6 +451,8 @@ class Unit:
                    None if name in self.copies else self.code.get(name) or self.data.get(name)):
             if at:
                 return at
+        if name.endswith("D0Ev") and all(x[0] != name or not x[1] for x in self.obj.symbols if x):  # "delete" of a class without virtual functions: one call
+            return self.address(name[:-4] + "D1Ev") or self.address(name[:-4] + "D2Ev")
         return None
 
     def adopt(self, name):

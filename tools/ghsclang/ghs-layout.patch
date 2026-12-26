@@ -270,7 +270,7 @@ index d642d46..060e6b7 100644
        getLangOpts().getGC() != LangOptions::NonGC) {
      LV.setNonGC(!E->isOBJCGCCandidate(getContext()));
 diff --git a/clang/lib/CodeGen/CGExprCXX.cpp b/clang/lib/CodeGen/CGExprCXX.cpp
-index 1769ab0..f9689ec 100644
+index 1769ab0..751d70d 100644
 --- a/clang/lib/CodeGen/CGExprCXX.cpp
 +++ b/clang/lib/CodeGen/CGExprCXX.cpp
 @@ -11,6 +11,7 @@
@@ -351,6 +351,32 @@ index 1769ab0..f9689ec 100644
                     (!allocType.isPODType(getContext()) || E->hasInitializer() ||
                      sanitizePerformTypeCheck());
  
+@@ -2124,6 +2150,25 @@ void CodeGenFunction::EmitCXXDeleteExpr(const CXXDeleteExpr *E) {
+     }
+   }
+ 
++  // GHS: an object whose destructor is neither virtual nor inline is deleted by
++  // one call of it, with 3 as the second argument; it checks for null itself.
++  if (!E->isArrayForm()) {
++    const CXXRecordDecl *RD = E->getDestroyedType()->getAsCXXRecordDecl();
++    if (RD && RD->hasDefinition() && !RD->hasTrivialDestructor()) {
++      const CXXDestructorDecl *D = RD->getDestructor();
++      if (!D->isVirtual() && D->isUserProvided() && !D->isInlined() &&
++          !isa<CXXMethodDecl>(E->getOperatorDelete())) {
++        llvm::Value *V = Ptr.emitRawPointer(*this);
++        llvm::FunctionType *Ty = llvm::FunctionType::get(
++            VoidTy, {V->getType(), Int32Ty}, false);
++        llvm::FunctionCallee Fn = CGM.CreateRuntimeFunction(
++            Ty, CGM.getMangledName(GlobalDecl(D, Dtor_Deleting)));
++        EmitNounwindRuntimeCall(Fn, {V, llvm::ConstantInt::get(Int32Ty, 3)});
++        return;
++      }
++    }
++  }
++
+   // Null check the pointer.
+   //
+   // We could avoid this null check if we can determine that the object
 diff --git a/clang/lib/CodeGen/CGExprConstant.cpp b/clang/lib/CodeGen/CGExprConstant.cpp
 index 27b7423..ec6b92b 100644
 --- a/clang/lib/CodeGen/CGExprConstant.cpp

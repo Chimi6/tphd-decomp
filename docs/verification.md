@@ -47,6 +47,8 @@ Our clang is changed to do the same (`tools/ghsclang/ghs-layout.patch`), so that
   through a hidden argument after `this`.
 - A float becomes a small integer by way of `int`.
 - A destructor leaves out storing its class's own table when its body is empty, but always stores those of second bases.
+- `delete p` for a class whose destructor is neither virtual nor inline is one call: the destructor gets a 3, checks for null
+  and frees the memory itself.
 - `a[i]` of an array variable with one element reads element 0. Other constant tables are read, not folded into the code. The square of a constant is worked out by the compiler.
 - Values may stay in registers over a call to a function of the same file that is known not to touch them.
 

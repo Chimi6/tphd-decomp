@@ -1573,3 +1573,4 @@ address,file,name
 02AF27FC,,_ZN15mDoMemCd_Ctrl_c5eraseEt
 02AF2864,,_ZN15mDoMemCd_Ctrl_c4copyEtt
 02AA8400,,_ZN10dSv_save_c6initHdEv
+1017FAE4,,_ZN8mDoCPd_c10m_cpadInfoE
