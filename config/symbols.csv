@@ -1883,9 +1883,6 @@ address,file,name
 02BEBDC0,,_Z23dHdPad_getSubStickValuei
 02BEBDD4,,_Z17dHdPad_getAnalogLi
 02BEBDE0,,_Z17dHdPad_getAnalogRi
-02BEBCE8,,_Z15dHdPad_getTrigXi
 02BEBC5C,,_Z15dHdPad_getHoldYi
-02BEBD00,,_Z15dHdPad_getTrigYi
 02BEBC04,,_Z15dHdPad_getHoldZi
-02BEBCA8,,_Z15dHdPad_getTrigZi
 02C41DB0,,atan2f

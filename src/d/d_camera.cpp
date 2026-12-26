@@ -711,11 +711,8 @@ f32 dHdPad_getAnalogL(int i_pad);
 f32 dHdPad_getAnalogR(int i_pad);
 
 u32 dHdPad_getHoldX(int i_pad);
-u32 dHdPad_getTrigX(int i_pad);
 u32 dHdPad_getHoldY(int i_pad);
-u32 dHdPad_getTrigY(int i_pad);
 u32 dHdPad_getHoldZ(int i_pad);
-u32 dHdPad_getTrigZ(int i_pad);
 
 static dInputAction_c l_playerMovement;
 static dInputAction_c l_camera;
@@ -776,16 +773,16 @@ void dCamera_c::initPad() {
     mLockRJustActivated = 0;
 
     mHoldX = dHdPad_getHoldX(mPadID) ? true : false;
-    mTrigX = dHdPad_getTrigX(mPadID) ? true : false;
+    mTrigX = mReCPd::getTrigX(mPadID) ? true : false;
 
     mHoldY = dHdPad_getHoldY(mPadID) ? true : false;
-    mTrigY = dHdPad_getTrigY(mPadID) ? true : false;
+    mTrigY = mReCPd::getTrigY(mPadID) ? true : false;
 
     mHoldY = dHdPad_getHoldY(mPadID) ? true : false;
-    mTrigY = dHdPad_getTrigY(mPadID) ? true : false;
+    mTrigY = mReCPd::getTrigY(mPadID) ? true : false;
 
     mHoldZ = dHdPad_getHoldZ(mPadID) ? true : false;
-    mTrigZ = dHdPad_getTrigZ(mPadID) ? true : false;
+    mTrigZ = mReCPd::getTrigZ(mPadID) ? true : false;
     field_0x21f = 0;
 
     mHoldB = mReCPd::getHoldB(mPadID) ? true : false;
@@ -985,11 +982,11 @@ void dCamera_c::updatePad() {
     }
 
     mHoldX = dHdPad_getHoldX(mPadID) ? true : false;
-    mTrigX = dHdPad_getTrigX(mPadID) ? true : false;
+    mTrigX = mReCPd::getTrigX(mPadID) ? true : false;
     mHoldY = dHdPad_getHoldY(mPadID) ? true : false;
-    mTrigY = dHdPad_getTrigY(mPadID) ? true : false;
+    mTrigY = mReCPd::getTrigY(mPadID) ? true : false;
     mHoldZ = dHdPad_getHoldZ(mPadID) ? true : false;
-    mTrigZ = dHdPad_getTrigZ(mPadID) ? true : false;
+    mTrigZ = mReCPd::getTrigZ(mPadID) ? true : false;
     mHoldB = mReCPd::getHoldB(mPadID) ? true : false;
     mTrigB = mReCPd::getTrigB(mPadID) ? true : false;
 
