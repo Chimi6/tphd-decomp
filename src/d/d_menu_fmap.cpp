@@ -9,7 +9,9 @@
 #include <cstring>
 #include "f_op/f_op_msg_mng.h"
 #include "d/d_com_inf_game.h"
+#include "d/d_input_action.h"
 #include "d/d_lib.h"
+#include "d/d_map_gx.h"
 #include "d/d_menu_fmap2D.h"
 #include "d/d_menu_fmap_map.h"
 #include "d/d_menu_window.h"
@@ -18,6 +20,7 @@
 #include "d/d_meter2_draw.h"
 #include "d/d_meter2_info.h"
 #include "d/d_msg_object.h"
+#include "d/d_msg_scrn_base.h"
 #include "d/d_msg_scrn_explain.h"
 #include "d/d_stage.h"
 #include "d/actor/d_a_player.h"
@@ -27,7 +30,16 @@
 #include "m_Re/m_Re_controller_pad.h"
 #endif
 
+// HD: the menus' own entry of the interface manager, in d_menu_window
+void dMw_openMenuUi();
+void dMw_closeMenuUi();
+
 static dMf_HIO_c g_fmHIO;
+
+// HD: the touch cursor on the map, the interface entry of this screen and its list of portals
+static dInputAction_c l_fmapCursor;
+static dHdUiHandle_c l_fmapUi;
+static dInputAction_c l_portals;
 
 static dMenu_Fmap_c::process init_process[30] = {
     &dMenu_Fmap_c::all_map_init,
@@ -143,24 +155,40 @@ dMenu_Fmap_c* dMenu_Fmap_c::MyClass;
 dMenu_Fmap_c::dMenu_Fmap_c(JKRExpHeap* i_heap, STControl* i_stick, CSTControl* i_cstick,
                            u8 i_process, u8 i_regionCursor, u8 i_stageCursor, f32 i_stageTransX,
                            f32 i_stageTransZ, u8 i_panDirection) {
+    if (l_fmapCursor.mState == NULL) {
+        l_fmapCursor = dInputAction_c("MapCursor");
+    }
+
     MyClass = this;
+    dMw_openMenuUi();
+    if (l_fmapUi.mpEntry == NULL) {
+        dHdUiHandle_c handle;
+        handle.mpName = "Map";
+        handle.field_0x08 = 0;
+        g_dHdUiMgr->find(&handle, "Map");
+        l_fmapUi = handle;
+        l_portals = dInputAction_c("Portals");
+    }
+    g_dHdUiMgr->regist(&l_fmapUi);
+
     mpHeap = i_heap;
     mpStick = i_stick;
     mpCStick = i_cstick;
     mPortalNo = -1;
+    mTouchPortalNo = -1;
     mErrorSound = false;
     mStartStageNo = -1;
     mStageCursor = -1;
     mRoomCursor = -1;
     mFlashRooms = NULL;
     mFlashRoomCount = 0;
-    field_0x310 = 0;
+    field_0x311 = 0;
     mResetAreaName = false;
     mAreaNameSet = false;
     mRegionNo = -1;
     mStayStageNo = -1;
-    field_0x30b = false;
-    field_0x30f = 0;
+    field_0x30c = false;
+    field_0x310 = 0;
     mOldRegionCursor = i_regionCursor;
     mOldStageCursor = i_stageCursor;
     mOldStageTransX = i_stageTransX;
@@ -176,7 +204,7 @@ dMenu_Fmap_c::dMenu_Fmap_c(JKRExpHeap* i_heap, STControl* i_stick, CSTControl* i
     mpFmapMapRes = NULL;
     mpPortalDat = NULL;
     mpWorldData = NULL;
-    field_0xb4 = 0;
+    field_0xb0 = 0;
     mDataNumMax = 0;
 
     for (int i = 0; i < 8; i++) {
@@ -194,7 +222,7 @@ dMenu_Fmap_c::dMenu_Fmap_c(JKRExpHeap* i_heap, STControl* i_stick, CSTControl* i
         field_0x148[i] = 0.0f;
     }
 
-    mpTalkHeap = JKRCreateExpHeap(0x32000, mpHeap, false);
+    mpTalkHeap = JKRCreateExpHeap(0xc8000, mpHeap, false);
     JUT_ASSERT(359, mpTalkHeap != NULL);
     field_0x200 = 0;
     mIsWarpMap = false;
@@ -274,6 +302,8 @@ dMenu_Fmap_c::dMenu_Fmap_c(JKRExpHeap* i_heap, STControl* i_stick, CSTControl* i
 
 dMenu_Fmap_c::~dMenu_Fmap_c() {
     mpHeap->getTotalFreeSize();
+    dMw_closeMenuUi();
+    g_dHdUiMgr->release(&l_fmapUi);
     if (mpFieldDat != NULL) {
         mpHeap->free(mpFieldDat);
         mpFieldDat = NULL;
@@ -350,13 +380,20 @@ void dMenu_Fmap_c::_create() {
     mpDraw2DBack->setRegionCursor(dComIfGp_getNowLevel() - 1);
     mpDraw2DTop = new dMenu_Fmap2DTop_c(mpHeap, mpStick);
     JUT_ASSERT(599, mpDraw2DTop != NULL);
-    for (int i = 0; i < 2; i++) {
-        mpMenuFmapMap[i] = new dMenu_FmapMap_c();
-        mpMenuFmapMap[i]->_create(dMeter2Info_get2DWidth(), dMeter2Info_get2DHeight(),
-                                  dMeter2Info_get2DWidth(), dMeter2Info_get2DHeight(),
-                                  mpFmapMapRes);
-    }
-    
+    mpDraw2DTop->setBack(mpDraw2DBack);
+
+    // HD: the TV's map has the resolution of a 1080p picture, the GamePad's that of its own screen
+    mpMenuFmapMap[0] = new dMenu_FmapMap_c();
+    mpMenuFmapMap[0]->_create(dMeter2Info_get2DWidth() * (1920.0f / 808.0f),
+                              dMeter2Info_get2DHeight() * (1080.0f / 448.0f),
+                              dMeter2Info_get2DWidth(), dMeter2Info_get2DHeight(), mpFmapMapRes);
+    mpMenuFmapMap[0]->mIsWideLine = true;
+    mpMenuFmapMap[1] = new dMenu_FmapMap_c();
+    mpMenuFmapMap[1]->_create(dMeter2Info_get2DWidth() * (854.0f / 808.0f),
+                              dMeter2Info_get2DHeight() * (480.0f / 448.0f),
+                              dMeter2Info_get2DWidth(), dMeter2Info_get2DHeight(), mpFmapMapRes);
+    mpMenuFmapMap[1]->mIsWideLine = false;
+
     readFieldMapData((void**)&mpFieldDat, "dat/field.dat", false, false);
     decodeFieldMapData();
     readFieldMapData((void**)&mpPortalDat, "dat/portal.dat", false, false);
@@ -451,16 +488,7 @@ void dMenu_Fmap_c::_create() {
         mpDraw2DTop->setArrowAlphaRatio(dMenu_Fmap2DTop_c::ARROW_UP, 0.0f);
         mpDraw2DTop->setArrowAlphaRatio(dMenu_Fmap2DTop_c::ARROW_DOWN, 0.0f);
         mpDraw2DTop->setBButtonString(0x522, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
-        #if PLATFORM_WII
-            if(dComIfGs_getOptPointer()) {
-                mpDraw2DTop->setAButtonString(0x536, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
-            }
-            else {
-                mpDraw2DTop->setAButtonString(0, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
-            }
-        #else
             mpDraw2DTop->setAButtonString(0, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
-        #endif
         mpDraw2DTop->setZButtonString(0x529, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
         mpDraw2DTop->set3DStickString(0x528);
         mpDraw2DBack->iconScale(0, 0.0f, 0.0f, 1.0f);
@@ -506,7 +534,7 @@ void dMenu_Fmap_c::_delete() {
 
 void dMenu_Fmap_c::_move() {
     u8 process = mProcess;
-    field_0x310 = 0;
+    field_0x311 = 0;
     mpDraw2DBack->clearIconInfo();
 
     (this->*move_process[mProcess])();
@@ -544,13 +572,12 @@ void dMenu_Fmap_c::_move() {
 void dMenu_Fmap_c::_draw() {
     if (mpDraw2DBack != NULL && mpDraw2DTop != NULL) {
         if (field_0x305) {
-            for (int i = 0; i < 2; i++) {
-                mpMenuFmapMap[i]->setRendering(mpWorldData, mStartStageNo,
-                                               mpDraw2DBack->getRenderingPosX(),
-                                               mpDraw2DBack->getRenderingPosZ(),
-                                               mpDraw2DBack->getRenderingScale(),
-                                               mpDraw2DBack->getMapZoomRate(), i == 1);
-            }
+            // HD: the other map is for the GamePad and is drawn on its own
+            mpMenuFmapMap[0]->setRendering(mpWorldData, mStartStageNo,
+                                           mpDraw2DBack->getRenderingPosX(),
+                                           mpDraw2DBack->getRenderingPosZ(),
+                                           mpDraw2DBack->getRenderingScale(),
+                                           mpDraw2DBack->getMapZoomRate(), false);
             mpDraw2DBack->setStageInfo(mSpotNum, mpMenuFmapMap[0]);
             drawIcon(field_0x1ec, false);
             if (mProcess == PROC_ZOOM_REGION_TO_SPOT || mProcess == PROC_ZOOM_SPOT_TO_REGION
@@ -689,6 +716,7 @@ void dMenu_Fmap_c::all_map_init() {
         setAreaName(mTitleName[mpDraw2DBack->getRegionCursor()]);
     }
 
+    mpDraw2DTop->setPoeCountString(-1);
     mRegionNo = mpDraw2DBack->getRegionCursor();
     mpDraw2DTop->setArrowAlphaRatio(dMenu_Fmap2DTop_c::ARROW_UP, 0.0f);
     mpDraw2DTop->setArrowAlphaRatio(dMenu_Fmap2DTop_c::ARROW_DOWN, 0.0f);
@@ -748,7 +776,7 @@ void dMenu_Fmap_c::all_map_proc() {
 
                 #if PLATFORM_WII
                     if(dComIfGs_getOptPointer()) {
-                        field_0x310 = 1;
+                        field_0x311 = 1;
                     }
 
                     return;
@@ -764,7 +792,7 @@ void dMenu_Fmap_c::all_map_proc() {
 
                     #if PLATFORM_WII
                         if(dComIfGs_getOptPointer()) {
-                            field_0x310 = 1;
+                            field_0x311 = 1;
                         }
 
                         return;
@@ -858,6 +886,7 @@ void dMenu_Fmap_c::zoom_all_to_region_init() {
         }
     } else {
         mZoomLevel = 0;
+        setAreaNameZero();
         Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_ZOOMIN, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
     }
 }
@@ -884,6 +913,7 @@ void dMenu_Fmap_c::zoom_all_to_region_proc() {
 
 void dMenu_Fmap_c::zoom_region_to_all_init() {
     mZoomLevel = 10;
+    setAreaNameZero();
     Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_ZOOMOUT, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
 }
 
@@ -911,11 +941,8 @@ void dMenu_Fmap_c::region_map_init() {
     setTitleName(mTitleName[mpDraw2DBack->getRegionCursor()]);
     mResetAreaName = true;
 
-    if (!mAreaNameSet) {
-        setAreaNameZero();
-    } else {
-        setAreaName(mAreaName[mpDraw2DBack->getSpotCursor()]);
-    }
+    setAreaNameZero();
+    mpDraw2DTop->setPoeCountString(mpDraw2DBack->getRegionCursor());
 
     mStageCursor = mpDraw2DBack->getSpotCursor();
     mRoomCursor = -1;
@@ -970,7 +997,7 @@ void dMenu_Fmap_c::region_map_proc() {
 
             #if PLATFORM_WII
                 if(dComIfGs_getOptPointer()) {
-                    field_0x310 = 1;
+                    field_0x311 = 1;
                 }
             #endif
         }
@@ -1080,6 +1107,7 @@ void dMenu_Fmap_c::to_portal_warp_map_proc() {
 }
 
 void dMenu_Fmap_c::portal_warp_map_init() {
+    mTouchPortalNo = 0xff;
     if (mPrevProcess != PROC_PORTAL_WARP_SELECT) {
         mPortalNo = 0xff;
         setTitleName(mTitleName[mpDraw2DBack->getRegionCursor()]);
@@ -1087,6 +1115,7 @@ void dMenu_Fmap_c::portal_warp_map_init() {
             setAreaNameZero();
         }
     }
+    mpDraw2DTop->setPoeCountString(-1);
 
     mpDraw2DTop->setArrowAlphaRatio(dMenu_Fmap2DTop_c::ARROW_UP, 0.0f);
     mpDraw2DTop->setArrowAlphaRatio(dMenu_Fmap2DTop_c::ARROW_DOWN, 0.0f);
@@ -1227,6 +1256,7 @@ void dMenu_Fmap_c::portal_warp_forbid_proc() {
 void dMenu_Fmap_c::zoom_region_to_spot_init() {
     mZoomLevel = 0;
     field_0x1ec = 0.0f;
+    setAreaNameZero();
     Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_ZOOMIN, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
 }
 
@@ -1251,6 +1281,7 @@ void dMenu_Fmap_c::zoom_region_to_spot_proc() {
 void dMenu_Fmap_c::zoom_spot_to_region_init() {
     mZoomLevel = 10;
     field_0x1ec = 1.0f;
+    setAreaNameZero();
     Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_ZOOMOUT, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
 }
 
@@ -1281,11 +1312,8 @@ void dMenu_Fmap_c::spot_map_init() {
     setTitleName(mTitleName[mpDraw2DBack->getRegionCursor()]);
     mResetAreaName = true;
 
-    if (!mAreaNameSet) {
-        setAreaNameZero();
-    } else {
-        setAreaName(mAreaName[mpDraw2DBack->getSpotCursor()]);
-    }
+    setAreaNameZero();
+    mpDraw2DTop->setPoeCountString(mpDraw2DBack->getRegionCursor());
 
     mStageCursor = mpDraw2DBack->getSpotCursor();
     mRoomCursor = -1;
@@ -1294,16 +1322,7 @@ void dMenu_Fmap_c::spot_map_init() {
     mpDraw2DTop->setArrowAlphaRatio(dMenu_Fmap2DTop_c::ARROW_UP, 0.0f);
     mpDraw2DTop->setArrowAlphaRatio(dMenu_Fmap2DTop_c::ARROW_DOWN, 0.0f);
     mpDraw2DTop->setBButtonString(0x522, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
-    #if PLATFORM_WII
-        if(dComIfGs_getOptPointer()) {
-            mpDraw2DTop->setAButtonString(0x536, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
-        }
-        else {
-            mpDraw2DTop->setAButtonString(0, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
-        }
-    #else
         mpDraw2DTop->setAButtonString(0, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
-    #endif
     mpDraw2DTop->setZButtonString(0x529, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
     mpDraw2DTop->set3DStickString(0x528);
     mpDraw2DTop->setCrossLRString(0x3f9);
@@ -1444,6 +1463,7 @@ void dMenu_Fmap_c::portal_demo1_init() {
     mpDraw2DBack->setRegionCursor(2);
     setTitleName(mTitleName[mpDraw2DBack->getRegionCursor()]);
     setAreaName(mAreaName[mpDraw2DBack->getSpotCursor()]);
+    mpDraw2DTop->setPoeCountString(-1);
     mpDraw2DTop->setArrowAlphaRatio(dMenu_Fmap2DTop_c::ARROW_UP, 0.0f);
     mpDraw2DTop->setArrowAlphaRatio(dMenu_Fmap2DTop_c::ARROW_DOWN, 0.0f);
     mpDraw2DTop->setArrowAlphaRatio(dMenu_Fmap2DTop_c::ARROW_RIGHT, 0.0f);
@@ -1482,6 +1502,7 @@ void dMenu_Fmap_c::portal_demo1_move() {
 void dMenu_Fmap_c::portal_demo2_init() {
     setTitleName(mAllTitleName);
     setAreaName(mTitleName[mpDraw2DBack->getRegionCursor()]);
+    mpDraw2DTop->setPoeCountString(-1);
 }
 
 void dMenu_Fmap_c::portal_demo2_move() {
@@ -1501,6 +1522,7 @@ void dMenu_Fmap_c::portal_demo3_init() {
     setTitleName(mAllTitleName);
     setAreaName(mTitleName[mpDraw2DBack->getRegionCursor()]);
     mZoomLevel = 0;
+    mpDraw2DTop->setPoeCountString(-1);
 }
 
 void dMenu_Fmap_c::portal_demo3_move() {
@@ -1525,11 +1547,13 @@ void dMenu_Fmap_c::portal_demo3_move() {
 }
 
 void dMenu_Fmap_c::portal_demo4_init() {
+    mTouchPortalNo = 0xff;
     mPortalNo = 0xff;
     setTitleName(mTitleName[mpDraw2DBack->getRegionCursor()]);
     if (mPortalNo == 0xff) {
         setAreaNameZero();
     }
+    mpDraw2DTop->setPoeCountString(-1);
 }
 
 void dMenu_Fmap_c::portal_demo4_move() {
@@ -1592,6 +1616,7 @@ void dMenu_Fmap_c::portal_demo6_move() {
 void dMenu_Fmap_c::yamiboss_demo1_init() {
     setTitleName(mTitleName[mpDraw2DBack->getRegionCursor()]);
     setAreaName(mAreaName[mpDraw2DBack->getSpotCursor()]);
+    mpDraw2DTop->setPoeCountString(-1);
     mpDraw2DTop->setArrowAlphaRatio(dMenu_Fmap2DTop_c::ARROW_UP, 0.0f);
     mpDraw2DTop->setArrowAlphaRatio(dMenu_Fmap2DTop_c::ARROW_DOWN, 0.0f);
     mpDraw2DTop->setArrowAlphaRatio(dMenu_Fmap2DTop_c::ARROW_RIGHT, 0.0f);
@@ -1616,7 +1641,7 @@ void dMenu_Fmap_c::yamiboss_demo1_move() {
 
 void dMenu_Fmap_c::yamiboss_demo2_init() {
     mZoomLevel = 0;
-    field_0x30b = false;
+    field_0x30c = false;
 }
 
 void dMenu_Fmap_c::yamiboss_demo2_move() {
@@ -1629,7 +1654,7 @@ void dMenu_Fmap_c::yamiboss_demo2_move() {
             }
         } else {
             if (mZoomLevel > 30) {
-                field_0x30b = true;
+                field_0x30c = true;
                 /* dSv_event_flag_c::M_086 - Twilight Hyrule Field - Show Boss Bug's Tear of Light on the map */
                 dComIfGs_onEventBit(dSv_event_flag_c::saveBitLabels[0x77]);
             }
@@ -1668,8 +1693,8 @@ void dMenu_Fmap_c::yamiboss_demo5_init() {
 }
 
 void dMenu_Fmap_c::yamiboss_demo5_move() {
-    if (field_0x30b && dMsgObject_getMessageID() >= 4018) {
-        field_0x30b = false;
+    if (field_0x30c && dMsgObject_getMessageID() >= 4018) {
+        field_0x30c = false;
     }
     talkButton();
     if (mMsgFlow.doFlow(NULL, NULL, 0)) {
@@ -1684,6 +1709,7 @@ void dMenu_Fmap_c::light_demo1_init() {
     Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_ZOOMIN, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
     setTitleName(mTitleName[mpDraw2DBack->getRegionCursor()]);
     setAreaName(mAreaName[mpDraw2DBack->getSpotCursor()]);
+    mpDraw2DTop->setPoeCountString(-1);
     mpDraw2DTop->setBButtonString(0, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
     mpDraw2DTop->setAButtonString(0, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
     mpDraw2DTop->setZButtonString(0, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
@@ -2114,10 +2140,14 @@ void dMenu_Fmap_c::setProcess(u8 i_process) {
 void dMenu_Fmap_c::setFlash(u8 i_stageNo, bool param_1) {
     mpDraw2DBack->mapBlink(&field_0x210);
     if (param_1) {
-        mpMenuFmapMap[0]->setFlashOn(mpDraw2DBack->getRegionCursor() + 1, i_stageNo,
-                                  mFlashRooms, mFlashRoomCount);
+        for (int i = 0; i < 2; i++) {
+            mpMenuFmapMap[i]->setFlashOn(mpDraw2DBack->getRegionCursor() + 1, i_stageNo,
+                                         mFlashRooms, mFlashRoomCount);
+        }
     } else {
-        mpMenuFmapMap[0]->setFlashOn(mpDraw2DBack->getRegionCursor() + 1, i_stageNo, NULL, 0);
+        for (int i = 0; i < 2; i++) {
+            mpMenuFmapMap[i]->setFlashOn(mpDraw2DBack->getRegionCursor() + 1, i_stageNo, NULL, 0);
+        }
     }
 }
 
@@ -2690,9 +2720,52 @@ void dMenu_Fmap_c::resetRoomDataBit() {
     }
 }
 
+// HD: a place that the game keeps in the unused part of the save data
+struct dMenu_Fmap_savedMark_c {
+    /* 0x00 */ char mStageName[8];
+    /* 0x08 */ f32 mPosX;
+    /* 0x0C */ f32 mPosZ;
+    /* 0x10 */ s16 mRoomNo;
+};
+
+void dMenu_Fmap_c::drawSavedMarkIcon() {
+    dMenu_Fmap_savedMark_c* mark = (dMenu_Fmap_savedMark_c*)&dComIfGs_getSaveData()->reserve;
+    char kind = mark->mStageName[0];
+    if ((kind != 'F' && kind != 'D' && kind != 'R') || mark->mStageName[1] != '_') {
+        return;
+    }
+
+    dMenu_Fmap_stage_data_c* stage_data = getNowFmapRegionData()->getMenuFmapStageDataTop();
+    for (; stage_data != NULL; stage_data = stage_data->getNextData()) {
+        if (strcmp(stage_data->getStageName(), mark->mStageName)) {
+            continue;
+        }
+
+        dMenu_Fmap_room_data_c* room_data = stage_data->getFmapRoomDataTop();
+        for (; room_data != NULL; room_data = room_data->getNextData()) {
+            if (room_data->getRoomNo() == mark->mRoomNo) {
+                dStage_FileList2_dt_c* file_list = room_data->getFmapData()->m_fileList2;
+                Vec pos;
+                pos.x = mark->mPosX;
+                pos.y = 0.0f;
+                pos.z = mark->mPosZ;
+                dMapInfo_n::rotAngle(file_list, &pos);
+                dMapInfo_n::offsetPlus(file_list, &pos);
+                mpDraw2DBack->setIcon2DPos(0x1c, mark->mStageName, pos.x, pos.z, 0.0f, 0, false);
+            }
+        }
+    }
+}
+
 void dMenu_Fmap_c::drawIcon(f32 param_0, bool param_1) {
     if (mpDraw2DBack->getRegionCursor() + 1 == dComIfGp_getNowLevel()) {
         drawPlayEnterIcon();
+    }
+
+    if (mProcess >= PROC_REGION_MAP) {
+        drawSavedMarkIcon();
+        drawIcon(0x11, 0x1a);
+        drawIcon(0x12, 0x1b);
     }
 
     cXyz pos;
@@ -2714,9 +2787,9 @@ void dMenu_Fmap_c::drawIcon(f32 param_0, bool param_1) {
         is_portal_demo1 = 1;
     }
 
-    #if PLATFORM_WII
+    if (!g_mapNotMirrored) {
         angle = 0x10000 - angle;
-    #endif
+    }
     mpDraw2DBack->setIcon2DPos(0x11, stage_name, pos.x, pos.z, cM_sht2d(angle),
                                is_portal_demo1, param_1);
     
@@ -2728,9 +2801,7 @@ void dMenu_Fmap_c::drawIcon(f32 param_0, bool param_1) {
                 if (checkDrawPortalIcon(portals[i].mStageNo, portals[i].mSwitchNo)) {
                     u8 region = mpDraw2DBack->getRegionCursor();
                     u8 cVar2 = portals[i].mRegionNo - 1;
-                    if ((mProcess != PROC_PORTAL_WARP_FORBID && mProcess >= PROC_REGION_MAP)
-                        || (mProcess == PROC_PORTAL_WARP_FORBID && mPrevProcess != PROC_ALL_MAP))
-                    {
+                    if (mProcess >= PROC_REGION_MAP) {
                         if (cVar2 == region) {
                             mpDraw2DBack->setIcon2DPos(1, portals[i].mPosition.x,
                                                        portals[i].mPosition.z, 0.0f, 0, false);
@@ -2747,9 +2818,7 @@ void dMenu_Fmap_c::drawIcon(f32 param_0, bool param_1) {
             }
         }
 
-        if ((mProcess != PROC_PORTAL_WARP_FORBID && mProcess >= PROC_REGION_MAP)
-            || (mProcess == PROC_PORTAL_WARP_FORBID && mPrevProcess != PROC_ALL_MAP))
-        {
+        if (mProcess >= PROC_REGION_MAP) {
             drawLightDropIcon();
             drawBatsumarkIcon();
             drawEnterIcon();
@@ -2767,7 +2836,8 @@ void dMenu_Fmap_c::drawLightDropIcon() {
 }
 
 void dMenu_Fmap_c::drawBatsumarkIcon() {
-    drawIcon(5, 0x12);
+    drawIcon(5, 0x15);
+    drawIcon(0x13, 0x15);  // HD: the ones that also need a switch
 }
 
 void dMenu_Fmap_c::drawSnowmanIcon() {
@@ -2799,10 +2869,10 @@ void dMenu_Fmap_c::drawPlayEnterIcon() {
             strcpy(stage_name, dComIfGs_getPlayerFieldLastStayName());
         }
 
-        #if PLATFORM_WII
+        if (!g_mapNotMirrored) {
             angle = 0x10000 - angle;
-        #endif
-        mpDraw2DBack->setIcon2DPos(0x15, stage_name, pos.x, pos.z, cM_sht2d(angle), 0, false);
+        }
+        mpDraw2DBack->setIcon2DPos(0x18, stage_name, pos.x, pos.z, cM_sht2d(angle), 0, false);
     }
 }
 
@@ -2875,8 +2945,8 @@ void dMenu_Fmap_c::drawIcon(u8 i_typeGroupNo, int param_1) {
 }
 
 void dMenu_Fmap_c::drawEnterIcon() {
-    drawIcon(1, 0x14);
-    drawIcon(8, 0x16);
+    drawIcon(1, 0x17);
+    drawIcon(8, 0x19);
 }
 
 void dMenu_Fmap_c::drawPortalIcon() {
@@ -2967,6 +3037,7 @@ void dMenu_Fmap_c::arrowPosInit() {
 
 void dMenu_Fmap_c::tableArrowPosInit(bool param_0) {
     int iVar5 = -1;
+    int swbit2 = -1;
     int swbit;
     switch (dMeter2Info_getTableMapRegionNo()) {
     case dMeter_fmapHIO_c::REGION_LANAYRU:
@@ -2981,19 +3052,23 @@ void dMenu_Fmap_c::tableArrowPosInit(bool param_0) {
                 swbit = 0x4f;
             } else {
                 swbit = 0x33;
+                swbit2 = 0xf;
             }
         } else {
             iVar5 = 1;
             swbit = 0x2a;
+            swbit2 = 0x10;
         }
         break;
     case dMeter_fmapHIO_c::REGION_ELDIN:
         iVar5 = 2;
         swbit = 0x55;
+        swbit2 = 0x12;
         break;
     case dMeter_fmapHIO_c::REGION_FARON:
         iVar5 = 3;
         swbit = 0x5f;
+        swbit2 = 0x11;
         break;
     }
 
@@ -3002,7 +3077,11 @@ void dMenu_Fmap_c::tableArrowPosInit(bool param_0) {
 
     if (param_0) {
         f32 pos1_x, pos2_x, pos1_z, pos2_z, icon_x, icon_z;
-        searchIcon(5, swbit, &icon_x, &icon_z);
+        if (swbit2 >= 0) {
+            searchIcon(0x13, swbit2, &icon_x, &icon_z);
+        } else {
+            searchIcon(5, swbit, &icon_x, &icon_z);
+        }
         mpDraw2DBack->calcAllMapPosWorld(0.0f, 0.0f, &pos2_x, &pos2_z);
         mpDraw2DBack->calcAllMapPosWorld(0.0f, -20.0f, &pos1_x, &pos1_z);
         mpDraw2DBack->setArrowPosAxis(icon_x, icon_z + (pos1_z - pos2_z));

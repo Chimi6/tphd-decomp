@@ -314,7 +314,7 @@ public:
     void setAllAlphaRate(f32, bool);
     void setTitleNameString(u32);
     void setAreaNameString(u32);
-    void setPoeCountString(u8);  // HD
+    void setPoeCountString(int);    // HD
     void setZButtonString(u32, u8);
     void setBButtonString(u32, u8);
     void setAButtonString(u32, u8);
