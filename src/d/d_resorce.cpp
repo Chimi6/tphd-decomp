@@ -392,15 +392,12 @@ int dRes_info_c::loadResource() {
 
         for (int j = 0; j < node->num_entries; j++) {
             if (mArchive->isFileEntry(fileIndex)) {
-#if DEBUG
-                const char* tmp = mArchive->mStringTable + (mArchive->findIdxResource(fileIndex)->type_flags_and_name_offset & 0xFFFFFF);
-#endif
+                // HD: looks the name up before it loads the file
+                const char* fileName = mArchive->mStringTable + (mArchive->findIdxResource(fileIndex)->type_flags_and_name_offset & 0xFFFFFF);
                 void* res = mArchive->getIdxResource(fileIndex);
 
                 if (res == NULL) {
-                    OSReport_Error("<%s> res == NULL !!\n",
-                        mArchive->mStringTable +
-                        (mArchive->findIdxResource(fileIndex)->type_flags_and_name_offset & 0xFFFFFF));
+                    OSReport_Error("<%s> res == NULL !!\n", fileName);
                 } else if (nodeType == 'ARC ') {
                     JKRArchive::SDIFileEntry* entry = mArchive->findIdxResource(fileIndex);
                     JUT_ASSERT(765, entry != NULL);

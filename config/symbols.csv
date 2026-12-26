@@ -5301,3 +5301,14 @@ address,file,name
 0299C6E4,,_Z17dKyw_wether_draw2v
 02999520,,_Z16dKyw_wether_movev
 0296FD60,,_Z24dKy_undwater_filter_drawv
+029839E0,src/d/d_kankyo_rain.cpp,_ZL15overhead_bg_chkv
+02983AF8,src/d/d_kankyo_rain.cpp,_ZL23forward_overhead_bg_chkP4cXyzf
+02985080,src/d/d_kankyo_rain.cpp,_ZL22d_krain_cut_turn_checkv
+0299D574,,_Z20dKyw_get_wind_vecpowv
+0299DC08,src/d/d_kankyo_wether.cpp,_ZL21dKyw_pntwind_get_infoP4cXyzS0_Pf
+0299DC10,,_Z32dKyw_pntlight_collision_get_infoP4cXyzS0_Pf
+02C413C8,,sin
+02C41C68,,cos
+02B8BC80,,_ZN10JKRArchive14getIdxResourceEm
+029875CC,,_Z14dKyr_star_initv
+029876C8,,_Z14dKyr_star_movev

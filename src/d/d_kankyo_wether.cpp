@@ -671,15 +671,11 @@ static void wether_move_star() {
                 }
 
                 cLib_addCalc(&g_env_light.mStarDensity, density, 0.1f, 0.01f, 0.000001f);
-                g_env_light.mStarCount = (s16)(1200.0f * g_env_light.mStarDensity);
+                g_env_light.mStarCount = (s16)(2800.0f * g_env_light.mStarDensity);  // HD: more stars
 
-                // Stage is Hyrule Field or Outside Castle Town or Hidden Village
+                // Stage is Hyrule Field or Outside Castle Town
                 if (!strcmp(dComIfGp_getStartStageName(), "F_SP121")
-                    || !strcmp(dComIfGp_getStartStageName(), "F_SP122")
-                    #if VERSION != VERSION_SHIELD_DEBUG
-                    || !strcmp(dComIfGp_getStartStageName(), "F_SP128")
-                    #endif
-                   )
+                    || !strcmp(dComIfGp_getStartStageName(), "F_SP122"))
                 {
                     g_env_light.mStarCount = (s16)(500.0f * g_env_light.mStarDensity);
                 }
