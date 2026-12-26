@@ -5748,3 +5748,16 @@ address,file,name
 02014768,src/d/d_attention.cpp,_ZN12_GLOBAL__N_113parallelCsr_cD2Ev
 02014424,src/d/d_attention.cpp,_ZN13mDoGph_gInf_c5csr_c9isPointerEv
 029172DC,,_ZN11dDlst_blo_c5anm_c6removeEv
+02BEAEA0,,_ZN7cSAngleC1Ef
+02BEAEA0,,_ZN7cSAngleC2Ef
+02BEB044,,_ZNK7cSAngleplERKS_
+02BF7998,,_ZN8cM3dGCpsC1Ev
+02BF7998,,_ZN8cM3dGCpsC2Ev
+02BEB060,,_ZNK7cSAnglemiERKS_
+1012C9C0,,GXHD_fetchMode
+1012C9C4,,GXHD_fetchOption
+10122D24,src/d/d_kankyo_rain.cpp,_ZZ13dKyr_drawRainPA4_fPPhE3rot
+10165EEC,src/d/d_kankyo_rain.cpp,_ZZ13dKyr_drawRainPA4_fPPhE9add_table
+10165F9C,src/d/d_kankyo_rain.cpp,_ZGVZ13dKyr_drawRainPA4_fPPhE9add_table
+02C37460,,PSMTXRotRad
+02BF79EC,,_ZN8cM3dGCps3SetERK4cXyzS2_f
