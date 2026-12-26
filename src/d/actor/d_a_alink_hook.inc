@@ -505,16 +505,16 @@ BOOL daAlink_c::checkHookshotReadyMaterialOffMode() const {
 
 void daAlink_c::setHookshotReadyMaterial() {
     if (checkNoResetFlg2(FLG2_UNK_80000) || checkCasualWearFlg()) {
-        mFallVoiceInit = 0;
+        mProcVar5.field_0x3012 = 0;
     } else if (checkZoraWearFlg()) {
         field_0x32cc = 0x37B;
-        mFallVoiceInit = 14;
+        mProcVar5.field_0x3012 = 14;
     } else if (checkMagicArmorWearFlg()) {
         field_0x32cc = 0xC80;
-        mFallVoiceInit = 13;
+        mProcVar5.field_0x3012 = 13;
     } else {
         field_0x32cc = 0x11C47;
-        mFallVoiceInit = 18;
+        mProcVar5.field_0x3012 = 18;
     }
 }
 
@@ -1414,14 +1414,35 @@ int daAlink_c::procHookshotSubject() {
     }
 
     setShapeAngleToAtnActor(0);
-    mSight.offDrawFlg();
+    field_0x2fe4 = shape_angle.y;
 
     if (!checkNextAction(0)) {
+        if (checkZeroSpeedF()) {
+            onModeFlg(1);
+
+            if (field_0x2f98 != 2) {
+                field_0x2f98 = 2;
+            }
+
+            if (initHookshotUpperAnimeSpeed(1) && field_0x2f8c != 0) {
+                setSingleAnimeBaseSpeed(ANM_ATN_WAIT_LEFT, 0.0f, 3.0f);
+            }
+        } else {
+            offModeFlg(1);
+
+            if (initHookshotUpperAnimeSpeed(0)) {
+                setBlendAtnMoveAnime(-1.0f);
+            }
+        }
+
         if (checkHookshotWait()) {
+            shape_angle.y += mBodyAngle.y;
+
             if (setBodyAngleToCamera()) {
                 setHookshotSight();
             }
 
+            keepSubjectAngle();
             dComIfGp_clearPlayerStatus0(0, 0x40000);
         } else {
             dComIfGp_setPlayerStatus0(0, 0x40000);

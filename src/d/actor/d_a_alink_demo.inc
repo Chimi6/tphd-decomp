@@ -3734,20 +3734,21 @@ int daAlink_c::procTradeItemOutInit() {
 
     mProcVar3.field_0x300e = 0;
     dComIfGp_setPlayerStatus0(0, 0x10);
-    mProcVar4.field_0x3010 = 1;
+    s16 isOther = 1;
 
     if (mDemo.getParam0() != 1) {
         if (mDemo.getParam0() == 2) {
             if (checkLetterItem(mDemo.getParam1())) {
-                mProcVar4.field_0x3010 = 0;
+                isOther = 0;
             }
         } else {
             if (checkLetterItem(dComIfGp_event_getPreItemNo())) {
-                mProcVar4.field_0x3010 = 0;
+                isOther = 0;
             }
         }
     }
 
+    mProcVar4.field_0x3010 = isOther;
     mProcVar0.field_0x3008 = 30;
     return 1;
 }

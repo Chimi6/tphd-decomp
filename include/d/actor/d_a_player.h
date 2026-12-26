@@ -389,6 +389,7 @@ public:
     };
 
     enum daPy_FLG2 {
+        FLG2_AIM_STARTED = 0x80000000,  // new in HD
         FLG2_HORSE_ZELDA = 0x40000000,
         FLG2_FISHING_CAST_WAIT = 0x20000000,
         FLG2_KANDELAAR_LIGHT_OFF = 0x10000000,
@@ -455,6 +456,7 @@ public:
         FLG3_TRANING_CUT_DOWN = 0x10,
         FLG3_TRANING_SHIELD_ATTACK = 8,
         FLG3_UNK_4 = 4,
+        FLG3_UNK_2 = 2,  // new in HD
         FLG3_UNK_1 = 1,
     };
 
@@ -532,6 +534,7 @@ public:
         ERFLG2_UNK_20 = 0x20,
         ERFLG2_LIGHT_SWORD_GET_EFFECT = 0x10,
         ERFLG2_FORCE_GRAB_REBOUND = 8,
+        ERFLG2_UNK_4 = 4,  // new in HD
         ERFLG2_FORCE_HORSE_GETOFF = 2,
         ERFLG2_FISHING_KEEP = 1,
     };

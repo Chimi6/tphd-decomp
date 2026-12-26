@@ -98,52 +98,202 @@ s16 daAlink_c::checkBodyAngleX(s16 i_angle) {
     return i_angle;
 }
 
+// HD: the sight is a cursor on the screen. Link turns towards the place it points at, the stick and the lock-on button
+// turn the camera, and a cursor near the edge of the picture takes the camera with it.
 BOOL daAlink_c::setBodyAngleToCamera() {
-    if (dComIfGp_checkCameraAttentionStatus(field_0x317c, 0x10)) {
+    if ((!dComIfGp_checkCameraAttentionStatus(field_0x317c, 0x10) && dComIfGp_checkPlayerStatus0(0, 0x2000)) || mDemo.getDemoMode() == 14) {
+        return 0;
+    }
+
+    s16 minAngle;
+    if (!dComIfGp_checkPlayerStatus0(0, 0x202000) && mEquipItem == dItemNo_IRONBALL_e) {
+        minAngle = -10000;
+    } else {
+        minAngle = -13000;
+    }
+
+    // the slow start of the aim is switched off here
+    mAimStartTimer = 0;
+    onNoResetFlg2(FLG2_AIM_STARTED);
+    mSight.mAimState = 0;
+
+    // the place in the world under the cursor
+    f32 near = dComIfGd_getView()->near;
+    f32 far = dComIfGd_getView()->far;
+    f32 cursorX;
+    f32 cursorY;
+    f32 depth;
+    if (mSight.field_0x81 == 0 && (!checkHookshotItem(mEquipItem) || mSight.field_0x80 > 0)) {
+        cursorX = 0.0f;
+        cursorY = 0.0f;
+        depth = 1.0f;
+    } else {
+        const dInputStick_c& cursor = l_aimCursorAction.get()->getStick();
+        cursorX = cursor.x;
+        cursorY = cursor.y;
+        mDoLib_cursorTo2D(&cursorX, &cursorY);
+        depth = (f32)mSightDepth / 16777215.0f;
+    }
+
+    f32 distance = (2.0f * far * near) / ((far - near) * (2.0f * depth - 1.0f) - (far + near));
+    if (distance < -280.0f) {
+        mSightDistance = distance;
+    } else if (mSightDistance > -280.0f) {
+        mSightDistance = -280.0f;
+    }
+    mDoLib_2Dto3D(cursorX, cursorY, -mSightDistance, &mSightPos);
+
+    cXyz eye;
+    if (checkWolf()) {
+        eye.set(current.pos.x, field_0x3834.y, current.pos.z);
+    } else {
+        mDoMtx_multVecZero(mpLinkModel->getAnmMtx(1), &eye);
+    }
+
+    cXyz direction = mSightPos - eye;
+    bool isAtActor = false;
+    if (checkNoUpperAnime()) {
+        fopAc_ac_c* actor = NULL;
+        if (checkNoResetFlg3(FLG3_BOOMERANG_ATN_KEEP) || checkBoomerangThrowAnime()) {
+            actor = mThrowBoomerangAcKeep.getActor();
+        }
+
+        if (actor == NULL && (checkNoResetFlg3(FLG3_COPY_ROD_ATN_KEEP) || checkCopyRodThrowAnime())) {
+            actor = mCopyRodAcKeep.getActor();
+        }
+
+        if (actor != NULL) {
+            direction = actor->eyePos - eye;
+            isAtActor = true;
+        }
+    }
+
+    multVecMagneBootInvMtx(&direction);
+    direction.y -= 40.0f;
+
+    s16 angleX = mBodyAngle.x;
+    if (isAtActor) {
+        cLib_addCalcAngleS2(&shape_angle.y, direction.atan2sX_Z(), 4, 0x1000);
+
+        if (!checkNotItemSinkLimit() || angleX <= 0 || angleX <= mBodyAngle.x) {
+            cLib_addCalcAngleS2(&angleX, direction.atan2sY_XZ(), 4, 0x1000);
+        }
+    } else if (dComIfGp_checkCameraAttentionStatus(field_0x317c, 0x10) && !dComIfGp_checkPlayerStatus0(0, 0x2000) && !checkNoResetFlg2(FLG2_AIM_STARTED)) {
+        shape_angle.y = direction.atan2sX_Z();
+        angleX = direction.atan2sY_XZ();
+        mAimStartTimer = 15;
+        onNoResetFlg2(FLG2_AIM_STARTED);
+    } else if (mSight.mAimState != 0) {
+        cLib_addCalcAngleS2(&shape_angle.y, mCameraAngleY, 4, 0x1000);
+        cLib_addCalcAngleS2(&angleX, checkBoomerangCatchAnime() ? (s16)0 : mCameraAngleX, 4, 0x1000);
+    } else {
+        if (!checkBoomerangCatchAnime()) {
+            cLib_addCalcAngleS2(&shape_angle.y, direction.atan2sX_Z(), 4, 0x1000);
+        }
+
+        if (!checkNotItemSinkLimit() || angleX <= 0 || angleX <= mBodyAngle.x) {
+            cLib_addCalcAngleS2(&angleX, checkBoomerangCatchAnime() ? (s16)0 : direction.atan2sY_XZ(), 4, 0x1000);
+        }
+
+        if (mAimStartTimer != 0) {
+            mAimStartTimer--;
+        }
+    }
+
+    if (checkNotItemSinkLimit() && angleX > 0) {
+        cLib_addCalcAngleS(&angleX, 0, 5, 0x1000, 0x400);
+    }
+
+    mBodyAngle.x = cLib_minMaxLimit<s16>(angleX, minAngle, 10000);
+    checkBodyAngleX(mBodyAngle.x);
+
+    if (isAtActor) {
+        mCameraAngleX = mBodyAngle.x;
+        mCameraAngleY = shape_angle.y;
+        field_hd_0x342e = 0;
+        field_hd_0x342c = 0;
+    } else if (dComIfGp_checkCameraAttentionStatus(field_0x317c, 0x10)) {
+        if (!checkEndResetFlg2(ERFLG2_UNK_4)) {
+            offNoResetFlg3(FLG3_UNK_2);
+        }
+
         field_0x310e = mCameraAngleX;
         field_0x3110 = mCameraAngleY;
         onEndResetFlg2(ERFLG2_UNK_20);
 
-        s16 sp8;
-        if (checkInputOnR()) {
-            f32 var_f31 = 512.0f * mMoveValue * mMoveValue;
-            if (checkWolfEyeUp()) {
-                var_f31 *= 0.6f;
-            }
+        f32 speed = checkWolfEyeUp() ? 0.6f : 1.0f;
+        if (dComIfGp_checkPlayerStatus0(0, 0x200000)) {
+            speed /= dComIfGp_getCameraZoomScale(field_0x317c);
+        }
 
-            if (dComIfGp_checkPlayerStatus0(0, 0x200000)) {
-                var_f31 /= dComIfGp_getCameraZoomScale(field_0x317c);
-            }
+        if (l_aimCursorAction.get()->checkHold()) {
+            field_hd_0x3432 = 30;
+        } else if (field_hd_0x3432 != 0) {
+            field_hd_0x3432--;
+        }
 
-            shape_angle.y = shape_angle.y + (var_f31 * cM_ssin(mStickAngle));
-            sp8 = mBodyAngle.x + (var_f31 * cM_scos(mStickAngle));
+        const dInputStick_c& pivot = l_aimPivotAction.get()->getStick();
+        f32 pivotX = pivot.x;
+        f32 pivotY = pivot.y;
+        if (!g_mapMirrorOn || g_mapNotMirrored) {
+            pivotX = -pivotX;
+        }
 
-            if (checkNotItemSinkLimit() && sp8 > 0 && sp8 > mBodyAngle.x) {
-                sp8 = mBodyAngle.x;
+        bool isLockon = l_lockonAction.get()->checkHold();
+        bool canPivot = mAimStartTimer == 0 && field_hd_0x3432 != 0 && !isLockon;
+
+        if (isLockon || (l_aimPivotAction.get()->checkHold() && canPivot)) {
+            mCameraAngleX = mCameraAngleX / 1.4f;
+            pivotY *= 0.5f;
+        }
+
+        if (pivotY != 0.0f) {
+            if (canPivot) {
+                mCameraAngleX = mCameraAngleX + pivotY * speed * 400.0f;
             }
         } else {
-            sp8 = mBodyAngle.x;
+            mAimStartTimer = 0;
         }
 
-        if (checkNotItemSinkLimit() && sp8 > 0) {
-            cLib_addCalcAngleS(&sp8, 0, 5, 0x1000, 0x400);
-        }
-
-        s16 var_r29;
-        if (!dComIfGp_checkPlayerStatus0(0, 0x202000) && mEquipItem == dItemNo_IRONBALL_e) {
-            var_r29 = -10000;
+        if (pivotX != 0.0f) {
+            if (canPivot) {
+                mCameraAngleY = mCameraAngleY + pivotX * speed * 600.0f;
+            }
         } else {
-            var_r29 = mpHIO->mItem.m.mItemFPUpMaxUnk;
+            mAimStartTimer = 0;
         }
 
-        mBodyAngle.x = cLib_minMaxLimit<s16>((s16)sp8, var_r29, mpHIO->mItem.m.mItemFPMaxUnk);
-        checkBodyAngleX(mBodyAngle.x);
-        mCameraAngleX = mBodyAngle.x;
-        mCameraAngleY = shape_angle.y;
-        return 1;
+        f32 edge = fabsf(cursorX);
+        if (dComIfGp_checkPlayerStatus0(0, 0x2000) && field_hd_0x3432 != 0 && edge > 0.5f) {
+            bool isMirrored = g_mapMirrorOn && !g_mapNotMirrored;
+            f32 side = (cursorX > 0.0f) == isMirrored ? 1.0f : -1.0f;
+            mCameraAngleY += (s16)((edge - 0.5f) * 2.0f * speed * side * 600.0f);
+        }
+    } else {
+        field_hd_0x342e = 0;
+        field_hd_0x342c = 0;
     }
 
-    return 0;
+    mCameraAngleX = cLib_minMaxLimit<s16>(mCameraAngleX, minAngle, 10000);
+
+    // the original asks for the button here and does nothing with it
+    if (dComIfGp_checkPlayerStatus0(0, 0x2000)) {
+        lockonButton();
+    } else if (!checkBoomerangThrowAnime() && !checkCopyRodThrowAnime()) {
+        if (!lockonButton() || mProcID == PROC_HAWK_SUBJECT || dComIfGp_checkPlayerStatus1(0, 0x2010000) ||
+            ((checkReinRide() || checkCanoeRide()) && mEquipItem == dItemNo_BOOMERANG_e))
+        {
+            lockonButton();
+        }
+    }
+
+    if (mSight.field_0x81 == 0 || dComIfGp_checkPlayerStatus0(0, 0x202000)) {
+        shape_angle.y = mCameraAngleY;
+        mBodyAngle.x = mCameraAngleX;
+        checkBodyAngleX(mBodyAngle.x);
+    }
+
+    return 1;
 }
 
 void daAlink_c::setSubjectMode() {
@@ -151,6 +301,33 @@ void daAlink_c::setSubjectMode() {
     mSight.setDraw(false, 0);
     seStartSystem(Z2SE_SUBJ_VIEW_IN);
     field_hd_0x3432 = 30;
+}
+
+// HD: Link can walk while he aims from his eyes
+void daAlink_c::setSubjectMoveAnime(f32 i_stillMorf) {
+    if (checkZeroSpeedF()) {
+        onModeFlg(1);
+
+        if (field_0x2f98 != 3) {
+            field_0x2f98 = 3;
+        }
+
+        current.angle.y = shape_angle.y - 0x4000;
+
+        if (field_0x2f8c != 0) {
+            setSingleAnimeBaseSpeed(ANM_ATN_WAIT_RIGHT, 0.0f, i_stillMorf);
+        }
+    } else {
+        offModeFlg(1);
+        setBlendAtnMoveAnime(-1.0f);
+    }
+}
+
+// HD: the body turns towards the camera, the feet keep their direction
+void daAlink_c::keepSubjectAngle() {
+    s16 angle = shape_angle.y;
+    shape_angle.y = mCameraAngleY;
+    mBodyAngle.y = angle - mCameraAngleY;
 }
 
 BOOL daAlink_c::subjectCancelTrigger() {

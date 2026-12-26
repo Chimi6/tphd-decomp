@@ -54,6 +54,7 @@
 #include "d/actor/d_a_ni.h"
 #include "d/d_s_play.h"
 #include "d/d_msg_scrn_base.h"
+#include "d/d_hd_poe.h"
 
 #include "res/Object/Alink.h"
 #include <cstring>
@@ -94,6 +95,8 @@ static const f32 l_boardSlopeAngleMin = 910.0f;
 static const f32 l_boardSlopeRowAngleMin = 2000.0f;
 
 static const char l_arcName[] = "Alink";
+
+void mDoLib_cursorTo2D(f32* io_x, f32* io_y);  // new in HD
 
 // HD: the actions of the input map that the player asks for
 static dInputAction_c l_playerMovementAction;
@@ -6105,6 +6108,28 @@ void daAlink_c::setItemMatrix(int param_0) {
             modelCalc(mpKanteraGlowModel);
         }
 
+        if (checkGhostLanternItem()) {
+            simpleAnmPlay(mpGhostLanternGlowBtk);
+
+            if (mProcID != PROC_OPEN_TREASURE && (mProcID != PROC_GET_ITEM || mProcVar4.field_0x3010 == 0)) {
+                if (mEquipItem == dItemNo_GHOST_LANTERN_e) {
+                    mDoMtx_stack_c::copy(mpLinkModel->getAnmMtx(mLeftItemJntNo));
+                    mDoMtx_stack_c::transM(-2.0f, -0.1f, -0.7f);
+                    mDoMtx_stack_c::XYZrotM(cM_deg2s(100.0f), cM_deg2s(9.3f), cM_deg2s(183.0f));
+                } else {
+                    mDoMtx_stack_c::copy(mpLinkModel->getAnmMtx(0x10));
+                    mDoMtx_stack_c::transM(-1.0f, 4.5f, 9.0f);
+                    mDoMtx_stack_c::XYZrotM(cM_deg2s(-75.0f), cM_deg2s(62.0f), cM_deg2s(89.0f));
+                }
+                mpGhostLanternModel->setBaseTRMtx(mDoMtx_stack_c::get());
+            }
+
+            modelCalc(mpGhostLanternModel);
+            mDoMtx_stack_c::transS(mGhostLanternTipPos);
+            mpGhostLanternGlowModel->setBaseTRMtx(mDoMtx_stack_c::get());
+            modelCalc(mpGhostLanternGlowModel);
+        }
+
         setSwordPos();
         simpleAnmPlay(m_mSwordBtk);
         simpleAnmPlay(m_mSwordBrk);
@@ -12031,31 +12056,30 @@ BOOL daAlink_c::checkRAction() {
 }
 
 BOOL daAlink_c::checkMoveDoAction() {
-    if (doTriggerLate()) {
-        if (dComIfGp_getDoStatus() == BUTTON_STATUS_JUMP) {
-            if (checkWolf()) {
-                return procWolfSideStepInit(0);
-            }
-
-            int direction = getDirectionFromShapeAngle();
-            if (field_0x2fb0 != 0 && direction != DIR_BACKWARD && checkSideRollAction(direction)) {
-                return true;
-            }
-
-            return procSideStepInit(direction);
+    if (getDoAction()->get()->checkTrig() && dComIfGp_getDoStatus() == BUTTON_STATUS_JUMP) {
+        if (checkWolf()) {
+            return procWolfSideStepInit(0);
         }
 
-        if (dComIfGp_getDoStatus() == BUTTON_STATUS_UNK_121) {
-            if (!checkAttentionLock() && checkInputOnR()) {
-                shape_angle.y = mMoveAngle;
-            }
-
-            return procFrontRollInit();
+        int direction = getDirectionFromShapeAngle();
+        if (field_0x2fb0 != 0 && direction != DIR_BACKWARD && checkSideRollAction(direction)) {
+            return true;
         }
 
-        if (dComIfGp_getDoStatus() == BUTTON_STATUS_DASH) {
-            return procWolfDashInit();
+        return procSideStepInit(direction);
+    }
+
+    // HD: the roll and the dash also take a button that was pressed a moment ago
+    if (dComIfGp_getDoStatus() == BUTTON_STATUS_UNK_121 && doTriggerLate()) {
+        if (!checkAttentionLock() && checkInputOnR()) {
+            shape_angle.y = mMoveAngle;
         }
+
+        return procFrontRollInit();
+    }
+
+    if (dComIfGp_getDoStatus() == BUTTON_STATUS_DASH && doTriggerLate()) {
+        return procWolfDashInit();
     }
 
     return false;
@@ -14288,6 +14312,11 @@ BOOL daAlink_c::setItemModel() {
         return 1;
     }
 
+    if (mEquipItem == dItemNo_GHOST_LANTERN_e) {
+        setGhostLanternModel();
+        return 1;
+    }
+
     if (mEquipItem == dItemNo_EMPTY_BOTTLE_e) {
         setBottleModel(mEquipItem);
         return 1;
@@ -15004,14 +15033,48 @@ void daAlink_c::setLight() {
             stopDrawParticle(field_0x31c4);
         }
 
+        if (checkGhostLanternItem()) {
+            if (current.roomNo != old.roomNo) {
+                updateGhostLanternLit();
+            }
+
+            f32 glow_targ;
+            if (mGhostLanternDepth > (f32)mGhostLanternAlpha || !mGhostLanternLit) {
+                glow_targ = 0.0f;
+            } else {
+                glow_targ = 1.0f;
+            }
+
+            cLib_addCalc(&mGhostLanternGlow, glow_targ, 0.5f, 0.3f, 0.1f);
+
+            Vec glow_scale = {mGhostLanternGlow, mGhostLanternGlow, mGhostLanternGlow};
+            mpGhostLanternGlowModel->setBaseScale(glow_scale);
+        }
+
+        if (checkGhostLanternItem() && mGhostLanternLit) {
+            JPABaseEmitter* emitterp = setEmitter(&mGhostLanternFlame, ID_ZI_J_KANTERA_FIRE, &mGhostLanternFlamePos, &shape_angle);
+            if (emitterp != NULL) {
+                emitterp->setGlobalPrmColor(16, 128, 255);
+                emitterp->setGlobalEnvColor(16, 128, 255);
+                emitterp->playDrawParticle();
+            }
+        } else {
+            stopDrawParticle(mGhostLanternFlame);
+        }
+
         if (mEquipItem == 0x103 && checkNoResetFlg3(FLG3_UNK_100000)) {
             onNoResetFlg1(FLG1_UNK_80);
             var_r28 = true;
         }
     }
 
+    // HD: true while the light comes from the Ghost Lantern
+    static bool isGhostLight = true;
+
     f32 var_f31;
     if (var_r28) {
+        isGhostLight = false;
+
         if (mCutType == 0) {
             var_f31 = 0.4f;
         } else {
@@ -15019,7 +15082,11 @@ void daAlink_c::setLight() {
         }
     } else {
         if (checkNoResetFlg1(FLG1_UNK_80)) {
+            isGhostLight = false;
             var_f31 = light_m->mPower;
+        } else if (checkGhostLanternItem()) {
+            isGhostLight = true;
+            var_f31 = mGhostLanternLit ? light_m->mPower : 0.0f;
         } else {
             var_f31 = 0.0f;
         }
@@ -15065,6 +15132,12 @@ void daAlink_c::setLight() {
                 sp30.r = var_f30 * 150.0f;
                 sp30.g = var_f30 * 174.0f;
                 sp30.b = var_f30 * 141.0f;
+            } else if (isGhostLight) {
+                spB8 = mGhostLanternFlamePos;
+
+                sp30.r = 40;
+                sp30.g = 80;
+                sp30.b = 160;
             } else {
                 spB8 = mKandelaarFlamePos;
             }
@@ -15309,6 +15382,8 @@ void daAlink_c::commonProcInit(daAlink_c::daAlink_PROC i_procID) {
     field_0x2b98 = 0.0f;
     mSpeedModifier = 0.0f;
     field_0x2fb3 = 0;
+    mSight.mAimState = 1;
+    mSight.mAimTimer = 0;
     mEffProc = EFFPROC_NONE;
 
     clearCutTurnEffectID();
@@ -15330,6 +15405,8 @@ void daAlink_c::commonProcInit(daAlink_c::daAlink_PROC i_procID) {
     }
 
     initGravity();
+    field_hd_0x342c = 0;
+    field_hd_0x342e = 0;
 
     field_0x308c = 0;
     field_0x33f0 = 0.0f;
@@ -15398,6 +15475,8 @@ void daAlink_c::commonProcInit(daAlink_c::daAlink_PROC i_procID) {
     field_0x28f8 = -1;
     mSight.offDrawFlg();
     mSight.offLockFlg();
+    mSight.enableStickAim(0);
+    mSight.mHideFlag = 0;
 
     if (mWolfLockNum != 0 && mProcID != PROC_WOLF_LOCK_ATTACK_TURN && mProcID != PROC_WOLF_LOCK_ATTACK) {
         for (i = 0; i < mWolfLockNum; i++) {
@@ -15451,6 +15530,8 @@ void daAlink_c::commonProcInit(daAlink_c::daAlink_PROC i_procID) {
         dComIfGp_clearPlayerStatus0(0, 0xfeb5ab0f);
     } else {
         dComIfGp_clearPlayerStatus0(0, 0xffbfffcf);
+        offNoResetFlg2(FLG2_AIM_STARTED);
+        mAimStartTimer = 0;
     }
 
     dComIfGp_clearPlayerStatus1(0, 0x7fb7b78);
@@ -19381,6 +19462,10 @@ void daAlink_c::shadowDraw() {
                     dComIfGd_addRealShadow(shadowID, mpKanteraModel);
                 }
 
+                if (checkGhostLanternItem()) {
+                    dComIfGd_addRealShadow(shadowID, mpGhostLanternModel);
+                }
+
                 if (checkEquipHeavyBoots()) {
                     for (int i = 0; i < 2; i++) {
                         dComIfGd_addRealShadow(shadowID, mpLinkBootModels[i]);
@@ -19668,7 +19753,7 @@ int daAlink_c::draw() {
 #else
             if (checkHookshotReadyMaterialOffMode()) {
 #endif
-                for (u16 i = 0; i < mFallVoiceInit; i++) {
+                for (u16 i = 0; i < mProcVar5.field_0x3012; i++) {
                     if (!(field_0x32cc & (1 << i))) {
                         field_0x064C->getMaterialNodePointer(i)->getShape()->hide();
                     }
@@ -19684,7 +19769,7 @@ int daAlink_c::draw() {
 #else
             if (checkHookshotReadyMaterialOffMode()) {
 #endif
-                for (u16 i = 0; i < mFallVoiceInit; i++) {
+                for (u16 i = 0; i < mProcVar5.field_0x3012; i++) {
                     if (!(field_0x32cc & (1 << i))) {
                         field_0x064C->getMaterialNodePointer(i)->getShape()->show();
                     }
@@ -19802,6 +19887,12 @@ int daAlink_c::draw() {
             basicModelDraw(mpKanteraModel);
             preKandelaarDraw();
             basicModelDraw(mpKanteraGlowModel);
+        }
+
+        if (checkGhostLanternItem()) {
+            modelDraw(mpGhostLanternModel, isPlayerNoDraw);
+            preGhostLanternDraw();
+            modelDraw(mpGhostLanternGlowModel, isPlayerNoDraw);
         }
 
         if (checkEquipHeavyBoots()) {

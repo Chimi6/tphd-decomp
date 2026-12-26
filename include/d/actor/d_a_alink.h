@@ -247,8 +247,11 @@ struct daAlink_procInitTable {
     /* 0xC */ u32 m_mode;
 };  // Size: 0x10
 
+const int dItemNo_GHOST_LANTERN_e = dItemNo_NOENTRY_232_e;  // new in HD
+
 class daAlink_c : public daPy_py_c {
 public:
+
     enum daAlink_ANM {
         /* 0x000 */ ANM_ATN_RETURN_FROM_WALK,
         /* 0x001 */ ANM_ATN_RETURN_FROM_RUN,
@@ -1866,6 +1869,8 @@ public:
     s16 checkBodyAngleX(s16 i_angle);
     BOOL setBodyAngleToCamera();
     void setSubjectMode();
+    void setSubjectMoveAnime(f32 i_stillMorf);
+    void keepSubjectAngle();
     BOOL subjectCancelTrigger();
     BOOL checkSubjectEnd(BOOL i_isPlaySe);
     void searchPeepObj(fopAc_ac_c* i_actor, void* i_data);
@@ -2700,6 +2705,11 @@ public:
     BOOL checkKandelaarEquipAnime() const;
     void preKandelaarDraw();
     void setKandelaarModel();
+    void updateGhostLanternLit();
+    void setGhostLanternModel();
+    int ghostLanternModelCallBack();
+    void preGhostLanternDraw();
+    bool checkGhostLanternItem() const { return mEquipItem == dItemNo_GHOST_LANTERN_e || mKeepItem == dItemNo_GHOST_LANTERN_e; }
     void resetOilBottleModel();
     void commonKandelaarPourInit();
     int commonKandelaarPour(int);
@@ -4024,7 +4034,9 @@ public:
     /* 0x006FC */ J3DModel* mpKanteraModel;
     /* 0x00700 */ J3DModel* mpKanteraGlowModel;
     /* 0x00704 */ J3DAnmTextureSRTKey* mpKanteraGlowBtk;
-    /* 0x0070C */ void* field_hd_0x70c[3];  // new in HD, the place among the pointers above is not certain
+    /* 0x0070C */ J3DModel* mpGhostLanternModel;  // new in HD, as the next two
+    /* 0x00710 */ J3DModel* mpGhostLanternGlowModel;
+    /* 0x00714 */ J3DAnmTextureSRTKey* mpGhostLanternGlowBtk;
     /* 0x00708 */ J3DModel* mHeldItemModel;
     /* 0x0070C */ J3DModel* mpHookTipModel;  // related to held item
     /* 0x00710 */ J3DModel* field_0x0710;    // related to held item
@@ -4434,6 +4446,7 @@ public:
     /* 0x031BC */ u32 field_0x31bc;
     /* 0x031C0 */ u32 field_0x31c0;
     /* 0x031C4 */ u32 field_0x31c4;
+    /* 0x03240 */ u32 mGhostLanternFlame;  // new in HD
     /* 0x031C8 */ u32 field_0x31c8;
     /* 0x031CC */ u32 field_0x31cc;
     /* 0x031D0 */ u32 field_0x31d0;
@@ -4466,12 +4479,13 @@ public:
     /* 0x032C0 */ s16 field_0x32c0[2];
     /* 0x032C4 */ u16 field_0x32c4[2];
     /* 0x032C8 */ u32 field_0x32c8;
-    /* 0x03344 */ u32 field_hd_0x3344[3];  // new in HD
+    /* 0x03348 */ u32 mGhostLanternAlpha;  // new in HD
+    /* 0x0334C */ u8 mGhostLanternLit;  // new in HD
     /* 0x032CC */ uintptr_t field_0x32cc;
     /* 0x032D0 */ u32 field_0x32d0;
     /* 0x032D4 */ u32 field_0x32d4;
     /* 0x032D8 */ firePointEff_c field_0x32d8[4];
-    /* 0x0341C */ u8 field_hd_0x341c;  // from here to 0x3457: new in HD
+    /* 0x0341C */ u8 mAimStartTimer;  // from here to 0x3457: new in HD
     /* 0x0341D */ u8 mSpinDirection;  // of the turned stick: 2 is none
     /* 0x0341E */ u8 field_hd_0x341e;
     /* 0x0341F */ u8 field_hd_0x341f;
@@ -4484,12 +4498,12 @@ public:
     /* 0x0342E */ s16 field_hd_0x342e;
     /* 0x03430 */ u16 mCutTurnWaitTimer;
     /* 0x03432 */ s16 field_hd_0x3432;
-    /* 0x03434 */ u32 field_hd_0x3434;
+    /* 0x03434 */ u32 mSightDepth;
     /* 0x03438 */ u32 mHdTrigger;  // BTN_A for the shield bash
     /* 0x0343C */ u32 mHdButton;
     /* 0x03440 */ BOOL mSwordTrigger;
     /* 0x03444 */ int field_hd_0x3444;
-    /* 0x03448 */ f32 field_hd_0x3448;
+    /* 0x03448 */ f32 mSightDistance;
     /* 0x0344C */ cXyz field_hd_0x344c;
     /* 0x03398 */ f32 mNormalSpeed;
     /* 0x0339C */ f32 mSpeedModifier;
@@ -4537,6 +4551,8 @@ public:
     /* 0x03444 */ f32 field_0x3444;
     /* 0x03448 */ f32 field_0x3448;
     /* 0x0344C */ f32 field_0x344c;
+    /* 0x03510 */ f32 mGhostLanternGlow;  // new in HD
+    /* 0x03514 */ f32 mGhostLanternDepth;  // new in HD
     /* 0x03450 */ u8 field_0x3450[4];
     /* 0x03454 */ f32 field_0x3454;
     /* 0x03458 */ f32 field_0x3458;
@@ -4547,7 +4563,6 @@ public:
     /* 0x0346C */ f32 field_0x346c;
     /* 0x03470 */ f32 field_0x3470;
     /* 0x03474 */ f32 mSwordUpColorIntensity;
-    /* 0x03538 */ f32 field_hd_0x3538[2];  // new in HD
     /* 0x03478 */ f32 field_0x3478;
     /* 0x0347C */ f32 field_0x347c;
     /* 0x03480 */ f32 field_0x3480;
@@ -4588,7 +4603,11 @@ public:
     /* 0x03618 */ cXyz field_0x3618;
     /* 0x03624 */ cXyz field_0x3624;
     /* 0x03630 */ cXyz field_0x3630;
-    /* 0x03704 */ cXyz field_hd_0x3704[5];  // new in HD: flame positions like the five of the lantern above
+    /* 0x03704 */ cXyz mGhostLanternFlamePos;  // new in HD, as the next four: the Ghost Lantern
+    /* 0x03710 */ cXyz mGhostLanternTipPos;
+    /* 0x0371C */ cXyz mGhostLanternTipSpeed;
+    /* 0x03728 */ cXyz mGhostLanternTipOld;
+    /* 0x03734 */ cXyz mGhostLanternTipOld2;
     /* 0x0363C */ cXyz field_0x363c[4];
     /* 0x0366C */ cXyz field_0x366c[4];
     /* 0x0369C */ cXyz field_0x369c;

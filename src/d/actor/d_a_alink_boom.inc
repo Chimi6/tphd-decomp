@@ -142,15 +142,24 @@ void daAlink_c::setBoomerangReadyQuake() {
 }
 
 void daAlink_c::setBoomerangReadyAnime() {
+    // HD: the hand shakes only while something is aimed at
     f32 anm_speed;
     if (!checkAttentionLock()) {
+        mItemMode = 0;
         anm_speed = 0.0f;
     } else {
+        if (mTargetedActor == NULL && !l_aimCursorAction.get()->checkHold()) {
+            mItemMode = 0;
+        } else {
+            mItemMode = 2;
+        }
         anm_speed = mpHIO->mItem.mBoomerang.m.mIdleAnmSpeed;
     }
 
     setUpperAnimeBaseSpeed(dRes_ID_ALANM_BCK_BOOMWAIT_e, anm_speed, 3.0f);
-    setBoomerangReadyQuake();
+    if (mItemMode == 2) {
+        setBoomerangReadyQuake();
+    }
 }
 
 void daAlink_c::setThrowBoomerangAnime() {
@@ -308,6 +317,7 @@ int daAlink_c::checkNextActionBoomerang() {
     }
 
     if (mFastShotTime != 0) {
+        mItemMode = 2;
         mFastShotTime--;
     }
 
@@ -400,18 +410,37 @@ int daAlink_c::procBoomerangSubject() {
         return 1;
     }
 
+    // HD: the button calls the flying boomerang back
+    daBoomerang_c* thrownBoomerang = (daBoomerang_c*)mThrowBoomerangAcKeep.getActor();
+    if (thrownBoomerang != NULL && !thrownBoomerang->checkStateFlg0(daBoomerang_c::FLG0_1) && itemTrigger()) {
+        thrownBoomerang->onStateFlg0(daBoomerang_c::daBoomerang_FLG0(8));
+    }
+
     if (checkBoomerangReadyAnime()) {
         setDoStatus(BUTTON_STATUS_BACK);
     }
 
     setShapeAngleToAtnActor(0);
+    field_0x2fe4 = shape_angle.y;
 
     if (!checkNextAction(0)) {
+        setSubjectMoveAnime(3.0f);
+
+        daBoomerang_c* boomerang = (daBoomerang_c*)mItemAcKeep.getActor();
+        if (!checkModeFlg(1) && boomerang != NULL) {
+            boomerang->onLockDistanceCancel();
+        }
+
+        shape_angle.y += mBodyAngle.y;
+
         if (setBodyAngleToCamera()) {
             setBoomerangSight();
         }
+
+        keepSubjectAngle();
     } else {
-        mSight.offDrawFlg();
+        mSight.setDraw(false, 0);
+        mSight.enableStickAim(0);
     }
 
     return 1;

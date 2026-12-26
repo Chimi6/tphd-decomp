@@ -295,11 +295,17 @@ int daAlink_c::procCopyRodSubject() {
     }
 
     setShapeAngleToAtnActor(0);
+    field_0x2fe4 = shape_angle.y;
 
     if (!checkNextAction(0)) {
+        setSubjectMoveAnime(3.0f);
+        shape_angle.y += mBodyAngle.y;
+
         if (setBodyAngleToCamera()) {
             setCopyRodSight();
         }
+
+        keepSubjectAngle();
     } else {
         mSight.offDrawFlg();
     }

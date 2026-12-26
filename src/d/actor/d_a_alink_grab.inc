@@ -528,7 +528,7 @@ BOOL daAlink_c::checkNextActionGrab() {
         }
     }
 
-    if (doTrigger() && dComIfGp_getDoStatus() == BUTTON_STATUS_OPEN) {
+    if (dComIfGp_getDoStatus() == BUTTON_STATUS_OPEN && doTriggerKeep()) {
         fopAcM_orderDoorEvent(this, mPriActorOwn, 0, 0);
         return 1;
     }
@@ -538,7 +538,7 @@ BOOL daAlink_c::checkNextActionGrab() {
     }
 
     daNbomb_c* var_r28 = (daNbomb_c*)grabActor;
-    if (doTrigger()
+    if (((mHdButton & 8) && !checkGrabNotThrow())
         || l_throwAction.get()->checkTrig()
         || (fopAcM_GetName(grabActor) == fpcNm_NBOMB_e
             && var_r28->checkPlayerMake()

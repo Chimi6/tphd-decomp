@@ -362,22 +362,24 @@ int daAlink_c::procHawkSubject() {
         dComIfGp_evmng_cutEnd(mAlinkStaffId);
     } else {
         fopAc_ac_c* temp_r29 = field_0x280c.getActor();
-        setGrassCancelStatus(BUTTON_STATUS_BACK);
-        setDoStatus(BUTTON_STATUS_SET_FREE);
+        setBStatus(BUTTON_STATUS_BACK);
+        if (!mSight.checkTouchAim()) {
+            setDoStatus(BUTTON_STATUS_SET_FREE);
+        }
 
-        if (doTrigger()) {
+        if (dComIfGp_getDoStatus() == BUTTON_STATUS_SET_FREE && getDoAction()->get()->checkTrig()) {
             mProcVar2.field_0x300c = 2;
             if (temp_r29 != NULL) {
                 ((daNPC_TK_c*)temp_r29)->setAttack();
                 field_0x280c.clearData();
             }
-        } else if (grassCancelTrigger()) {
+        } else if (cancelTrigger()) {
             return checkWaitAction();
         } else if (setBodyAngleToCamera()) {
             cXyz sp8;
             checkSightLine(10000.0f, &sp8);
             mSight.setPos(&mSightPos);
-            mSight.setDraw(true, 1);
+            mSight.setDraw(true, 2);
         }
     }
 

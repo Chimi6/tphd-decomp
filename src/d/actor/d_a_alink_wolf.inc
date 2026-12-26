@@ -35,6 +35,7 @@
 
 // Forward declarations (for clangd)
 int daAlink_kandelaarModelCallBack(J3DJoint* param_0, int param_1);
+int daAlink_ghostLanternModelCallBack(J3DJoint* param_0, int param_1);
 extern BOOL l_debugMode;
 extern const char l_wArcName[];
 extern const char l_bArcName[];
@@ -266,6 +267,7 @@ void daAlink_c::changeWolf() {
     mAtSph.SetR(40.0f);
 
     mpKanteraModel = NULL;
+    mpGhostLanternModel = NULL;
     mpLinkHatModel = NULL;
     mpLinkFaceModel = NULL;
     mpLinkHandModel = NULL;
@@ -352,6 +354,17 @@ void daAlink_c::changeLink(int param_0) {
     mpKanteraGlowBtk->setFrame(0.0f);
     mpKanteraGlowBtk->searchUpdateMaterialID(modelData);
     modelData->entryTexMtxAnimator(mpKanteraGlowBtk);
+
+    mpGhostLanternModel = initModel(static_cast<J3DModelData*>(dComIfG_getObjectRes(mArcName, "ghost_lantern.bmd")), 0);
+    mpGhostLanternModel->setBaseScale(cXyz(0.75f, 0.75f, 0.75f));
+
+    modelData = static_cast<J3DModelData*>(dComIfG_getObjectRes(mArcName, "ef_ghost_lantern.bmd"));
+    mpGhostLanternGlowModel = initModel(modelData, 0x200);
+
+    mpGhostLanternGlowBtk = static_cast<J3DAnmTextureSRTKey*>(dComIfG_getObjectRes(mArcName, "ef_ghost_lantern.btk"));
+    mpGhostLanternGlowBtk->setFrame(0.0f);
+    mpGhostLanternGlowBtk->searchUpdateMaterialID(modelData);
+    modelData->entryTexMtxAnimator(mpGhostLanternGlowBtk);
 
     mWoodSwordModel = initModel(static_cast<J3DModelData*>(dComIfG_getObjectRes(mArcName, "al_SWB.bmd")), 0);
 
@@ -441,6 +454,8 @@ void daAlink_c::changeLink(int param_0) {
 
     mpKanteraModel->setUserArea((uintptr_t)this);
     mpKanteraModel->getModelData()->getJointNodePointer(1)->setCallBack(daAlink_kandelaarModelCallBack);
+    mpGhostLanternModel->setUserArea((uintptr_t)this);
+    mpGhostLanternModel->getModelData()->getJointNodePointer(1)->setCallBack(daAlink_ghostLanternModelCallBack);
     mZ2Link.setLinkState(var_r27);
 
 #if VERSION != VERSION_SHIELD_DEBUG
@@ -7053,12 +7068,10 @@ int daAlink_c::procWolfRollAttackCharge() {
         return 1;
     }
 
-    #if PLATFORM_GCN
-    if (!itemButtonCheck(BTN_B)) {
+    // HD: the attack has an action of its own
+    if (!l_midnaAttackAction.get()->checkHold()) {
         checkWolfAttackAction();
-    } else
-    #endif
-    if (m_oldFrameCalc->getOldFrameRate() < 0.1f) {
+    } else if (m_oldFrameCalc->getOldFrameRate() < 0.1f) {
         procWolfRollAttackMoveInit();
     } else {
         cLib_chaseF(&mNormalSpeed, 0.0f, mpHIO->mWolf.mWlMoveNoP.m.mDeceleration);
@@ -7082,6 +7095,7 @@ int daAlink_c::procWolfRollAttackMoveInit() {
     field_0x3198 = 0;
     field_0x2fe4 = shape_angle.y;
     voiceStartLevel(Z2SE_WL_V_ROAR);
+    mProcVar2.field_0x300c = 1;
     dComIfGp_setPlayerStatus0(0, 0x40000000);
     return 1;
 }
@@ -7089,11 +7103,16 @@ int daAlink_c::procWolfRollAttackMoveInit() {
 int daAlink_c::procWolfRollAttackMove() {
     daPy_frameCtrl_c* frameCtrl_p = mUnderFrameCtrl;
 
-    if (checkWolfGroundSpecialMode()) {
+    if (checkWolfLockAttackChargeState() && checkWolfGroundSpecialMode()) {
         return 1;
     }
 
-    if (!swordButton() || mProcVar1.field_0x300a == 0) {
+    if (!l_midnaAttackAction.get()->checkHold()) {
+        mProcVar2.field_0x300c = 0;
+    }
+
+    // HD: a short press ends the attack only when most of the charge is over
+    if ((!l_midnaAttackAction.get()->checkHold() && mProcVar0.field_0x3008 < 5) || mProcVar1.field_0x300a == 0) {
         if (mTargetedActor != NULL) {
             shape_angle.y = cLib_targetAngleY(&current.pos, &mTargetedActor->eyePos);
             current.angle.y = shape_angle.y;
@@ -7108,14 +7127,13 @@ int daAlink_c::procWolfRollAttackMove() {
             }
         }
 
-        return checkWolfAttackAction();
-    }
-
-    if (mProcVar0.field_0x3008 != 0) {
+        checkWolfAttackAction();
+    } else if (mProcVar0.field_0x3008 != 0) {
         mProcVar0.field_0x3008--;
 
         if (mProcVar0.field_0x3008 == 0 && checkWolfLockAttackChargeState()) {
             setWolfLockDomeModel();
+            mProcVar2.field_0x300c = 1;
         }
     } else {
         onResetFlg0(RFLG0_UNK_10);
