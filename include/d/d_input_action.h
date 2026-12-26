@@ -54,6 +54,8 @@ extern dInputMap_c* g_inputMaps[];
 
 class dInputAction_c {
 public:
+    dInputAction_c() : mState(NULL), mName(NULL), mMap(-1), mVersion(-1) {}
+
     dInputAction_c(const char* i_name) {
         mName = i_name;
         mMap = 0;
