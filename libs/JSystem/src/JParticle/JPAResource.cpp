@@ -1196,7 +1196,7 @@ void JPAResource::calcWorkData_c(JPAEmitterWorkData* work) {
     work->mGlobalScl.mul(work->mpEmtr->mGlobalScl, work->mpEmtr->mLocalScl);
     JPAGetDirMtx(work->mpEmtr->mLocalDir, work->mDirectionMtx);
     work->mPublicScale.set(work->mpEmtr->mGlobalScl);
-    MTXMultVec(global_mtx, &work->mpEmtr->mLocalTrs, &work->mGlobalPos);
+    ASM_MTXMultVec(global_mtx, &work->mpEmtr->mLocalTrs, &work->mGlobalPos);
 }
 
 void JPAResource::calcWorkData_d(JPAEmitterWorkData* work) {

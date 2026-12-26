@@ -927,7 +927,7 @@ static f32 getDistance(const cXy& a, const cXy& b) {
     if (square <= 0.0f) {
         return square;
     }
-    return sqrt(square);
+    return sqrtf(square);
 }
 
 void dRenderingFDAmap_c::renderingDotRoute(int i_no) {

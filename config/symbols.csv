@@ -3168,3 +3168,6 @@ address,file,name
 02BDAB78,,GXSetMisc
 02AEA204,,_Z24mDoGph_beginEffectBufferv
 02AE9FB0,,_Z22mDoGph_beginMainBufferi
+02C36768,,PSMTXMultVecArraySR
+02C4133C,,sqrtf
+02C406E0,,sqrt

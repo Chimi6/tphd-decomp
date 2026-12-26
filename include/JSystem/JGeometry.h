@@ -52,7 +52,7 @@ struct TUtil<f32> {
         if (x <= 0.0f) {
             return x;
         }
-        return 1.0f / sqrtf(x);
+        return 1.0f / (f32)::sqrt(x);
 #endif
     }
 
@@ -69,7 +69,7 @@ struct TUtil<f32> {
         if (x <= 0.0f) {
             return x;
         }
-        return sqrtf(x);
+        return (f32)::sqrt(x);
 #endif
     }
 };
@@ -175,7 +175,7 @@ inline float fsqrt_step(float mag) {
     f32 root = __frsqrte(mag);
     return 0.5f * root * (3.0f - mag * (root * root));
 #else
-    return 1.0f / sqrtf(mag);
+    return 1.0f / (f32)::sqrt(mag);
 #endif
 }
 
@@ -309,7 +309,7 @@ struct TVec3<f32> : public Vec {
     }
 
     f32 length() const {
-        return VECMag((Vec*)this);
+        return (f32)::sqrt(squared());
     }
 
     void scale(__REGISTER f32 sc) {
@@ -400,7 +400,13 @@ struct TVec3<f32> : public Vec {
     }
 
     void cross(const TVec3<f32>& a, const TVec3<f32>& b) {
-        PSVECCrossProduct(&a, &b, this);
+        // HD: plain code, not PSVECCrossProduct
+        f32 cx = a.y * b.z - a.z * b.y;
+        f32 cy = a.z * b.x - a.x * b.z;
+        f32 cz = a.x * b.y - a.y * b.x;
+        x = cx;
+        y = cy;
+        z = cz;
     }
 
     f32 setLength(f32 len) {

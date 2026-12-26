@@ -422,7 +422,7 @@ void JPADrawBillboard(JPAEmitterWorkData* work, JPABaseParticle* param_1) {
     }
 
     JGeometry::TVec3<f32> local_48;
-    MTXMultVec(work->mPosCamMtx, &param_1->mPosition, &local_48);
+    ASM_MTXMultVec(work->mPosCamMtx, &param_1->mPosition, &local_48);
     Mtx local_38;
     local_38[0][0] = work->mGlobalPtclScl.x * param_1->mParticleScaleX;
     local_38[0][3] = local_48.x;
@@ -442,7 +442,7 @@ void JPADrawRotBillboard(JPAEmitterWorkData* work, JPABaseParticle* param_1) {
     }
 
     JGeometry::TVec3<f32> local_48;
-    MTXMultVec(work->mPosCamMtx, &param_1->mPosition, &local_48);
+    ASM_MTXMultVec(work->mPosCamMtx, &param_1->mPosition, &local_48);
     f32 sinRot = JMASSin(param_1->mRotateAngle);
     f32 cosRot = JMASCos(param_1->mRotateAngle);
     f32 particleX = work->mGlobalPtclScl.x * param_1->mParticleScaleX;
@@ -469,7 +469,7 @@ void JPADrawYBillboard(JPAEmitterWorkData* work, JPABaseParticle* param_1) {
     }
 
     JGeometry::TVec3<f32> local_48;
-    MTXMultVec(work->mPosCamMtx, &param_1->mPosition, &local_48);
+    ASM_MTXMultVec(work->mPosCamMtx, &param_1->mPosition, &local_48);
     Mtx local_38;
     f32 particleX = work->mGlobalPtclScl.x * param_1->mParticleScaleX;
     f32 particleY = work->mGlobalPtclScl.y * param_1->mParticleScaleY;
@@ -493,7 +493,7 @@ void JPADrawRotYBillboard(JPAEmitterWorkData* work, JPABaseParticle* param_1) {
     }
 
     JGeometry::TVec3<f32> local_48;
-    MTXMultVec(work->mPosCamMtx, &param_1->mPosition, &local_48);
+    ASM_MTXMultVec(work->mPosCamMtx, &param_1->mPosition, &local_48);
     f32 sinRot = JMASSin(param_1->mRotateAngle);
     f32 cosRot = JMASCos(param_1->mRotateAngle);
     Mtx local_38;
@@ -791,7 +791,7 @@ void JPADrawDBillboard(JPAEmitterWorkData* param_0, JPABaseParticle* param_1) {
     local_70.normalize();
     MTXMultVecSR(param_0->mPosCamMtx, &local_70, &local_70);
     JGeometry::TVec3<f32> local_88;
-    MTXMultVec(param_0->mPosCamMtx, &param_1->mPosition, &local_88);
+    ASM_MTXMultVec(param_0->mPosCamMtx, &param_1->mPosition, &local_88);
     f32 particleX = param_0->mGlobalPtclScl.x * param_1->mParticleScaleX;
     f32 particleY = param_0->mGlobalPtclScl.y * param_1->mParticleScaleY;
     Mtx local_60;
@@ -1262,7 +1262,7 @@ static inline void setInstancePrmAlpha(JPAInstance* inst, JPAEmitterWorkData* wo
 
 void JPAInstanceRotBillboardAlpha(JPAInstance* inst, JPAEmitterWorkData* work, JPABaseParticle* ptcl) {
     JGeometry::TVec3<f32> pos;
-    MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
+    ASM_MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
     f32 sinRot = JMASSin(ptcl->mRotateAngle);
     f32 cosRot = JMASCos(ptcl->mRotateAngle);
     f32 scaleX = work->mGlobalPtclScl.x * ptcl->mParticleScaleX;
@@ -1282,7 +1282,7 @@ void JPAInstanceRotBillboardAlpha(JPAInstance* inst, JPAEmitterWorkData* work, J
 
 void JPAInstanceRotBillboardPrmAlphaEnv(JPAInstance* inst, JPAEmitterWorkData* work, JPABaseParticle* ptcl) {
     JGeometry::TVec3<f32> pos;
-    MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
+    ASM_MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
     f32 sinRot = JMASSin(ptcl->mRotateAngle);
     f32 cosRot = JMASCos(ptcl->mRotateAngle);
     f32 scaleX = work->mGlobalPtclScl.x * ptcl->mParticleScaleX;
@@ -1311,7 +1311,7 @@ void JPAInstanceRotBillboardPrmAlphaEnv(JPAInstance* inst, JPAEmitterWorkData* w
 
 void JPAInstanceBillboardAlpha(JPAInstance* inst, JPAEmitterWorkData* work, JPABaseParticle* ptcl) {
     JGeometry::TVec3<f32> pos;
-    MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
+    ASM_MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
     f32 scaleX = work->mGlobalPtclScl.x * ptcl->mParticleScaleX;
     f32 scaleY = work->mGlobalPtclScl.y * ptcl->mParticleScaleX;
     MtxP mtx = inst->mPosMtx;
@@ -1327,7 +1327,7 @@ void JPAInstanceBillboardAlpha(JPAInstance* inst, JPAEmitterWorkData* work, JPAB
 
 void JPAInstanceBillboard(JPAInstance* inst, JPAEmitterWorkData* work, JPABaseParticle* ptcl) {
     JGeometry::TVec3<f32> pos;
-    MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
+    ASM_MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
     f32 scaleX = work->mGlobalPtclScl.x * ptcl->mParticleScaleX;
     f32 scaleY = work->mGlobalPtclScl.y * ptcl->mParticleScaleX;
     MtxP mtx = inst->mPosMtx;
@@ -1413,7 +1413,7 @@ void JPAInstanceDBillboardAlpha(JPAInstance* inst, JPAEmitterWorkData* work, JPA
     dir.normalize();
     MTXMultVecSR(work->mPosCamMtx, &dir, &dir);
     JGeometry::TVec3<f32> pos;
-    MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
+    ASM_MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
     f32 scaleX = work->mGlobalPtclScl.x * ptcl->mParticleScaleX;
     f32 scaleY = work->mGlobalPtclScl.y * ptcl->mParticleScaleY;
     MtxP mtx = inst->mPosMtx;
