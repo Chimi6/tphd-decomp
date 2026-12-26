@@ -17,6 +17,7 @@
 #include "d/d_kantera_icon_meter.h"
 #include "d/d_lib.h"
 #include "d/d_select_cursor.h"
+#include "d/d_menu_window.h"
 #include "d/d_meter2_info.h"
 #include "d/d_meter_HIO.h"
 #include "d/d_msg_string.h"
@@ -311,7 +312,7 @@ void dMenu_ItemExplain_c::draw(J2DOrthoGraph* i_graph) {
         mpLabel->scale(g_ringHIO.mItemDescTitleScale, g_ringHIO.mItemDescTitleScale);
         mpLabel->paneTrans(g_ringHIO.mItemDescTitlePosX, g_ringHIO.mItemDescTitlePosY);
         if (mpBackTex != NULL) {
-            mpBackTex->draw(0.0f, 0.0f, FB_WIDTH, FB_HEIGHT, false, false, false);
+            mpBackTex->draw(0.0f, 0.0f, FB_WIDTH_BASE, FB_HEIGHT_BASE, false, false, false);
         }
         if (field_0xc8 != field_0xd0) {
             field_0xd0 = field_0xc8;
@@ -340,7 +341,7 @@ void dMenu_ItemExplain_c::draw(J2DOrthoGraph* i_graph) {
 
 void dMenu_ItemExplain_c::drawKantera() {
     if (field_0xe1 == 0x48) {
-        mpKanteraMeter->setPos(mpInfoIcon->getGlobalPosX() + 48.0f,
+        mpKanteraMeter->setPos(mpInfoIcon->getGlobalPosX() + -57.0f,
                                mpInfoIcon->getGlobalPosY() + mpInfoIcon->getSizeY() + 5.0f);
         mpKanteraMeter->setScale(1.0f, 1.0f);
         mpKanteraMeter->setNowGauge(dComIfGs_getMaxOil(), dComIfGs_getOil());
@@ -519,8 +520,7 @@ void dMenu_ItemExplain_c::move_select_init() {
 }
 
 void dMenu_ItemExplain_c::move_select_proc() {
-    mpStick->checkTrigger();
-    if (mDoCPd_c::getTrigA(PAD_1)) {
+    if (dMw_A_TRIGGER()) {
         mEndButton = 1;
         if (field_0xe2 == 0) {
             if (getWarpMarkFlag() == 0) {
@@ -539,7 +539,7 @@ void dMenu_ItemExplain_c::move_select_proc() {
             field_0xc8 = field_0xc4;
         }
         Z2GetAudioMgr()->seStart(Z2SE_SY_TALK_CURSOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
-    } else if (mDoCPd_c::getTrigB(PAD_1)) {
+    } else if (dMw_B_TRIGGER()) {
         mEndButton = 2;
         if (field_0xe5 == 2) {
             mStatus = 5;
@@ -550,12 +550,18 @@ void dMenu_ItemExplain_c::move_select_proc() {
             mStatus = 2;
             field_0xc8 = field_0xc4;
         }
-    } else if (mpSelect_c->isSelect() && mpStick->checkUpTrigger()) {
+    } else if (mpSelect_c->getDPDPoint() != 0xFF) {
+        // HD: the answers can be touched
+        if (field_0xe2 != mpSelect_c->getDPDPoint()) {
+            field_0xe2 = mpSelect_c->getDPDPoint();
+            Z2GetAudioMgr()->seStart(Z2SE_SY_TALK_CURSOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+        }
+    } else if (mpSelect_c->isSelect() && dMw_UP_TRIGGER()) {
         if (field_0xe2 == 1) {
             field_0xe2 = 0;
             Z2GetAudioMgr()->seStart(Z2SE_SY_TALK_CURSOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
         }
-    } else if (mpSelect_c->isSelect() && mpStick->checkDownTrigger()) {
+    } else if (mpSelect_c->isSelect() && dMw_DOWN_TRIGGER()) {
         if (field_0xe2 == 0) {
             field_0xe2 = 1;
             Z2GetAudioMgr()->seStart(Z2SE_SY_TALK_CURSOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
@@ -576,10 +582,10 @@ void dMenu_ItemExplain_c::move_next_init() {
 }
 
 void dMenu_ItemExplain_c::move_next_proc() {
-    if (mDoCPd_c::getTrigA(PAD_1) || mDoCPd_c::getTrigB(PAD_1)) {
-        if (mDoCPd_c::getTrigA(PAD_1)) {
+    if (dMw_A_TRIGGER() || dMw_B_TRIGGER()) {
+        if (dMw_A_TRIGGER()) {
             mEndButton = 1;
-        } else if (mDoCPd_c::getTrigB(PAD_1)) {
+        } else if (dMw_B_TRIGGER()) {
             mEndButton = 2;
         }
 

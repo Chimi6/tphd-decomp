@@ -760,3 +760,10 @@ address,file,name
 029EDCD0,,_ZN19dMenu_ItemExplain_c16move_select_procEv
 029EE068,,_ZN19dMenu_ItemExplain_c14move_next_procEv
 029EE150,,_ZN19dMenu_ItemExplain_c10close_procEv
+029EC568,,_ZN19dMenu_ItemExplain_c11drawKanteraEv
+029ED4FC,,_ZN19dMenu_ItemExplain_c15getWarpMarkFlagEv
+029ED8BC,,_ZN19dMenu_ItemExplain_c13getAlphaRatioEv
+02A18A50,,_Z13dMw_A_TRIGGERv
+02A195D0,,_Z13dMw_B_TRIGGERv
+02A1AF48,,_Z14dMw_UP_TRIGGERv
+02A1AFF8,,_Z16dMw_DOWN_TRIGGERv
