@@ -3593,6 +3593,13 @@ public:
     int getStartMode() { return (fopAcM_GetParam(this) >> 0xC) & 0x1F; }
     bool checkInputOnR() const { return mMoveValue > 0.05f; }
     static u16 getSightBti() { return 0x5B; }
+
+    // HD: the camera tells whether the angle of the stick is held
+    void holdAngle(BOOL i_hold);
+    // HD: what the sight points at, NULL if at nothing that a shot of this kind flies to
+    const cXyz* getAimedPos(bool i_drawn) {
+        return mSight.field_0x81 && (!i_drawn || mSight.getDrawFlg()) ? mSight.getPosP() : NULL;
+    }
     bool checkBoomerangChargeEndWait() const {
         return mEquipItem != 0x102 && checkBoomerangAnime();
     }

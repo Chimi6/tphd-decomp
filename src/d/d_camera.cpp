@@ -1385,8 +1385,9 @@ bool dCamera_c::Run() {
         mControlledYaw = mDirection.U().Inv();
     }
 
-    // HD: here Link is told whether the angle is held (020CFE10, a new function of daAlink_c
-    // that d_a_alink.h does not have yet): link->...(mFakeAngleSys.field_0x0)
+    if (link == (daAlink_c*)mpPlayerActor) {
+        link->holdAngle(mFakeAngleSys.field_0x0);
+    }
 
     if (mCamSetup.CheckFlag(0x8000)) {
         int x = 20;

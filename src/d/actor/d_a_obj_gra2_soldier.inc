@@ -27,7 +27,7 @@ int daObj_GrA_c::standWait(void* param_1) {
 
         case 1: {
             cLib_calcTimer(&field_0x1fdc);
-            if (cLib_calcTimer(&field_0x1528.field_0xa18) != 0) {
+            if (cLib_calcTimer(&field_0x1f40) != 0) {
                 if (field_0xa90 != 8) {
                     cXyz sp68(0.0f, 0.0f, 0.0f);
                     if (field_0xa90 == 11) {
@@ -296,7 +296,7 @@ int daObj_GrA_c::toStone(void* param_1) {
                         field_0xf50.OffAtSetBit();
                         setProcess(&daObj_GrA_c::wait);
                         setLookMode(1);
-                        field_0x1528.field_0xa18 = 0;
+                        field_0x1f40 = 0;
                         field_0xaac = 0;
                         health = mpHIO->m.field_0x10;
                         field_0x109c = 0;
@@ -332,12 +332,12 @@ int daObj_GrA_c::step(void* param_1) {
 
         case 1:
             if (field_0x842 != 0) {
-                field_0x1528.field_0xa18 = mpHIO->m.field_0x98;
+                field_0x1f40 = mpHIO->m.field_0x98;
                 setProcess(&daObj_GrA_c::wait);
                 setBaseMotion(8, mpHIO->m.field_0x0c);
                 setFaceMotion(8, -1.0f);
             } else if (mpModelMorf->getFrame() >= 25.0f && field_0x1fe0 == 0) {
-                field_0x1528.field_0xa18 = mpHIO->m.field_0x98;
+                field_0x1f40 = mpHIO->m.field_0x98;
                 setProcess(&daObj_GrA_c::wait);
                 setBaseMotion(13, mpHIO->m.field_0x0c);
                 setFaceMotion(8, -1.0f);
@@ -372,7 +372,7 @@ int daObj_GrA_c::step(void* param_1) {
                 if (field_0xce0[1].ChkAtShieldHit()) {
                     field_0xce0[1].ClrAtHit();
                     field_0xab0.entry(field_0xce0[1].GetAtHitAc());
-                    field_0x1528.field_0xa18 = mpHIO->m.field_0x98;
+                    field_0x1f40 = mpHIO->m.field_0x98;
 
                     setProcess(&daObj_GrA_c::wait);
                     setBaseMotion(11, mpHIO->m.field_0x0c);
@@ -392,7 +392,7 @@ int daObj_GrA_c::step(void* param_1) {
 
                 if (field_0xce0[0].ChkAtShieldHit()) {
                     field_0xab0.entry(field_0xce0[0].GetAtHitAc());
-                    field_0x1528.field_0xa18 = mpHIO->m.field_0x98;
+                    field_0x1f40 = mpHIO->m.field_0x98;
 
                     setProcess(&daObj_GrA_c::wait);
                     setBaseMotion(12, mpHIO->m.field_0x0c);
@@ -1008,10 +1008,10 @@ int daObj_GrA_c::rollAttack(void* param_1) {
 
                     if (field_0x201c < 10) {
                         cLib_addCalcAngleS2(&current.angle.y, cLib_targetAngleY(&current.pos, &sp78),
-                                            8, field_0x1528.field_0xa14);
-                        field_0x1528.field_0xa14 = abs(current.angle.y - cur_ang);
+                                            8, field_0x1f3c);
+                        field_0x1f3c = abs(current.angle.y - cur_ang);
 
-                        cLib_addCalcAngleS2(&field_0x1528.field_0xa14, mpHIO->m.field_0x88, 8, 0x40);
+                        cLib_addCalcAngleS2(&field_0x1f3c, mpHIO->m.field_0x88, 8, 0x40);
                         shape_angle.y = current.angle.y;
                         field_0x91a.y = current.angle.y;
                     }
@@ -1228,9 +1228,9 @@ int daObj_GrA_c::rollAttacked(void* param_1) {
                         sVar1 = current.angle.y;
                         cLib_chaseF(&speedF, getSpeed(), mpHIO->m.field_0xa8);
                         cLib_addCalcAngleS2(&current.angle.y, cLib_targetAngleY(&current.pos, &sp3c),
-                                            8, field_0x1528.field_0xa14);
-                        field_0x1528.field_0xa14 = abs(current.angle.y - sVar1);
-                        cLib_addCalcAngleS2(&field_0x1528.field_0xa14, mpHIO->m.field_0x88,
+                                            8, field_0x1f3c);
+                        field_0x1f3c = abs(current.angle.y - sVar1);
+                        cLib_addCalcAngleS2(&field_0x1f3c, mpHIO->m.field_0x88,
                                             8, 0x40);
                         shape_angle.y = current.angle.y + 0x8000;
                         field_0x91a.y = current.angle.y + 0x8000;
@@ -1327,9 +1327,9 @@ int daObj_GrA_c::rollEscape(void* param_1) {
                 sVar1 = current.angle.y;
                 cLib_chaseF(&speedF, getSpeed(), mpHIO->m.field_0xa8);
                 cLib_addCalcAngleS2(&current.angle.y, cLib_targetAngleY(&current.pos, &vec_0x48),
-                                    8, field_0x1528.field_0xa14);
-                field_0x1528.field_0xa14 = abs(current.angle.y - sVar1);
-                cLib_addCalcAngleS2(&field_0x1528.field_0xa14, mpHIO->m.field_0x88, 8, 0x40);
+                                    8, field_0x1f3c);
+                field_0x1f3c = abs(current.angle.y - sVar1);
+                cLib_addCalcAngleS2(&field_0x1f3c, mpHIO->m.field_0x88, 8, 0x40);
                 cLib_addCalcAngleS2(&shape_angle.y, current.angle.y + 0x8000, 8, 0x1000);
                 field_0x91a.y = shape_angle.y;
             } else if (cM3d_IsZero(speedF)) {

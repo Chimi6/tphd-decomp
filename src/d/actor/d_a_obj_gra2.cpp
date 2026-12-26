@@ -1378,12 +1378,12 @@ int daObj_GrA_c::hitChk() {
         if (mMode == 0 && field_0xf50.ChkTgHit() != 0) {
             field_0xab0.entry(field_0xf50.GetTgHitAc());
 
-            if (field_0x1528.field_0xa18 != 0) {
+            if (field_0x1f40 != 0) {
                 field_0xaa4 = mpHIO->m.field_0x54;
                 def_se_set(&mSound, field_0xf50.GetTgHitObj(), 0x2C, NULL);
                 setProcess(&daObj_GrA_c::rollReturn);
                 health = 0;
-                field_0x1528.field_0xa18 = 0;
+                field_0x1f40 = 0;
             } else {
                 def_se_set(&mSound, field_0xf50.GetTgHitObj(), 0x2C, NULL);
                 if (health != 0) {

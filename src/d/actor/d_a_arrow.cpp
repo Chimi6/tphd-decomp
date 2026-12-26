@@ -1178,6 +1178,12 @@ cPhs_Step daArrow_c::create() {
         setNormalMatrix();
         player->getArrowFlyData(&mFlyMax, &field_0x99c, 0);
         mOutLengthRate = 0.0f;
+        // HD: fly to what the sight points at
+        const cXyz* aimed = player->getAimedPos(mArrowType == ARROW_TYPE_SLING);
+        if (aimed != NULL) {
+            field_0x947 = true;
+            mAimPos = *aimed;
+        }
         arrowShooting();
         mProcFunc = &daArrow_c::procMove;
     } else {

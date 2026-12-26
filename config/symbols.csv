@@ -2743,3 +2743,4 @@ address,file,name
 02AB16B8,,_ZN13dShopSystem_c8itemZoomEP4cXyz
 100A0BC4,,_ZZN13dShopSystem_c14createShopItemEiE7item_no
 02AAED10,,_ZN15dShopItemCtrl_c14setRotateAnimeEi
+020CFE10,,_ZN9daAlink_c9holdAngleEi

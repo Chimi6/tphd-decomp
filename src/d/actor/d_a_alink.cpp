@@ -9367,6 +9367,16 @@ BOOL daAlink_c::itemSlotButton(int i_slot) {
     return l_itemActions[i_slot]->get()->checkHold();
 }
 
+void daAlink_c::holdAngle(BOOL i_hold) {
+    if (i_hold) {
+        if (field_hd_0x3054 != 0) {
+            return;
+        }
+        field_hd_0x3056 = shape_angle.y;
+    }
+    field_hd_0x3054 = i_hold;
+}
+
 bool daAlink_c::itemButton() {
     return !field_hd_0x3049 && itemSlotButton(mSelectItemId);
 }
