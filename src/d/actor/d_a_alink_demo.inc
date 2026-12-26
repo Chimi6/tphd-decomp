@@ -1249,7 +1249,7 @@ BOOL daAlink_c::checkRestartDead(int i_dmgAmount, BOOL i_checkZoraMag) {
     i_dmgAmount *= (int)damageMagnification(i_checkZoraMag, 1);
 
     if (mProcID != PROC_DEAD && i_dmgAmount >= dComIfGs_getLife() && !checkMagicArmorNoDamage() &&
-        !dComIfGs_checkBottle(dItemNo_FAIRY_e))
+        (!dComIfGs_checkBottle(dItemNo_FAIRY_e) || dComIfG_getHdTrial() != NULL))
     {
         onNoResetFlg2(FLG2_FORCE_GAMEOVER);
         procCoDeadInit(0);
@@ -4097,7 +4097,7 @@ BOOL daAlink_c::checkLv7DungeonShop() {
     return checkStageName("D_MN07") && dComIfGp_roomControl_getStayNo() == 16;
 }
 
-int daAlink_c::procDungeonWarpReadyInit() {
+int daAlink_c::procDungeonWarpReadyInit(int i_type) {
     if (!dComIfGp_event_compulsory(this, NULL, -1)) {
         return 0;
     }
@@ -4107,7 +4107,7 @@ int daAlink_c::procDungeonWarpReadyInit() {
         id = fopAcM_create(fpcNm_OBJ_TKS_e, 0, &current.pos, fopAcM_GetRoomNo(this), &shape_angle,
                            NULL, -1);
     } else {
-        id = fopAcM_create(fpcNm_NPC_TKC_e, 2, &current.pos, fopAcM_GetRoomNo(this), &shape_angle,
+        id = fopAcM_create(fpcNm_NPC_TKC_e, i_type, &current.pos, fopAcM_GetRoomNo(this), &shape_angle,
                            NULL, -1);
     }
 
@@ -4117,12 +4117,23 @@ int daAlink_c::procDungeonWarpReadyInit() {
 
     mDemo.setSpecialDemoType();
     commonProcInit(PROC_DUNGEON_WARP_READY);
-    setSingleAnimeBase(ANM_TRADE_ITEM_PULL_OUT);
+
+    if (i_type == 5) {
+        // HD: without an item in the hand, also as a wolf
+        if (checkWolf()) {
+            setSingleAnimeWolfBaseSpeed(WANM_WAIT, 1.6f, 3.0f);
+        } else {
+            setSingleAnimeBaseSpeed(ANM_WAIT, 1.0f, 4.0f);
+        }
+    } else {
+        setSingleAnimeBase(ANM_TRADE_ITEM_PULL_OUT);
+        keepItemData();
+    }
+
     mNormalSpeed = 0.0f;
     current.angle.y = shape_angle.y;
     field_0x32cc = id;
     mProcVar2.field_0x300c = 0;
-    keepItemData();
 
     return 1;
 }

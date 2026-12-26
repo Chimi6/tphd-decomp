@@ -14790,7 +14790,7 @@ int daAlink_c::changeItemTriggerKeepProc(u8 i_selItemIdx, int i_procType) {
         procSpinnerReadyInit();
         itemEquip(sel_item);
     } else if (i_procType == ITEM_PROC_DUNGEON_WARP_READY) {
-        procDungeonWarpReadyInit();
+        procDungeonWarpReadyInit(2);
     } else if (i_procType == ITEM_PROC_BOTTLE_OPEN) {
         procBottleOpenInit(sel_item);
     } else if (i_procType == ITEM_PROC_BOTTLE_SWING) {

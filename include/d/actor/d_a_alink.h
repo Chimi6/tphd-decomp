@@ -2870,7 +2870,7 @@ public:
     int procMasterSwordPullInit();
     int procMasterSwordPull();
     static BOOL checkLv7DungeonShop();
-    int procDungeonWarpReadyInit();
+    int procDungeonWarpReadyInit(int i_type);
     int procDungeonWarpReady();
     int procDungeonWarpInit();
     int procDungeonWarp();

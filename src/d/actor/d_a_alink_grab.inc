@@ -538,16 +538,24 @@ BOOL daAlink_c::checkNextActionGrab() {
     }
 
     daNbomb_c* var_r28 = (daNbomb_c*)grabActor;
-    if (((mHdButton & 8) && !checkGrabNotThrow())
-        || l_throwAction.get()->checkTrig()
+    if ((mHdButton & 8) && !checkGrabNotThrow()) {
+        return procGrabThrowInit(0);
+    }
+
+    // HD: one button puts it down, another one throws it
+    BOOL is_throw = l_throwAction.get()->checkTrig();
+    if (doTrigger()
+        || is_throw
         || (fopAcM_GetName(grabActor) == fpcNm_NBOMB_e
             && var_r28->checkPlayerMake()
-            && (checkSetItemTrigger(0x50) || (var_r28->checkWaterBomb() && checkSetItemTrigger(0x71)) || (!var_r28->checkWaterBomb() && checkSetItemTrigger(0x70)))
+            && (checkSetItemTrigger(0x50) || (var_r28->checkStateFlg0(daNbomb_c::FLG0_INSECT_BOMB) && checkSetItemTrigger(0x72)) || (var_r28->checkWaterBomb() && checkSetItemTrigger(0x71)) || (!var_r28->checkWaterBomb() && !var_r28->checkStateFlg0(daNbomb_c::FLG0_INSECT_BOMB) && checkSetItemTrigger(0x70)))
             )
         )
     {
-        int _; // probably a debug fakematch
         if (dComIfGp_getDoStatus() == BUTTON_STATUS_PLACE) {
+            if (is_throw) {
+                return procGrabThrowInit(0);
+            }
             return procGrabPutInit();
         }
 

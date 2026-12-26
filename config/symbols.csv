@@ -5721,3 +5721,4 @@ address,file,name
 028C2084,,_ZNK4dBgS9GetTriPntERK13cBgS_PolyInfoP4cXyzS4_S4_
 0203B928,,_ZN9daAlink_c23cancelBowMoveRideNotAtnEv
 100D5700,src/d/actor/d_a_alink.cpp,_ZL19l_goatCatchDistance
+02046AD4,,_ZN9daAlink_c24procDungeonWarpReadyInitEi

@@ -1266,10 +1266,6 @@ int daAlink_c::procCanoeFishingGet() {
     if (checkUnderMove0BckNoArc(ANM_CANOE_RELEASE)) {
         if (checkAnmEnd(framectrl)) {
             procCanoeFishingWaitInit();
-        } else if (framectrl->getFrame() >= 65.0f) {
-            mItemVar0.field_0x3018 = 1;
-            mLeftHandIndex = 4;
-            mRightHandIndex = 5;
         } else if (framectrl->getFrame() >= 29.0f) {
             mRightHandIndex = 0xFE;
         }
