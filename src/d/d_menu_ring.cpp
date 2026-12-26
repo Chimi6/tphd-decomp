@@ -1089,6 +1089,11 @@ void dMenu_Ring_c::setItemToButton(int i_button) {
     }
 }
 
+// in the canoe of the fishing place the button is needed for the rod
+static bool isCanoeFishing() {
+    return strcmp(dComIfGp_getStartStageName(), "F_SP127") == 0 && daPy_getPlayerActorClass()->checkCanoeRide();
+}
+
 void dMenu_Ring_c::setActiveCursor(int i_button) {
     u8 item = dComIfGs_getItem(mItemSlots[mCurrentSlot], false);
     static dInputAction_c hotkeyLeft("Hotkey left");
@@ -1111,7 +1116,7 @@ void dMenu_Ring_c::setActiveCursor(int i_button) {
             setItemToButton(1);
         } else if ((i_button == 2 || hotkeyMid.get()->checkTrig()) && (field_0x701 == 0xff || field_0x701 == 0) && canSet) {
             setItemToButton(2);
-        } else if ((i_button == BUTTON_B || useItem.get()->checkTrig()) && (field_0x701 == 0xff || field_0x701 == 1) && canSet) {
+        } else if (useItem.get()->checkTrig() && (field_0x701 == 0xff || field_0x701 == 1) && !isCanoeFishing() && canSet) {
             setItemToButton(BUTTON_B);
         } else if (hotkeyRight.get()->checkTrig() || hotkeyLeft.get()->checkTrig() ||
                    hotkeyMid.get()->checkTrig() || useItem.get()->checkTrig())
@@ -1119,10 +1124,8 @@ void dMenu_Ring_c::setActiveCursor(int i_button) {
             // If the player is a wolf or somehow manages to access an item slot with no item, error
             Z2GetAudioMgr()->seStart(Z2SE_SYS_ERROR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
         }
-        // not in the canoe of the fishing place
         if (triggerItem.get()->checkTrig() && (field_0x701 == 0xff || field_0x701 == 1) &&
-            (strcmp(dComIfGp_getStartStageName(), "F_SP127") != 0 || !daPy_getPlayerActorClass()->checkCanoeRide()) &&
-            canSet)
+            !isCanoeFishing() && canSet)
         {
             setUseItem();
         }
@@ -1644,7 +1647,7 @@ u8 dMenu_Ring_c::getItemMaxNum(u8 i_slotNo, u8 i_mixSlotNo) {
         break;
     case dItemNo_BOMB_ARROW_e:
         ret = dComIfGs_getBombMax(g_dComIfG_gameInfo.info.getPlayer().getItem().getMixItem(i_slotNo, dItemNo_NONE_e));
-        if (dComIfGs_getArrowMax() <= ret) {
+        if (dComIfGs_getArrowMax() > ret) {
             ret = dComIfGs_getArrowMax();
         }
         break;
@@ -1929,6 +1932,7 @@ void dMenu_Ring_c::textScaleHIO() {
 
 void dMenu_Ring_c::textCentering() {
     textScaleHIO();
+    f32 centerX = g_ringHIO.mItemRingPosX + 304.0f;
     CPaneMgr paneMgr;
     Mtx mtx;
 
@@ -1937,17 +1941,17 @@ void dMenu_Ring_c::textCentering() {
     Vec text = paneMgr.getGlobalVtx(mpScreen->search(MULTI_CHAR('juj_text')), &mtx, 0, true, 0);
     f32 textRight = text.x + field_0x5b4[0] * mpTextParent[5]->getPanePtr()->getScaleX() * mpTextParent[8]->getPanePtr()->getScaleX();
     f32 minX = left.x < right.x ? left.x : right.x;
-    f32 maxX = right.x > textRight ? right.x : textRight;
-    field_0x5ac[0] = (mDoGph_gInf_c::getMinXF() + 304.0f) - (minX + maxX) * 0.5f;
+    f32 maxX = right.x >= textRight ? right.x : textRight;
+    field_0x5ac[0] = (centerX - (minX + maxX) * 0.5f) * mDoGph_gInf_c::getInvScale();
     mpTextParent[8]->paneTrans(mRingGuidePosX[8] + field_0x5ac[0], mRingGuidePosY[8]);
 
     left = mpTextParent[6]->getGlobalVtx(mpTextParent[6]->getPanePtr(), &mtx, 0, true, 0);
     right = mpTextParent[6]->getGlobalVtx(mpTextParent[6]->getPanePtr(), &mtx, 3, true, 0);
     text = mpTextParent[7]->getGlobalVtx(mpTextParent[7]->getPanePtr(), &mtx, 0, true, 0);
     textRight = text.x + field_0x5b4[1] * mpTextParent[7]->getPanePtr()->getScaleX() * mpTextParent[9]->getPanePtr()->getScaleX();
-    minX = left.x < text.x ? left.x : text.x;
-    maxX = right.x > textRight ? right.x : textRight;
-    field_0x5ac[1] = (mDoGph_gInf_c::getMinXF() + 304.0f) - (minX + maxX) * 0.5f;
+    minX = left.x >= text.x ? text.x : left.x;
+    maxX = right.x >= textRight ? right.x : textRight;
+    field_0x5ac[1] = (centerX - (minX + maxX) * 0.5f) * mDoGph_gInf_c::getInvScale();
     mpTextParent[9]->paneTrans(mRingGuidePosX[9] + field_0x5ac[1], mRingGuidePosY[9]);
 }
 
