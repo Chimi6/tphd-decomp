@@ -22,7 +22,7 @@
 
 ## How far to trust it
 
-It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 96.2 % of 3,294
+It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 96.2 % of 5,706
 mistakes were noticed (60 files). Most of the rest changed something that is not compared, see below.
 
 Not compared: the contents of a buffer on the stack that the callee may write to (it could be uninitialised), and the
