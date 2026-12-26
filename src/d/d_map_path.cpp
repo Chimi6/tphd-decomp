@@ -794,10 +794,10 @@ void dRenderingFDAmap_c::drawBack() const {
         GXColor borderColor = {0, 0, 0, 0x5F};
         GXSetTevColor(GX_TEVREG0, borderColor);
         GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-        GXHD_position3f32(-0.5f * field_0x8, -0.5f * field_0xc, 0.0f);
-        GXHD_position3f32(0.5f * field_0x8, -0.5f * field_0xc, 0.0f);
-        GXHD_position3f32(0.5f * field_0x8, 0.5f * field_0xc, 0.0f);
-        GXHD_position3f32(-0.5f * field_0x8, 0.5f * field_0xc, 0.0f);
+        GXPosition3f32(-0.5f * field_0x8, -0.5f * field_0xc, 0.0f);
+        GXPosition3f32(0.5f * field_0x8, -0.5f * field_0xc, 0.0f);
+        GXPosition3f32(0.5f * field_0x8, 0.5f * field_0xc, 0.0f);
+        GXPosition3f32(-0.5f * field_0x8, 0.5f * field_0xc, 0.0f);
         GXHD_end();
         border = mCmPerTexel * 4.0f;
         GXSetScissor(4, 4, mTexWidth - 8, mTexHeight - 8);
@@ -805,10 +805,10 @@ void dRenderingFDAmap_c::drawBack() const {
 
     GXSetTevColor(GX_TEVREG0, *color);
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-    GXHD_position3f32(-0.5f * field_0x8 + border, -0.5f * field_0xc + border, 0.0f);
-    GXHD_position3f32(0.5f * field_0x8 - border, -0.5f * field_0xc + border, 0.0f);
-    GXHD_position3f32(0.5f * field_0x8 - border, 0.5f * field_0xc - border, 0.0f);
-    GXHD_position3f32(-0.5f * field_0x8 + border, 0.5f * field_0xc - border, 0.0f);
+    GXPosition3f32(-0.5f * field_0x8 + border, -0.5f * field_0xc + border, 0.0f);
+    GXPosition3f32(0.5f * field_0x8 - border, -0.5f * field_0xc + border, 0.0f);
+    GXPosition3f32(0.5f * field_0x8 - border, 0.5f * field_0xc - border, 0.0f);
+    GXPosition3f32(-0.5f * field_0x8 + border, 0.5f * field_0xc - border, 0.0f);
     GXHD_end();
 }
 
@@ -980,14 +980,14 @@ void dRenderingFDAmap_c::renderingDotRoute(int i_no) {
         }
         f32 x = (point[no + 1].x - point[no].x) * rate + point[no].x;
         f32 y = (point[no + 1].y - point[no].y) * rate + point[no].y;
-        GXHD_position3f32(x - width, y - height, 0.0f);
-        GXHD_texCoord1x8(0);
-        GXHD_position3f32(x + width, y - height, 0.0f);
-        GXHD_texCoord1x8(1);
-        GXHD_position3f32(x + width, y + height, 0.0f);
-        GXHD_texCoord1x8(2);
-        GXHD_position3f32(x - width, y + height, 0.0f);
-        GXHD_texCoord1x8(3);
+        GXPosition3f32(x - width, y - height, 0.0f);
+        GXTexCoord1x8(0);
+        GXPosition3f32(x + width, y - height, 0.0f);
+        GXTexCoord1x8(1);
+        GXPosition3f32(x + width, y + height, 0.0f);
+        GXTexCoord1x8(2);
+        GXPosition3f32(x - width, y + height, 0.0f);
+        GXTexCoord1x8(3);
 
         at += step;
         while (no + 1 < route->mPointNum && at > length[no]) {

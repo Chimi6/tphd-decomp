@@ -14,6 +14,110 @@
 #include <gx.h>
 #include "global.h"
 
+extern "C" {
+void GX2Invalidate(u32 type, const void* ptr, u32 size);
+/* memory that is good until the frame has been drawn */
+void* GXHD_allocFrame(u32 size, u32 align);
+/* what each instance brings along (JPAInstance_...) and how many there are, for the draws that follow */
+void GXHD_setInstancing(u32 flags, u32 num);
+void GXHD_setInstanceArray(const void* ptr, u32 stride);
+int GXHD_getOption(int bit);
+}
+
+/* HD: particles with this kind of blending go to a buffer of their own */
+void mDoGph_beginEffectBuffer();
+void mDoGph_beginMainBuffer(BOOL force);
+
+/* HD: one draw for all particles of the emitter */
+static void drawInstances(JPAEmitterWorkData* work, BOOL fwdAhead, JPAInstanceFunc func, u32 flags) {
+    JPAList<JPABaseParticle>* list = work->mpAlivePtcl;
+    u32 stride = flags & JPAInstance_Prm ? 0x38 : 0x30;
+    if (flags & JPAInstance_Env) {
+        stride += 8;
+    }
+
+    if (list->getNum() == 0) {
+        return;
+    }
+
+    u8* array = (u8*)GXHD_allocFrame(stride * list->getNum(), 0x40);
+    u8* inst = array;
+    u32 num = 0;
+    if (fwdAhead) {
+        for (JPANode<JPABaseParticle>* node = list->getLast(); node != NULL; node = node->getPrev()) {
+            if (!node->getObject()->checkStatus(JPAPtclStts_Invisible)) {
+                func((JPAInstance*)inst, work, node->getObject());
+                num++;
+                inst += stride;
+            }
+        }
+    } else {
+        for (JPANode<JPABaseParticle>* node = list->getFirst(); node != NULL; node = node->getNext()) {
+            if (!node->getObject()->checkStatus(JPAPtclStts_Invisible)) {
+                func((JPAInstance*)inst, work, node->getObject());
+                num++;
+                inst += stride;
+            }
+        }
+    }
+
+    if (num == 0) {
+        return;
+    }
+
+    GX2Invalidate(0x41, array, stride * num);
+    GXHD_setInstancing(flags, num);
+    GXHD_setInstanceArray(array, stride);
+    JPACallShapeDL(work->mDLType);
+    GXHD_setInstanceArray(NULL, 0);
+    GXHD_setInstancing(0, 1);
+}
+
+/* HD: true when the particles could be drawn with one instanced draw */
+static bool tryDrawInstances(JPAEmitterWorkData* work, BOOL fwdAhead, JPAResource::ParticleFunc* funcs, int num) {
+    if (funcs == NULL || work->mpEmtr->mpPtclCallBack != NULL || work->mPrjType != 0) {
+        return false;
+    }
+
+    if (num == 3) {
+        if (funcs[0] == &JPADrawRotBillboard && funcs[2] == &JPARegistAlpha) {
+            drawInstances(work, fwdAhead, JPAInstanceRotBillboardAlpha, JPAInstance_Mtx | JPAInstance_Prm);
+            return true;
+        }
+        if (funcs[0] == &JPADrawRotBillboard && funcs[2] == &JPARegistPrmAlphaEnv) {
+            drawInstances(work, fwdAhead, JPAInstanceRotBillboardPrmAlphaEnv,
+                          JPAInstance_Mtx | JPAInstance_Prm | JPAInstance_Env);
+            return true;
+        }
+        if (funcs[0] == &JPADrawBillboard && funcs[2] == &JPARegistAlpha) {
+            drawInstances(work, fwdAhead, JPAInstanceBillboardAlpha, JPAInstance_Mtx | JPAInstance_Prm);
+            return true;
+        }
+        if (funcs[0] == &JPADrawRotDirection && funcs[2] == &JPARegistAlpha) {
+            drawInstances(work, fwdAhead, JPAInstanceRotDirectionAlpha, JPAInstance_Mtx | JPAInstance_Prm);
+            return true;
+        }
+        if (funcs[0] == &JPADrawDBillboard && funcs[2] == &JPARegistAlpha) {
+            drawInstances(work, fwdAhead, JPAInstanceDBillboardAlpha, JPAInstance_Mtx | JPAInstance_Prm);
+            return true;
+        }
+    } else if (num == 2) {
+        if (funcs[0] == &JPADrawBillboard) {
+            drawInstances(work, fwdAhead, JPAInstanceBillboard, JPAInstance_Mtx);
+            return true;
+        }
+        if (funcs[0] == &JPADrawRotDirection) {
+            drawInstances(work, fwdAhead, JPAInstanceRotDirection, JPAInstance_Mtx);
+            return true;
+        }
+        if (funcs[0] == &JPADrawRotation) {
+            drawInstances(work, fwdAhead, JPAInstanceRotation, JPAInstance_Mtx);
+            return true;
+        }
+    }
+    return false;
+}
+
 JPAResource::JPAResource() {
     mpCalcEmitterFuncList = mpDrawEmitterFuncList = mpDrawEmitterChildFuncList = NULL;
     mpCalcParticleFuncList = mpDrawParticleFuncList = mpCalcParticleChildFuncList = mpDrawParticleChildFuncList = NULL;
@@ -780,6 +884,10 @@ void JPAResource::draw(JPAEmitterWorkData* work, JPABaseEmitter* emtr) {
     work->mpRes = this;
     work->mDrawCount = 0;
     calcWorkData_d(work);
+    bool ownBuffer = GXHD_getOption(2) && pBsp->isEffectBlend();
+    if (ownBuffer) {
+        mDoGph_beginEffectBuffer();
+    }
     pBsp->setGX(work);
     for (s32 i = 1; i <= emtr->getDrawTimes(); i++) {
         work->mDrawCount++;
@@ -788,6 +896,9 @@ void JPAResource::draw(JPAEmitterWorkData* work, JPABaseEmitter* emtr) {
         drawP(work);
         if (!pBsp->isDrawPrntAhead() && pCsp != NULL)
             drawC(work);
+    }
+    if (ownBuffer) {
+        mDoGph_beginMainBuffer(FALSE);
     }
 }
 
@@ -822,6 +933,13 @@ void JPAResource::drawP(JPAEmitterWorkData* work) {
 
     for (int i = mpDrawEmitterFuncListNum - 1; i >= 0; i--) {
         (*mpDrawEmitterFuncList[i])(work);
+    }
+
+    if (tryDrawInstances(work, pBsp->isDrawFwdAhead() != 0, mpDrawParticleFuncList, mpDrawParticleFuncListNum)) {
+        if (work->mpEmtr->mpEmtrCallBack != NULL) {
+            work->mpEmtr->mpEmtrCallBack->drawAfter(work->mpEmtr);
+        }
+        return;
     }
 
     if (pBsp->isDrawFwdAhead()) {
@@ -884,6 +1002,13 @@ void JPAResource::drawC(JPAEmitterWorkData* work) {
 
     for (int i = mpDrawEmitterChildFuncListNum - 1; i >= 0; i--) {
         (*mpDrawEmitterChildFuncList[i])(work);
+    }
+
+    if (tryDrawInstances(work, pBsp->isDrawFwdAhead() != 0, mpDrawParticleChildFuncList, mpDrawParticleChildFuncListNum)) {
+        if (work->mpEmtr->mpEmtrCallBack != NULL) {
+            work->mpEmtr->mpEmtrCallBack->drawAfter(work->mpEmtr);
+        }
+        return;
     }
 
     if (pBsp->isDrawFwdAhead()) {

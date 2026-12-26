@@ -1256,8 +1256,8 @@ void renderingPlusDoor_c::drawNormalDoorS(stage_tgsc_data_class const* i_doorDat
 
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
     for (u8 i = 0; i < 4; i++) {
-        GXHD_position3f32(sp18[i].x, sp18[i].y, sp18[i].z);
-        GXHD_texCoord1x8(i);
+        GXPosition3f32(sp18[i].x, sp18[i].y, sp18[i].z);
+        GXTexCoord1x8(i);
     }
     GXHD_end();
 }
@@ -1470,8 +1470,8 @@ void renderingPlusDoorAndCursor_c::drawIconSingle(Vec const& i_pos, s16 i_angle,
     for (u8 i = 0; i < 4; i++) {
         f32 x = l_iconPosData[i][0] * cos + l_iconPosData[i][1] * sin;
         f32 y = l_iconPosData[i][1] * cos - l_iconPosData[i][0] * sin;
-        GXHD_position3f32(x * i_width + i_pos.x, y * i_height + i_pos.z, 0.0f);
-        GXHD_texCoord1x8(i);
+        GXPosition3f32(x * i_width + i_pos.x, y * i_height + i_pos.z, 0.0f);
+        GXTexCoord1x8(i);
     }
     GXHD_end();
 }

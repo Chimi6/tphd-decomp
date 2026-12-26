@@ -1250,6 +1250,203 @@ GXTevAlphaArg JPABaseShape::st_aa[2][4] = {
     },
 };
 
+/* HD: the same shapes as above, but into a list for one instanced draw */
+static inline void setInstancePrmAlpha(JPAInstance* inst, JPAEmitterWorkData* work, JPABaseParticle* ptcl) {
+    JPABaseEmitter* emtr = work->mpEmtr;
+    inst->mPrmClr[0] = COLOR_MULTI(emtr->mPrmClr.r, emtr->mGlobalPrmClr.r);
+    inst->mPrmClr[1] = COLOR_MULTI(emtr->mPrmClr.g, emtr->mGlobalPrmClr.g);
+    inst->mPrmClr[2] = COLOR_MULTI(emtr->mPrmClr.b, emtr->mGlobalPrmClr.b);
+    u8 alpha = COLOR_MULTI(emtr->mPrmClr.a, emtr->mGlobalPrmClr.a);
+    inst->mPrmClr[3] = COLOR_MULTI(alpha, ptcl->mPrmColorAlphaAnm);
+}
+
+void JPAInstanceRotBillboardAlpha(JPAInstance* inst, JPAEmitterWorkData* work, JPABaseParticle* ptcl) {
+    JGeometry::TVec3<f32> pos;
+    MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
+    f32 sinRot = JMASSin(ptcl->mRotateAngle);
+    f32 cosRot = JMASCos(ptcl->mRotateAngle);
+    f32 scaleX = work->mGlobalPtclScl.x * ptcl->mParticleScaleX;
+    f32 scaleY = work->mGlobalPtclScl.y * ptcl->mParticleScaleX;
+    MtxP mtx = inst->mPosMtx;
+    mtx[0][0] = cosRot * scaleX;
+    mtx[0][1] = -sinRot * scaleY;
+    mtx[1][0] = sinRot * scaleX;
+    mtx[1][1] = cosRot * scaleY;
+    mtx[0][2] = mtx[1][2] = mtx[2][0] = mtx[2][1] = 0.0f;
+    mtx[2][2] = 1.0f;
+    mtx[0][3] = pos.x;
+    mtx[1][3] = pos.y;
+    mtx[2][3] = pos.z;
+    setInstancePrmAlpha(inst, work, ptcl);
+}
+
+void JPAInstanceRotBillboardPrmAlphaEnv(JPAInstance* inst, JPAEmitterWorkData* work, JPABaseParticle* ptcl) {
+    JGeometry::TVec3<f32> pos;
+    MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
+    f32 sinRot = JMASSin(ptcl->mRotateAngle);
+    f32 cosRot = JMASCos(ptcl->mRotateAngle);
+    f32 scaleX = work->mGlobalPtclScl.x * ptcl->mParticleScaleX;
+    f32 scaleY = work->mGlobalPtclScl.y * ptcl->mParticleScaleX;
+    MtxP mtx = inst->mPosMtx;
+    mtx[0][0] = cosRot * scaleX;
+    mtx[0][1] = -sinRot * scaleY;
+    mtx[1][0] = sinRot * scaleX;
+    mtx[1][1] = cosRot * scaleY;
+    mtx[0][2] = mtx[1][2] = mtx[2][0] = mtx[2][1] = 0.0f;
+    mtx[2][2] = 1.0f;
+    mtx[0][3] = pos.x;
+    mtx[1][3] = pos.y;
+    mtx[2][3] = pos.z;
+    JPABaseEmitter* emtr = work->mpEmtr;
+    inst->mPrmClr[0] = COLOR_MULTI(ptcl->mPrmClr.r, emtr->mGlobalPrmClr.r);
+    inst->mPrmClr[1] = COLOR_MULTI(ptcl->mPrmClr.g, emtr->mGlobalPrmClr.g);
+    inst->mPrmClr[2] = COLOR_MULTI(ptcl->mPrmClr.b, emtr->mGlobalPrmClr.b);
+    u8 alpha = COLOR_MULTI(ptcl->mPrmClr.a, emtr->mGlobalPrmClr.a);
+    inst->mPrmClr[3] = COLOR_MULTI(alpha, ptcl->mPrmColorAlphaAnm);
+    inst->mEnvClr[0] = COLOR_MULTI(ptcl->mEnvClr.r, emtr->mGlobalEnvClr.r);
+    inst->mEnvClr[1] = COLOR_MULTI(ptcl->mEnvClr.g, emtr->mGlobalEnvClr.g);
+    inst->mEnvClr[2] = COLOR_MULTI(ptcl->mEnvClr.b, emtr->mGlobalEnvClr.b);
+    inst->mEnvClr[3] = ptcl->mEnvClr.a;
+}
+
+void JPAInstanceBillboardAlpha(JPAInstance* inst, JPAEmitterWorkData* work, JPABaseParticle* ptcl) {
+    JGeometry::TVec3<f32> pos;
+    MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
+    f32 scaleX = work->mGlobalPtclScl.x * ptcl->mParticleScaleX;
+    f32 scaleY = work->mGlobalPtclScl.y * ptcl->mParticleScaleX;
+    MtxP mtx = inst->mPosMtx;
+    mtx[0][0] = scaleX;
+    mtx[1][1] = scaleY;
+    mtx[0][1] = mtx[0][2] = mtx[1][0] = mtx[1][2] = mtx[2][0] = mtx[2][1] = 0.0f;
+    mtx[2][2] = 1.0f;
+    mtx[0][3] = pos.x;
+    mtx[1][3] = pos.y;
+    mtx[2][3] = pos.z;
+    setInstancePrmAlpha(inst, work, ptcl);
+}
+
+void JPAInstanceBillboard(JPAInstance* inst, JPAEmitterWorkData* work, JPABaseParticle* ptcl) {
+    JGeometry::TVec3<f32> pos;
+    MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
+    f32 scaleX = work->mGlobalPtclScl.x * ptcl->mParticleScaleX;
+    f32 scaleY = work->mGlobalPtclScl.y * ptcl->mParticleScaleX;
+    MtxP mtx = inst->mPosMtx;
+    mtx[0][0] = scaleX;
+    mtx[1][1] = scaleY;
+    mtx[0][1] = mtx[0][2] = mtx[1][0] = mtx[1][2] = mtx[2][0] = mtx[2][1] = 0.0f;
+    mtx[2][2] = 1.0f;
+    mtx[0][3] = pos.x;
+    mtx[1][3] = pos.y;
+    mtx[2][3] = pos.z;
+}
+
+void JPAInstanceRotDirectionAlpha(JPAInstance* inst, JPAEmitterWorkData* work, JPABaseParticle* ptcl) {
+    f32 sinRot = JMASSin(ptcl->mRotateAngle);
+    f32 cosRot = JMASCos(ptcl->mRotateAngle);
+    JGeometry::TVec3<f32> dir;
+    JGeometry::TVec3<f32> side;
+    p_direction[work->mDirType](work, ptcl, &dir);
+    dir.normalize();
+    side.cross(ptcl->mBaseAxis, dir);
+    side.normalize();
+    ptcl->mBaseAxis.cross(dir, side);
+    ptcl->mBaseAxis.normalize();
+    Mtx rot;
+    Mtx base;
+    p_rot[work->mRotType](sinRot, cosRot, rot);
+    p_plane[work->mPlaneType](rot, work->mGlobalPtclScl.x * ptcl->mParticleScaleX,
+                              work->mGlobalPtclScl.y * ptcl->mParticleScaleY);
+    base[0][0] = ptcl->mBaseAxis.x;
+    base[0][1] = dir.x;
+    base[0][2] = side.x;
+    base[0][3] = ptcl->mPosition.x;
+    base[1][0] = ptcl->mBaseAxis.y;
+    base[1][1] = dir.y;
+    base[1][2] = side.y;
+    base[1][3] = ptcl->mPosition.y;
+    base[2][0] = ptcl->mBaseAxis.z;
+    base[2][1] = dir.z;
+    base[2][2] = side.z;
+    base[2][3] = ptcl->mPosition.z;
+    MTXConcat(base, rot, rot);
+    MTXConcat(work->mPosCamMtx, rot, inst->mPosMtx);
+    setInstancePrmAlpha(inst, work, ptcl);
+}
+
+void JPAInstanceRotDirection(JPAInstance* inst, JPAEmitterWorkData* work, JPABaseParticle* ptcl) {
+    f32 sinRot = JMASSin(ptcl->mRotateAngle);
+    f32 cosRot = JMASCos(ptcl->mRotateAngle);
+    JGeometry::TVec3<f32> dir;
+    JGeometry::TVec3<f32> side;
+    p_direction[work->mDirType](work, ptcl, &dir);
+    dir.normalize();
+    side.cross(ptcl->mBaseAxis, dir);
+    side.normalize();
+    ptcl->mBaseAxis.cross(dir, side);
+    ptcl->mBaseAxis.normalize();
+    Mtx rot;
+    Mtx base;
+    p_rot[work->mRotType](sinRot, cosRot, rot);
+    p_plane[work->mPlaneType](rot, work->mGlobalPtclScl.x * ptcl->mParticleScaleX,
+                              work->mGlobalPtclScl.y * ptcl->mParticleScaleY);
+    base[0][0] = ptcl->mBaseAxis.x;
+    base[0][1] = dir.x;
+    base[0][2] = side.x;
+    base[0][3] = ptcl->mPosition.x;
+    base[1][0] = ptcl->mBaseAxis.y;
+    base[1][1] = dir.y;
+    base[1][2] = side.y;
+    base[1][3] = ptcl->mPosition.y;
+    base[2][0] = ptcl->mBaseAxis.z;
+    base[2][1] = dir.z;
+    base[2][2] = side.z;
+    base[2][3] = ptcl->mPosition.z;
+    MTXConcat(base, rot, rot);
+    MTXConcat(work->mPosCamMtx, rot, inst->mPosMtx);
+}
+
+void JPAInstanceDBillboardAlpha(JPAInstance* inst, JPAEmitterWorkData* work, JPABaseParticle* ptcl) {
+    JGeometry::TVec3<f32> dir;
+    p_direction[work->mDirType](work, ptcl, &dir);
+    JGeometry::TVec3<f32> front(work->mPosCamMtx[2][0], work->mPosCamMtx[2][1], work->mPosCamMtx[2][2]);
+    dir.cross(dir, front);
+    dir.normalize();
+    MTXMultVecSR(work->mPosCamMtx, &dir, &dir);
+    JGeometry::TVec3<f32> pos;
+    MTXMultVec(work->mPosCamMtx, &ptcl->mPosition, &pos);
+    f32 scaleX = work->mGlobalPtclScl.x * ptcl->mParticleScaleX;
+    f32 scaleY = work->mGlobalPtclScl.y * ptcl->mParticleScaleY;
+    MtxP mtx = inst->mPosMtx;
+    mtx[0][0] = dir.x * scaleX;
+    mtx[0][1] = -dir.y * scaleY;
+    mtx[0][3] = pos.x;
+    mtx[1][0] = dir.y * scaleX;
+    mtx[1][1] = dir.x * scaleY;
+    mtx[1][3] = pos.y;
+    mtx[2][2] = 1.0f;
+    mtx[2][3] = pos.z;
+    mtx[0][2] = mtx[1][2] = mtx[2][0] = mtx[2][1] = 0.0f;
+    setInstancePrmAlpha(inst, work, ptcl);
+}
+
+void JPAInstanceRotation(JPAInstance* inst, JPAEmitterWorkData* work, JPABaseParticle* ptcl) {
+    f32 sinRot = JMASSin(ptcl->mRotateAngle);
+    f32 cosRot = JMASCos(ptcl->mRotateAngle);
+    f32 scaleX = work->mGlobalPtclScl.x * ptcl->mParticleScaleX;
+    f32 scaleY = work->mGlobalPtclScl.y * ptcl->mParticleScaleY;
+    Mtx rot;
+    p_rot[work->mRotType](sinRot, cosRot, rot);
+    p_plane[work->mPlaneType](rot, scaleX, scaleY);
+    rot[0][3] = ptcl->mPosition.x;
+    rot[1][3] = ptcl->mPosition.y;
+    rot[2][3] = ptcl->mPosition.z;
+    MTXConcat(work->mPosCamMtx, rot, inst->mPosMtx);
+}
+
+void JPACallShapeDL(u32 dlType) {
+    GXCallDisplayList(p_dl[dlType], sizeof(jpa_dl));
+}
+
 JPABaseShape::JPABaseShape(u8 const* pData, JKRHeap* pHeap) {
     pBsd = (const JPABaseShapeData*)pData;
 
