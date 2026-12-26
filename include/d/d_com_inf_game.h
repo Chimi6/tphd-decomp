@@ -407,7 +407,9 @@ public:
     /* 0x04F5B */ u8 field_0x4f5b[2];
     /* 0x04F5D */ u8 mWolfAbility[12];
     /* 0x04F69 */ u8 mNeedLightDropNum;
-    /* 0x04F6A */ u8 field_0x4f6a[18 + 4];  // HD: 4 more, somewhere between mBaseAnimeID and mShow2D
+    /* 0x04F6A */ u8 mLanguage;  // HD: new, 0 is Japanese
+                  u32 mRegion;   // HD: new, 4 is Europe
+                  u8 field_0x4f6f[17];
     /* 0x04F7C */ u8 mMesgBgm;
     /* 0x04F7D */ u8 mPauseFlag;
     /* 0x04F7E */ u8 mItemLifeCountType;
@@ -877,6 +879,8 @@ public:
     bool show2dCheck() { return mItemInfo.mShow2D; }
     void show2dOn() { mItemInfo.mShow2D = 1; }
     void show2dOff() { mItemInfo.mShow2D = 0; }
+    u8 getLanguage() { return mItemInfo.mLanguage; }  // HD
+    u32 getRegion() { return mItemInfo.mRegion; }     // HD
     JKRExpHeap* getExpHeap2D() { return mItemInfo.mExpHeap2D; }
     void setExpHeap2D(void* heap) { mItemInfo.mExpHeap2D = (JKRExpHeap*)heap; }
     JKRExpHeap* getSubExpHeap2D(int idx) { return mItemInfo.mSubExpHeap2D[idx]; }
@@ -1827,6 +1831,17 @@ inline void dComIfGs_setHorseName(const char* i_name) {
 
 inline u8 dComIfGs_getClearCount() {
     return g_dComIfG_gameInfo.info.getPlayer().getPlayerInfo().getClearCount();
+}
+
+// HD: new; how many of the 50 stamps are collected
+inline int dComIfGs_getStampNum() {
+    int num = 0;
+    for (int i = 0; i < 50; i++) {
+        if (g_dComIfG_gameInfo.info.getSavedata().getReserve().getStamp().isStamp(i)) {
+            num++;
+        }
+    }
+    return num;
 }
 
 // Ruby inline names are from TWW debug.
@@ -4224,6 +4239,16 @@ inline void dComIfGp_2dShowOn() {
 
 inline void dComIfGp_2dShowOff() {
     g_dComIfG_gameInfo.play.show2dOff();
+}
+
+// HD: new; 4 is Europe
+inline u32 dComIfGp_getRegion() {
+    return g_dComIfG_gameInfo.play.getRegion();
+}
+
+// HD: new; 0 is Japanese
+inline u8 dComIfGp_getLanguage() {
+    return g_dComIfG_gameInfo.play.getLanguage();
 }
 
 inline JKRExpHeap* dComIfGp_getExpHeap2D() {

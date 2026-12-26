@@ -186,6 +186,7 @@ public:
     int _delete();
 
     void onPauseWindow() { mPauseWindow = true; }
+    void onStampNotice() { mStampNotice = true; }  // HD: new
     void offPauseWindow() { mPauseWindow = false; }
     bool isPauseWindow() { return mPauseWindow != false; }
     void onShowFlag() { mShowFlag |= 1; }
@@ -228,6 +229,8 @@ private:
     /* 0x152 */ u8 field_0x152;
     /* 0x153 */ u8 field_0x153;
     /* 0x154 */ bool mPauseWindow;
+    /* 0x155 */ u8 field_hd_0x155[0x14];  // HD: new; the place is only known roughly
+    /* 0x165 */ bool mStampNotice;         // HD: new
 };
 
 #endif /* D_MENU_D_MENU_WINDOW_H */

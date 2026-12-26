@@ -12,9 +12,13 @@
 #include "d/d_msg_class.h"
 #include "d/d_meter2_info.h"
 #include "d/d_meter_HIO.h"
+#include "d/d_item.h"
 #include "d/d_item_data.h"
+#include "d/d_map_gx.h"
+#include "d/d_menu_window.h"
 #include "d/d_pane_class.h"
 #include "d/d_s_play.h"
+#include "m_Do/m_Do_dvd_thread.h"
 #include "m_Do/m_Do_lib.h"
 #include "m_Do/m_Do_graphic.h"
 #include "JSystem/J2DGraph/J2DAnmLoader.h"
@@ -23,6 +27,9 @@
 #include "JSystem/JKernel/JKRExpHeap.h"
 #include "JSystem/JUtility/JUTTexture.h"
 #include <cstring>
+
+// HD: new
+static mDoDvdThd_mountArchive_c* l_stampArc;
 
 dMsgScrnItem_c::dMsgScrnItem_c(u8 param_1, u8 param_2, JKRExpHeap* param_3) : dMsgScrnBase_c("MenuGeneric") {
     if (param_3 != NULL) {
@@ -35,18 +42,19 @@ dMsgScrnItem_c::dMsgScrnItem_c(u8 param_1, u8 param_2, JKRExpHeap* param_3) : dM
     int iVar6 = dMsgObject_getMessageID();
     bool bVar5 = false;
 
-    #if DEBUG
     if (dMsgObject_getMessageID() >= 0x10cc && dMsgObject_getMessageID() < 0x11cc) {
         mItemIndex = dMsgObject_getMessageID() - 0x10cc;
         bVar5 = true;
-    } 
-    #endif
+    }
     
     if (iVar6 >= 0x645 && iVar6 <= 0x648) {
         mItemIndex = iVar6 - 0x641;
         bVar5 = true;
     } else if (iVar6 >= 0x8f5 && iVar6 <= 0x90c) {
         mItemIndex = iVar6 - 0x835;
+        bVar5 = true;
+    } else if (iVar6 == 0xb1) {  // HD: new
+        mItemIndex = 0xda;
         bVar5 = true;
     }
     if (!bVar5) {
@@ -77,7 +85,7 @@ dMsgScrnItem_c::dMsgScrnItem_c(u8 param_1, u8 param_2, JKRExpHeap* param_3) : dM
     for (int i = 0; i < 3; i++) {
         mpItemPane[i] = 0;
         field_0x0e0[i] = 0;
-        mpItemTex[i] = field_0x138->alloc(0xc00, 0x20);
+        mpItemTex[i] = field_0x138->alloc(0x10000, 0x20);
     }
     int uStack_60 = 0xffffffff;
     if (mItemIndex == 0x46 || mItemIndex == 0x4c) {
@@ -105,33 +113,6 @@ dMsgScrnItem_c::dMsgScrnItem_c(u8 param_1, u8 param_2, JKRExpHeap* param_3) : dM
         }
     }
 
-    if (isOugiID()) {
-        JKRReadIdxResource(mpItemTex[0], 0xc00, 0x3d, dComIfGp_getItemIconArchive());
-        field_0x0e0[0] = (ResTIMG*)mpItemTex[0];
-        mpItemPane[0] = new J2DPicture(field_0x0e0[0]);
-    } else {
-        int texNum =
-            dMeter2Info_readItemTexture(mItemIndex, mpItemTex[0], (J2DPicture*)NULL, mpItemTex[1],
-                                        (J2DPicture*)NULL, mpItemTex[2], (J2DPicture*)NULL, NULL, (J2DPicture*)NULL, uStack_60);
-        for (int i = 0; i < texNum; i++) {
-            field_0x0e0[i] = (ResTIMG*)mpItemTex[i];
-            mpItemPane[i] = new J2DPicture(field_0x0e0[i]);
-        }
-        dMeter2Info_setItemColor(
-            mItemIndex, mpItemPane[0], mpItemPane[1],
-            mpItemPane[2], NULL);
-        #if DEBUG
-        if (mItemIndex == 0x81 || mItemIndex == 0x23) {
-            field_0x19e = true;
-        }
-        #endif
-    }
-    mpScreen = new J2DScreen();
-    bool fg = mpScreen->setPriority("zelda_item_get_window.blo", 0x1020000, dComIfGp_getMsgArchive(3));
-    dPaneClass_showNullPane(mpScreen);
-    mpTxScreen = new J2DScreen();
-    fg = mpTxScreen->setPriority("zelda_item_get_window_text.blo", 0x20000, dComIfGp_getMsgArchive(3));
-    dPaneClass_showNullPane(mpTxScreen);
     f32 dVar18;
     if (g_drawHIO.mItemScaleAdjustON == 1) {
         dVar18 = g_drawHIO.mItemScalePercent / 100.0f;
@@ -140,10 +121,40 @@ dMsgScrnItem_c::dMsgScrnItem_c(u8 param_1, u8 param_2, JKRExpHeap* param_3) : dM
     } else {
         dVar18 = 1.0f;
     }
+    if (isOugiID()) {
+        JKRReadIdxResource(mpItemTex[0], 0x10000, 0x3d, dComIfGp_getItemIconArchive());
+        field_0x0e0[0] = (ResTIMG*)mpItemTex[0];
+        mpItemPane[0] = new J2DPicture(field_0x0e0[0]);
+        dVar18 = 0.375f;  // HD: this picture is larger
+    } else {
+        int texNum =
+            dMeter2Info_readItemTexture(mItemIndex, false, mpItemTex[0], (J2DPicture*)NULL, mpItemTex[1],
+                                        (J2DPicture*)NULL, mpItemTex[2], (J2DPicture*)NULL, NULL, (J2DPicture*)NULL, uStack_60);
+        for (int i = 0; i < texNum; i++) {
+            field_0x0e0[i] = (ResTIMG*)mpItemTex[i];
+            mpItemPane[i] = new J2DPicture(field_0x0e0[i]);
+        }
+        dMeter2Info_setItemColor(
+            mItemIndex, mpItemPane[0], mpItemPane[1],
+            mpItemPane[2], NULL);
+        if (mItemIndex == 0x81 || mItemIndex == 0x23) {
+            field_0x19e = !g_mapNotMirrored;  // HD: turned with the world
+        }
+    }
+    mpScreen = new J2DScreen();
+    bool fg = mpScreen->setPriority("zelda_item_get_window_revo.blo", 0x1020000, dComIfGp_getMsgArchive(3));
+    dPaneClass_showNullPane(mpScreen);
+    mpTxScreen = new J2DScreen();
+    fg = mpTxScreen->setPriority("zelda_item_get_window_text.blo", 0x20000, dComIfGp_getMsgArchive(3));
+    dPaneClass_showNullPane(mpTxScreen);
     field_0x178 = field_0x0e0[0]->width * mpScreen->search(MULTI_CHAR('set_it_n'))->getWidth() / 48.0f;
     field_0x17c = field_0x0e0[0]->height * mpScreen->search(MULTI_CHAR('set_it_n'))->getHeight() / 48.0f;
     field_0x170 = mpScreen->search(MULTI_CHAR('set_it_n'))->getWidth();
     field_0x174 = mpScreen->search(MULTI_CHAR('set_it_n'))->getHeight();
+    if (mItemIndex >= 0xc0 && mItemIndex <= 0xd7) {
+        field_0x170 -= 30.0f;
+        field_0x174 -= 20.0f;
+    }
     for (int i = 0; i < 3; i++) {
         if (mpItemPane[i] != NULL) {
             mpItemPane[i]->resize(field_0x178 * dVar18, field_0x17c * dVar18);
@@ -169,13 +180,13 @@ dMsgScrnItem_c::dMsgScrnItem_c(u8 param_1, u8 param_2, JKRExpHeap* param_3) : dM
     mpMg_c[1] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_null'), 0, NULL);
     OSInitFastCast();
     fukiPosCalc(param_1);
-    field_0x118[0] = (J2DAnmTextureSRTKey*)J2DAnmLoaderDataBase::load(JKRGetNameResource("zelda_item_get_window.btk", dComIfGp_getMsgArchive(3)));
+    field_0x118[0] = (J2DAnmTextureSRTKey*)J2DAnmLoaderDataBase::load(JKRGetNameResource("zelda_item_get_window_revo.btk", dComIfGp_getMsgArchive(3)));
     field_0x118[0]->searchUpdateMaterialID(mpScreen);
     field_0x140[0] = 0.0f;
-    field_0x12c[0] = (J2DAnmColorKey*)J2DAnmLoaderDataBase::load(JKRGetNameResource("zelda_item_get_window.bpk", dComIfGp_getMsgArchive(3)));
+    field_0x12c[0] = (J2DAnmColorKey*)J2DAnmLoaderDataBase::load(JKRGetNameResource("zelda_item_get_window_revo.bpk", dComIfGp_getMsgArchive(3)));
     field_0x12c[0]->searchUpdateMaterialID(mpScreen);
     field_0x154[0] = 0.0f;
-    field_0x12c[1] = (J2DAnmColorKey*)J2DAnmLoaderDataBase::load(JKRGetNameResource("zelda_item_get_window_02.bpk", dComIfGp_getMsgArchive(3)));
+    field_0x12c[1] = (J2DAnmColorKey*)J2DAnmLoaderDataBase::load(JKRGetNameResource("zelda_item_get_window_revo_02.bpk", dComIfGp_getMsgArchive(3)));
     field_0x12c[1]->searchUpdateMaterialID(mpScreen);
     field_0x154[1] = 0.0f;
     field_0x19d = false;
@@ -183,41 +194,32 @@ dMsgScrnItem_c::dMsgScrnItem_c(u8 param_1, u8 param_2, JKRExpHeap* param_3) : dM
 
     mpPmP_c->scale(g_MsgObject_HIO_c.mBoxItemScaleX, g_MsgObject_HIO_c.mBoxItemScaleY);
 
-#if VERSION == VERSION_GCN_JPN
-    if (dComIfGs_getOptRuby() == 0) {
+    // HD: the language is chosen at run time, and there is no pane for the white text
+    if (dComIfGp_getLanguage() == 0) {
         mpTm_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3flin'), 0, NULL);
-
         mpTm_c[1] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t3f_s'), 0, NULL);
 
-        mpTm_c[2] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t3f_w'), 0, NULL);
-
-        mpTmr_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3f'), 0, NULL);
-
-        mpTmr_c[1] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3f_s'), 0, NULL);
-
-        mpTmr_c[2] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3f_w'), 0, NULL);
+        if (dComIfGs_getOptRuby() == 0) {
+            mpTmr_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3f'), 0, NULL);
+            mpTmr_c[1] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3f_s'), 0, NULL);
+        } else {
+            mpTmr_c[0] = NULL;
+            mpTmr_c[1] = NULL;
+        }
 
         mpTxScreen->search(MULTI_CHAR('n_3line'))->hide();
         mpTxScreen->search(MULTI_CHAR('n_3fline'))->show();
         mpTxScreen->search(MULTI_CHAR('n_e4line'))->hide();
     } else {
-        mpTm_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3line'), 0, NULL);
-        mpTm_c[1] = new CPaneMgr(mpTxScreen, 't3_s', 0, NULL);
-        mpTm_c[2] = new CPaneMgr(mpTxScreen, 't3_w', 0, NULL);
-        mpTxScreen->search(MULTI_CHAR('n_3line'))->show();
-        mpTxScreen->search(MULTI_CHAR('n_3fline'))->hide();
-        mpTxScreen->search(MULTI_CHAR('n_e4line'))->hide();
-    }
-#else
-    mpTm_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_e4lin'), 0, NULL);
-    mpTm_c[1] = new CPaneMgr(mpTxScreen, 't4_s', 0, NULL);
-    mpTm_c[2] = new CPaneMgr(mpTxScreen, 't4_w', 0, NULL);
-    mpTxScreen->search(MULTI_CHAR('n_3line'))->hide();
-    mpTxScreen->search(MULTI_CHAR('n_3fline'))->hide();
-    mpTxScreen->search(MULTI_CHAR('n_e4line'))->show();
-#endif
+        mpTm_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_e4lin'), 0, NULL);
+        mpTm_c[1] = new CPaneMgr(mpTxScreen, 't4_s', 0, NULL);
 
-    for (int i = 0; i < 3; i++) {
+        mpTxScreen->search(MULTI_CHAR('n_3line'))->hide();
+        mpTxScreen->search(MULTI_CHAR('n_3fline'))->hide();
+        mpTxScreen->search(MULTI_CHAR('n_e4line'))->show();
+    }
+
+    for (int i = 0; i < 2; i++) {
         ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setFont(mDoExt_getMesgFont());
         if (mpTmr_c[i] != NULL) {
             ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setFont(mDoExt_getMesgFont());
@@ -228,7 +230,7 @@ dMsgScrnItem_c::dMsgScrnItem_c(u8 param_1, u8 param_2, JKRExpHeap* param_3) : dM
     mTBoxHeight = mpTm_c[0]->getSizeY();
     mLineSpace = ((J2DTextBox*)mpTm_c[0]->getPanePtr())->getLineSpace();
     mCharSpace = ((J2DTextBox*)mpTm_c[0]->getPanePtr())->getCharSpace();
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
         ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setLineSpace(mLineSpace);
         mpTm_c[i]->resize(1.2f * mpTm_c[i]->getSizeX(), mpTm_c[i]->getSizeY());
     }
@@ -240,7 +242,7 @@ dMsgScrnItem_c::dMsgScrnItem_c(u8 param_1, u8 param_2, JKRExpHeap* param_3) : dM
         (0.5f * ((1.0f - g_MsgObject_HIO_c.mBoxItemTextSizeY) * mpTm_c[0]->getInitSizeY()));
     mTextBoxScaleX = g_MsgObject_HIO_c.mBoxItemTextSizeX;
     mTextBoxScaleY = g_MsgObject_HIO_c.mBoxItemTextSizeY;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
         if (mpTmr_c[i] != NULL) {
             ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setLineSpace(mLineSpace);
             if (i == 0) {
@@ -262,10 +264,23 @@ dMsgScrnItem_c::dMsgScrnItem_c(u8 param_1, u8 param_2, JKRExpHeap* param_3) : dM
         mSelTextBoxPosY[i] = mpSelect_c->getTextBoxGlobalPosY(i);
     }
     field_0x13c = 0.0f;
+
+    // HD: the stamps' pictures are only needed for the first stamp
+    if (isStamp(mItemIndex) && dComIfGs_getStampNum() == 0 && l_stampArc == NULL) {
+        l_stampArc = mDoDvdThd_mountArchive_c::create("/res/LayoutRevo/stampResR.arc", 0, NULL);
+    }
 }
 
 
 dMsgScrnItem_c::~dMsgScrnItem_c() {
+    // HD: a notice about the stamps after the first and the last one
+    if (isStamp(mItemIndex) && (dComIfGs_getStampNum() == 1 || dComIfGs_getStampNum() >= 49)) {
+        dMeter2Info_getMenuWindowClass()->onStampNotice();
+        if (dComIfGp_getOxygen() < 90) {
+            dComIfGp_setOxygen(dComIfGp_getOxygen() + 90);
+        }
+    }
+
     for (int i = 0; i < 3; i++) {
         if (mpItemTex[i] != NULL) {
             field_0x138->free(mpItemTex[i]);
@@ -306,7 +321,7 @@ dMsgScrnItem_c::~dMsgScrnItem_c() {
     }
     delete mpPmP_c;
     mpPmP_c = NULL;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
         delete mpTm_c[i];
         mpTm_c[i] = NULL;
         if (mpTmr_c[i] != NULL) {

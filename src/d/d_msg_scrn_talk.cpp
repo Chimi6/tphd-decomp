@@ -28,17 +28,13 @@ dMsgScrnTalk_c::dMsgScrnTalk_c(u8 param_1, u8 param_2, JKRExpHeap* param_3) : dM
     }
     init();
     mpScreen = new J2DScreen();
-    bool fg = mpScreen->setPriority("zelda_message_window_new.blo", 0x20000,
+    // HD: another window, and no layout of its own for the light spirits
+    bool fg = mpScreen->setPriority("zelda_message_window_new_revo.blo", 0x20000,
                                     dComIfGp_getMsgArchive(1));
     dPaneClass_showNullPane(mpScreen);
     mpTxScreen = new J2DScreen();
-    if (dMsgObject_getMsgObjectClass()->getFukiKind() == 8) {
-        fg = mpTxScreen->setPriority("zelda_message_window_text_seirei.blo", 0x20000,
-                                     dComIfGp_getMsgCommonArchive());
-    } else {
-        fg = mpTxScreen->setPriority("zelda_message_window_text.blo", 0x20000,
-                                     dComIfGp_getMsgCommonArchive());
-    }
+    fg = mpTxScreen->setPriority("zelda_message_window_text.blo", 0x20000,
+                                 dComIfGp_getMsgCommonArchive());
     dPaneClass_showNullPane(mpTxScreen);
     mpArrow_c = new dMsgScrnArrow_c();
     if (dComIfGp_isHeapLockFlag() != 3) {
@@ -85,81 +81,47 @@ dMsgScrnTalk_c::dMsgScrnTalk_c(u8 param_1, u8 param_2, JKRExpHeap* param_3) : dM
     mpMg_c[1] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_null'), 0, NULL);
     OSInitFastCast();
 
-#if VERSION == VERSION_GCN_JPN
-    field_0xf4 = 0.0f;
-#else
-    field_0xf4 = -10.0f;
-#endif
+    if (dComIfGp_getLanguage() == 0) {
+        field_0xf4 = 0.0f;
+    } else {
+        field_0xf4 = -10.0f;
+    }
     fukiPosCalc(param_1);
     mpPmP_c = new CPaneMgr(mpScreen, MULTI_CHAR('n_all'), 3, NULL);
     mpPmP_c->scale(g_MsgObject_HIO_c.mBoxTalkScaleX, g_MsgObject_HIO_c.mBoxTalkScaleY);
 
-#if VERSION == VERSION_GCN_JPN
-    if (dComIfGs_getOptRuby() == 0) {
+    // HD: the language is chosen at run time
+    if (dComIfGp_getLanguage() == 0) {
         mpTm_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3flin'), 0, NULL);
         mpTm_c[1] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t3f_s'), 0, NULL);
 
-        mpTmr_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3f'), 0, NULL);
-        if (dMsgObject_getMsgObjectClass()->getFukiKind() == 8) {
-            mpTm_c[2] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t3f_s1'), 0, NULL);
-            mpTm_c[3] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t3f_s2'), 0, NULL);
-            mpTm_c[4] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t3f_s3'), 0, NULL);
-            mpTm_c[5] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t3f_s4'), 0, NULL);
-            mpTmr_c[1] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3f_s1'), 0, NULL);
-            mpTmr_c[2] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3f_s2'), 0, NULL);
-        } else {
+        if (dComIfGs_getOptRuby() == 0) {
+            mpTmr_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3f'), 0, NULL);
             mpTmr_c[1] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3f_s'), 0, NULL);
+        } else {
+            mpTmr_c[0] = NULL;
+            mpTmr_c[1] = NULL;
         }
 
         mpTxScreen->search(MULTI_CHAR('n_3line'))->hide();
         mpTxScreen->search(MULTI_CHAR('n_3fline'))->show();
         mpTxScreen->search(MULTI_CHAR('n_e4line'))->hide();
     } else {
-        mpTm_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_3line'), 0, NULL);
-        mpTm_c[1] = new CPaneMgr(mpTxScreen, 't3_s', 0, NULL);
+        mpTm_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_e4lin'), 0, NULL);
+        mpTm_c[1] = new CPaneMgr(mpTxScreen, 't4_s', 0, NULL);
 
-        if (dMsgObject_getMsgObjectClass()->getFukiKind() == 8) {
-            mpTm_c[2] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t3_s1'), 0, NULL);
-            mpTm_c[3] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t3_s2'), 0, NULL);
-            mpTm_c[4] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t3_s3'), 0, NULL);
-            mpTm_c[5] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t3_s4'), 0, NULL);
-        }
-
-        mpTxScreen->search(MULTI_CHAR('n_3line'))->show();
+        mpTxScreen->search(MULTI_CHAR('n_3line'))->hide();
         mpTxScreen->search(MULTI_CHAR('n_3fline'))->hide();
-        mpTxScreen->search(MULTI_CHAR('n_e4line'))->hide();
+        mpTxScreen->search(MULTI_CHAR('n_e4line'))->show();
     }
-#else
-    mpTm_c[0] = new CPaneMgr(mpTxScreen, MULTI_CHAR('mg_e4lin'), 0, NULL);
-    mpTm_c[1] = new CPaneMgr(mpTxScreen, 't4_s', 0, NULL);
-
-    if (dMsgObject_getMsgObjectClass()->getFukiKind() == 8) {
-        mpTm_c[2] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t4_s1'), 0, NULL);
-        mpTm_c[3] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t4_s2'), 0, NULL);
-        mpTm_c[4] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t4_s3'), 0, NULL);
-        mpTm_c[5] = new CPaneMgr(mpTxScreen, MULTI_CHAR('t4_s4'), 0, NULL);
-    }
-
-    mpTxScreen->search(MULTI_CHAR('n_3line'))->hide();
-    mpTxScreen->search(MULTI_CHAR('n_3fline'))->hide();
-    mpTxScreen->search(MULTI_CHAR('n_e4line'))->show();
-#endif
     for (int i = 0; i < 6; i++) {
         if (mpTm_c[i] != NULL) {
             ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setFont(mDoExt_getMesgFont());
-#if VERSION == VERSION_GCN_JPN
-            ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setString(0x210, "");
-#else
-            ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setString(0x200, "");
-#endif
+            ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setString(0x400, "");
         }
         if (mpTmr_c[i] != NULL) {
             ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setFont(mDoExt_getMesgFont());
-#if VERSION == VERSION_GCN_JPN
-            ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setString(0x210, "");
-#else
-            ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setString(0x200, "");
-#endif
+            ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setString(0x400, "");
         }
     }
     if (dMsgObject_getMsgObjectClass()->getFukiKind() != 8) {

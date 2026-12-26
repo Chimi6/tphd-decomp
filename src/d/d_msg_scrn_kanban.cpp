@@ -52,24 +52,19 @@ dMsgScrnKanban_c::dMsgScrnKanban_c(JKRExpHeap* param_0) : dMsgScrnBase_c("MenuGe
     mpSpot_c->getPanePtr()->setAnimation(field_0xd0);
 
 
-#if VERSION == VERSION_GCN_JPN
-    if (dComIfGs_getOptRuby() != 0) {
-        static u64 const t_tag[3] = {MULTI_CHAR('mg_3line'), 't3_w', 't3_s'};
-        for (int i = 0; i < 3; i++) {
-            mpTm_c[i] = new CPaneMgr(mpScreen, t_tag[i], 0, NULL);
-            ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setFont(mDoExt_getMesgFont());
-        }
-
-        mpScreen->search(MULTI_CHAR('n_3line'))->show();
-        mpScreen->search(MULTI_CHAR('n_3fline'))->hide();
-        mpScreen->search(MULTI_CHAR('n_e4line'))->hide();
-    } else {
-        static u64 const t_tag_2[3] = {MULTI_CHAR('t3fline'), MULTI_CHAR('t3f_w'), MULTI_CHAR('t3f_s')};
+    // HD: the language is chosen at run time
+    if (dComIfGp_getLanguage() == 0) {
+        static u64 const t_tag[3] = {MULTI_CHAR('t3fline'), MULTI_CHAR('t3f_w'), MULTI_CHAR('t3f_s')};
         static u64 const tr_tag[3] = {MULTI_CHAR('mg_3f'), MULTI_CHAR('mg_3f_w'), MULTI_CHAR('mg_3f_s')};
 
         for (int i = 0; i < 3; i++) {
-            mpTm_c[i] = new CPaneMgr(mpScreen, t_tag_2[i], 0, NULL);
+            mpTm_c[i] = new CPaneMgr(mpScreen, t_tag[i], 0, NULL);
             ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setFont(mDoExt_getMesgFont());
+
+            if (dComIfGs_getOptRuby() != 0) {
+                mpTmr_c[i] = NULL;
+                continue;
+            }
 
             mpTmr_c[i] = new CPaneMgr(mpScreen, tr_tag[i], 0, NULL);
             ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setFont(mDoExt_getMesgFont());
@@ -78,19 +73,18 @@ dMsgScrnKanban_c::dMsgScrnKanban_c(JKRExpHeap* param_0) : dMsgScrnBase_c("MenuGe
         mpScreen->search(MULTI_CHAR('n_3line'))->hide();
         mpScreen->search(MULTI_CHAR('n_3fline'))->show();
         mpScreen->search(MULTI_CHAR('n_e4line'))->hide();
-    }
-#else
-    static u64 const t_tag[3] = {MULTI_CHAR('mg_e4lin'), 'f4_w', 't4_s'};
+    } else {
+        static u64 const t_tag[3] = {MULTI_CHAR('mg_e4lin'), 'f4_w', 't4_s'};
 
-    for (int i = 0; i < 3; i++) {
-        mpTm_c[i] = new CPaneMgr(mpScreen, t_tag[i], 0, NULL);
-        ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setFont(mDoExt_getMesgFont());
-    }
+        for (int i = 0; i < 3; i++) {
+            mpTm_c[i] = new CPaneMgr(mpScreen, t_tag[i], 0, NULL);
+            ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setFont(mDoExt_getMesgFont());
+        }
 
-    mpScreen->search(MULTI_CHAR('n_3line'))->hide();
-    mpScreen->search(MULTI_CHAR('n_3fline'))->hide();
-    mpScreen->search(MULTI_CHAR('n_e4line'))->show();
-#endif
+        mpScreen->search(MULTI_CHAR('n_3line'))->hide();
+        mpScreen->search(MULTI_CHAR('n_3fline'))->hide();
+        mpScreen->search(MULTI_CHAR('n_e4line'))->show();
+    }
 
     ((J2DTextBox*)mpTm_c[0]->getPanePtr())->getFontSize(mFontSize);
     mTBoxWidth = mpTm_c[0]->getSizeX();

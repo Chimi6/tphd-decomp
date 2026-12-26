@@ -878,11 +878,23 @@ private:
     /* 0x38 */ f32 mCameraFvy;
 };  // Size: 0x3C
 
+// HD: new; the collected stamps, one bit each
+class dSv_stamp_c {
+public:
+    bool isStamp(int i_no) const;
+    void setStamp(int i_no, bool i_on);
+
+    /* 0x0 */ u64 mFlags;
+};  // Size: 0x8
+
 class dSv_reserve_c {
 public:
+    dSv_stamp_c& getStamp() { return mStamp; }
+
 private:
-    u8 unk[80];
-};
+    /* 0x00 */ u8 unk[0x48];
+    /* 0x48 */ dSv_stamp_c mStamp;  // HD: new
+};  // Size: 0x50
 
 class dSv_save_c {
 public:
@@ -905,6 +917,8 @@ public:
 
     static const int STAGE_MAX = 32;
     static const int STAGE2_MAX = 64;
+
+    dSv_reserve_c& getReserve() { return reserve; }
 
     // private:
     /* 0x000 */ dSv_player_c mPlayer;

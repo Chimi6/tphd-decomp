@@ -7,9 +7,7 @@
 #include "d/d_pane_class.h"
 
 dMsgScrnBoss_c::dMsgScrnBoss_c() : dMsgScrnBase_c("MenuGeneric") {
-    static u64 t_tag[7] = {
-        MULTI_CHAR('sfontb0'), MULTI_CHAR('sfontb1'), MULTI_CHAR('sfontb2'), MULTI_CHAR('sfontl0'), MULTI_CHAR('sfontl1'), MULTI_CHAR('sfontl2'), MULTI_CHAR('sfont00'),
-    };
+    static u64 t_tag[2] = {MULTI_CHAR('sfontb0'), MULTI_CHAR('sfont00')};  // HD: no outline of six texts
 
     init();
 
@@ -30,12 +28,12 @@ dMsgScrnBoss_c::dMsgScrnBoss_c() : dMsgScrnBase_c("MenuGeneric") {
     mpBaseParent->paneTrans(g_MsgObject_HIO_c.mBossNameBasePosX,
                             g_MsgObject_HIO_c.mBossNameBasePosY);
 
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 2; i++) {
         mpTm_c[i] = new CPaneMgr(mpScreen, t_tag[i], 0, NULL);
         ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setFont(mDoExt_getRubyFont());
-#if VERSION != VERSION_GCN_JPN
-        ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setCharSpace(1.0f);
-#endif
+        if (dComIfGp_getLanguage() != 0) {
+            ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setCharSpace(1.0f);
+        }
         ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setString(0x100, "");
     }
 
@@ -45,7 +43,7 @@ dMsgScrnBoss_c::dMsgScrnBoss_c() : dMsgScrnBase_c("MenuGeneric") {
     mLineSpace = ((J2DTextBox*)mpTm_c[0]->getPanePtr())->getLineSpace();
     mCharSpace = ((J2DTextBox*)mpTm_c[0]->getPanePtr())->getCharSpace();
 
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 2; i++) {
         ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setLineSpace(mLineSpace);
     }
 

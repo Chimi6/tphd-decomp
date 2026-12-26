@@ -115,6 +115,7 @@ public:
         }
     }
     virtual void draw(f32, f32, f32, f32, bool, bool, bool);
+    // HD: drawOut is not virtual, load and setBlendRatio are
     void drawOut(f32 param_0, f32 param_1, f32 param_2, f32 param_3,
                                         f32 param_4, f32 param_5) {
         if (mTexture[0] != NULL) {

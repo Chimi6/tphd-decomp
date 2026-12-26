@@ -13,9 +13,7 @@
 #include "d/d_pane_class.h"
 
 dMsgScrnPlace_c::dMsgScrnPlace_c() : dMsgScrnBase_c(NULL) {
-    static u64 t_tag[7] = {
-        MULTI_CHAR('sfontb0'), MULTI_CHAR('sfontb1'), MULTI_CHAR('sfontb2'), MULTI_CHAR('sfontl0'), MULTI_CHAR('sfontl1'), MULTI_CHAR('sfontl2'), MULTI_CHAR('sfont00'),
-    };
+    static u64 t_tag[2] = {MULTI_CHAR('sfontb1'), MULTI_CHAR('sfontl1')};  // HD: no outline of six texts
     init();
 
     dCamera_c* camera = dCam_getBody();
@@ -28,11 +26,9 @@ dMsgScrnPlace_c::dMsgScrnPlace_c() : dMsgScrnBase_c(NULL) {
     }
 
     mpScreen = new J2DScreen();
-#if VERSION == VERSION_GCN_JPN
-    mpScreen->setPriority("zelda_stage_title.blo", 0x20000, dComIfGp_getMsgArchive(4));
-#else
-    mpScreen->setPriority("zelda_stage_title_foreign.blo", 0x20000, dComIfGp_getMsgArchive(4));
-#endif
+    mpScreen->setPriority(dComIfGp_getLanguage() == 0 ? "zelda_stage_title.blo" :
+                                                        "zelda_stage_title_foreign.blo",
+                          0x20000, dComIfGp_getMsgArchive(4));
     dPaneClass_showNullPane(mpScreen);
 
     mpPmP_c = new CPaneMgr(mpScreen, MULTI_CHAR('n_all'), 2, NULL);
@@ -50,13 +46,13 @@ dMsgScrnPlace_c::dMsgScrnPlace_c() : dMsgScrnBase_c(NULL) {
     mpBaseParent->paneTrans(g_MsgObject_HIO_c.mStageTitleBasePosX,
                             g_MsgObject_HIO_c.mStageTitleBasePosY - mScaleY);
 
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 2; i++) {
         mpTm_c[i] = new CPaneMgr(mpScreen, t_tag[i], 0, NULL);
         ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setFont(mDoExt_getRubyFont());
         ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setString(0x80, "");
-#if VERSION != VERSION_GCN_JPN
-        ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setCharSpace(1.0f);
-#endif
+        if (dComIfGp_getLanguage() != 0) {
+            ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setCharSpace(1.0f);
+        }
     }
 
     ((J2DTextBox*)mpTm_c[0]->getPanePtr())->getFontSize(mFontSize);
@@ -65,7 +61,7 @@ dMsgScrnPlace_c::dMsgScrnPlace_c() : dMsgScrnBase_c(NULL) {
     mLineSpace = ((J2DTextBox*)mpTm_c[0]->getPanePtr())->getLineSpace();
     mCharSpace = ((J2DTextBox*)mpTm_c[0]->getPanePtr())->getCharSpace();
 
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 2; i++) {
         ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setLineSpace(mLineSpace);
         ((J2DTextBox*)mpTm_c[i]->getPanePtr())
             ->resize(mpTm_c[i]->getSizeX() * 1.2f, mpTm_c[i]->getSizeY());
