@@ -162,6 +162,8 @@ public:
 class dMeter_drawFishingHIO_c : public JORReflexible {
 public:
     dMeter_drawFishingHIO_c();
+    void setJapaneseLayout();
+    void setWesternLayout();
     virtual ~dMeter_drawFishingHIO_c() {}
 
 #if DEBUG
@@ -505,9 +507,7 @@ public:
     /* 0x0F4 */ f32 mTimerPosX_4x3;
     /* 0x0F8 */ f32 mTimerPosY_4x3;
 #endif
-    /* 0x0FC */ f32 mIconPosX_4x3;
-    /* 0x100 */ f32 mRiverRideIconPosX_4x3;
-    /* 0x104 */ f32 mRiderGameIconPosX_4x3;
+    /* 0x0FC */ f32 mIconPosX_4x3[3];  // by type: other, river ride, rider game
     /* 0x108 */ f32 mGetInTextSizeX;
     /* 0x10C */ f32 mGetInTextSizeY;
     /* 0x110 */ f32 mGetInTextPosX;
@@ -621,6 +621,8 @@ public:
     void updateOffWide();
     #endif
     #endif
+
+    void changeLanguage(u8 i_language);  // HD: the language can change at run time
 
     /* 0x000 */  // vtable
     /* 0x004 */ s8 field_0x4;
