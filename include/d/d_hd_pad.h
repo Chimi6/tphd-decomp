@@ -7,5 +7,7 @@
 
 bool dHdPad_isMenuUp();
 bool dHdPad_isMenuDown();
+bool dHdPad_isMenuLeft();
+bool dHdPad_isMenuRight();
 
 #endif /* D_D_HD_PAD_H */
