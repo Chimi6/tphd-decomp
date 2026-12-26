@@ -936,7 +936,9 @@ public:
     };  // Size: 0x20
 
     /* 0x000 */ entry_s mEntry[ENTRY_MAX];
-    /* 0x140 */ u8 field_0x140[0x28];
+    /* 0x140 */ u8 field_0x140[0x20];
+    /* 0x160 */ u8 mExplained[3];  // which of the messages about them were shown
+    /* 0x163 */ u8 field_0x163[5];
 };  // Size: 0x168
 
 class dSv_save_c {

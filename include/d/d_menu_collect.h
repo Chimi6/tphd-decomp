@@ -44,6 +44,7 @@ public:
 
 class dMenu_Collect2D_c : public dDlst_base_c {
 public:
+    dSelect_cursor_c* getDrawCursor() { return mpDrawCursor; }
     dMenu_Collect2D_c(JKRExpHeap*, STControl*, CSTControl*);
     void _create();
     void _delete();
@@ -284,6 +285,8 @@ private:
     s16 mLinkAngle;
 };
 
+class dHdDialog_c;
+
 class dMenu_Collect_c {
 public:
     dMenu_Collect_c(JKRExpHeap*, STControl*, CSTControl*);
@@ -295,17 +298,18 @@ public:
     virtual ~dMenu_Collect_c();
 
     u8 getSubWindowOpenCheck() { return mpCollect2D->getSubWindowOpenCheck(); }
-    bool isKeyCheck() { return mpCollect2D->isKeyCheck(); }
-    bool isOutCheck() { return mpCollect2D->isOutCheck(); }
+    bool isKeyCheck();
+    bool isOutCheck();
+    void moveReader(bool i_canOpen);  // HD: new
 
 private:
     dMenu_Collect2D_c* mpCollect2D;
     dMenu_Collect3D_c* mpCollect3D;
-    void* mpDialog;  // HD: messages about the stamps
+    dHdDialog_c* mpDialog;  // HD: the reader of the figures (amiibo)
     bool mDialogCheck;
-    u32 field_0x10;
-    u32 field_0x14;
-    u32 field_0x18;
+    int mWait;     // HD: until the next sound
+    int mHeartSe;  // HD: sounds still to come
+    int mArrowSe;
 };
 
 #endif /* D_MENU_D_MENU_COLLECT_H */

@@ -1260,8 +1260,6 @@ address,file,name
 02A14E48,,_ZN13dMenu_Stamp_c5_moveEv
 029BC61C,,_ZN15dMenu_Collect_c4drawEv
 029BC6F8,,_ZN15dMenu_Collect_c5_moveEv
-029BC864,,_ZN17dMenu_Collect2D_c10isKeyCheckEv
-029BC8C4,,_ZN17dMenu_Collect2D_c10isOutCheckEv
 029BC1C0,,_ZN15dMenu_Collect_cC1EP10JKRExpHeapP9STControlP10CSTControl
 02A08F84,,_ZN12dMenu_save_c10setUseTypeEh
 02A02614,,_ZN12dMenu_save_c7_deleteEv
@@ -1350,7 +1348,6 @@ address,file,name
 029B9CE8,,_ZN17dMenu_Collect3D_c12flipCullModeEP8J3DModel
 029B9D94,,_ZN17dMenu_Collect3D_c4drawEv
 029BB124,,_ZN17dMenu_Collect3D_c11setupItem3DEPA4_f
-029BC61C,,_ZN15dMenu_Collect_c4drawEv
 029B874C,,_ZN17dMenu_Collect2D_c14save_open_procEv
 029B9174,,_ZN17dMenu_Collect2D_c14save_open_initEv
 029B87C0,,_ZN17dMenu_Collect2D_c14save_move_procEv
@@ -1396,15 +1393,9 @@ address,file,name
 029BCBF4,,_ZN20dMenu_Collect2DTop_cD0Ev
 029BC1C0,,_ZN15dMenu_Collect_cC2EP10JKRExpHeapP9STControlP10CSTControl
 029BC2D4,,_ZN15dMenu_Collect_cD0Ev
-029BC3EC,,_ZN15dMenu_Collect_c5_moveEv
 02A1AE98,,_Z18dHdPad_isMenuRightv
 02A1ADE8,,_Z17dHdPad_isMenuLeftv
-10163790,,l_saveOff
-02A02614,,_ZN12dMenu_save_c7_deleteEv
-02A0256C,,_ZN12dMenu_save_c7_createEv
-02A03060,,_ZN12dMenu_save_c5_moveEv
 02A06344,,_ZN12dMenu_save_c6_closeEv
-02A0635C,,_ZN12dMenu_save_c10initializeEv
 029BA760,,_ZN17dMenu_Collect3D_c11toItem3DposEPK19dMenu_CollectPose_cfffP4cXyz
 101230D4,src/d/d_menu_collect.cpp,_ZL8l_anmCsr
 101230D8,src/d/d_menu_collect.cpp,_ZL5l_csr
@@ -1413,3 +1404,13 @@ address,file,name
 1016715C,src/d/d_menu_collect.cpp,_ZL10l_linkPose
 1016716C,src/d/d_menu_collect.cpp,_ZL10l_maskPose
 1016717C,src/d/d_menu_collect.cpp,_ZL11l_collectUi
+029BC3EC,,_ZN15dMenu_Collect_c10moveReaderEb
+029BC864,,_ZN15dMenu_Collect_c10isKeyCheckEv
+029BC8C4,,_ZN15dMenu_Collect_c10isOutCheckEv
+029BC38C,,_ZL17l_explainCallbackP11dHdDialog_cP15dMenu_Collect_c
+029BB214,,_Z16l_readerCallbackP11dHdDialog_cP15dMenu_Collect_c
+02005BB8,,_ZN11dHdDialog_c8isActiveEv
+020040B8,,_ZN11dHdDialog_c4openEi
+02004CE4,,_ZN11dHdDialog_c7setTypeEi
+02003BC0,,_ZN11dHdDialog_c7startSeEi
+02003FE8,,_ZN11dHdDialog_c8isSeWaitEv

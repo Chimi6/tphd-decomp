@@ -2135,8 +2135,7 @@ int dMw_c::_execute() {
     }
 
     if ((mMenuProc == COLLECT_MOVE || mMenuProc == COLLECT_TO_RING) && mpMenuCollect != NULL) {
-// TODO HD: calls the new function 029BC3EC of dMenu_Collect_c with
-        // !getSubWindowOpenCheck() && isFadeNowCheck()
+        mpMenuCollect->moveReader(!mpMenuCollect->getSubWindowOpenCheck() && isFadeNowCheck());
     }
 
     (this->*move_proc[mMenuProc])();

@@ -44,7 +44,8 @@ static dComIfG_inf_c::baseCsr_c* l_anmCsr;
 static dCsr_mng_c::csr_c* l_csr;
 static dCsr_mng_c::bloObj_c* l_bloObj;
 
-extern u8 l_saveOff;  // HD: saving is switched off
+#include "d/d_hd_screen.h"
+#include "d/d_hd_trial.h"
 
 typedef void (dMenu_Collect2D_c::*initFunc)();
 static initFunc init[] = {
@@ -363,7 +364,7 @@ void dMenu_Collect2D_c::screenSet() {
             0x60, static_cast<J2DTextBox*>(mpScreen->search(ftext_sv[i]))->getStringPtr(), NULL);
         dMeter2Info_getStringKanji(
             0x5F, static_cast<J2DTextBox*>(mpScreen->search(ftext_op[i]))->getStringPtr(), NULL);
-        if (l_saveOff) {
+        if (g_dHdTrial != NULL) {
             // HD: the save entry can be switched off, then it is grey
             static_cast<J2DTextBox*>(mpScreen->search(ftext_sv[i]))
                 ->setFontColor(JUtility::TColor(127, 127, 127, 255),
@@ -1608,7 +1609,7 @@ void dMenu_Collect2D_c::wait_proc() {
         (l_csr->isTouchEnd() && mCursorX == mTouchX && mCursorY == mTouchY))
     {
         if (mCursorX == 0 && mCursorY == 4) {
-            if (l_saveOff) {
+            if (g_dHdTrial != NULL) {
                 mDoAud_seStart(Z2SE_SYS_ERROR, NULL, 0, 0);
                 dMeter2Info_set2DVibrationM();
             } else if (mDoGph_gInf_c::getFader()->mStatus == 1) {
@@ -2642,9 +2643,27 @@ void dMenu_Collect2DTop_c::draw() {
     }
 }
 
+/* HD: the reader of the figures; the result of holding one to the GamePad arrives in l_readerCallback */
+int l_readerCallback(dHdDialog_c*, dMenu_Collect_c*);  // 029BB214, not written yet
+
+static int l_explainCallback(dHdDialog_c* i_dialog, dMenu_Collect_c* i_collect) {
+    dHdDialog_c::startSe(6);
+    i_dialog->setType(4);
+    i_dialog->setCallback((dHdDialog_c::callback)l_readerCallback, i_collect);
+    return 0;
+}
+
 dMenu_Collect_c::dMenu_Collect_c(JKRExpHeap* param_0, STControl* param_1, CSTControl* param_2) {
+    mpDialog = dHdDialog_c::create(0, 4, 3, 308.0f, 421.0f);
+    mpDialog->setType(4);
+    mpDialog->setCallback((dHdDialog_c::callback)l_readerCallback, this);
     mpCollect2D = new dMenu_Collect2D_c(param_0, param_1, param_2);
     mpCollect3D = new dMenu_Collect3D_c(param_0, mpCollect2D, param_2);
+    dComIfGp_getLinkPlayer()->hd_020CE894();
+    mDialogCheck = true;
+    mWait = 0;
+    mArrowSe = 0;
+    mHeartSe = 0;
 }
 
 dMenu_Collect_c::~dMenu_Collect_c() {
@@ -2656,16 +2675,61 @@ dMenu_Collect_c::~dMenu_Collect_c() {
         delete mpCollect3D;
         mpCollect3D = NULL;
     }
+    mpDialog->destroy(3);
+    mpDialog = NULL;
 }
 
+/* HD: explains the figures once each, as the story opens them, and moves the reader */
+void dMenu_Collect_c::moveReader(bool i_canOpen) {
+    if (mpDialog == NULL) {
+        return;
+    }
+
+    if (i_canOpen && mDialogCheck) {
+        dSv_tagUse_c* use = &dComIfGs_getSaveData()->getTagUse();
+        int message = 0;
+        if (!use->mExplained[0]) {
+            if (dComIfGs_isEventBit(0x0610)) {
+                use->mExplained[0] = 1;
+                message = 0x609;
+            }
+        } else if (!use->mExplained[1]) {
+            if (dComIfGs_isEventBit(0x7001) && dComIfGs_isEventBit(0x5420)) {
+                use->mExplained[1] = 1;
+                message = 0x60A;
+            }
+        } else if (!use->mExplained[2]) {
+            if (dComIfGs_isEventBit(0x7002) && dComIfGs_isEventBit(0x7101)) {
+                use->mExplained[2] = 1;
+                message = 0x60B;
+            }
+        }
+        if (message != 0) {
+            dHdDialog_c::startSe(5);
+            mpDialog->setCallback((dHdDialog_c::callback)l_explainCallback, this);
+            mpDialog->setMessage(message, 0x5F3, 0x5F3, 0x5F3);
+            mpDialog->open(0);
+        }
+        mDialogCheck = false;
+    }
+
+    mpDialog->move(i_canOpen && dComIfGs_isEventBit(0x0610));
+
+    dSelect_cursor_c* cursor = mpCollect2D->getDrawCursor();
+    if (mpDialog->isActive()) {
+        cursor->setAlphaRate(0.0f);
+    } else {
+        cursor->setAlphaRate(1.0f);
+    }
+}
 
 void dMenu_Collect_c::_create() {
     mpCollect2D->_create();
     mpCollect3D->_create();
     mDialogCheck = true;
-    field_0x10 = 0;
-    field_0x18 = 0;
-    field_0x14 = 0;
+    mWait = 0;
+    mArrowSe = 0;
+    mHeartSe = 0;
 }
 
 void dMenu_Collect_c::_delete() {
@@ -2673,7 +2737,40 @@ void dMenu_Collect_c::_delete() {
     mpCollect3D->_delete();
 }
 
+bool dMenu_Collect_c::isKeyCheck() {
+    if (mpDialog != NULL && mpDialog->isActive()) {
+        return true;
+    }
+    return mpCollect2D->isKeyCheck();
+}
+
+bool dMenu_Collect_c::isOutCheck() {
+    return mpCollect2D->isOutCheck();
+}
+
 void dMenu_Collect_c::_move() {
+    // HD: what a figure gave is heard one by one
+    if ((mHeartSe > 0 || mArrowSe > 0) && !dHdDialog_c::isSeWait()) {
+        if (mWait == 0) {
+            if (mHeartSe > 0) {
+                mDoAud_seStart(Z2SE_HEART_PIECE_GET, NULL, 0, 0);
+                if (--mHeartSe > 0) {
+                    mWait = 3;
+                }
+            } else {
+                mDoAud_seStart(mArrowSe == 1 ? Z2SE_CONSUM_INC_CNT_2 : Z2SE_CONSUM_INC_CNT_1, NULL, 0, 0);
+                if (--mArrowSe > 0) {
+                    mWait = 1;
+                }
+            }
+        } else {
+            mWait--;
+        }
+    }
+
+    if (mpDialog != NULL && mpDialog->isActive()) {
+        return;
+    }
     mpCollect2D->_move();
     mpCollect3D->_move(mpCollect2D->getCursorX(), mpCollect2D->getCursorY());
 }

@@ -82,6 +82,11 @@ public:
     void setCallback(callback i_func, void* i_arg);
     void setMessage(int i_button, int i_title, int i_text0, int i_text1);
     bool isOpen();
+    bool isActive();
+    void open(int);
+    void setType(int i_type);
+    static void startSe(int i_no);  // not again before it is over
+    static BOOL isSeWait();
     void move(int);
     void destroy(int);
 };
