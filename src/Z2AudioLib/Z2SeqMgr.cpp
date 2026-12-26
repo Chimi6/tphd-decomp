@@ -86,21 +86,7 @@ void Z2SeqMgr::bgmStart(u32 bgmID, u32 fadeTime, s32 param_2) {
         mStreamBgmMaster.forceIn();
     }
 
-    if (Z2GetStatusMgr()->getDemoStatus() == 9) {
-        if (mMainBgmHandle) {
-            mMainBgmHandle->stop(0);
-        }
-
-        if (param_2 == 0) {
-            if (mSubBgmHandle) {
-                mSubBgmHandle->stop(0);
-            }
-            mMainBgmMaster.forceIn();
-        }
-    } else
-    {
-        bgmStop(0, param_2);
-    }
+    bgmStop(0, param_2);
 
     if (bgmID == Z2BGM_FIELD_LINK_DAY || bgmID == Z2BGM_FIELD_LINK_NIGHT) {
         fieldBgmStart();
