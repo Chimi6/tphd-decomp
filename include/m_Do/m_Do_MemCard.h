@@ -4,6 +4,7 @@
 #include <card.h>
 #include <os.h>
 #include "global.h"
+#include "m_Do/m_Do_hd_system.h"
 
 #define SAVEDATA_SIZE      0xA94    // Size of 1 Quest Log
 #define SAVEDATA_NUM       3        // Max number of Quest Logs
@@ -12,6 +13,12 @@
 #define SAVEDATA_VERSION   6        // Save Data version
 
 #define SAVEFILE_SIZE (SAVEDATA_SIZE * SAVEDATA_NUM)
+
+// HD: the sizes of the files
+#define SLOTFILE_SIZE       0xE00
+#define SLOTFILE_CHECK_SIZE 0x400  // enough to show the slot
+#define COMMONFILE_SIZE     0x200
+#define COMMONDATA_SIZE     0x1F8
 
 class mDoMemCd_Ctrl_c {
 public:
@@ -24,9 +31,16 @@ public:
         COMM_DETACH_e,
 
         #if PLATFORM_WII || PLATFORM_SHIELD
+        // HD: the numbers from here on are others
+        COMM_6_e,
         COMM_RESTORE_NAND_e,
+        COMM_CHECK_NAND_e,
         COMM_STORE_NAND_e,
         COMM_STORE_SETUP_NAND_e,
+        COMM_ERASE_NAND_e,
+        COMM_COPY_NAND_e,
+        COMM_RESTORE_COMMON_NAND_e,
+        COMM_STORE_COMMON_NAND_e,
         #endif
     };
 
@@ -62,6 +76,7 @@ public:
     };
 
     mDoMemCd_Ctrl_c();
+    ~mDoMemCd_Ctrl_c();  // HD: new
 
     void ThdInit();
     void main();
@@ -73,6 +88,20 @@ public:
     void save(u16 i_slot, void* i_buffer, u32 i_size);
     void erase(u16 i_slot);  // HD: new
     void copy(u16 i_from, u16 i_to);  // HD: new
+    s32 LoadSyncToGame(BOOL i_isInit);  // HD: new
+    // HD: what all slots share is a file of its own
+    void loadCommon();
+    void saveCommon(void* i_buffer);
+    s32 SaveSyncCommon();
+    s32 LoadSyncCommon(void* o_buffer);
+
+    // the parts that run in the thread
+    void main(mDoHdThreadListener_c* i_listener);
+    void restoreNAND(BOOL i_isCheck);
+    void eraseNAND();
+    void copyNAND();
+    void restoreCommonNAND();
+    void storeCommonNAND();
 
     // the forms of the reference, for files that are not reworked yet
     void load();
@@ -126,15 +155,16 @@ public:
     /* 0x05 */ u8 mCopyToPos;
     /* 0x06 */ u8 mProbeStat;
     /* 0x08 */ s32 mCardCommand;
-    /* 0x0C */ u16 mSlot;  // HD: new
+    /* 0x0C */ s16 mSlot;  // HD: new
+    /* 0x0E */ s16 mCopyToSlot;  // HD: new
     /* 0x10 */ s32 mCardState;
-    /* 0x14 */ s32 field_0x1fc8;
+    /* 0x14 */ s32 field_0x1fc8;  // the command is done
     /* 0x18 */ OSMutex mMutex;
     /* 0x44 */ OSCond mCond;
-    s32 mNandState;
-    u64 mSerialNo;
-    u32 mDataVersion;
-};
+    /* 0x60 */ s32 mNandState;
+    /* 0x68 */ u64 mSerialNo;
+    /* 0x70 */ u32 mDataVersion;
+};  // Size: 0x78
 
 static int mDoMemCd_main(void*);
 

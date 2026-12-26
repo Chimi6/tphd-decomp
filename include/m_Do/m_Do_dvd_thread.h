@@ -1,0 +1,199 @@
+#ifndef M_DO_M_DO_DVD_THREAD_H
+#define M_DO_M_DO_DVD_THREAD_H
+
+#include "JSystem/JKernel/JKRArchive.h"
+#include <os.h>
+#include <os.h>
+#include "f_pc/f_pc_node.h"
+
+#define mDoDvd_MOUNT_DIRECTION_HEAD 0
+#define mDoDvd_MOUNT_DIRECTION_TAIL 1
+
+class JKRAramArchive;
+class JKRHeap;
+class JKRMemArchive;
+
+typedef void* (*mDoDvdThd_callback_func)(void*);
+
+class mDoDvdThd_command_c : public node_class {
+public:
+    /* 0x0C */ bool mIsDone;
+    /* 0x10  vtable*/
+public:
+    virtual ~mDoDvdThd_command_c();
+    mDoDvdThd_command_c();
+    inline s32 sync() { return mIsDone; }
+    inline void destroy() { delete this; }
+    virtual s32 execute() = 0;
+};  // Size = 0x14
+
+class mDoDvdThd_param_c {
+public:
+    mDoDvdThd_param_c();
+    enum {
+        MESSAGE_KICK = 0,
+        MESSAGE_FINISH = 2,
+    };
+
+    void kick();
+    void finish();
+    s32 waitForKick();
+    mDoDvdThd_command_c* getFirstCommand();
+    void addition(mDoDvdThd_command_c*);
+    void cut(mDoDvdThd_command_c*);
+    void mainLoop();
+
+private:
+    /* 0x00 */ OSMessageQueue mMessageQueue;
+    /* 0x3C */ void* mMessageQueueMessages[4];  // HD: one message is four words
+    /* 0x4C */ node_list_class mNodeList;
+    /* 0x58 */ OSMutex mMutext;
+};  // Size = 0x84
+
+class mDoDvdThd_callback_c : public mDoDvdThd_command_c {
+public:
+    virtual ~mDoDvdThd_callback_c();
+    mDoDvdThd_callback_c(mDoDvdThd_callback_func, void*);
+    static mDoDvdThd_callback_c* create(mDoDvdThd_callback_func, void*);
+    virtual s32 execute();
+
+private:
+    /* 0x14 */ mDoDvdThd_callback_func mFunction;
+    /* 0x18 */ void* mData;
+    /* 0x1C */ void* mResult;
+};
+
+class mDoDvdThd_mountArchive_c : public mDoDvdThd_command_c {
+public:
+    virtual ~mDoDvdThd_mountArchive_c();
+    mDoDvdThd_mountArchive_c(u8);
+    static mDoDvdThd_mountArchive_c* create(char const*, u8, JKRHeap*);
+    virtual s32 execute();
+
+    JKRMemArchive* getArchive() const { return mArchive; }
+    JKRHeap* getHeap() const { return mHeap; }
+
+private:
+    /* 0x14 */ u8 mMountDirection;
+    /* 0x18 */ s32 mEntryNumber;
+    /* 0x1C */ JKRMemArchive* mArchive;
+    /* 0x20 */ JKRHeap* mHeap;
+};  // Size = 0x24
+
+class mDoDvdThd_mountAramArchive_c : public mDoDvdThd_command_c {
+public:
+    virtual ~mDoDvdThd_mountAramArchive_c();
+    mDoDvdThd_mountAramArchive_c(JKRAramArchive* pArchive, u8 mountDirection);
+    static mDoDvdThd_mountAramArchive_c* create(char const*, JKRAramArchive*, u8);
+    virtual s32 execute();
+
+    /* 0x14 */ u8 mMountDirection;
+    /* 0x18 */ s32 mEntryNum;
+    /* 0x1C */ JKRAramArchive* mArchive;
+};
+
+class mDoDvdThd_mountXArchive_c : public mDoDvdThd_command_c {
+public:
+    virtual ~mDoDvdThd_mountXArchive_c();
+    mDoDvdThd_mountXArchive_c(u8 mountDirection, JKRArchive::EMountMode mountMode);
+    static mDoDvdThd_mountXArchive_c* create(char const*, u8, JKRArchive::EMountMode,
+                                                            JKRHeap*);
+    virtual s32 execute();
+
+    JKRArchive* getArchive() const { return mArchive; }
+
+private:
+    /* 0x14 */ u8 mMountDirection;
+    /* 0x18 */ s32 mEntryNum;
+    /* 0x1C */ JKRArchive* mArchive;
+    /* 0x20 */ JKRArchive::EMountMode mMountMode;
+    /* 0x24 */ JKRHeap* mHeap;
+};  // Size = 0x28
+
+class mDoDvdThd_getResource_c : public mDoDvdThd_command_c {
+    virtual ~mDoDvdThd_getResource_c();
+    virtual s32 execute();
+
+    /* 0x14 */ void* mResource;
+    /* 0x18 */ JKRArchive* mArchive;
+    /* 0x1C */ u16 mResourceId;
+};
+
+class mDoDvdThd_toMainRam_c : public mDoDvdThd_command_c {
+public:
+    mDoDvdThd_toMainRam_c(u8);
+    // HD: pGtxPath is the file with the HD textures that belong to the data, NULL if there is none
+    static mDoDvdThd_toMainRam_c* create(char const* pArchivePath, u8 mountDirection, JKRHeap* pHeap,
+                                         char const* pGtxPath = NULL);
+    virtual ~mDoDvdThd_toMainRam_c();
+    virtual s32 execute();
+
+    void* getMemAddress() const { return mData; }
+    void* getGtxData() const { return mGtxData; }
+
+private:
+    /* 0x14 */ u8 mMountDirection;
+    /* 0x18 */ s32 mEntryNum;
+    /* 0x1C */ void* mData;
+    /* 0x20 */ s32 mDataSize;
+    /* 0x24 */ JKRHeap* mHeap;
+    /* 0x28 */ s32 mGtxEntryNum;
+    /* 0x2C */ void* mGtxData;
+};  // Size = 0x30
+
+// HD: reads a list of texture files
+class mDoDvdThd_mountGtx_c : public mDoDvdThd_command_c {
+public:
+    virtual ~mDoDvdThd_mountGtx_c();
+    virtual s32 execute();
+
+private:
+    /* 0x14 */ void** mGtxData;
+    /* 0x18 */ s32* mEntryNums;
+    /* 0x1C */ u32 mGtxNum;
+};  // Size = 0x20
+
+struct mDoDvdThdStack {
+    u8 stack[0x2000];  // HD: twice as large
+} ATTRIBUTE_ALIGN(16);
+
+struct mDoDvdThd {
+    static s32 main(void*);
+    static void create(s32);
+    static void suspend();
+    static void finish();
+
+    static OSThread l_thread;
+    static mDoDvdThdStack l_threadStack;
+    static mDoDvdThd_param_c l_param;
+
+    static u8 verbose;
+    static u8 DVDLogoMode;
+    static bool SyncWidthSound;
+    static u8 Report_DVDRead;
+};
+
+namespace mDoDvdHack {
+    typedef struct FSTEntry {
+        /* 0x00 */ uint isDirAndStringOff;
+        /* 0x04 */ uint parentOrPosition;
+        /* 0x08 */ uint nextEntryOrLength;
+    } FSTEntry;
+
+    extern OSBootInfo* BootInfo;
+    extern FSTEntry* FstStart;
+    extern const char* FstStringStart;
+    extern u32 MaxEntryNum;
+
+    void __DVDFSInit();
+    const char* EntryToName(s32 entry);
+    const char* ConvertEntrynumToName(s32 entry);
+
+    class Manager {
+    public:
+        Manager() { __DVDFSInit(); }
+        static Manager sManager;
+    };
+}
+
+#endif /* M_DO_M_DO_DVD_THREAD_H */

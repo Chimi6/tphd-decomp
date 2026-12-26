@@ -30,6 +30,14 @@ static u32 mDoMemCdRWm_CalcCheckSum(void* data, u32 size);
 static u64 mDoMemCdRWm_CalcCheckSumGameData(void* data, u32 size);
 BOOL mDoMemCdRWm_TestCheckSumGameData(void* data);
 void mDoMemCdRWm_SetCheckSumGameData(u8* data);  // HD: one slot at a time
+// HD: the data that all slots share
+void mDoMemCdRWm_SetCheckSumCommonData(void* data);
+BOOL mDoMemCdRWm_TestCheckSumCommonData(void* data);
+
+struct FSClient;
+struct FSCmdBlock;
+s32 mDoMemCdRWm_StoreNAND(s32 handle, FSClient* client, FSCmdBlock* block, void* data, u32 size);
+s32 mDoMemCdRWm_RestoreNAND(s32 handle, FSClient* client, FSCmdBlock* block, void* data, u32 size);
 void mDoMemCdRWm_SetCheckSumGameData(u8* data, u8 dataNum);
 
 #if PLATFORM_WII || PLATFORM_SHIELD
