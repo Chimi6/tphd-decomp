@@ -16,7 +16,7 @@ dMsgScrnTree_c::dMsgScrnTree_c(JUTFont* param_0, JKRExpHeap* param_1) : dMsgScrn
         field_0xd8 = dComIfGp_getSubHeap2D(7);
     }
 
-    field_0xd8->getTotalFreeSize();
+    s32 freeSize = field_0xd8->getTotalFreeSize();
     init();
 
     if (param_0 == NULL) {
@@ -57,50 +57,42 @@ dMsgScrnTree_c::dMsgScrnTree_c(JUTFont* param_0, JKRExpHeap* param_1) : dMsgScrn
 
     mpScreen->search(MULTI_CHAR('white_m'))->setAnimation(field_0xd4);
 
-#if VERSION == VERSION_GCN_JPN
-    if (dComIfGs_getOptRuby() != 0) {
-        for (int i = 0; i < 3; i++) {
-            static u64 const t_tag[3] = {MULTI_CHAR('mg_3line'), 't3_w', 't3_s'};
+    // HD: the language is chosen at run time, and there is no pane for the white text
+    if (dComIfGp_getLanguage() == 0) {
+        static u64 const t_tag[2] = {MULTI_CHAR('t3fline'), MULTI_CHAR('t3f_s')};
+        static u64 const tr_tag[2] = {MULTI_CHAR('mg_3f'), MULTI_CHAR('mg_3f_s')};
 
+        for (int i = 0; i < 2; i++) {
             mpTm_c[i] = new CPaneMgr(mpScreen, t_tag[i], 0, NULL);
             ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setFont(field_0x54);
-            ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setString(0x210, "");
-        }
+            ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setString(0x400, "");
 
-        mpScreen->search(MULTI_CHAR('n_3line'))->show();
-        mpScreen->search(MULTI_CHAR('n_3fline'))->hide();
-        mpScreen->search(MULTI_CHAR('n_e4line'))->hide();
-    } else {
-        for (int i = 0; i < 3; i++) {
-            static u64 const t_tag[3] = {MULTI_CHAR('t3fline'), MULTI_CHAR('t3f_w'), MULTI_CHAR('t3f_s')};
-            static u64 const tr_tag[3] = {MULTI_CHAR('mg_3f'), MULTI_CHAR('mg_3f_w'), MULTI_CHAR('mg_3f_s')};
-
-            mpTm_c[i] = new CPaneMgr(mpScreen, t_tag[i], 0, NULL);
-            ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setFont(field_0x54);
-            ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setString(0x210, "");
+            if (dComIfGs_getOptRuby() != 0) {
+                mpTmr_c[i] = NULL;
+                continue;
+            }
 
             mpTmr_c[i] = new CPaneMgr(mpScreen, tr_tag[i], 0, NULL);
             ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setFont(field_0x54);
-            ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setString(0x210, "");
+            ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setString(0x400, "");
         }
 
         mpScreen->search(MULTI_CHAR('n_3line'))->hide();
         mpScreen->search(MULTI_CHAR('n_3fline'))->show();
         mpScreen->search(MULTI_CHAR('n_e4line'))->hide();
-    }
-#else
-    for (int i = 0; i < 3; i++) {
-        static u64 const t_tag[3] = {MULTI_CHAR('mg_e4lin'), 'f4_w', 't4_s'};
+    } else {
+        static u64 const t_tag[2] = {MULTI_CHAR('mg_e4lin'), 't4_s'};
 
-        mpTm_c[i] = new CPaneMgr(mpScreen, t_tag[i], 0, NULL);
-        ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setFont(field_0x54);
-        ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setString(0x200, "");
-    }
+        for (int i = 0; i < 2; i++) {
+            mpTm_c[i] = new CPaneMgr(mpScreen, t_tag[i], 0, NULL);
+            ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setFont(field_0x54);
+            ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setString(0x400, "");
+        }
 
-    mpScreen->search(MULTI_CHAR('n_3line'))->hide();
-    mpScreen->search(MULTI_CHAR('n_3fline'))->hide();
-    mpScreen->search(MULTI_CHAR('n_e4line'))->show();
-#endif
+        mpScreen->search(MULTI_CHAR('n_3line'))->hide();
+        mpScreen->search(MULTI_CHAR('n_3fline'))->hide();
+        mpScreen->search(MULTI_CHAR('n_e4line'))->show();
+    }
 
     ((J2DTextBox*)mpTm_c[0]->getPanePtr())->getFontSize(mFontSize);
     mTBoxWidth = mpTm_c[0]->getSizeX();
@@ -108,7 +100,7 @@ dMsgScrnTree_c::dMsgScrnTree_c(JUTFont* param_0, JKRExpHeap* param_1) : dMsgScrn
     mLineSpace = ((J2DTextBox*)mpTm_c[0]->getPanePtr())->getLineSpace();
     mCharSpace = ((J2DTextBox*)mpTm_c[0]->getPanePtr())->getCharSpace();
 
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
         ((J2DTextBox*)mpTm_c[i]->getPanePtr())->setLineSpace(mLineSpace);
         mpTm_c[i]->resize(1.2f * mpTm_c[i]->getSizeX(), mpTm_c[i]->getSizeY());
     }
@@ -117,7 +109,7 @@ dMsgScrnTree_c::dMsgScrnTree_c(JUTFont* param_0, JKRExpHeap* param_1) : dMsgScrn
     mTextBoxPosY = mpTm_c[0]->getGlobalPosY();
     mTextBoxPosOffsetY = 0.0f;
 
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
         if (mpTmr_c[i] != 0) {
             ((J2DTextBox*)mpTmr_c[i]->getPanePtr())->setLineSpace(mLineSpace);
             if (i == 0) {
@@ -129,6 +121,8 @@ dMsgScrnTree_c::dMsgScrnTree_c(JUTFont* param_0, JKRExpHeap* param_1) : dMsgScrn
             mpTmr_c[i]->resize(1.2f * mpTmr_c[i]->getSizeX(), mpTmr_c[i]->getSizeY());
         }
     }
+
+    OS_REPORT("remain ===> %d\n", freeSize - field_0xd8->getTotalFreeSize());
 }
 
 dMsgScrnTree_c::~dMsgScrnTree_c() {
