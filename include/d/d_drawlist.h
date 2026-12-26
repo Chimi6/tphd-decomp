@@ -508,13 +508,13 @@ public:
 
 private:
     /* 0x00000 */ J3DDrawBuffer* mDrawBuffers[DB_LIST_MAX];
-    /* 0x00054 */ dDlst_base_c* mpCopy2DDrawLists[4];
+    /* 0x00054 */ dDlst_base_c* mpCopy2DDrawLists[5];  // HD: one more
     /* 0x00064 */ dDlst_base_c** mpCopy2DStart;
     /* 0x00068 */ dDlst_base_c** mpCopy2DEnd;
     /* 0x0006C */ dDlst_base_c* mp2DOpaTopDrawLists[16];
     /* 0x000AC */ dDlst_base_c** mp2DOpaTopStart;
     /* 0x000B0 */ dDlst_base_c** mp2DOpaTopEnd;
-    /* 0x000B4 */ dDlst_base_c* mp2DOpaDrawLists[65];  // HD: one more
+    /* 0x000B4 */ dDlst_base_c* mp2DOpaDrawLists[64];
     /* 0x001B4 */ dDlst_base_c** mp2DOpaStart;
     /* 0x001B8 */ dDlst_base_c** mp2DOpaEnd;
     /* 0x001BC */ dDlst_base_c* mp2DXluDrawLists[128];  // HD: 32 before

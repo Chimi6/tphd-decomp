@@ -110,6 +110,7 @@ public:
     u8& getDirectUseItem() { return mDirectUseItem; }
     dMeterMap_c* getMeterMapClass() { return mMeterMap; }
     void setMenuWindowClass(dMw_c* i_menu) { mMenuWindowClass = i_menu; }
+    u8 getMenuProc();  // HD: new
     dMw_c* getMenuWindowClass() { return mMenuWindowClass; }
     CPaneMgr* getMeterItemPanePtr(s32 i_idx) { return mMeterItemPanePtr[i_idx]; }
     void offUseButton(int i_buttonBit) { mUseButton &= ~(u16)i_buttonBit; }

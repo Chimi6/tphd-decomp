@@ -412,7 +412,7 @@ public:
     /* 0x04F7D */ u8 mPauseFlag;
     /* 0x04F7E */ u8 mItemLifeCountType;
     /* 0x04F7F */ u8 mOxygenShowFlag;
-    /* 0x04F80 */ bool mShow2D;
+    /* 0x04F80 */ u8 mShow2D;
     /* 0x04F84 */ JKRExpHeap* mExpHeap2D;
     /* 0x04F88 */ JKRExpHeap* mSubExpHeap2D[2];
     /* 0x04F90 */ JKRExpHeap* mMsgExpHeap;
@@ -1220,6 +1220,7 @@ int dComIfG_resDelete(request_of_phase_process_class* i_phase, char const* i_res
 void dComIfG_playerStatusD();
 void dComIfG_playerStatusD_pre_clear();
 u32 dComIfG_getTrigA(u32 i_padNo);
+bool dComIfGp_isHeartColorChange();
 u32 dComIfG_getTrigB(u32 i_padNo);
 u8 dComIfG_getNowCalcRegion();
 void* dComIfG_getStageRes(char const* i_resName);
