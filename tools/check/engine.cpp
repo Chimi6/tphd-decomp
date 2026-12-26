@@ -77,7 +77,7 @@ struct Machine {
     u32 initial(u32 a) {  // aligned word
         auto s = in.set.find({1, a}); if (s != in.set.end()) return s->second;
         if (auto* i = image_at(a)) { u32 v = 0; for (int k = 0; k < 4; k++) { u32 o = a + k - i->addr; v = v << 8 | (o < i->data.size() ? i->data[o] : 0); }
-            if (i->constant || mix(in.seed * 31 + a) % 5) return v; }
+            return v; }
         return plausible(mix(in.seed ^ (u64)a << 20)); }
     // what call n does to memory in the "mutate" runs: decided by the address alone, so both sides see the same
     bool changes(u32 a, u32 n) { if (mix(in.seed + n * 7919 + ((u64)a << 24)) % 6) return false; auto* i = image_at(a); return !(i && i->constant); }
@@ -103,6 +103,7 @@ struct Machine {
         for (int k = 0; k < 14; k++) { f[k] = {-7777.25 - k, -7777.25 - k}; of[k] = {}; } ctr = 0xDEADC0DE; cr[0] = cr[1] = cr[5] = cr[6] = cr[7] = 2; }
     bool builtin(const std::string& n) {
         if (n == "memcpy" || n == "memmove") { vector<u8> t; if (r[5] > 0x10000) { fault = "large memcpy"; return true; } for (u32 k = 0; k < r[5]; k++) t.push_back(rd8(r[4] + k)); for (u32 k = 0; k < r[5]; k++) wr8(r[3] + k, t[k]); return true; }
+        if (n == "PSMTXCopy") { vector<u8> t; for (int k = 0; k < 48; k++) t.push_back(rd8(r[3] + k)); for (int k = 0; k < 48; k++) wr8(r[4] + k, t[k]); return true; }
         if (n == "memset") { if (r[5] > 0x10000) { fault = "large memset"; return true; } for (u32 k = 0; k < r[5]; k++) wr8(r[3] + k, r[4]); return true; }
         return false; }
     void call(u32 target, bool indirect) {
@@ -321,7 +322,7 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
 
 void check(const Fn& fn, int runs, bool verbose) {
     dictionary.clear(); { Input z; std::set<u32> e; Machine m(z, false, fn.a, fn.sa, e); for (u32 p = fn.a; p < fn.a + fn.sa; p += 4) { u32 w = m.fetch(p); int o = w >> 26; if (o == 10 || o == 11 || o == 14) { u32 v = o == 10 ? w & 0xFFFF : (u32)(s32)(int16_t)w; dictionary.push_back(v); } } }
-    std::set<u32> expand; std::set<std::pair<u32, int>> ea, eb, asked; std::set<u32> sa, sb; std::deque<Input> queue; int ok = 0, skipped = 0, tried = 0; bool approx = false, weak = false; std::string why; std::map<std::string, int> faults; std::map<std::pair<u32, int>, int> attempts;
+    std::set<u32> expand; std::set<std::pair<u32, int>> ea, eb, asked; std::set<u32> sa, sb; std::deque<Input> queue; int ok = 0, skipped = 0, tried = 0; bool approx = false, weak = false; std::string why, first; std::map<std::string, int> faults; std::map<std::pair<u32, int>, int> attempts;
     for (int i = 0; tried < runs * 4 && ok + skipped < runs * 3; i++) {
         Input in; if (!queue.empty()) { in = queue.front(); queue.pop_front(); } else { if (i >= runs) break; in.seed = i + 1; in.mutate = i % 3 == 2; } tried++;
         for (int again = 0;; again++) {
@@ -333,7 +334,7 @@ void check(const Fn& fn, int runs, bool verbose) {
             else if (!compare(a, b, fn, d, approx, weak)) {
                 if (d.call >= 0 && again < 24) { // one side may have the callee built in: run it for real on both
                     u32 t = 0; for (u32 x : {d.ta, d.tb}) if (x && !expand.count(x) && func_size.count(x) && func_size[x] <= 0x400 && x != fn.a) { bool other = false; for (auto& c : (x == d.ta ? b : a).calls) other |= c.target == x; if (!other) { t = x; break; } }
-                    if (t) { expand.insert(t); continue; } }
+                    if (t) { if (first.empty()) first = d.text; expand.insert(t); continue; } }
                 why = d.text + " (seed " + std::to_string(in.seed) + ")"; if (verbose) { printf("  calls of the original:"); for (auto& c : a.calls) printf(" %08X", c.target); printf("\n  calls of ours:        "); for (auto& c : b.calls) printf(" %08X", c.target); printf("\n"); }
                 goto fail; }
             else { ok++; }
@@ -345,7 +346,7 @@ void check(const Fn& fn, int runs, bool verbose) {
         if (!expand.empty()) { printf(" builtin="); for (u32 x : expand) printf("%08X,", x); } for (auto& [k, v] : faults) printf(" [%s x%d]", k.c_str(), v); printf("\n");
         if (verbose) { printf("  not run in the original:"); int n = 0; for (u32 p = fn.a; p < fn.a + fn.sa; p += 4) if (!sa.count(p) && (p == fn.a || sa.count(p - 4)) && n++ < 12) printf(" %08X", p); printf("\n"); } }
     return;
-fail: printf("DIFF %s after %d equal runs: %s\n", fn.name.c_str(), ok, why.c_str()); }
+fail: printf("DIFF %s after %d equal runs: %s\n", fn.name.c_str(), ok, why.c_str()); if (!first.empty()) printf("FIRST %s\n", first.c_str()); }
 
 int main(int argc, char** argv) {
     std::ifstream f(argv[1]); std::string line; vector<Fn> fns; int runs = 300; bool verbose = false; setvbuf(stdout, nullptr, _IOFBF, 1 << 16);

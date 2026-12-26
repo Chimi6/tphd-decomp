@@ -20,8 +20,8 @@
 
 ## How far to trust it
 
-It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 97.3 % of 942
-mistakes were noticed (60 actor files). Half of the rest left out a call to a destructor that does nothing.
+It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 97.5 % of 1,338
+mistakes were noticed (60 files). Most of the rest left out a call, often to a function that does nothing.
 
 Not compared: the contents of a buffer on the stack that the callee may write to (it could be uninitialised), and the
 number of arguments of indirect calls. Not supported: paired-single loads with quantised formats.

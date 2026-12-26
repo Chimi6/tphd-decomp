@@ -23,7 +23,7 @@ WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
 FORMAT = 2  # of the cached units: raise it when compile_unit or Types changes
-RUNTIME = {"memcpy", "memset", "memmove"}
+RUNTIME = {"memcpy", "memset", "memmove", "PSMTXCopy"}  # done by the engine itself: often built into the caller
 
 
 def names():
@@ -47,6 +47,8 @@ def names():
     with open(os.path.join(ROOT, "config", "symbols.csv")) as f:
         for r in csv.DictReader(f):
             a = int(r["address"], 16)
+            for n in [n for n, x in code.items() if x == a]:  # what we know beats what the matcher voted for
+                del code[n]
             if r["file"]:
                 local[r["file"], r["name"]] = a
             else:
@@ -259,6 +261,8 @@ class Unit:
         lines.append(f"image {OURS:X} {ro} {self.out}.img")
         lines += [f"size {a:X} {n:X}" for a, n in size.items()]
         lines += [f"builtin {a:X} {n}" for n, a in builtins.items()]
+        if "PSMTXCopy" in self.code:
+            lines.append(f"builtin {self.code['PSMTXCopy']:X} PSMTXCopy")
         for n in RUNTIME:
             if n in self.where:
                 lines.append(f"builtin {self.where[n]:X} {n}")
@@ -294,6 +298,34 @@ class Unit:
                     out.append((q, self.where[q], 0))
         return out
 
+    def learn(self, text, size, taken):
+        """(name, address) when a difference is only that our symbol sits elsewhere than the original's"""
+        c = re.search(r"goes to ([0-9A-F]{8}).*ours to ([0-9A-F]{8})", text) or \
+            re.search(r"(?: is|struct with) ([0-9A-F]{8})(?: at byte \d+)?, ours ([0-9A-F]{8})", text)
+        if not c:
+            return None
+        a, b = int(c[1], 16), int(c[2], 16)
+        name = next((n for n, x in self.fake.items() if x == b), None)
+        if name is None:
+            found = [(n, z, kind) for n, s, v, z, kind, _ in self.obj.symbols if n and s in self.base and self.base[s] + v == b
+                     and kind in (1, 2)]
+            if len(found) != 1:
+                return None
+            name, z, kind = found[0]
+            if kind == 1:  # data: ours must hold the same, apart from addresses
+                raw = DATA.get(a, z)
+                own = self.image[b - OURS:b - OURS + z]
+                if raw is None or not 4 <= z <= 0x4000:
+                    return None
+                for k in range(0, z - 3, 4):
+                    x, y = int.from_bytes(raw[k:k + 4], "big"), int.from_bytes(own[k:k + 4], "big")
+                    if x != y and not (0x02000000 <= x < 0x10300000 and OURS <= y < 0x10300000):
+                        return None
+                return (name, a) if a not in taken else None
+        if name not in self.sigs or a not in size or a in taken:
+            return None
+        return name, a
+
     def check(self, size, builtins, only=None, runs=200, verbose=False):
         results = {}
         for _ in range(12):
@@ -302,21 +334,25 @@ class Unit:
             r = subprocess.run([os.path.join(WORK, "engine"), self.out + ".job"], capture_output=True, text=True, timeout=300)
             if r.returncode:
                 raise SystemExit(f"the engine stopped ({r.returncode}) in {self.path}: {r.stdout[-300:]}")
-            back = {a: n for n, a in self.fake.items()}
-            taken, learned, text = set(self.bind.values()), {}, None
+            taken, learned, text, votes = set(self.bind.values()), {}, None, collections.Counter()
             for x in r.stdout.splitlines():
                 m = re.match(r"(SAME|DIFF|NORUN) (\S+) ?(.*)", x)
                 if m:
                     results[m[2]] = [m[1], m[3], []]
                     text = results[m[2]][2]
-                    c = re.search(r"goes to ([0-9A-F]{8}).*ours to ([0-9A-F]{8})", x)
-                    if m[1] == "DIFF" and c:
-                        a, b = int(c[1], 16), int(c[2], 16)
-                        if b in back and a in size and a not in taken and back[b] not in learned:
-                            learned[back[b]] = a
-                            taken.add(a)
+                    pair = self.learn(x, size, taken) if m[1] == "DIFF" else None
+                    if pair:
+                        votes[pair] += 2
+                elif x.startswith("FIRST "):  # before a callee was run in place of being called
+                    pair = self.learn(x, size, taken)
+                    if pair:
+                        votes[pair] += 1
                 elif text is not None:
                     text.append(x)
+            for (n, a), _ in votes.most_common():
+                if n not in learned and a not in taken:
+                    learned[n] = a
+                    taken.add(a)
             if not learned:
                 break
             self.bind.update(learned)
@@ -339,6 +375,17 @@ def prepare():
     size = dict(json.load(open(os.path.join(ROOT, "build", "functions.json"))))
     builtins = {n: v for n, v, sec, _ in rpx.symbols if n in RUNTIME and v}
     return size, builtins
+
+
+class DATA:
+    """the original's constants and initialised data"""
+    parts = None
+
+    @classmethod
+    def get(cls, at, n):
+        cls.parts = cls.parts or [(a, open(os.path.join(WORK, p + ".bin"), "rb").read()) for a, p in
+                                  ((0x10000000, "rodata"), (0x100D3B00, "data"))]
+        return next((d[at - a:at - a + n] for a, d in cls.parts if a <= at and at - a + n <= len(d)), None)
 
 
 SHARED = None
@@ -390,6 +437,9 @@ def main():
                 if a.v and bind:
                     print("learned:", {n: f"{x:08X}" for n, x in bind.items()})
     if a.all is not None:
+        old = os.path.join(ROOT, "build", "results.csv")
+        if os.path.exists(old):  # what this sweep did not touch stays
+            rows += [tuple(r.values()) for r in csv.DictReader(open(old)) if r["file"] not in set(files)]
         with open(os.path.join(ROOT, "build", "results.csv"), "w", newline="") as f:
             w = csv.writer(f, lineterminator="\n")
             w.writerow(("address", "file", "name", "state", "text"))
@@ -403,6 +453,9 @@ def main():
             if k >= 0.7 * sum(v.values()):
                 taken[at][n] = k
         fixed = {n: f"{at:08X}" for at, v in taken.items() for n, k in v.items() if k >= 0.4 * v.most_common(1)[0][1]}
+        old = os.path.join(ROOT, "build", "proved.json")
+        if os.path.exists(old):
+            fixed = {n: x for n, x in json.load(open(old)).items() if n not in votes} | fixed
         json.dump(fixed, open(os.path.join(ROOT, "build", "proved.json"), "w"), indent=0, sort_keys=True)
         print(f"{len(files)} files, {dict(count)}, {len(bad)} files failed, {len(fixed)} names proved")
     print("\n".join(bad[:12]))
