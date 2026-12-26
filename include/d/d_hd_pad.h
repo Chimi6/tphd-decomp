@@ -9,6 +9,8 @@ bool dHdPad_isMenuUp();
 bool dHdPad_isMenuDown();
 bool dHdPad_isMenuLeft();
 bool dHdPad_isMenuRight();
+bool dHdPad_isMenuPageLeft();
+bool dHdPad_isMenuPageRight();
 
 extern u32 g_pointerSetting;  // set by the calibration menu, read by the pointer
 

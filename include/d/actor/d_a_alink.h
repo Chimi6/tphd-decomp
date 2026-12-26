@@ -4131,7 +4131,6 @@ public:
     /* 0x02D78 */ u8* field_0x2d78;
     /* 0x02D7C */ daPy_frameCtrl_c* m_basFrameCtrl;
     /* 0x02D80 */ void* field_0x2d80;
-    /* 0x02DB8 */ u8 field_hd_0x2db8[0x20];  // new in HD, part of mZ2Link before mLinkState
     /* 0x02D84 */ Z2WolfHowlMgr mZ2WolfHowlMgr;
     /* 0x02E98 */ u32 field_hd_0x2e98;  // new in HD
     /* 0x02E44 */ dJntCol_c field_0x2e44;

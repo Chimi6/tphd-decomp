@@ -1073,18 +1073,18 @@ void dMenu_Collect2D_c::cursorPosSet() {
     Vec pos = sel->getGlobalVtxCenter(true, 0);
     mpDrawCursor->setPos(pos.x - 1.75f, pos.y - 1.5f, sel->getPanePtr(), true);
     if (mCursorY == 4) {
-        mpDrawCursor->setParam(1.0f, 1.0f, 0.05f, 0.5f, 0.5f);
+        mpDrawCursor->setParam(1.0f, 1.0f, 0.05f, 0.5f, 0.5f * 1.2f);
     } else if (mCursorX == 1 && mCursorY == 1) {
-        mpDrawCursor->setParam(1.0f, 1.0f, 0.03f, 0.6f, 0.6f);
+        mpDrawCursor->setParam(1.0f, 1.0f, 0.03f, 0.6f, 0.6f * 1.2f);
     } else if (mCursorX == 8 && mCursorY == 1) {
-        mpDrawCursor->setParam(0.8f, 0.85f, 0.03f, 0.6f, 0.6f);
+        mpDrawCursor->setParam(0.8f, 0.85f, 0.03f, 0.6f, 0.6f * 1.2f);
     } else if ((mCursorY == 1 && (mCursorX == 6 || mCursorX == 7) && mCursorX == mSwordCursorX) ||
                (mCursorY == 1 && (mCursorX == 3 || mCursorX == 4) && mCursorX == mShieldCursorX) ||
                (mCursorY == 0 && (mCursorX == 4 || mCursorX == 5) && mCursorX == mClothesCursorX))
     {
-        mpDrawCursor->setParam(1.21f, 0.913f, 0.1f, 0.7f, 0.7f);
+        mpDrawCursor->setParam(1.21f, 0.913f, 0.1f, 0.7f, 0.7f * 1.2f);
     } else {
-        mpDrawCursor->setParam(1.1f, 0.83f, 0.1f, 0.7f, 0.7f);
+        mpDrawCursor->setParam(1.1f, 0.83f, 0.1f, 0.7f, 0.7f * 1.2f);
     }
 }
 

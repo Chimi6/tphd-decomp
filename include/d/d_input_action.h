@@ -78,6 +78,7 @@ public:
 
 class dInputSetRef_c {
 public:
+    dInputSetRef_c() {}
     dInputSetRef_c(const char* i_name) {
         mName = i_name;
         mMap = 0;

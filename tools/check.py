@@ -25,7 +25,7 @@ from rpx import ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 44  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 45  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport"}  # debug messages: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen"}  # done by the engine itself: often built into the caller
 
@@ -311,7 +311,7 @@ class Types:
                     size = p[0] if p and p[1] and not p[2] else 0 if p else self.size(node)
                     if 0 < size <= 0x40 and g < 8:
                         outs.append((100 + g, size))
-                kinds, g = kinds + ("r" if sret else "p"), g + 1
+                kinds, g = kinds + ("r" if sret else "t" if g == 0 and node and (self.pointee(node) or (0, 0, 0))[2] else "p"), g + 1
             elif q.startswith("i64"):
                 g += g & 1
                 kinds, g = kinds + "l", g + 2
@@ -595,7 +595,12 @@ class Unit:
             if n in self.where and n not in RUNTIME:
                 back = 1 if ret == "v" else 2 if ret == "f" else 4 if size_ == 8 or size_ > 104 else 3
                 at = jumps.get(self.where[n], self.where[n])
-                lines.append(f"sig {at:X} {g} {f} {less} {back} {USES.get(at, 0xFFFF)} " + " ".join(f"{r} {z}" for r, z in outs if z))
+                uses, slot = USES.get(at, 0xFFFF), 0
+                for x in kinds:  # a 64-bit argument starts at an odd register: the one before it holds nothing
+                    if x == "l" and slot & 1:
+                        uses, slot = uses & ~(1 << slot), slot + 1
+                    slot += {"l": 2, "f": 0, "d": 0}.get(x, 1)
+                lines.append(f"sig {at:X} {g} {f} {less} {back} {uses} " + " ".join(f"{r} {z}" for r, z in outs if z))
         lines += [f"gap {x:X} {y:X}" for x, y in self.gaps]
         lines += [f"object {self.base[q] + v:X} {z:X}" for n, q, v, z, kind, _ in self.obj.symbols if kind == 1 and z and q in self.base]
         todo = []

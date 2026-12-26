@@ -21,8 +21,6 @@
 #include <cstdio>
 #include <cstring>
 
-bool dHdPad_isMenuPageLeft();
-bool dHdPad_isMenuPageRight();
 
 #define D_MENU_LETTER_NUM 64
 

@@ -330,6 +330,7 @@ void start(Machine& m, const Fn& fn) {
     auto keep = [&](int less, u32 v) { int at = g; put(v); if (at <= 10) m.r[at] = less == 1 ? m.r[at] != 0 : Machine::narrow(m.r[at], less); };  // small types stay small when steered
     for (size_t i = 0; i < fn.args.size(); i++) { u64 h = mix(in.seed * 77 + i); switch (fn.args[i]) {
         case 'r': m.r[g++] = HEAP + 0x800000 + (u32)i * 0x10000; break;  // where a returned object goes: never null
+        case 't': put(HEAP + 0x800000); if (m.r[3] < 0x1000 && !dtor) m.null_write = true; if (dtor) m.r[3] = HEAP + 0x800000; break;  // this: no real caller has null there
         case 'p': if (i == 0 && dtor) { m.r[g] = HEAP + 0x800000; g++; break; } put(i == 0 || h % 12 ? HEAP + 0x800000 + (u32)i * 0x10000 : 0); break; case 'f': case 'd': if (f <= 8) { auto q = in.set.find({4, (u32)f}); double v = q == in.set.end() ? nice(h) : u2f(q->second); m.f[f] = {v, v}; m.of[f].kind = 4; m.of[f].a = f; f++; } break;
         case 'b': keep(1, h & 1); break; case 'c': keep(2, (u32)(int8_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'C': keep(3, h % 5 ? h >> 8 & 15 : h >> 8 & 255); break; case 's': keep(4, (u32)(int16_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'S': keep(5, h % 5 ? h >> 8 & 15 : h >> 8 & 65535); break;
         case 'l': if (!(g & 1)) g++; put(0); put(h >> 8 & 0xFFFF); break; default: put(h % 4 ? (u32)(h >> 8) % 20 : plausible(h >> 3)); } }
@@ -348,7 +349,9 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
         const Image *ix = image_at(x), *iy = image_at(y); if (!ix || !iy || !iy->constant) return false;
         if (u8 m = a.rd8(x); m && m == b.rd8(y)) {  // text: up to its end
             for (u32 n = 0; n < 1024; n++) { u8 m = a.rd8(x + n), o = b.rd8(y + n); if (m != o || (m && m < 32 && m != 9 && m != 10 && m != 13 && m != 27)) break; if (!m) { if (n > 1) return true; break; } } }
-        auto z = objects.upper_bound(y); if (z == objects.begin() || (--z)->first != y) return false;  // anything else: the whole of it
+        auto z = objects.upper_bound(y); bool in = z != objects.begin() && y - std::prev(z)->first < std::max(std::prev(z)->second, 1u);
+        if (!in && ix->constant && !a.rd8(x) && !b.rd8(y)) return true;  // an empty text: ours has no name
+        if (z == objects.begin() || (--z)->first != y) return false;  // anything else: the whole of it
         u32 size = z->second; if (!size || size > 4096 || (!ix->constant && size < 2)) return false;
         for (u32 n = 0; n < size; n++) if (a.rd8(x + n) != b.rd8(y + n)) {
             u32 k = n & ~3; if (deep >= 3 || (x | y) & 3 || k + 4 > size) return false;
