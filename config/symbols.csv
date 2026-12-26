@@ -2059,7 +2059,6 @@ address,file,name
 0202F684,,_ZN9daAlink_c14checkBoarStartEv
 02036004,,_ZN9daAlink_c22setBoomerangReadyAnimeEv
 0203C890,,_ZN9daAlink_c17procGrabThrowInitEi
-02046AD4,,_ZN9daAlink_c24procDungeonWarpReadyInitEv
 02054C94,,_ZN9daAlink_c26clearFirePointDamageEffectEi
 02054D14,,_ZN9daAlink_c12changeCommonEv
 02054F04,,_ZN9daAlink_c19notSwordHitVibActorEP10fopAc_ac_c
