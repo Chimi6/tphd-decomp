@@ -5312,3 +5312,7 @@ address,file,name
 02B8BC80,,_ZN10JKRArchive14getIdxResourceEm
 029875CC,,_Z14dKyr_star_initv
 029876C8,,_Z14dKyr_star_movev
+02AA22B8,src/d/d_resorce.cpp,_ZL18myGetMemBlockSize0Pv
+02924B94,,_ZN9dCamera_c18getEvStringPntDataEPc
+0292503C,,_ZN9dCamera_c18getEvStringPntDataEPcS0_
+0200ECE4,src/d/d_attention.cpp,_ZN12dAttention_c10calcWeightEiP10fopAc_ac_cfssPm
