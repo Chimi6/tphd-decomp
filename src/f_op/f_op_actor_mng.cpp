@@ -577,7 +577,7 @@ bool fopAcM_entrySolidHeap_(fopAc_ac_c* i_actor, heapCallbackFunc i_heapCallback
             u32 adjOffset = 0x80;
             u32 freeSize = mDoExt_getGameHeap()->getFreeSize();
 
-            if (alignedSize + adjOffset + 0x10 < freeSize) {
+            if (alignedSize + adjOffset + 0x20 < freeSize) {
                 newHeap = mDoExt_createSolidHeapFromGame(alignedSize, 0x20);
             }
 
