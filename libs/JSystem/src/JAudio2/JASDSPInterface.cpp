@@ -1,5 +1,8 @@
 #include "JSystem/JSystem.h" // IWYU pragma: keep
 
+// HD: there is no sound chip program any more. The game mixes its channels itself and hands the result to the
+// Wii U's AX library in a final mix callback, one for the television and one for the GamePad; no AX voices are used.
+
 #include "JSystem/JAudio2/JASDSPInterface.h"
 #include "JSystem/JAudio2/JASCalc.h"
 #include "JSystem/JAudio2/JASHeapCtrl.h"

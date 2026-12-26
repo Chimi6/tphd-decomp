@@ -3100,3 +3100,4 @@ address,file,name
 02B0A964,,_ZN15JASAudioReseter6finishEv
 02BA9FC4,,_ZN9JASDriver9isRunningEv
 1012B730,,_ZN13JASDSPChannel12sDspChannelsE
+02BA9E18,,_ZN9JASDriver13setOutputRateE13JASOutputRate
