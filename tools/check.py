@@ -126,14 +126,14 @@ def names():
 def compile_unit(path, extra=()):
     """clang to IR (for the signatures) and to an object"""
     mine = os.path.exists(os.path.join(ROOT, path))
-    out = os.path.join(WORK, path)
+    out = os.path.join(WORK, path) + "".join(extra)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     cache = f"{out}.{FORMAT}.pickle"
     try:  # compile again only when something it was made from has changed
         stamp = os.path.getmtime(cache)
         used = open(out + ".d").read().replace("\\\n", " ").split(":", 1)[1].split()
         headers = max((os.path.getmtime(d) for t in ("include", "src", "libs") for d, _, _ in os.walk(os.path.join(ROOT, t))), default=0)
-        if not extra and stamp > headers and all(os.path.getmtime(os.path.join(refbuild.TP, x)) < stamp for x in
+        if stamp > headers and all(os.path.getmtime(os.path.join(refbuild.TP, x)) < stamp for x in
                                  [*used, refbuild.CLANG[0], refbuild.__file__]):
             return out, *pickle.load(open(cache, "rb"))
     except (OSError, IndexError, EOFError, pickle.PickleError):
@@ -1140,6 +1140,12 @@ def one(path):
     known, size, builtins, only, runs, verbose = SHARED
     u = Unit(path, known)
     res, todo = u.check(size, builtins, {n for n in u.sigs if only in n} if only else None, runs, verbose)
+    left = {n for n, r in res.items() if r[0] == "DIFF"}
+    if left:  # clang tests one bit of a bool, the original the whole byte: both are right, so either may agree
+        second = Unit(path, known, ("-fno-strict-bool",))
+        second.bind.update(u.bind)
+        again, _ = second.check(size, builtins, left, runs, False)
+        res.update((n, r) for n, r in again.items() if n in left and r[0] == "SAME")
     return [(u.address(n), n, *r) for n, r in res.items()], len(u.own) - len(todo), u.bind, u.proved(res), \
         [(n, a) for n, a in u.bind.items() if a >= 0x10000000 and n in u.shared]
 

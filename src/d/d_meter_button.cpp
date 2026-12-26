@@ -102,7 +102,8 @@ int dMeterButton_c::_execute(u32 i_flags, bool i_drawA, bool i_drawB, bool i_dra
     for (int i = 0; i < 2; i++) {
         if ((draw_a && mShowButton[i] == BUTTON_A_e) || (draw_b && mShowButton[i] == BUTTON_B_e) ||
             (draw_r && mShowButton[i] == BUTTON_R_e) || (draw_z && mShowButton[i] == BUTTON_Z_e) ||
-            (draw_3d && mShowButton[i] == BUTTON_3D_e) ||
+            // HD: the text stays away while the hint for changing the view is there
+            (draw_3d && mShowButton[i] == BUTTON_3D_e && !dComIfGp_is3DSetFlag(8)) ||
             (draw_c && mShowButton[i] == BUTTON_C_e) || (draw_s && mShowButton[i] == BUTTON_S_e) ||
             (draw_x && mShowButton[i] == BUTTON_X_e) || (draw_y && mShowButton[i] == BUTTON_Y_e) ||
             (draw_nun && mShowButton[i] == BUTTON_NUN_e) ||
@@ -3579,6 +3580,7 @@ void dMeterButton_c::trans_button(int i_idx, f32 param_1) {
         f32 offsetY = 0.0f;
         int textPlace = TEXT_RIGHT_e;
         CPaneMgr* pane = NULL;
+        bool hasButton = true;
         f32 posX = 0.0f;
         f32 posY = 0.0f;
 
@@ -3698,15 +3700,18 @@ void dMeterButton_c::trans_button(int i_idx, f32 param_1) {
             posX = mButtonBinPosX;
             posY = mButtonBinPosY;
             break;
+        default:
+            hasButton = false;
+            break;
         }
 
-        if (pane == NULL) {
+        if (!hasButton) {
             textPlace = TEXT_LEFT_e;
         }
 
         field_0x330[button] = textPlace == TEXT_RIGHT_e ? -buttonShift : buttonShift;
 
-        if (pane != NULL) {
+        if (hasButton) {
             f32 transX = param_1 + (posX + mButtonTransX[button]);
             if (textPlace != TEXT_CENTER_e) {
                 transX += field_0x330[button];
