@@ -32,6 +32,7 @@ RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "s
 
 
 ENGINE = None
+KEEPS = set()  # functions that leave r3 as it is
 SIZE, BUILTINS = {}, {}  # the original's functions; its memcpy and the like
 HOMES = {}  # function -> the object file of the reference that has it
 SIZES = {}  # function -> how long the reference is, over all files
@@ -154,6 +155,21 @@ def compile_unit(path, extra=()):
 
 
 SMALL = {"i1": 1, "signext i8": 2, "zeroext i8": 3, "signext i16": 4, "zeroext i16": 5}  # as in the engine's narrow()
+
+
+def keeps_r3(code, size):
+    """a small function that calls nothing and never writes r3: the original's compiler goes on using r3 after calling it"""
+    for w in code:
+        op, d, a = w >> 26, w >> 21 & 31, w >> 16 & 31
+        if op in (16, 18) and (w & 1 or op == 18 and not 0 <= (w & 0x3FFFFFC) < size) or op == 19 and w & 0x7FF not in (0x20, 0) and w & 1:
+            return False
+        if op == 19 and w >> 1 & 0x3FF == 528 or op == 46 and d <= 3:  # a jump through ctr, lmw
+            return False
+        if op in (7, 8, 12, 13, 14, 15, 32, 33, 34, 35, 40, 41, 42, 43) and d == 3 or op in (20, 21, 23, *range(24, 30)) and a == 3:
+            return False
+        if op in (33, 35, 37, 39, 41, 43, 45, 49, 51, 53, 55, 57, 61) and a == 3 or op == 31 and (d == 3 or a == 3) and w >> 1 & 0x3FF not in (0, 32):
+            return False
+    return True
 
 
 def small(head):
@@ -610,7 +626,7 @@ class Unit:
                 lines.append(f"builtin {self.where[n]:X} {n}")
         for n, (kinds, ret, size_, g, f, outs, less) in self.sigs.items():
             if n in self.where and n not in RUNTIME:
-                back = 5 if ret == "v" and re.search(r"C[12]E", n) else 1 if ret == "v" else 2 if ret == "f" else 4 if size_ == 8 or size_ > 104 else 3
+                back = 5 if ret == "v" and (re.search(r"C[12]E", n) or jumps.get(self.where[n], self.where[n]) in KEEPS) else 1 if ret == "v" else 2 if ret == "f" else 4 if size_ == 8 or size_ > 104 else 3
                 at = jumps.get(self.where[n], self.where[n])
                 uses, slot = USES.get(at, 0xFFFF), 0
                 for x in kinds:  # a 64-bit argument starts at an odd register: the one before it holds nothing
@@ -1084,6 +1100,9 @@ def prepare():
         if w >> 26 == 18 and not w & 3 and a + (w & 0x3FFFFFC) - ((w & 0x2000000) << 1) in size:
             JUMPS[a] = a + (w & 0x3FFFFFC) - ((w & 0x2000000) << 1)
     USES.update((int(a, 16), int(m)) for a, m in map(str.split, open(out + ".txt")))
+    for a, z in size.items():
+        if 4 < z <= 0x100 and 0 <= a - text.addr < len(text.data) and keeps_r3(struct.unpack_from(f">{z // 4}I", text.data, a - text.addr), z):
+            KEEPS.add(a)
     IMPORTS.update(rpx.imports())
     builtins = {n: v for n, v in IMPORTS.items() if n in RUNTIME}
     SIZE.update(size)
