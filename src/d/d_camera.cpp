@@ -16,17 +16,22 @@
 #include "d/d_debug_viewer.h"
 #include "d/d_demo.h"
 #include "d/d_input_action.h"
+#include "d/d_map_gx.h"
+#include "d/d_rvl_fb_copy.h"
 #include "d/d_meter2_info.h"
 #include "d/d_s_play.h"
 #include "f_op/f_op_camera.h"
 #include "m_Do/m_Do_controller_pad.h"
 #include "m_Do/m_Do_graphic.h"
 #include "m_Do/m_Do_lib.h"
+#include "m_Re/m_Re_controller_pad.h"
 #include <cmath>
 #include <cstring>
 
 // HD: of the system's library, the reference's math.h does not have them
 extern "C" {
+// HD: the second copy of this function in the matrix library, used by most of the game
+void ASM_MTXMultVec(const Mtx m, const Vec* src, Vec* dst);
 double fmin(double, double);
 float fminf(float, float);
 float fmaxf(float, float);
@@ -698,15 +703,40 @@ bool dCamera_c::ChangeModeOK(s32 param_0) {
     return !(mCamTypeData[mCurType].field_0x18[mIsWolf][param_0] < 0);
 }
 
+// HD: the parts of the GameCube pad the GamePad has not, always 0
+f32 dHdPad_getSubStickX(int i_pad);
+f32 dHdPad_getSubStickY(int i_pad);
+f32 dHdPad_getSubStickValue(int i_pad);
+f32 dHdPad_getAnalogL(int i_pad);
+f32 dHdPad_getAnalogR(int i_pad);
+
+u32 dHdPad_getHoldX(int i_pad);
+u32 dHdPad_getTrigX(int i_pad);
+u32 dHdPad_getHoldY(int i_pad);
+u32 dHdPad_getTrigY(int i_pad);
+u32 dHdPad_getHoldZ(int i_pad);
+u32 dHdPad_getTrigZ(int i_pad);
+
+static dInputAction_c l_playerMovement;
+static dInputAction_c l_camera;
+
 void dCamera_c::initPad() {
+    l_playerMovement = dInputAction_c("PlayerMovement");
+    l_camera = dInputAction_c("Camera");
+
     if (chkFlag(0x1000000)) {
         mPadInfo.mMainStick.mLastPosX = 0.0f;
         mPadInfo.mMainStick.mLastPosY = 0.0f;
         mPadInfo.mMainStick.mLastValue = 0.0f;
     } else {
-        mPadInfo.mMainStick.mLastPosX = mDoCPd_c::getStickX3D(mPadID);
-        mPadInfo.mMainStick.mLastPosY = mDoCPd_c::getStickY(mPadID);
-        mPadInfo.mMainStick.mLastValue = mDoCPd_c::getStickValue(mPadID);
+        const dInputStick_c& stick = l_playerMovement.get()->getStick();
+        mPadInfo.mMainStick.mLastPosX = stick.x;
+        mPadInfo.mMainStick.mLastPosY = stick.y;
+        f32 value = stick.x * stick.x + stick.y * stick.y;
+        if (value > 0.0f) {
+            value = sqrtf(value);
+        }
+        mPadInfo.mMainStick.mLastValue = value;
     }
 
     mPadInfo.mMainStick.mPosXDelta = 0.0f;
@@ -719,9 +749,9 @@ void dCamera_c::initPad() {
         mPadInfo.mMainStick.mLastPosY = 0.0f;
         mPadInfo.mMainStick.mLastValue = 0.0f;
     } else {
-        mPadInfo.mCStick.mLastPosX = mDoCPd_c::getSubStickX(mPadID);
-        mPadInfo.mCStick.mLastPosY = mDoCPd_c::getSubStickY(mPadID);
-        mPadInfo.mCStick.mLastValue = mDoCPd_c::getSubStickValue(mPadID);
+        mPadInfo.mCStick.mLastPosX = dHdPad_getSubStickX(mPadID);
+        mPadInfo.mCStick.mLastPosY = dHdPad_getSubStickY(mPadID);
+        mPadInfo.mCStick.mLastValue = dHdPad_getSubStickValue(mPadID);
     }
 
     mPadInfo.mCStick.mPosXDelta = 0.0f;
@@ -731,35 +761,35 @@ void dCamera_c::initPad() {
 
     mCStickYState = mCStickYHoldCount = mCStickUpLatch = 0;
 
-    mTriggerLeftLast = mDoCPd_c::getAnalogL(mPadID);
+    mTriggerLeftLast = dHdPad_getAnalogL(mPadID);
     mTriggerLeftDelta = 0.0f;
     mHoldLockL = 0;
     mTrigLockL = 0;
     mLockLActive = 0;
     mLockLJustActivated = 0;
 
-    mTriggerRightLast = mDoCPd_c::getAnalogR(mPadID);
+    mTriggerRightLast = dHdPad_getAnalogR(mPadID);
     mTriggerRightDelta = 0.0f;
     mHoldLockR = 0;
     mTrigLockR = 0;
     mLockRActive = 0;
     mLockRJustActivated = 0;
 
-    mHoldX = mDoCPd_c::getHoldX(mPadID) ? true : false;
-    mTrigX = mDoCPd_c::getTrigX(mPadID) ? true : false;
+    mHoldX = dHdPad_getHoldX(mPadID) ? true : false;
+    mTrigX = dHdPad_getTrigX(mPadID) ? true : false;
 
-    mHoldY = mDoCPd_c::getHoldY(mPadID) ? true : false;
-    mTrigY = mDoCPd_c::getTrigY(mPadID) ? true : false;
+    mHoldY = dHdPad_getHoldY(mPadID) ? true : false;
+    mTrigY = dHdPad_getTrigY(mPadID) ? true : false;
 
-    mHoldY = mDoCPd_c::getHoldY(mPadID) ? true : false;
-    mTrigY = mDoCPd_c::getTrigY(mPadID) ? true : false;
+    mHoldY = dHdPad_getHoldY(mPadID) ? true : false;
+    mTrigY = dHdPad_getTrigY(mPadID) ? true : false;
 
-    mHoldZ = mDoCPd_c::getHoldZ(mPadID) ? true : false;
-    mTrigZ = mDoCPd_c::getTrigZ(mPadID) ? true : false;
+    mHoldZ = dHdPad_getHoldZ(mPadID) ? true : false;
+    mTrigZ = dHdPad_getTrigZ(mPadID) ? true : false;
     field_0x21f = 0;
 
-    mHoldB = mDoCPd_c::getHoldB(mPadID) ? true : false;
-    mTrigB = mDoCPd_c::getTrigB(mPadID) ? true : false;
+    mHoldB = mReCPd::getHoldB(mPadID) ? true : false;
+    mTrigB = mReCPd::getTrigB(mPadID) ? true : false;
     field_0x223 = 0;
     mCameraInputActive = 0;
 }
@@ -871,9 +901,13 @@ void dCamera_c::updatePad() {
         var_f30 = 0.0f;
         var_f29 = 0.0f;
     } else {
-        var_f31 = mDoCPd_c::getStickX3D(mPadID);
-        var_f30 = mDoCPd_c::getStickY(mPadID);
-        var_f29 = mDoCPd_c::getStickValue(mPadID);
+        const dInputStick_c& stick = l_playerMovement.get()->getStick();
+        var_f31 = stick.x;
+        var_f30 = stick.y;
+        var_f29 = var_f31 * var_f31 + var_f30 * var_f30;
+        if (var_f29 > 0.0f) {
+            var_f29 = sqrtf(var_f29);
+        }
     }
 
     mPadInfo.mMainStick.mPosXDelta = var_f31 - mPadInfo.mMainStick.mLastPosX;
@@ -882,16 +916,26 @@ void dCamera_c::updatePad() {
     mPadInfo.mMainStick.mLastPosX = var_f31;
     mPadInfo.mMainStick.mLastPosY = var_f30;
     mPadInfo.mMainStick.mLastValue = var_f29;
-    mPadInfo.mMainStick.mAngle.Val(mDoCPd_c::getStickAngle3D(mPadID));
+    mPadInfo.mMainStick.mAngle = cSAngle((s16)(atan2f(var_f31, -var_f30) * (0x8000 / M_PI)));
 
     if (chkFlag(0x800000)) {
         var_f31 = 0.0f;
         var_f30 = 0.0f;
         var_f29 = 0.0f;
     } else {
-        var_f31 = mDoCPd_c::getSubStickX3D(mPadID);
-        var_f30 = mDoCPd_c::getSubStickY(mPadID);
-        var_f29 = mDoCPd_c::getSubStickValue(mPadID);
+        const dInputStick_c& stick = l_camera.get()->getStick();
+        var_f31 = stick.x;
+        var_f30 = stick.y;
+        if (mGear == 2) {
+            var_f30 *= mZoomStrength;
+        }
+        if (g_rvlEnableExtraFramebufferCopy && !g_mapNotMirrored) {
+            var_f31 = -var_f31;
+        }
+        var_f29 = var_f31 * var_f31 + var_f30 * var_f30;
+        if (var_f29 > 0.0f) {
+            var_f29 = sqrtf(var_f29);
+        }
     }
 
     mPadInfo.mCStick.mPosXDelta = var_f31 - mPadInfo.mCStick.mLastPosX;
@@ -900,9 +944,9 @@ void dCamera_c::updatePad() {
     mPadInfo.mCStick.mLastPosX = var_f31;
     mPadInfo.mCStick.mLastPosY = var_f30;
     mPadInfo.mCStick.mLastValue = var_f29;
-    mPadInfo.mCStick.mAngle.Val(mDoCPd_c::getSubStickAngle(mPadID));
+    mPadInfo.mCStick.mAngle = cSAngle((s16)(atan2f(var_f31, -var_f30) * (0x8000 / M_PI)));
 
-    f32 analog_l = mDoCPd_c::getAnalogL(mPadID);
+    f32 analog_l = dHdPad_getAnalogL(mPadID);
     mTriggerLeftDelta = mTriggerLeftLast - analog_l;
     mTriggerLeftLast = analog_l;
     mHoldLockL = mDoCPd_c::getHoldLockL(mPadID) ? true : false;
@@ -921,7 +965,7 @@ void dCamera_c::updatePad() {
         mLockLActive = 0;
     }
 
-    f32 analog_r = mDoCPd_c::getAnalogR(mPadID);
+    f32 analog_r = dHdPad_getAnalogR(mPadID);
     mTriggerRightDelta = mTriggerRightLast - analog_r;
     mTriggerRightLast = analog_r;
     mHoldLockR = mDoCPd_c::getHoldLockR(mPadID) ? true : false;
@@ -940,14 +984,14 @@ void dCamera_c::updatePad() {
         mLockRActive = 0;
     }
 
-    mHoldX = mDoCPd_c::getHoldX(mPadID) ? true : false;
-    mTrigX = mDoCPd_c::getTrigX(mPadID) ? true : false;
-    mHoldY = mDoCPd_c::getHoldY(mPadID) ? true : false;
-    mTrigY = mDoCPd_c::getTrigY(mPadID) ? true : false;
-    mHoldZ = mDoCPd_c::getHoldZ(mPadID) ? true : false;
-    mTrigZ = mDoCPd_c::getTrigZ(mPadID) ? true : false;
-    mHoldB = mDoCPd_c::getHoldB(mPadID) ? true : false;
-    mTrigB = mDoCPd_c::getTrigB(mPadID) ? true : false;
+    mHoldX = dHdPad_getHoldX(mPadID) ? true : false;
+    mTrigX = dHdPad_getTrigX(mPadID) ? true : false;
+    mHoldY = dHdPad_getHoldY(mPadID) ? true : false;
+    mTrigY = dHdPad_getTrigY(mPadID) ? true : false;
+    mHoldZ = dHdPad_getHoldZ(mPadID) ? true : false;
+    mTrigZ = dHdPad_getTrigZ(mPadID) ? true : false;
+    mHoldB = mReCPd::getHoldB(mPadID) ? true : false;
+    mTrigB = mReCPd::getTrigB(mPadID) ? true : false;
 
     bool sp6B = true;
     bool sp6C = true;
@@ -974,36 +1018,36 @@ void dCamera_c::updatePad() {
         }
     }
 
+    mZoomChanged = false;
+
     if (mCurMode == 0 || mCurMode == 4) {
         if (check_owner_action(mPadID, 0x12000)) {
-            mGear = -1;
+            if (sp6B) {
+                mGear = -1;
+            } else {
+                mGear = 0;
+                setComStat(0x2000);
+            }
         } else if (mGear == -1) {
             mGear = 0;
         }
 
+        // HD: up and down zoom, first person is on the button of the stick
+        if (mCStickYState != -1 && l_camera.get()->checkTrig()) {
+            if (mGear == -1 && mCurMode == 4) {
+                mGear = 0;
+                setComStat(0x2000);
+            } else if (sp6B) {
+                setComStat(0x1000);
+            }
+        }
+
+        updateZoom();
+
         if (mPadInfo.mCStick.mLastPosY < -mCamSetup.mCStick.SwTHH()) {
-            if (mCStickYState != -1) {
-                if (mGear == -1 && mCurMode == 4) {
-                    mGear = 0;
-                    setComStat(0x2000);
-                } else if (mGear == 0 && sp6C) {
-                    mGear = 1;
-                }
-            }
-
             mCStickYState = -1;
-        } else if (mPadInfo.mCStick.mLastPosY > mCamSetup.mCStick.SwTHH()) {
-            if (mCStickYState != 1) {
-                if (mGear == 0 && sp6B) {
-                    setComStat(0x1000);
-                } else if (mGear == 1) {
-                    mGear = 0;
-                }
-            }
-
-            mCStickYState = 1;
         } else {
-            mCStickYState = 0;
+            mCStickYState = mPadInfo.mCStick.mLastPosY > mCamSetup.mCStick.SwTHH();
         }
 
         if (mCStickYState != 0) {
@@ -1011,16 +1055,14 @@ void dCamera_c::updatePad() {
         } else {
             mCStickYHoldCount = 0;
         }
+    } else if (mCurMode == 1 || mCurMode == 2) {
+        updateZoom();
     }
 
     field_0x223 = 0;
-    mCameraInputActive = 0;
 
-    if (mDoCPd_c::getStickValue(mPadID) > 0.001f || mDoCPd_c::getSubStickValue(mPadID) > 0.001f ||
-        mDoCPd_c::getHold(mPadID) != 0)
-    {
-        mCameraInputActive = 1;
-    }
+    static dInputAction_c cutsceneAny("CutsceneAny");
+    mCameraInputActive = cutsceneAny.get()->checkHold();
 
 #if DEBUG
     if (mCamSetup.CheckFlag(0x8000) && !dComIfGp_evmng_cameraPlay()) {
@@ -2635,8 +2677,8 @@ f32 dCamera_c::radiusActorInSight(fopAc_ac_c* i_actor1, fopAc_ac_c* i_actor2, cX
 
     Mtx look_mtx;
     mDoMtx_lookAt(look_mtx, i_eye, i_center, &mUp, i_bank);
-    MTXMultVec(look_mtx, &pos1, &pos1);
-    MTXMultVec(look_mtx, &pos2, &pos2);
+    ASM_MTXMultVec(look_mtx, &pos1, &pos1);
+    ASM_MTXMultVec(look_mtx, &pos2, &pos2);
 
     int bVar2 = 0;
 
