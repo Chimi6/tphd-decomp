@@ -142,7 +142,11 @@ bool daAlink_c::setThrowDamage(s16 param_0, f32 param_1, f32 param_2, int param_
 }
 
 f32 daAlink_c::damageMagnification(BOOL i_checkZoraMag, int param_1) {
-    // HD: 0.0f while the menu window has a stamp to announce (dMw_c::mStampNotice, which has no getter yet)
+    // HD: nothing hurts while the menu window has a stamp to announce
+    if (dMeter2Info_getMenuWindowClass()->isStampNotice()) {
+        return 0.0f;
+    }
+
     f32 base_mag;
 
     if (param_1 == 0 && checkNoResetFlg3(FLG3_UNK_40000000) &&

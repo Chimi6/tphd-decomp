@@ -1621,7 +1621,7 @@ public:
     u8 getHdStatus() const;
     u8 getHdStatusForce() const;
     void setHdStatusForce(u8 i_status, u8 i_flag);
-    BOOL itemButton();
+    bool itemButton();
     BOOL itemTrigger();
     BOOL spActionButton();
     BOOL spActionTrigger();

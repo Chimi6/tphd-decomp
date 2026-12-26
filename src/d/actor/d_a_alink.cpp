@@ -121,22 +121,6 @@ static dInputAction_c l_hotkeyLeftAction;
 static dInputAction_c l_hotkeyMidAction;
 static dHdUiHandle_c l_hawkeyeUi;
 
-extern u8 g_mapMirrorOn;  // HD: whether the world can be mirrored at all
-
-// HD: the pad as the player asks for it, in d_com_inf_game.cpp and m_Re_controller_pad.cpp
-u32 dComIfG_getPlayTrigA(u32 i_padNo);
-u32 dComIfG_getPlayHoldA(u32 i_padNo);
-u32 dComIfG_getRodTrigA(u32 i_padNo);
-u32 dComIfG_getHoldX(u32 i_padNo);
-u32 dComIfG_getHoldY(u32 i_padNo);
-u32 dComIfG_getHoldZ(u32 i_padNo);
-u32 dComIfG_getHoldL(u32 i_padNo);
-u32 dComIfG_getTrigX(u32 i_padNo);
-u32 dComIfG_getTrigY(u32 i_padNo);
-u32 dComIfG_getTrigZ(u32 i_padNo);
-u32 dComIfG_getTrigL(u32 i_padNo);
-f32 dComIfGp_magnifyDamage(f32 i_rate);
-
 void daAlink_c::initInputActions() {
     l_playerMovementAction = dInputAction_c("PlayerMovement");
     l_swordAction = dInputAction_c("Sword");
@@ -9382,7 +9366,7 @@ BOOL daAlink_c::itemSlotButton(int i_slot) {
     return l_itemActions[i_slot]->get()->checkHold();
 }
 
-BOOL daAlink_c::itemButton() {
+bool daAlink_c::itemButton() {
     return !field_hd_0x3049 && itemSlotButton(mSelectItemId);
 }
 

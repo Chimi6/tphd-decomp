@@ -244,6 +244,7 @@ public:
     int _delete();
 
     void onPauseWindow() { mPauseWindow = true; }
+    bool isStampNotice() { return mStampNotice; }
     void onStampNotice() { mStampNotice = true; }  // HD: new
     void offPauseWindow() { mPauseWindow = false; }
     bool isPauseWindow() { return mPauseWindow != false; }

@@ -153,10 +153,10 @@ enum dComIfG_ButtonStatus {
     /* 0x83 */ BUTTON_STATUS_UNK_131,
     /* 0x84 */ BUTTON_STATUS_UNK_132,
     /* 0x85 */ BUTTON_STATUS_UNK_133,
-    /* 0x86 */ BUTTON_STATUS_UNK_134,
-    /* 0x87 */ BUTTON_STATUS_UNK_135,
-    /* 0x88 */ BUTTON_STATUS_UNK_136,
-    /* 0x89 */ BUTTON_STATUS_HD_NEW,  // HD: new; somewhere between 0x7C and here, the ones below moved by one
+    /* 0x86 */ BUTTON_STATUS_HD_NEW,  // HD: new; somewhere between 0x7C and here, the ones below moved by one
+    /* 0x87 */ BUTTON_STATUS_UNK_134,
+    /* 0x88 */ BUTTON_STATUS_UNK_135,
+    /* 0x89 */ BUTTON_STATUS_UNK_136,
     /* 0x89 */ BUTTON_STATUS_UNK_137,
     /* 0x8A */ BUTTON_STATUS_UNK_138,
     /* 0x8B */ BUTTON_STATUS_UNK_139,
@@ -1104,6 +1104,24 @@ extern dComIfG_inf_c g_dComIfG_gameInfo;
 inline dHdTrial_c* dComIfG_getHdTrial() {
     return g_dComIfG_gameInfo.mpHdTrial;
 }
+
+extern u8 g_mapMirrorOn;  // HD: whether the world can be mirrored at all
+
+// HD: the pad as the player asks for it
+u32 dComIfG_getPlayTrigA(u32 i_padNo);
+u32 dComIfG_getPlayHoldA(u32 i_padNo);
+u32 dComIfG_getRodTrigA(u32 i_padNo);
+u32 dComIfG_getHoldX(u32 i_padNo);
+u32 dComIfG_getHoldY(u32 i_padNo);
+u32 dComIfG_getHoldZ(u32 i_padNo);
+u32 dComIfG_getHoldL(u32 i_padNo);
+u32 dComIfG_getTrigX(u32 i_padNo);
+u32 dComIfG_getTrigY(u32 i_padNo);
+u32 dComIfG_getTrigZ(u32 i_padNo);
+u32 dComIfG_getTrigL(u32 i_padNo);
+
+// HD: twice the damage in the Hero mode, once more while the hearts have another colour
+f32 dComIfGp_magnifyDamage(f32 i_rate);
 extern GXColor g_blackColor;
 extern GXColor g_clearColor;
 extern GXColor g_whiteColor;
