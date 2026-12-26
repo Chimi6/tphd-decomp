@@ -478,7 +478,7 @@ void dMenu_DmapBg_c::setJButtonString(u32 i_msgNo) {
 void dMenu_DmapBg_c::createExplain() {
     if (mpItemExplain == NULL) {
         JKRHeap* prevHeap = mDoExt_setCurrentHeap(mpTalkHeap);
-        mpItemExplain = new dMenu_ItemExplain_c(mpTalkHeap, dComIfGp_getDmapResArchive(), mpStick, true);
+        mpItemExplain = new dMenu_ItemExplain_c(mpTalkHeap, dComIfGp_getDmapResArchive(), true);
         JUT_ASSERT(1308, mpItemExplain != NULL);
 
         mDoExt_setCurrentHeap(prevHeap);

@@ -6,6 +6,7 @@
 #include "m_Do/m_Do_ext.h"
 #include "m_Do/m_Do_hd_controller.h"
 #include "m_Do/m_Do_hd_system.h"
+#include <revolution/wpad.h>
 
 // HD: this file is new. It keeps the controllers that are in use and hands the chosen one to the named inputs.
 
@@ -14,6 +15,12 @@ void KPADInit();
 void KPADShutdown();
 void* KPADSetConnectCallback(s32 i_channel, void (*i_callback)(s32, s32));
 }
+
+// what WPADProbe() says is connected
+enum {
+    WPAD_DEV_REMOTE_MAX_e = 7,  // the Wii Remote with any extension
+    WPAD_DEV_PRO_e = 0x1f,
+};
 
 static dHdController_c* l_instance;
 
@@ -163,6 +170,36 @@ dHdController_c::~dHdController_c() {
 
 dHdController_c* dHdController_c::getInstance() {
     return l_instance;
+}
+
+// A controller found the console, or went away.
+void dHdController_c::connectCallback(s32 i_channel, s32 i_reason) {
+    if (i_reason == WPAD_ERR_OK) {
+        u32 type;
+        WPADProbe(i_channel, &type);
+        if (type == WPAD_DEV_PRO_e) {
+            SRInput::Controller_CafePro* pro = l_instance->mpPro;
+            if (pro != NULL && (pro->mChannel == i_channel || !pro->isConnected())) {
+                pro->setChannel(i_channel);
+                return;
+            }
+        }
+        if (type <= WPAD_DEV_REMOTE_MAX_e) {
+            SRInput::Controller_WiiMote* wiiMote = l_instance->mpWiiMote;
+            if (wiiMote != NULL && (wiiMote->mChannel == i_channel || !wiiMote->isConnected())) {
+                wiiMote->setChannel(i_channel);
+                return;
+            }
+        }
+        // nobody wants this one
+        WPADDisconnect(i_channel);
+    } else if (i_reason == WPAD_ERR_NO_CONTROLLER && !mDoHdThreadListener_c::sIsPause) {
+        if (l_instance->mpPro != NULL && l_instance->mpPro->mChannel == i_channel) {
+            l_instance->mpPro->setChannel(-1);
+        } else if (l_instance->mpWiiMote != NULL && l_instance->mpWiiMote->mChannel == i_channel) {
+            l_instance->mpWiiMote->setChannel(-1);
+        }
+    }
 }
 
 bool dHdController_c::isConnected(int i_type) {

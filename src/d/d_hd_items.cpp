@@ -230,7 +230,7 @@ ZeldaItemScreen::ZeldaItemScreen(const char* i_layout) {
     mpComboText->setFont(mDoExt_getMesgFont());
     mpComboText->hide();
 
-    mpExplain = new dMenu_ItemExplain_c(mpHeap, dComIfGp_getRingResArchive(), NULL, true);
+    mpExplain = new dMenu_ItemExplain_c(mpHeap, dComIfGp_getRingResArchive(), true);
     mpItemPane[INFO_e]->hide();
     updateUseText();
 }

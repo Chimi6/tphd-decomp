@@ -386,7 +386,7 @@ dMenu_Ring_c::dMenu_Ring_c(JKRExpHeap* i_heap, STControl* i_stick, CSTControl* i
     l_bloObj = new dCsr_mng_c::bloObj_c();
     l_bloObj->create(mpScreen, 2, 0xff, 0);
     dCsr_mng_c::entryObj(l_bloObj);
-    mpItemExplain = new dMenu_ItemExplain_c(mpHeap, dComIfGp_getRingResArchive(), i_stick, true);
+    mpItemExplain = new dMenu_ItemExplain_c(mpHeap, dComIfGp_getRingResArchive(), true);
     setRotate();
     mpDrawCursor->setPos(mItemSlotPosX[0] + mCenterPosX, mItemSlotPosY[0] + mCenterPosY);
     if (dComIfGs_getItem(mItemSlots[0], false) != dItemNo_NONE_e) {

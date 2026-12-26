@@ -4,6 +4,7 @@
 #include "SSystem/SComponent/c_xyz.h"
 #include "d/d_cursor_mng.h"
 #include "d/d_drawlist.h"
+#include "d/d_input_action.h"
 #include "m_Do/m_Do_hd_controller.h"
 
 // HD: the GamePad's screen, the controllers and the system messages. Names are ours if not said otherwise.
@@ -14,6 +15,8 @@ class J2DPicture;
 class J2DScreen;
 class J2DTextBox;
 class JKRExpHeap;
+class dGamepad_Dmap_c;
+class dGamepad_Fmap_c;
 class dKantera_icon_c;
 class dMenu_ItemExplain_c;
 class dMsgString_c;
@@ -174,6 +177,7 @@ public:
     /* 0x408 */ f32 mScale;
 };
 
+// what the GamePad shows while the game is on the TV: the items or one of the two maps, and the buttons for them
 class dHdPadScreen_c {
 public:
     enum {
@@ -182,19 +186,62 @@ public:
         MAP_FIELD_e,
     };
 
+    enum Mode_e {
+        MODE_MAP_e,
+        MODE_ITEMS_e,
+        MODE_RING_e,  // the items, opened by the item ring
+    };
+
+    dHdPadScreen_c();
+    ~dHdPadScreen_c();
+
+    static void create();
+    static void remove();
+
+    void setMode(int i_mode, bool i_se);
     void setMapType(int i_type);
+    void updateItems();
     void setMirror();
     void openRing();
     void closeRing();
-    void updateItems();
-    bool checkMetamorphoseTouch();
+    void moveButtons();
+    void move();
+    void draw();
+    void drawLogo();
+    bool checkMetamorphoseTouch();  // "Z" on the touch screen
 
     /* 0x00 */ int mMode;
     /* 0x04 */ ZeldaDRCItems* mpItems;
-    /* 0x08 */ u8 field_0x8[9];
-    /* 0x11 */ u8 field_0x11;
-    /* 0x12 */ u8 field_0x12[0x5b - 0x12];
+    /* 0x08 */ J2DScreen* mpLogoScreen;
+    /* 0x0C */ J2DScreen* mpScreen;
+    /* 0x10 */ bool mIsActive;
+    /* 0x11 */ bool mIsDraw;  // set by the menus, for one frame
+    /* 0x14 */ dMsgString_c* mpString;
+    /* 0x18 */ J2DPane* mpItemButton;
+    /* 0x1C */ J2DPane* mpItemButtonText;
+    /* 0x20 */ J2DPane* mpMapButton;
+    /* 0x24 */ J2DPane* mpMapButtonText;
+    /* 0x28 */ J2DPane* mpTransformButton;
+    /* 0x2C */ J2DPicture* mpLinkPicture;
+    /* 0x30 */ J2DPicture* mpWolfPicture;
+    /* 0x34 */ J2DPane* mpArrow;
+    /* 0x38 */ J2DTextBox* mpItemText;
+    /* 0x3C */ J2DTextBox* mpMapText;
+    /* 0x40 */ J2DTextBox* mpLogoText;
+    /* 0x44 */ f32 mItemTextY;
+    /* 0x48 */ f32 mMapTextY;
+    /* 0x4C */ f32 mLinkScale;
+    /* 0x50 */ f32 mWolfScale;
+    /* 0x54 */ f32 mArrowAngle;
+    /* 0x58 */ s16 mLogoTextAngle;
+    /* 0x5A */ u8 mDarkness;
     /* 0x5B */ s8 mItemsLock;
+    /* 0x5C */ s8 mBlackLock;
+    /* 0x5D */ s8 mFadeWait;
+    /* 0x5E */ bool mIsTransformTouch;
+    /* 0x5F */ u8 field_0x5f;
+    /* 0x60 */ dGamepad_Dmap_c* mpDmap;
+    /* 0x64 */ dGamepad_Fmap_c* mpFmap;
 };
 
 extern dHdPadScreen_c* g_padScreen;
@@ -236,24 +283,95 @@ public:
     /* 0x18 */ int field_0x18;
 };
 
+// the window of the message box: a text and up to three buttons
+class dHdDialogWindow_c {
+public:
+    enum {
+        BUTTON_MAX_e = 3,
+        TEXT_NONE_e = 0x5F3,
+    };
+
+    dHdDialogWindow_c();
+    ~dHdDialogWindow_c();
+
+    void setText(int i_message);
+    void setButtons(int i_text0, int i_text1, int i_text2, int i_select);
+    void setSelect(int i_button);
+    void setArrow(bool i_show);  // the sign that a button can be pressed
+    void setOpen(bool i_open) { mIsOpen = i_open; }
+    bool isClosed();
+    int getTouchButton(f32 i_x, f32 i_y);
+
+    /* 0x00 */ u8 field_0x0[0x10];
+    /* 0x10 */ int mMessage;
+    /* 0x14 */ u8 field_0x14[0x50 - 0x14];
+    /* 0x50 */ int mButtonNum;
+    /* 0x54 */ int mSelect;
+    /* 0x58 */ u8 field_0x58[4];
+    /* 0x5C */ bool mIsOpen;
+    /* 0x5D */ u8 field_0x5d[0x90 - 0x5d];
+};
+
+class dHdDialogIcon_c {
+public:
+    dHdDialogIcon_c(int i_type, f32 i_x, f32 i_y);
+    ~dHdDialogIcon_c();
+
+    u8 field_0x0[0x60];
+};
+
 // a message box of the system
 class dHdDialog_c {
 public:
-    typedef void (*callback)(void*);
+    typedef int (*callback)(dHdDialog_c*, void*);
 
-    dHdDialog_c(int, int, f32, f32);
+    enum State_e {
+        STATE_WAIT_e,
+        STATE_START_e,
+        STATE_RUN_e,
+        STATE_RESULT_e,  // the message about the end
+        STATE_CLOSE_e,
+        STATE_MESSAGE_e,  // only a message
+    };
+
+    dHdDialog_c(int i_iconType, int, f32 i_x, f32 i_y);
     ~dHdDialog_c();
     void setCallback(callback i_func, void* i_arg);
-    void setMessage(int i_button, int i_title, int i_text0, int i_text1);
+    void setMessage(int i_message, int i_text0, int i_text1, int i_text2);
     bool isOpen();
     bool isActive();
+    bool isClosed();
     void open(int);
     void setType(int i_type);
+    void setWriteData(int i_kind, const void* i_data);
+    void setState(int i_state);
+    void finish();
+    void end();
+    bool checkDecide();
     static void startSe(int i_no);  // not again before it is over
     static BOOL isSeWait();
     void move(bool);
 
-    /* 0x000 */ u8 field_0x00[0x1ec];
+    /* 0x000 */ int mType;
+    /* 0x004 */ callback mCallback;
+    /* 0x008 */ void* mCallbackArg;
+    /* 0x00C */ int field_0xc;
+    /* 0x010 */ dHdDialogWindow_c* mpWindow;
+    /* 0x014 */ dHdDialogIcon_c* mpIcon;
+    /* 0x018 */ int mState;
+    /* 0x01C */ int mResult;
+    /* 0x020 */ int mTimer;
+    /* 0x024 */ int field_0x24;
+    /* 0x028 */ int mWriteKind;
+    /* 0x02C */ int mActiveTimer;
+    /* 0x030 */ bool field_0x30;
+    /* 0x034 */ int field_0x34;
+    /* 0x038 */ u8 mWriteData[0x20];
+    /* 0x058 */ u8 mReadData[0x20];
+    /* 0x078 */ dInputAction_c mAction;
+    /* 0x084 */ u8 field_0x84[0x1e8 - 0x84];
+    /* 0x1E8 */ u8 field_0x1e8;
+    /* 0x1E9 */ bool mIsMenuUi;
 };
 
 // what the two screens (index: TV, GamePad) show under the menus
