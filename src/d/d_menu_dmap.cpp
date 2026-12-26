@@ -517,17 +517,17 @@ void dMenu_DmapBg_c::baseScreenInit() {
     dPaneClass_showNullPane(mFloorScreen);
 
     #if PLATFORM_WII
-        l_anmCsr = new dComIfG_inf_c::baseCsr_c(0);
+        l_anmCsr = new dComIfG_inf_c::baseCsr_c(0, "LEGACY_cursor");
         l_anmCsr->create();
 
-        l_bloCsr[0] = new dCsr_mng_c::csr_c();
+        l_bloCsr[0] = new dCsr_mng_c::csr_c("LEGACY_cursor");
         l_bloCsr[0]->set(l_anmCsr, 2, 0, 0);
         dCsr_mng_c::entryCsr(l_bloCsr[0]);
         l_bloObj[0] = new dCsr_mng_c::bloObj_c();
         l_bloObj[0]->create(mBaseScreen, 2, 0, 0);
         dCsr_mng_c::entryObj(l_bloObj[0]);
 
-        l_bloCsr[1] = new dCsr_mng_c::csr_c();
+        l_bloCsr[1] = new dCsr_mng_c::csr_c("LEGACY_cursor");
         l_bloCsr[1]->set(l_anmCsr, 2, 0, 0);
         dCsr_mng_c::entryCsr(l_bloCsr[1]);
         l_bloObj[1] = new dCsr_mng_c::bloObj_c();

@@ -509,7 +509,7 @@ address,file,name
 02BFE600,,_ZN11dInputMap_c4findEP14dInputAction_cPKc
 02BFE860,,_ZN11dInputMap_c7findSetEP14dInputSetRef_cPKc
 02C01DD8,,_ZN11dInputSet_c6enableEb
-028D8C48,,_ZN13dInputState_c8getStickEv
+028D8C48,src/d/d_camera.cpp,_ZN13dInputState_c8getStickEv
 1012D554,,g_inputMaps
 028D9EB8,src/d/d_camera.cpp,_ZL12checkFreeAimv
 028E1F08,,_ZN9dCamera_c10initializeEP12camera_classP10fopAc_ac_cmm
@@ -676,7 +676,6 @@ address,file,name
 02A6F378,,_ZN10COutFont_c5resetEP10J2DTextBox
 02A6F4D8,,_ZN10COutFont_c8drawFontEP10J2DTextBoxhffffmh
 02A6F6C4,,_ZN10COutFont_c13setAlphaRatioEf
-02B363F0,,_ZN10J2DPictureC1EPK7ResTIMG
 02A66228,,_Z21dMsgObject_getGroupIDv
 02A664A8,,_ZN12dMsgObject_c14setStatusLocalEt
 02A666F8,,_ZN12dMsgObject_c15getMessageIndexEm
@@ -811,7 +810,6 @@ address,file,name
 02A530F8,,_ZN11dMeterMap_c15isDispMapInsideEv
 02A398D8,,_ZN13dMeter2Info_c11getMenuProcEv
 0290511C,,_Z27dComIfGp_isHeartColorChangev
-02BEBCCC,,_ZN6mReCPd8getTrigAEm
 02BEBC28,,_ZN6mReCPd8getHoldAEm
 02AF81CC,,_ZN6mReCPd8getTrigBEm
 02AF817C,,_ZN6mReCPd8getHoldBEm
@@ -858,7 +856,6 @@ address,file,name
 02A2A9A8,,_ZN13dMeter2Draw_c12drawButton3DEh
 02A2A9F8,,_ZN13dMeter2Draw_c11drawButtonCEhb
 02A2AA60,,_ZN13dMeter2Draw_c11drawButtonSEh
-02B363F0,,_ZN10J2DPictureC1EPK7ResTIMG
 02A33044,,_ZN13dMeter2Draw_c19setAlphaKeyAnimeMaxEv
 02A35374,,_ZN13dMeter2Draw_c31setAlphaButtonCrossItemAnimeMaxEv
 02A35474,,_ZN13dMeter2Draw_c31setAlphaButtonCrossItemAnimeMinEv
@@ -1059,7 +1056,5 @@ address,file,name
 029EC568,,_ZN19dMenu_ItemExplain_c11drawKanteraEv
 029ED4FC,,_ZN19dMenu_ItemExplain_c15getWarpMarkFlagEv
 029ED8BC,,_ZN19dMenu_ItemExplain_c13getAlphaRatioEv
-02A18A50,,_Z13dMw_A_TRIGGERv
-02A195D0,,_Z13dMw_B_TRIGGERv
-02A1AF48,,_Z14dMw_UP_TRIGGERv
-02A1AFF8,,_Z16dMw_DOWN_TRIGGERv
+02A1AF48,,_Z15dHdPad_isMenuUpv
+02A1AFF8,,_Z17dHdPad_isMenuDownv

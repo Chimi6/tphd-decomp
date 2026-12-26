@@ -214,9 +214,9 @@ dMenu_Fmap2DBack_c::dMenu_Fmap2DBack_c() {
     initiate(dComIfGp_getFmapResArchive());
 
 #if PLATFORM_WII
-    l_anmCsr = new dComIfG_inf_c::baseCsr_c(0);
+    l_anmCsr = new dComIfG_inf_c::baseCsr_c(0, "LEGACY_cursor");
     l_anmCsr->create();
-    l_csr = new dCsr_mng_c::csr_c();
+    l_csr = new dCsr_mng_c::csr_c("LEGACY_cursor");
 
     l_csr->set(l_anmCsr, 2, 0, 0);
     dCsr_mng_c::entryCsr(l_csr);

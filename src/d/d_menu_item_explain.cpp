@@ -3,6 +3,7 @@
  * Menu - Item Explain
  */
 
+#include "d/d_hd_pad.h"
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/d_menu_item_explain.h"
@@ -556,12 +557,12 @@ void dMenu_ItemExplain_c::move_select_proc() {
             field_0xe2 = mpSelect_c->getDPDPoint();
             Z2GetAudioMgr()->seStart(Z2SE_SY_TALK_CURSOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
         }
-    } else if (mpSelect_c->isSelect() && dMw_UP_TRIGGER()) {
+    } else if (mpSelect_c->isSelect() && dHdPad_isMenuUp()) {
         if (field_0xe2 == 1) {
             field_0xe2 = 0;
             Z2GetAudioMgr()->seStart(Z2SE_SY_TALK_CURSOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
         }
-    } else if (mpSelect_c->isSelect() && dMw_DOWN_TRIGGER()) {
+    } else if (mpSelect_c->isSelect() && dHdPad_isMenuDown()) {
         if (field_0xe2 == 0) {
             field_0xe2 = 1;
             Z2GetAudioMgr()->seStart(Z2SE_SY_TALK_CURSOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
