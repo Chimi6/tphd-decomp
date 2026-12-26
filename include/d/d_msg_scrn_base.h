@@ -33,8 +33,8 @@ public:
     virtual int field_vt13() { return 0; }
     virtual int field_vt14() { return 0; }
     virtual void selectAnimeInit(u8, u8, f32, u8) {}
-    virtual bool selectAnimeMove(u8, u8, bool) { return true; }
-    virtual bool selectAnimeEnd() { return true; }
+    virtual bool selectAnimeMove(u8, u8, bool) { return false; }
+    virtual bool selectAnimeEnd() { return false; }
     virtual void fukiScale(f32);
     virtual void fukiTrans(f32, f32);
     virtual void fukiAlpha(f32);
@@ -67,37 +67,41 @@ public:
     void setMsgID(u16 msgID) { mMsgID = msgID; }
     void setOutFont(COutFont_c* font) { mpOutFont = font; }
 
-    /* 0x04 */ J2DScreen* mpScreen;
-    /* 0x08 */ CPaneMgr* mpPmP_c;
-    /* 0x0C */ CPaneMgr* mpTm_c[7];
-    /* 0x28 */ CPaneMgr* mpTmr_c[7];
-    /* 0x44 */ COutFont_c* mpOutFont;
-    /* 0x48 */ dDlst_base_c* field_0x48;
-    /* 0x4C */ u32 field_0x4c;
-    /* 0x50 */ CharInfo_c* mCharInfoPtr;
-    /* 0x54 */ JUTFont* field_0x54;
-    /* 0x58 */ J2DTextBox::TFontSize mFontSize;
-    /* 0x60 */ f32 mRubySize;
-    /* 0x64 */ f32 mTextBoxPosX;
-    /* 0x68 */ f32 mTextBoxPosY;
-    /* 0x6C */ f32 mTextBoxScaleX;
-    /* 0x70 */ f32 mTextBoxScaleY;
-    /* 0x74 */ f32 mTBoxWidth;
-    /* 0x78 */ f32 mTBoxHeight;
-    /* 0x7C */ f32 mLineSpace;
-    /* 0x80 */ f32 mCharSpace;
-    /* 0x84 */ f32 mRubyCharSpace;
-    /* 0x88 */ f32 mSelFontSize;
-    /* 0x8C */ f32 mSelRubySize;
-    /* 0x90 */ f32 mSelTextBoxPosX[3];
-    /* 0x9C */ f32 mSelTextBoxPosY[3];
-    /* 0xA8 */ f32 mSelTBoxWidth;
-    /* 0xAC */ f32 mSelCharSpace;
-    /* 0xB0 */ f32 mSelRubyCharSpace;
-    /* 0xB4 */ f32 mTextBoxPosOffsetY;
-    /* 0xB8 */ f32 field_0xb8;
-    /* 0xBC */ f32 mCharAlphaRate;
-    /* 0xC0 */ u16 mMsgID;
+    // HD: three words the reference does not have
+    /* 0x04 */ u32 field_0x04;
+    /* 0x08 */ u32 field_0x08;
+    /* 0x0C */ u32 field_0x0c;
+    /* 0x10 */ J2DScreen* mpScreen;
+    /* 0x14 */ CPaneMgr* mpPmP_c;
+    /* 0x18 */ CPaneMgr* mpTm_c[7];
+    /* 0x34 */ CPaneMgr* mpTmr_c[7];
+    /* 0x50 */ COutFont_c* mpOutFont;
+    /* 0x54 */ dDlst_base_c* field_0x54;
+    /* 0x58 */ u32 field_0x58;
+    /* 0x5C */ CharInfo_c* mCharInfoPtr;
+    /* 0x60 */ JUTFont* field_0x60;
+    /* 0x64 */ J2DTextBox::TFontSize mFontSize;
+    /* 0x6C */ f32 mRubySize;
+    /* 0x70 */ f32 mTextBoxPosX;
+    /* 0x74 */ f32 mTextBoxPosY;
+    /* 0x78 */ f32 mTextBoxScaleX;
+    /* 0x7C */ f32 mTextBoxScaleY;
+    /* 0x80 */ f32 mTBoxWidth;
+    /* 0x84 */ f32 mTBoxHeight;
+    /* 0x88 */ f32 mLineSpace;
+    /* 0x8C */ f32 mCharSpace;
+    /* 0x90 */ f32 mRubyCharSpace;
+    /* 0x94 */ f32 mSelFontSize;
+    /* 0x98 */ f32 mSelRubySize;
+    /* 0x9C */ f32 mSelTextBoxPosX[3];
+    /* 0xA8 */ f32 mSelTextBoxPosY[3];
+    /* 0xB4 */ f32 mSelTBoxWidth;
+    /* 0xB8 */ f32 mSelCharSpace;
+    /* 0xBC */ f32 mSelRubyCharSpace;
+    /* 0xC0 */ f32 mTextBoxPosOffsetY;
+    /* 0xC4 */ f32 field_0xc4;
+    /* 0xC8 */ f32 mCharAlphaRate;
+    /* 0xCC */ u16 mMsgID;
 };
 
 #endif /* MSG_SCRN_D_MSG_SCRN_BASE_H */

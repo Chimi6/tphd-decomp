@@ -58,3 +58,5 @@ address,file,name
 02A3C708,,_ZN13dMeter2Info_c11set3rdColorEhP10J2DPicture
 02A39F80,,_ZN13dMeter2Info_c13get4thTextureEh
 02A3C93C,,_ZN13dMeter2Info_c11set4thColorEhP10J2DPicture
+02B355B4,,_Z17J2DBeginDrawBatchv
+02B35BEC,,_Z15J2DEndDrawBatchv
