@@ -1058,3 +1058,11 @@ address,file,name
 029ED8BC,,_ZN19dMenu_ItemExplain_c13getAlphaRatioEv
 02A1AF48,,_Z15dHdPad_isMenuUpv
 02A1AFF8,,_Z17dHdPad_isMenuDownv
+10169514,,_ZZL16changeCodeToChartE5mMoji
+10124D08,,_ZL16l_msgLineInfoJpn
+10124D24,,_ZL13l_msgLineInfo
+10124D6C,,g_msgLineInfo
+02A6C904,,_Z16dMsgLineInfo_seti
+02A89AFC,,_ZN10dMsgUnit_c6setTagEiiPcb
+02A54E3C,,_ZL13setPlayerNamePc
+02A54FB0,,_ZL12setHorseNamePc

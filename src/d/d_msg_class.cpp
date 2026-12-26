@@ -3,34 +3,53 @@
 #include "d/d_msg_class.h"
 #include <cstdio>
 #include <cstring>
+#include "d/d_com_inf_game.h"
 #include "d/d_meter2_info.h"
 #include "d/d_msg_object.h"
 #include "d/d_msg_unit.h"
 #include "JSystem/J2DGraph/J2DTextBox.h"
 #include "d/d_msg_out_font.h"
 #include "m_Do/m_Do_graphic.h"
+#include "m_Re/m_Re_controller_pad.h"
 #include "d/d_lib.h"
+#include "d/d_map_gx.h"
 #include "JSystem/JUtility/JUTFont.h"
 
-#if REGION_JPN
-#define CHAR_CODE_MALE_ICON 0x8189
-#define CHAR_CODE_FEMALE_ICON 0x818A
-#define CHAR_CODE_STAR_ICON 0x819A
-#define CHAR_CODE_REFMARK 0x81A6
-#define CHAR_CODE_THIN_LEFT_ARROW 0x81A9
-#define CHAR_CODE_THIN_RIGHT_ARROW 0x81A8
-#define CHAR_CODE_THIN_UP_ARROW 0x81AA
-#define CHAR_CODE_THIN_DOWN_ARROW 0x81AB
-#else
-#define CHAR_CODE_MALE_ICON 0xB2
-#define CHAR_CODE_FEMALE_ICON 0xB3
-#define CHAR_CODE_STAR_ICON 0xB1
-#define CHAR_CODE_REFMARK 0x89
-#define CHAR_CODE_THIN_LEFT_ARROW 0xB9
-#define CHAR_CODE_THIN_RIGHT_ARROW 0xBC
-#define CHAR_CODE_THIN_UP_ARROW 0xBD
-#define CHAR_CODE_THIN_DOWN_ARROW 0xBE
-#endif
+// HD: the Japanese font has other codes for these
+#define CHAR_CODE_MALE_ICON (dComIfGp_getLanguage() == 0 ? 0x8189 : 0xB2)
+#define CHAR_CODE_FEMALE_ICON (dComIfGp_getLanguage() == 0 ? 0x818A : 0xB3)
+#define CHAR_CODE_STAR_ICON (dComIfGp_getLanguage() == 0 ? 0x819A : 0xB1)
+#define CHAR_CODE_REFMARK (dComIfGp_getLanguage() == 0 ? 0x81A6 : 0x89)
+#define CHAR_CODE_THIN_LEFT_ARROW (dComIfGp_getLanguage() == 0 ? 0x81A9 : 0xB9)
+#define CHAR_CODE_THIN_RIGHT_ARROW (dComIfGp_getLanguage() == 0 ? 0x81A8 : 0xBC)
+#define CHAR_CODE_THIN_UP_ARROW (dComIfGp_getLanguage() == 0 ? 0x81AA : 0xBD)
+#define CHAR_CODE_THIN_DOWN_ARROW (dComIfGp_getLanguage() == 0 ? 0x81AB : 0xBE)
+
+// HD: kanji that the texts do not use stand for the signs
+#define CHAR_CODE_GLYPH_DOLLARSIGN 0x9BDE
+#define CHAR_CODE_GLYPH_BACKSLASH 0x9A6B
+#define CHAR_CODE_GLYPH_ATMARK 0xE1C5
+#define CHAR_CODE_GLYPH_SHARP 0xE586
+#define CHAR_CODE_GLYPH_FLAT 0xE5B3
+#define CHAR_CODE_GLYPH_SQRT 0xE5E1
+#define CHAR_CODE_GLYPH_PERCENT 0x9C9C
+#define CHAR_CODE_GLYPH_HECTARE 0xE359
+#define CHAR_CODE_GLYPH_ARE 0xE3A9
+#define CHAR_CODE_GLYPH_LITRE 0xE250
+#define CHAR_CODE_GLYPH_WATT 0x9AD0
+#define CHAR_CODE_GLYPH_CALORIE 0xE34A
+#define CHAR_CODE_GLYPH_DOLLAR 0x9947
+#define CHAR_CODE_GLYPH_CENT 0x9CDF
+
+// HD: the sizes of the texts are chosen by language when the game runs
+static const dMsgLineInfo_c l_msgLineInfoJpn = {3, 5, 6, 7, 10, 9, 1};
+static const dMsgLineInfo_c l_msgLineInfo = {4, 6, 7, 9, 10, 12, 2};
+
+const dMsgLineInfo_c* g_msgLineInfo = &l_msgLineInfo;
+
+void dMsgLineInfo_set(int i_language) {
+    g_msgLineInfo = i_language == 0 ? &l_msgLineInfoJpn : &l_msgLineInfo;
+}
 
 static bool checkCharInfoCharactor(int c) {
     if (c != 0x8140 && c != 0x8141 && c != 0x8142 && c != 0x0020 && c != 0x0022 && c != 0x0027 &&
@@ -197,11 +216,12 @@ static u16 changeKataToHira(int iCharacter) {
 
 static bool isOutfontKanjiCode(int iCharacter) {
     switch (iCharacter) {
-    case '\\':
-    case '@':
-    case '$':
-    case 0x81F2:
-    case 0x81F3:
+    // HD: other codes stand for the icons
+    case CHAR_CODE_GLYPH_BACKSLASH:
+    case CHAR_CODE_GLYPH_ATMARK:
+    case CHAR_CODE_GLYPH_DOLLARSIGN:
+    case CHAR_CODE_GLYPH_SHARP:
+    case CHAR_CODE_GLYPH_FLAT:
         return true;
     default:
         return false;
@@ -209,9 +229,10 @@ static bool isOutfontKanjiCode(int iCharacter) {
 }
 
 static u32 getFontCCColorTable(u8 i_colorNo, u8 i_fukiKind) {
+    // HD: stronger colours
     static const u32 colorTable[9] = {
-        0xFFFFFFFF, 0xF07878FF, 0xAADC8CFF, 0xA0B4DCFF, 0xDCDC82FF,
-        0xB4C8E6FF, 0xC8A0DCFF, 0xFFFFFFFF, 0xDCAA78FF,
+        0xFFFFFFFF, 0xFF5046FF, 0x32C864FF, 0x46A0FFFF, 0xFAFF3CFF,
+        0xA0B4DCFF, 0xC850B4FF, 0xFFFFFFFF, 0xFFB432FF,
     };
 
     if (i_colorNo > 8) {
@@ -243,9 +264,10 @@ static u32 getFontCCColorTable(u8 i_colorNo, u8 i_fukiKind) {
 }
 
 static u32 getFontGCColorTable(u8 i_colorNo, u8 i_fukiKind) {
+    // HD: stronger colours
     static const u32 colorTable[9] = {
-        0xFFFFFFFF, 0xF07878FF, 0xAADC8CFF, 0xA0B4DCFF, 0xDCDC82FF,
-        0xB4C8E6FF, 0xC8A0DCFF, 0xFFFFFFFF, 0xDCAA78FF,
+        0xFFFFFFFF, 0xFF5046FF, 0x32C864FF, 0x46A0FFFF, 0xFAFF3CFF,
+        0xA0B4DCFF, 0xC850B4FF, 0xFFFFFFFF, 0xFFB432FF,
     };
 
     if (i_colorNo > 8) {
@@ -303,37 +325,48 @@ static u8 getOutFontNumberType(int param_0) {
     }
 }
 
-#if VERSION == VERSION_GCN_PAL
-static void setPlayerName(char* i_player_name, u8 param_2) {
-    if (param_2 != 0) {
-        strcpy(i_player_name, dComIfGs_getPlayerName());
+// HD: the genitive for English and German, chosen when the game runs
+static void setPlayerName(char* i_player_name) {
+    strcpy(i_player_name, dComIfGs_getPlayerName());
+
+    switch (dComIfGp_getLanguage()) {
+    case 1:  // English
+        strcat(i_player_name, "'s");
+        break;
+    case 3: {  // German
         u32 name_length = strlen(i_player_name);
-        char last = i_player_name[name_length - 1];
-        if (last == 0x73 || last == 0x53 || last == 0x7a || last == 0x5a || last == 0x78 || last == 0x58 || last == 0xdf) {
+        u8 last = i_player_name[name_length - 1];
+        if (last == 0x73 || last == 0x53 || last == 0x7a || last == 0x5a || last == 0x78 || last == 0x58 ||
+            last == 0xdf) {
             strcat(i_player_name, "'");
         } else {
             strcat(i_player_name, "s");
         }
-    } else {
-        strcpy(i_player_name, dComIfGs_getPlayerName());
+        break;
+    }
     }
 }
 
-static void setHorseName(char* i_horse_name, u8 param_2) {
-    if (param_2 != 0) {
-        strcpy(i_horse_name, dComIfGs_getHorseName());
+static void setHorseName(char* i_horse_name) {
+    strcpy(i_horse_name, dComIfGs_getHorseName());
+
+    switch (dComIfGp_getLanguage()) {
+    case 1:  // English
+        strcat(i_horse_name, "'s");
+        // HD: no break here, so that English gets the German ending too
+    case 3: {  // German
         u32 name_length = strlen(i_horse_name);
-        char last = i_horse_name[name_length - 1];
-        if (last == 0x73 || last == 0x53 || last == 0x7a || last == 0x5a || last == 0x78 || last == 0x58 || last == 0xdf) {
+        u8 last = i_horse_name[name_length - 1];
+        if (last == 0x73 || last == 0x53 || last == 0x7a || last == 0x5a || last == 0x78 || last == 0x58 ||
+            last == 0xdf) {
             strcat(i_horse_name, "'");
         } else {
             strcat(i_horse_name, "s");
         }
-    } else {
-        strcpy(i_horse_name, dComIfGs_getHorseName());
+        break;
+    }
     }
 }
-#endif
 
 static u8 getPohNum() {
     u8 num = 0;
@@ -427,31 +460,18 @@ void jmessage_tReference::calcDistance() {
 u8 jmessage_tReference::getLineMax() {
     int line_max;
 
-#if REGION_JPN
+    // HD: the numbers depend on the language
     if (isKanban()) {
-        line_max = 6;
+        line_max = g_msgLineInfo->mKanban;
     } else if (isBook()) {
-        line_max = 7;
+        line_max = g_msgLineInfo->mBook;
     } else if (isStaffRoll()) {
-        line_max = 10;
+        line_max = g_msgLineInfo->mStaffRoll;
     } else if (isSaveSeq()) {
-        line_max = 5;
+        line_max = g_msgLineInfo->mSaveSeq;
     } else {
-        line_max = 3;
+        line_max = g_msgLineInfo->mTalk;
     }
-#else
-    if (isKanban()) {
-        line_max = 7;
-    } else if (isBook()) {
-        line_max = 9;
-    } else if (isStaffRoll()) {
-        line_max = 10;
-    } else if (isSaveSeq()) {
-        line_max = 6;
-    } else {
-        line_max = 4;
-    }
-#endif
 
     return line_max;
 }
@@ -876,7 +896,7 @@ void jmessage_tMeasureProcessor::do_begin(void const* pEntry, char const* pszTex
     mSeSpeaker = ((JMSMesgEntry_c*)pEntry)->se_speaker;
     mSeMood = ((JMSMesgEntry_c*)pEntry)->se_mood;
 
-    for (int i = 0; i < D_MSG_CLASS_PAGE_CNT_MAX; i++) {
+    for (int i = 0; i < g_msgLineInfo->mTalk * 10; i++) {
         pReference->setLineLength(i, 0.0f, 0.0f);
         pReference->setPageLine(i, 0);
         pReference->setPageLineMax(i, 0);
@@ -893,11 +913,9 @@ void jmessage_tMeasureProcessor::do_begin(void const* pEntry, char const* pszTex
                 pReference->setLineArrange(i, 1);
             }
 
-#if !REGION_JPN
-            if (((JMSMesgEntry_c*)pEntry)->unk_0xd == 0) {
+            if (dComIfGp_getLanguage() != 0 && ((JMSMesgEntry_c*)pEntry)->unk_0xd == 0) {
                 pReference->setLineArrange(i, 1);
             }
-#endif
         }
     }
 
@@ -1350,46 +1368,46 @@ bool jmessage_tMeasureProcessor::do_tag(u32 i_tag, void const* i_data, u32 i_siz
     case MSGTAG_GROUP(4):
         switch (i_tag & 0xFF00FFFF) {
         case MSGTAG_GLYPH_DOLLARSIGN:
-            push_word(changeCodeToChar('$'));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_DOLLARSIGN));
             return true;
         case MSGTAG_GLYPH_BACKSLASH:
-            push_word(changeCodeToChar('\\'));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_BACKSLASH));
             return true;
         case MSGTAG_GLYPH_ATMARK:
-            push_word(changeCodeToChar('@'));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_ATMARK));
             return true;
         case MSGTAG_GLYPH_SHARP:
-            push_word(changeCodeToChar(0x81F2));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_SHARP));
             return true;
         case MSGTAG_GLYPH_FLAT:
-            push_word(changeCodeToChar(0x81F3));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_FLAT));
             return true;
         case MSGTAG_GLYPH_SQRT:
-            push_word(changeCodeToChar(0x81E3));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_SQRT));
             return true;
         case MSGTAG_GLYPH_PERCENT:
-            push_word(changeCodeToChar(0x876C));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_PERCENT));
             return true;
         case MSGTAG_GLYPH_HECTARE:
-            push_word(changeCodeToChar(0x8766));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_HECTARE));
             return true;
         case MSGTAG_GLYPH_ARE:
-            push_word(changeCodeToChar(0x8765));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_ARE));
             return true;
         case MSGTAG_GLYPH_LITRE:
-            push_word(changeCodeToChar(0x8767));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_LITRE));
             return true;
         case MSGTAG_GLYPH_WATT:
-            push_word(changeCodeToChar(0x8768));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_WATT));
             return true;
         case MSGTAG_GLYPH_CALORIE:
-            push_word(changeCodeToChar(0x8769));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_CALORIE));
             return true;
         case MSGTAG_GLYPH_DOLLAR:
-            push_word(changeCodeToChar(0x876A));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_DOLLAR));
             return true;
         case MSGTAG_GLYPH_CENT:
-            push_word(changeCodeToChar(0x876B));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_CENT));
             return true;
         }
         return false;
@@ -1481,23 +1499,11 @@ bool jmessage_tMeasureProcessor::do_tag(u32 i_tag, void const* i_data, u32 i_siz
         char buffer[40];
         switch (i_tag & 0xFF00FFFF) {
         case MSGTAG_PLAYER_GENITIV:
-            #if VERSION == VERSION_GCN_PAL
-            if (dComIfGs_getPalLanguage() == dSv_player_config_c::LANGUAGE_GERMAN) {
-                setPlayerName(buffer, 1);
-            } else {
-                setPlayerName(buffer, 0);
-            }
-            #endif
+            setPlayerName(buffer);
             push_word(buffer);
             return true;
         case MSGTAG_HORSE_GENITIV:
-            #if VERSION == VERSION_GCN_PAL
-            if (dComIfGs_getPalLanguage() == dSv_player_config_c::LANGUAGE_GERMAN) {
-                setHorseName(buffer, 1);
-            } else {
-                setHorseName(buffer, 0);
-            }
-            #endif
+            setHorseName(buffer);
             push_word(buffer);
             return true;
         case MSGTAG_MALE_ICON:
@@ -1555,7 +1561,19 @@ bool jmessage_tMeasureProcessor::do_tag(u32 i_tag, void const* i_data, u32 i_siz
             do_space(i_tag);
             return true;
         case MSGTAG_WII_MSGID_OVERRIDE:
+            // HD: only when the world is mirrored
+            if (!g_mapNotMirrored) {
+                pReference->setRevoMessageID(*(u32*)i_data);
+            }
+            return true;
+        case MSGTAG_HD_MSGID_OVERRIDE:
             pReference->setRevoMessageID(*(u32*)i_data);
+            return true;
+        }
+        return false;
+    case MSGTAG_GROUP(7):  // HD: new
+        if ((i_tag & 0xFF00FFFF) >= 1 && (i_tag & 0xFF00FFFF) <= 15) {
+            do_space(i_tag);
             return true;
         }
     }
@@ -1711,6 +1729,9 @@ void jmessage_tMeasureProcessor::do_space(u32 i_tag) {
                 pReference->setCharactor(character);
                 break;
             }
+            break;
+        case MSGTAG_GROUP(7):  // HD: new
+            pReference->setCharactor(character);
             break;
         }
     }
@@ -1972,11 +1993,9 @@ void jmessage_tSequenceProcessor::do_end() {
 
 bool jmessage_tSequenceProcessor::do_isReady() {
     jmessage_tReference* pReference = (jmessage_tReference*)getReference();
-    #if DEBUG
     if (pReference->getRevoMessageID() != 0) {
-        return 0;
+        return false;
     }
-    #endif
 
     if (dComIfGp_checkMesgBgm()) {
         bool isItemMusicPlaying = true;
@@ -1993,7 +2012,7 @@ bool jmessage_tSequenceProcessor::do_isReady() {
     }
 
     if (pReference->isButtonTagStopFlag()) {
-        if (mDoCPd_c::getTrigA(PAD_1)) {
+        if (mReCPd::getTrigA(PAD_1)) {
             pReference->offButtonTagStopFlag();
             pReference->onLightBatchFlag();
         }
@@ -2050,7 +2069,7 @@ bool jmessage_tSequenceProcessor::do_isReady() {
             case 0:
             case 5:
             case 6:
-                if (mDoCPd_c::getTrigA(PAD_1) || field_0xb2 != 0) {
+                if (mReCPd::getTrigA(PAD_1) || field_0xb2 != 0) {
                     field_0xa4 = 0;
                     pReference->onBatchFlag();
                     pReference->setCharCnt(D_MSG_CLASS_CHAR_CNT_MAX);
@@ -2077,11 +2096,7 @@ bool jmessage_tSequenceProcessor::do_isReady() {
             }
 
             field_0xa6++;
-#if REGION_JPN
-            if (field_0xa6 >= 1) {
-#else
-            if (field_0xa6 >= 2) {
-#endif
+            if (field_0xa6 >= g_msgLineInfo->mCharNum) {
                 field_0xa4 = field_0xa8;
                 field_0xa6 = 0;
             }
@@ -2477,6 +2492,13 @@ bool jmessage_tSequenceProcessor::do_tag(u32 i_tag, void const* i_data, u32 i_si
             do_space(i_tag);
             return true;
         case MSGTAG_WII_MSGID_OVERRIDE:
+        case MSGTAG_HD_MSGID_OVERRIDE:
+            return true;
+        }
+        return false;
+    case MSGTAG_GROUP(7):  // HD: new
+        if ((i_tag & 0xFF00FFFF) >= 1 && (i_tag & 0xFF00FFFF) <= 15) {
+            do_space(i_tag);
             return true;
         }
     }
@@ -2707,7 +2729,6 @@ void jmessage_tRenderingProcessor::do_begin(void const* pEntry, char const* pszT
     field_0x184[0] = field_0x184[1] = field_0x184[2] = 0;
 
     if (mCharInfoPtr != NULL) {
-        mpCharInfoCnt = (s16*)((u8*)mCharInfoPtr + 0x1068);
         *mpCharInfoCnt = 0;
     }
 
@@ -2834,7 +2855,6 @@ void jmessage_tRenderingProcessor::do_character(int i_character) {
                 var_f31 = (f32)iVar9 / (f32)pFont->getCellWidth();
             }
             field_0x7c[field_0x142] = var_f31 * pFont->getOffset(i_character);
-            field_0x48 += field_0x7c[field_0x142];
             field_0x187 = 1;
         }
         
@@ -2850,16 +2870,11 @@ void jmessage_tRenderingProcessor::do_character(int i_character) {
                 f32 var_f28 = var_f31 * (field_0x44 * pFont->getWidth(i_character));
                 f32 var_f27 = var_f29 * (field_0x44 * pReference->getFontSizeY());
 
-                f32 var_f30 = 1.0f;
-                if (i_character == 0x8145) {
-                    var_f30 = 0.3f;
-                }
-
                 f32 var_f26 = mTextInitPosY + mTextInitScaleY * (field_0x4c - mTextInitPosY);
                 f32 var_f25 = mTextInitPosX + mTextInitScaleX * (field_0x48 - mTextInitPosX);
                 getCharInfo(0.5f + (var_f25 + (0.5f * var_f28)),
                             field_0x138 + (var_f26 + 0.5f * var_f27),
-                            field_0x44 * var_f30, field_0x44 * var_f30, 1.0f);
+                            field_0x44, field_0x44, 1.0f);
             }
 
             f32 var_f24 = pReference->getCharSpace();
@@ -3234,9 +3249,57 @@ bool jmessage_tRenderingProcessor::do_tag(u32 i_tag, void const* i_data, u32 i_s
             do_outfont(7, 0);
             return 1;
         case MSGTAG_WII_MSGID_OVERRIDE:
+        case MSGTAG_HD_MSGID_OVERRIDE:
             return 1;
         default:
             break;
+        }
+        break;
+    case MSGTAG_GROUP(7):  // HD: new
+        switch (i_tag & 0xFF00FFFF) {
+        case 1:
+        case 15:
+            do_outfont(71, 0);
+            return 1;
+        case 2:
+            do_outfont(72, 0);
+            return 1;
+        case 3:
+            do_outfont(73, 0);
+            return 1;
+        case 4:
+            do_outfont(74, 0);
+            return 1;
+        case 5:
+            do_outfont(70, 0);
+            return 1;
+        case 6:
+            do_outfont(7, 0);
+            return 1;
+        case 7:
+            do_outfont(75, 0);
+            return 1;
+        case 8:
+            do_outfont(49, 0);
+            return 1;
+        case 9:
+            do_outfont(65, 0);
+            return 1;
+        case 10:
+            do_outfont(68, 0);
+            return 1;
+        case 11:
+            do_outfont(67, 0);
+            return 1;
+        case 12:
+            do_outfont(54, 0);
+            return 1;
+        case 13:
+            do_outfont(76, 0);
+            return 1;
+        case 14:
+            do_outfont(77, 0);
+            return 1;
         }
         break;
     }
@@ -3314,98 +3377,57 @@ void jmessage_tRenderingProcessor::do_heightcenter() {
         }
         break;
     }
-#if REGION_JPN
     case 2:
-        if ((s8)pReference->getLineMax() == 3) {
-            int nowPageLine = pReference->getNowPageLine();
-            field_0x138 = pReference->getLineSpace() * (0.5f * (pReference->getLineMax() - (s16)nowPageLine));
-            var_f31 += field_0x138;
-            break;
-        }
-        if (field_0x142 == 0) {
-            field_0x138 = pReference->getLineSpace();
-            var_f31 += field_0x138;
-        } else if (field_0x142 == 1) {
-            field_0x138 = 0.5f * pReference->getLineSpace();
-            var_f31 += field_0x138;
-        }
-        break;
-    case 3: {
-        if (field_0x142 == 1) {
-            int nowPageLine = pReference->getNowPageLine();
-            field_0x138 = pReference->getLineSpace() * (0.5f * (pReference->getLineMax() - (s16)nowPageLine));
-            var_f31 += field_0x138;
-            break;
-        }
-        break;
-    }
-    case 4: {
-        if (field_0x142 == 1) {
-            var_f31 += 0.5f * pReference->getLineSpace();
-        }
-
-        f32 sp8 = pReference->getLineScale(field_0x142) / 100.0f;
-        f32 dVar15 = (pReference->getLineSpace() - (sp8 * pReference->getFontSizeY())) / 2;
-        field_0x138 += dVar15;
-        var_f31 += dVar15;
-        break;
-    }
-    case 5: {
-        if (field_0x142 >= 1) {
-            field_0x138 = 0.5f * pReference->getLineSpace();
-            var_f31 += field_0x138;
-        }
-
-        f32 sp8 = pReference->getLineScale(field_0x142) / 100.0f;
-        f32 dVar15 = (pReference->getLineSpace() - (sp8 * pReference->getFontSizeY())) / 2;
-        field_0x138 += dVar15;
-        var_f31 += dVar15;
-
-        break;
-    }
-    case 6:
-        if (field_0x142 <= 1) {
-            field_0x138 = 0.5f * pReference->getLineSpace();
-            var_f31 += field_0x138;
+        if (dComIfGp_getLanguage() == 0) {
+            if ((s8)pReference->getLineMax() == g_msgLineInfo->mTalk) {
+                int nowPageLine = pReference->getNowPageLine();
+                field_0x138 = pReference->getLineSpace() * (0.5f * (pReference->getLineMax() - (s16)nowPageLine));
+                var_f31 += field_0x138;
+                break;
+            }
+            if (field_0x142 == 0) {
+                field_0x138 = pReference->getLineSpace();
+                var_f31 += field_0x138;
+            } else if (field_0x142 == 1) {
+                field_0x138 = 0.5f * pReference->getLineSpace();
+                var_f31 += field_0x138;
+            }
+        } else {
+            if (field_0x142 == 0) {
+                field_0x138 = pReference->getLineSpace();
+                var_f31 += field_0x138;
+            } else {
+                field_0x138 = 0.5f * pReference->getLineSpace();
+                var_f31 += field_0x138;
+            }
         }
         break;
-    case 7:
-        if (field_0x142 == 1 || field_0x142 == 2) {
-            field_0x138 = 0.5f * pReference->getLineSpace();
-            var_f31 += field_0x138;
-        }
-        break;
-    case 8:
-        if (field_0x142 == 2) {
-            field_0x138 = 0.5f * pReference->getLineSpace();
-            var_f31 += field_0x138;
-        }
-#else
-    case 2:
-        if (field_0x142 == 0) {
-            field_0x138 = pReference->getLineSpace();
-            var_f31 += field_0x138;
+    case 3:
+        if (dComIfGp_getLanguage() == 0) {
+            if (field_0x142 == 1) {
+                int nowPageLine = pReference->getNowPageLine();
+                field_0x138 = pReference->getLineSpace() * (0.5f * (pReference->getLineMax() - (s16)nowPageLine));
+                var_f31 += field_0x138;
+            }
         } else {
             field_0x138 = 0.5f * pReference->getLineSpace();
             var_f31 += field_0x138;
         }
         break;
-    case 3: {
-        int nowPageLine = pReference->getNowPageLine();
-        field_0x138 = 0.5f * pReference->getLineSpace();
-        var_f31 += field_0x138;
-        break;
-    }
     case 4: {
-        if (field_0x142 == 0) {
+        if (dComIfGp_getLanguage() != 0 && field_0x142 == 0) {
             int nowPageLine = pReference->getNowPageLine();
             field_0x138 = pReference->getLineSpace() * (0.5f * (pReference->getLineMax() - (s16)nowPageLine));
             var_f31 += field_0x138;
         }
 
         if (field_0x142 == 1) {
-            field_0x138 = 0.5f * pReference->getLineSpace();
-            var_f31 += field_0x138;
+            if (dComIfGp_getLanguage() != 0) {
+                field_0x138 = 0.5f * pReference->getLineSpace();
+                var_f31 += field_0x138;
+            } else {
+                var_f31 += 0.5f * pReference->getLineSpace();
+            }
         }
 
         f32 spC = pReference->getLineScale(field_0x142) / 100.0f;
@@ -3443,7 +3465,6 @@ void jmessage_tRenderingProcessor::do_heightcenter() {
             field_0x138 = 0.5f * pReference->getLineSpace();
             var_f31 += field_0x138;
         }
-#endif
     }
 
     if (field_0x142 == 0) {
@@ -3541,8 +3562,8 @@ void jmessage_tRenderingProcessor::do_transY(s16 i_transY, bool unused) {
 void jmessage_tRenderingProcessor::do_outfont(u8 i_iconNo, u32 i_color) {
     jmessage_tReference* pReference = (jmessage_tReference*)getReference();
     JUTFont* pFont = pReference->getFont();  // fakematch
-    f32 cellWidth = pFont->getCellWidth();
-    f32 width = pFont->getWidth() / cellWidth;
+    f32 width = pFont->getWidth();
+    width /= pFont->getCellWidth();
 
     int var_r28 = 1;
     f32 sizeX = (24.0f * field_0x44 * mTextInitScaleX);
@@ -3561,7 +3582,7 @@ void jmessage_tRenderingProcessor::do_outfont(u8 i_iconNo, u32 i_color) {
         mpOutFont->setRupeeColor(pReference->getOutFontRupeeColor());
     }
 
-    mpOutFont->drawFont(NULL, i_iconNo, posX - field_0x7c[field_0x142], posY, sizeX, sizeY, color, 0xFF);
+    mpOutFont->drawFont(NULL, i_iconNo, posX, posY, sizeX, sizeY, color, 0xFF);
     pReference->addDrawLightCount();
 
     if (mCharInfoPtr != NULL) {
@@ -3580,18 +3601,18 @@ void jmessage_tRenderingProcessor::do_outfont(u8 i_iconNo, u32 i_color) {
 void jmessage_tRenderingProcessor::do_arrow2() {
     jmessage_tReference* pReference = (jmessage_tReference*)getReference();
     JUTFont* pFont = pReference->getFont();  // fakematch
-    f32 cellWidth = pFont->getCellWidth();
-    f32 dVar11 = pFont->getWidth() / cellWidth;
+    f32 dVar11 = pFont->getWidth();
+    dVar11 /= pFont->getCellWidth();
 
     if (field_0x14d == pReference->getSelectPos()) {
         mpOutFont->drawFont(NULL, 29,
-                            (mTextInitPosX + mTextInitScaleX * (field_0x48 - mTextInitPosX)) - field_0x7c[field_0x142],
-                            field_0x4c, (dVar11 * (field_0x44 * pReference->getFontSizeX())),
+                            field_0x48, field_0x4c, (dVar11 * (field_0x44 * pReference->getFontSizeX())),
                             dVar11 * (field_0x44 * pReference->getFontSizeY()), mCCColor, 0xFF);
     }
 
-    f32 spacing = 0.5f + ((field_0x44 * pReference->getFontSizeX()) + pReference->getCharSpace());
-    field_0x48 += (int)spacing;
+    // HD: not rounded
+    f32 spacing = (field_0x44 * pReference->getFontSizeX()) + pReference->getCharSpace();
+    field_0x48 += spacing;
 
     char buffer[16];
     snprintf(buffer, sizeof(buffer) - 1, "\x1B" "CR[%d]", (int)spacing);
@@ -3729,11 +3750,13 @@ void jmessage_tRenderingProcessor::do_rubystrcat(char* i_src, char* i_dst, f32 i
         if (0.0f != param_4) {
             field_0x134 = param_4;
             f32 cursor_trans = (0.5f * (field_0x130 + field_0x134) - 0.5f * field_0x128) - field_0x12c;
-            if (cursor_trans >= 1.0f) {
+            if (cursor_trans >= 1.0f / 64.0f) {
+                // HD: a step to the right in 64ths of a point
                 char buffer[16];
-                snprintf(buffer, sizeof(buffer) - 1, "\x1B" "CR[%d]", (int)cursor_trans);
+                int step = cursor_trans * 64.0f;
+                snprintf(buffer, sizeof(buffer) - 1, "\x1B" "C*[%d]", step);
                 strcat(i_dst, buffer);
-                field_0x12c += (int)cursor_trans;
+                field_0x12c += step / 64.0f;
             } else if (cursor_trans <= -1.0f) {
                 char buffer[16];
                 snprintf(buffer, sizeof(buffer) - 1, "\x1B" "CL[%d]", (int)-cursor_trans);
@@ -4115,46 +4138,46 @@ bool jmessage_string_tMeasureProcessor::do_tag(u32 i_tag, void const* i_data, u3
     case MSGTAG_GROUP(4):
         switch (i_tag & 0xFF00FFFF) {
         case MSGTAG_GLYPH_DOLLARSIGN:
-            stack_pushCurrent(changeCodeToChar(0x24));
+            stack_pushCurrent(changeCodeToChar(CHAR_CODE_GLYPH_DOLLARSIGN));
             break;
         case MSGTAG_GLYPH_BACKSLASH:
-            stack_pushCurrent(changeCodeToChar(0x5C));
+            stack_pushCurrent(changeCodeToChar(CHAR_CODE_GLYPH_BACKSLASH));
             break;
         case MSGTAG_GLYPH_ATMARK:
-            stack_pushCurrent(changeCodeToChar(0x40));
+            stack_pushCurrent(changeCodeToChar(CHAR_CODE_GLYPH_ATMARK));
             break;
         case MSGTAG_GLYPH_SHARP:
-            stack_pushCurrent(changeCodeToChar(0x81F2));
+            stack_pushCurrent(changeCodeToChar(CHAR_CODE_GLYPH_SHARP));
             break;
         case MSGTAG_GLYPH_FLAT:
-            stack_pushCurrent(changeCodeToChar(0x81F3));
+            stack_pushCurrent(changeCodeToChar(CHAR_CODE_GLYPH_FLAT));
             break;
         case MSGTAG_GLYPH_SQRT:
-            stack_pushCurrent(changeCodeToChar(0x81E3));
+            stack_pushCurrent(changeCodeToChar(CHAR_CODE_GLYPH_SQRT));
             break;
         case MSGTAG_GLYPH_PERCENT:
-            stack_pushCurrent(changeCodeToChar(0x876C));
+            stack_pushCurrent(changeCodeToChar(CHAR_CODE_GLYPH_PERCENT));
             break;
         case MSGTAG_GLYPH_HECTARE:
-            stack_pushCurrent(changeCodeToChar(0x8766));
+            stack_pushCurrent(changeCodeToChar(CHAR_CODE_GLYPH_HECTARE));
             break;
         case MSGTAG_GLYPH_ARE:
-            stack_pushCurrent(changeCodeToChar(0x8765));
+            stack_pushCurrent(changeCodeToChar(CHAR_CODE_GLYPH_ARE));
             break;
         case MSGTAG_GLYPH_LITRE:
-            stack_pushCurrent(changeCodeToChar(0x8767));
+            stack_pushCurrent(changeCodeToChar(CHAR_CODE_GLYPH_LITRE));
             break;
         case MSGTAG_GLYPH_WATT:
-            stack_pushCurrent(changeCodeToChar(0x8768));
+            stack_pushCurrent(changeCodeToChar(CHAR_CODE_GLYPH_WATT));
             break;
         case MSGTAG_GLYPH_CALORIE:
-            stack_pushCurrent(changeCodeToChar(0x8769));
+            stack_pushCurrent(changeCodeToChar(CHAR_CODE_GLYPH_CALORIE));
             break;
         case MSGTAG_GLYPH_DOLLAR:
-            stack_pushCurrent(changeCodeToChar(0x876A));
+            stack_pushCurrent(changeCodeToChar(CHAR_CODE_GLYPH_DOLLAR));
             break;
         case MSGTAG_GLYPH_CENT:
-            stack_pushCurrent(changeCodeToChar(0x876B));
+            stack_pushCurrent(changeCodeToChar(CHAR_CODE_GLYPH_CENT));
             break;
         }
         mpReference->clearOutfontLength(mpReference->getLineCountNowPage());
@@ -4242,24 +4265,12 @@ bool jmessage_string_tMeasureProcessor::do_tag(u32 i_tag, void const* i_data, u3
         char buffer[40];
         switch (i_tag & 0xFF00FFFF) {
         case MSGTAG_PLAYER_GENITIV:
-            #if VERSION == VERSION_GCN_PAL
-            if (dComIfGs_getPalLanguage() == dSv_player_config_c::LANGUAGE_GERMAN) {
-                setPlayerName(buffer, 1);
-            } else {
-                setPlayerName(buffer, 0);
-            }
-            #endif
+            setPlayerName(buffer);
             // @bug buffer is uninitialized
             stack_pushCurrent(buffer);
             break;
         case MSGTAG_HORSE_GENITIV:
-            #if VERSION == VERSION_GCN_PAL
-            if (dComIfGs_getPalLanguage() == dSv_player_config_c::LANGUAGE_GERMAN) {
-                setHorseName(buffer, 1);
-            } else {
-                setHorseName(buffer, 0);
-            }
-            #endif
+            setHorseName(buffer);
             stack_pushCurrent(buffer);
             break;
         case MSGTAG_MALE_ICON:
@@ -4336,6 +4347,11 @@ bool jmessage_string_tMeasureProcessor::do_tag(u32 i_tag, void const* i_data, u3
         }
         break;
     }
+    case MSGTAG_GROUP(7):  // HD: new
+        fontsize.mSizeX += var_f30;
+        mpReference->addLineLength(mpReference->getLineCountNowPage(), fontsize.mSizeX);
+        mpReference->setOutfontLength(mpReference->getLineCountNowPage(), fontsize.mSizeX);
+        break;
     }
 
     return true;
@@ -4726,46 +4742,46 @@ bool jmessage_string_tRenderingProcessor::do_tag(u32 i_tag, void const* i_data, 
     case MSGTAG_GROUP(4):
         switch (i_tag & 0xFF00FFFF) {
         case MSGTAG_GLYPH_DOLLARSIGN:
-            push_word(changeCodeToChar(0x24));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_DOLLARSIGN));
             break;
         case MSGTAG_GLYPH_BACKSLASH:
-            push_word(changeCodeToChar(0x5C));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_BACKSLASH));
             break;
         case MSGTAG_GLYPH_ATMARK:
-            push_word(changeCodeToChar(0x40));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_ATMARK));
             break;
         case MSGTAG_GLYPH_SHARP:
-            push_word(changeCodeToChar(0x81F2));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_SHARP));
             break;
         case MSGTAG_GLYPH_FLAT:
-            push_word(changeCodeToChar(0x81F3));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_FLAT));
             break;
         case MSGTAG_GLYPH_SQRT:
-            push_word(changeCodeToChar(0x81E3));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_SQRT));
             break;
         case MSGTAG_GLYPH_PERCENT:
-            push_word(changeCodeToChar(0x876C));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_PERCENT));
             break;
         case MSGTAG_GLYPH_HECTARE:
-            push_word(changeCodeToChar(0x8766));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_HECTARE));
             break;
         case MSGTAG_GLYPH_ARE:
-            push_word(changeCodeToChar(0x8765));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_ARE));
             break;
         case MSGTAG_GLYPH_LITRE:
-            push_word(changeCodeToChar(0x8767));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_LITRE));
             break;
         case MSGTAG_GLYPH_WATT:
-            push_word(changeCodeToChar(0x8768));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_WATT));
             break;
         case MSGTAG_GLYPH_CALORIE:
-            push_word(changeCodeToChar(0x8769));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_CALORIE));
             break;
         case MSGTAG_GLYPH_DOLLAR:
-            push_word(changeCodeToChar(0x876A));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_DOLLAR));
             break;
         case MSGTAG_GLYPH_CENT:
-            push_word(changeCodeToChar(0x876B));
+            push_word(changeCodeToChar(CHAR_CODE_GLYPH_CENT));
             break;
         }
         break;
@@ -4850,24 +4866,12 @@ bool jmessage_string_tRenderingProcessor::do_tag(u32 i_tag, void const* i_data, 
         char buffer[40];
         switch (i_tag & 0xFF00FFFF) {
         case MSGTAG_PLAYER_GENITIV:
-            #if VERSION == VERSION_GCN_PAL
-            if (dComIfGs_getPalLanguage() == dSv_player_config_c::LANGUAGE_GERMAN) {
-                setPlayerName(buffer, 1);
-            } else {
-                setPlayerName(buffer, 0);
-            }
-            #endif
+            setPlayerName(buffer);
             // @bug buffer is uninitialized
             push_word(buffer);
             break;
         case MSGTAG_HORSE_GENITIV:
-            #if VERSION == VERSION_GCN_PAL
-            if (dComIfGs_getPalLanguage() == dSv_player_config_c::LANGUAGE_GERMAN) {
-                setHorseName(buffer, 1);
-            } else {
-                setHorseName(buffer, 0);
-            }
-            #endif
+            setHorseName(buffer);
             push_word(buffer);
             break;
         case MSGTAG_MALE_ICON:
@@ -4970,8 +4974,55 @@ bool jmessage_string_tRenderingProcessor::do_tag(u32 i_tag, void const* i_data, 
             break;
         }
         break;
+    case MSGTAG_GROUP(7):  // HD: new
+        switch (i_tag & 0xFF00FFFF) {
+        case 1:
+        case 15:
+            do_outfont(71);
+            return 1;
+        case 2:
+            do_outfont(72);
+            return 1;
+        case 3:
+            do_outfont(73);
+            return 1;
+        case 4:
+            do_outfont(74);
+            return 1;
+        case 5:
+            do_outfont(70);
+            return 1;
+        case 6:
+            do_outfont(7);
+            return 1;
+        case 7:
+            do_outfont(75);
+            return 1;
+        case 8:
+            do_outfont(49);
+            return 1;
+        case 9:
+            do_outfont(65);
+            return 1;
+        case 10:
+            do_outfont(68);
+            return 1;
+        case 11:
+            do_outfont(67);
+            return 1;
+        case 12:
+            do_outfont(54);
+            return 1;
+        case 13:
+            do_outfont(76);
+            return 1;
+        case 14:
+            do_outfont(77);
+            return 1;
+        }
+        break;
     }
- 
+
     return 1;
 }
 
@@ -4995,21 +5046,20 @@ void jmessage_string_tRenderingProcessor::do_widthcenter() {
         scale = 1.0f;
         scale = mDoGph_gInf_c::getScale();
 
-        #if VERSION >= VERSION_WII_USA_R0
         for (; pane != NULL; pane = pane->getParentPane()) {
             if (pane->getUserInfo() == 'n_43') {
                 scale = 1.0f;
                 break;
             }
         }
-        #endif
 
         width = scale * mpReference->getPanePtr()->getWidth();
-        lineLength = mpReference->getLineLength(getLineCountNowPage());
+        int lineNo = getLineCountNowPage();
+        lineLength = mpReference->getLineLength(lineNo);
         dVar9 = (0.5f + (width - lineLength) / 2);
 
         if (mpReference->getPanePtr()->getHBinding() == HBIND_CENTER) {
-            snprintf(buffer, sizeof(buffer) - 1, "\x1B" "CL[%d]", (int)mpReference->getOutfontLength(getLineCountNowPage()));
+            snprintf(buffer, sizeof(buffer) - 1, "\x1B" "CL[%d]", (int)mpReference->getOutfontLength(lineNo));
             do_strcat(buffer);
         }
 
@@ -5031,7 +5081,8 @@ void jmessage_string_tRenderingProcessor::do_heightcenter() {
     f32 dVar9;
     char buffer[16];
 
-    if (mpReference->getLineCountNowPage() >= 0 && mpReference->getPanePtr() != NULL) {
+    int lineCount = mpReference->getLineCountNowPage();
+    if (lineCount >= 0 && mpReference->getPanePtr() != NULL) {
         if (mpReference->isFlag(2) == 0) {
             if (mpReference->getPanePtr()->getHBinding() != HBIND_CENTER)
                 return;
@@ -5040,7 +5091,7 @@ void jmessage_string_tRenderingProcessor::do_heightcenter() {
         height = mpReference->getPanePtr()->getHeight();
         mpReference->getPanePtr()->getFontSize(fontSize);
         lineSpace = mpReference->getPanePtr()->getLineSpace();
-        dVar11 = ((lineSpace * mpReference->getLineCountNowPage()) - (lineSpace - fontSize.mSizeY));
+        dVar11 = ((lineSpace * lineCount) - (lineSpace - fontSize.mSizeY));
         dVar9 = 0.5f + (height - dVar11) / 2;
 
         if (dVar9 >= 1.0f) {
