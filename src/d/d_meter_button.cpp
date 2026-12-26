@@ -27,7 +27,7 @@
 
 // HD: which texts the game shows is known at run time, the pictures have panes for both
 static bool isJapaneseText() {
-    return g_dComIfG_gameInfo.play.mItemInfo.field_0x4f6a[0] == 0;
+    return g_dComIfG_gameInfo.play.getLanguage() == 0;
 }
 
 static u8 getNunDirection() {
