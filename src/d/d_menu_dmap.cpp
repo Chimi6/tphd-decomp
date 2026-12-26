@@ -447,10 +447,6 @@ void dMenu_DmapBg_c::setBButtonString(u32 i_msgNo) {
     }
 }
 
-static f32 player_px;
-
-static f32 player_py;
-
 dMenu_Dmap_c* dMenu_Dmap_c::myclass;
 
 void dMenu_DmapBg_c::setCButtonString(u32 i_msgNo) {
@@ -498,6 +494,9 @@ void dMenu_DmapBg_c::deleteExplain() {
         delete mpItemExplain;
         mpItemExplain = NULL;
         mDoExt_setCurrentHeap(prevHeap);
+
+        field_hd_0xd3c[0]->show();
+        field_hd_0xd3c[1]->show();
     }
 }
 
@@ -1259,7 +1258,7 @@ void dMenu_Dmap_c::screenInit() {
         JUT_ASSERT(2665, mStayIcon[i] != NULL);
         mStayIcon[i]->hide();
 
-        field_0x14c[i] = mStayIcon[i]->getGlobalVtxCenter(false, 0);
+        field_0x14c[i] = mStayIcon[i]->getGlobalVtxCenter(true, 0);
 
         if (i == 0) {
             mpDrawBg->mFloorScreen->search('wolf')->move((f32)mpDrawBg->mFloorScreen->search('rink')->getBounds().i.x, (f32)mpDrawBg->mFloorScreen->search('rink')->getBounds().i.y);
@@ -1313,7 +1312,7 @@ void dMenu_Dmap_c::screenInit() {
     
     field_0x10->getPanePtr()->translate(mSelFloor[getCurFloorPos()]->getPanePtr()->getTranslateX(), mSelFloor[getCurFloorPos()]->getPanePtr()->getTranslateY());
     iconMoveCalc();
-    Vec local_b0 = mSelFloor[getDefaultCurFloorPos()]->getGlobalVtxCenter(false, 0);
+    Vec local_b0 = mSelFloor[getDefaultCurFloorPos()]->getGlobalVtxCenter(true, 0);
     mpDrawBg->mpDrawCursor->setPos(local_b0.x + field_0x104, local_b0.y, mSelFloor[getDefaultCurFloorPos()]->getPanePtr(), true);
     field_0x94 = new CPaneMgr(mpDrawBg->mBaseScreen, MULTI_CHAR('item_s_n'), 0, NULL);
     field_0x7c[0] = new CPaneMgr(mpDrawBg->mBaseScreen, MULTI_CHAR('map_n'), 3, NULL);
@@ -1461,8 +1460,6 @@ void dMenu_Dmap_c::getPlayerIconPos(s8 i_floorNo, f32 param_2) {
         s16 rotation;
         mMapCtrl[0]->getPlayerDrawInfo(&pos_x, &pos_y, &rotation);
         mpDrawBg->setIconInfo(ICON_LINK_e, pos_x, pos_y, param_2, cM_sht2d(rotation), 1.0f, 1);
-        player_px = pos_x;
-        player_py = pos_y;
     }
 }
 
@@ -1692,7 +1689,7 @@ void dMenu_Dmap_c::iconMoveCalc() {
     mStayIcon[0]->show();
 
     Vec local_3c = field_0x14c[0];
-    Vec local_6c = mIconLinkPos[iVar7]->getGlobalVtxCenter(false, 0);
+    Vec local_6c = mIconLinkPos[iVar7]->getGlobalVtxCenter(true, 0);
     mStayIcon[0]->paneTrans(local_6c.x - local_3c.x, local_6c.y - local_3c.y);
 
     // !@bug Uses ScaleX for y coordinate
@@ -1705,7 +1702,7 @@ void dMenu_Dmap_c::iconMoveCalc() {
         mStayIcon[1]->show();
 
         Vec local_54 = field_0x14c[1];
-        Vec local_78 = mIconBossPos[iVar7]->getGlobalVtxCenter(false, 0);
+        Vec local_78 = mIconBossPos[iVar7]->getGlobalVtxCenter(true, 0);
         mStayIcon[1]->paneTrans(local_78.x - local_54.x, local_78.y - local_54.y);
         mStayIcon[1]->scale(xscale, yscale);
     }
@@ -1787,6 +1784,7 @@ void dMenu_Dmap_c::floorChangeMode() {
         s8 dVar1 = field_0x16d - field_0x16c;
         field_0x16c = field_0x16d;
         mMapCtrl[0]->setPlusNowStayFloorNo(dVar1, field_0x179);
+        mMapCtrl[1]->setPlusNowStayFloorNo(dVar1, field_0x179);
         field_0x17d = 1;
     } else {
         field_0x16e = field_0x16c;
@@ -1795,6 +1793,7 @@ void dMenu_Dmap_c::floorChangeMode() {
         s8 dVar1 = field_0x16d - field_0x16c;
         field_0x16c = field_0x16d;
         mMapCtrl[0]->setPlusNowStayFloorNo(dVar1, field_0x179);
+        mMapCtrl[1]->setPlusNowStayFloorNo(dVar1, field_0x179);
     }
 
     field_0x185 = 0;
@@ -2176,10 +2175,10 @@ bool dMenu_Dmap_c::isOpen() {
     field_0x10c = temp_f31;
 
     if (m_process == 0) {
-        Vec sp2C = field_0x7c[field_0x177]->getGlobalVtxCenter(false, 0);
+        Vec sp2C = field_0x7c[field_0x177]->getGlobalVtxCenter(true, 0);
         mpDrawBg->mpDrawCursor->setPos(sp2C.x + field_0x104, sp2C.y, field_0x7c[field_0x177]->getPanePtr(), 0);
     } else {
-        Vec sp20 = mSelFloor[getDefaultCurFloorPos()]->getGlobalVtxCenter(false, 0);
+        Vec sp20 = mSelFloor[getDefaultCurFloorPos()]->getGlobalVtxCenter(true, 0);
         mpDrawBg->mpDrawCursor->setPos(sp20.x + field_0x104, sp20.y, mSelFloor[getDefaultCurFloorPos()]->getPanePtr(), 1);
     }
 
@@ -2435,7 +2434,7 @@ void dMenu_Dmap_c::itemSelectAnm() {
                                             field_0x88[field_0x177]->getPanePtr()->getTranslateY());
         field_0x94->show();
 
-        Vec sp14 = field_0x7c[field_0x177]->getGlobalVtxCenter(false, 0);
+        Vec sp14 = field_0x7c[field_0x177]->getGlobalVtxCenter(true, 0);
         mpDrawBg->mpDrawCursor->setPos(sp14.x + field_0x104, sp14.y, field_0x7c[field_0x177]->getPanePtr(), false);
         m_itemSubProcess = 0;
     }
@@ -2560,7 +2559,7 @@ void dMenu_Dmap_c::infoModeChange_proc() {
     if (temp_r29 == true && temp_r28 == true && temp_r27 == true) {
         field_0x94->show();
 
-        Vec sp14 = field_0x7c[field_0x177]->getGlobalVtxCenter(false, 0);
+        Vec sp14 = field_0x7c[field_0x177]->getGlobalVtxCenter(true, 0);
         mpDrawBg->mpDrawCursor->setPos(sp14.x + field_0x104, sp14.y, field_0x7c[field_0x177]->getPanePtr(), 0);
         m_process = 0;
         m_itemSubProcess = 0;
@@ -2584,7 +2583,7 @@ void dMenu_Dmap_c::mapModeChange_proc() {
     if (temp_r29 == true && temp_r28 == true && temp_r27 == true) {
         field_0x10->show();
 
-        Vec sp14 = mSelFloor[getDefaultCurFloorPos()]->getGlobalVtxCenter(false, 0);
+        Vec sp14 = mSelFloor[getDefaultCurFloorPos()]->getGlobalVtxCenter(true, 0);
         mpDrawBg->mpDrawCursor->setPos(sp14.x + field_0x104, sp14.y, mSelFloor[getDefaultCurFloorPos()]->getPanePtr(), 1);
         m_process = 1;
         field_0x17d = 0;
@@ -2632,7 +2631,18 @@ void dMenu_Dmap_c::mapMode_init_proc() {
 
 void dMenu_Dmap_c::mapMode_proc() {
     u8 temp_r30 = field_0x17d;
-    if (mpDrawBg->field_0xdd4 == -99 && mpDrawBg->field_0xdd5 == 0xFF) {
+    // HD: a floor or an item can be touched
+    if (mpDrawBg->field_0xdd4 != -99) {
+        if (field_0x16d != mpDrawBg->field_0xdd4) {
+            field_0x16d = mpDrawBg->field_0xdd4;
+            Z2GetAudioMgr()->seStart(Z2SE_SY_CURSOR_FLOOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+        }
+    } else if (mpDrawBg->field_0xdd5 != 0xFF) {
+        field_0x177 = mpDrawBg->field_0xdd5;
+        field_0x179 = mSelStick->getXwaitTimer();
+        m_process = 2;
+        Z2GetAudioMgr()->seStart(Z2SE_SY_CURSOR_ITEM, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+    } else {
         mSelStick->checkTrigger();
     }
 
@@ -2708,7 +2718,7 @@ void dMenu_Dmap_c::floorChange_proc() {
         field_0x10->getPanePtr()->translate(mSelFloor[getCurFloorPos()]->getPanePtr()->getTranslateX(),
                                             mSelFloor[getCurFloorPos()]->getPanePtr()->getTranslateY());
         
-        Vec sp14 = mSelFloor[getDefaultCurFloorPos()]->getGlobalVtxCenter(false, 0);
+        Vec sp14 = mSelFloor[getDefaultCurFloorPos()]->getGlobalVtxCenter(true, 0);
         mpDrawBg->mpDrawCursor->setPos(sp14.x + field_0x104, sp14.y, mSelFloor[getDefaultCurFloorPos()]->getPanePtr(), 1);
         field_0x17d = 0;
     }
@@ -2742,15 +2752,18 @@ void dMenu_Dmap_c::zoomIn_init_proc() {
 
     if (mpDrawBg->field_0xdd3 != 0xFF) {
         mMapCtrl[0]->initZoomIn(10, mpDrawBg->field_0xdb4, mpDrawBg->field_0xdb8);
+        mMapCtrl[1]->initZoomIn(10, mpDrawBg->field_0xdb4, mpDrawBg->field_0xdb8);
 
         if (field_0x182 != 0) {
             field_0x182 = 0;
         }
     } else if (field_0x182 != 0) {
         mMapCtrl[0]->initZoomIn(10);
+        mMapCtrl[1]->initZoomIn(10);
         field_0x182 = 0;
     } else {
         mMapCtrl[0]->initZoomInCenterHold(10);
+        mMapCtrl[1]->initZoomInCenterHold(10);
     }
 
     mpDrawBg->iconScaleAnmInit(0.0f, 1.0f, 10);
@@ -2789,6 +2802,7 @@ void dMenu_Dmap_c::zoomIn_proc() {
 void dMenu_Dmap_c::zoomOut_init_proc() {
     Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_ZOOMOUT, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
     mMapCtrl[0]->initZoomOut(10);
+    mMapCtrl[1]->initZoomOut(10);
     mpDrawBg->iconScaleAnmInit(1.0f, 0.0f, 10);
 
     field_0x184 = 1;
