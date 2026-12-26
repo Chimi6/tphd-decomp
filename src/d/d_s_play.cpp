@@ -831,7 +831,7 @@ static int dScnPly_Delete(dScnPly_c* i_this) {
     #if VERSION == VERSION_SHIELD_DEBUG
     dPath_Dt();
     #endif
-    dStage_Delete();
+    dStage_Delete(i_this->mPutSave);
 
     dComIfGp_event_remove();
 

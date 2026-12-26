@@ -5710,3 +5710,5 @@ address,file,name
 0249DB4C,,_ZN13daNpcF_Path_c10getNextPosER4cXyz
 0286F340,src/d/actor/d_a_obj_wind_stone.cpp,_ZL24daWindStone_c_createHeapP10fopAc_ac_c
 0286F220,,_ZN13daWindStone_c10createHeapEv
+020136A0,,_ZN12dAttention_cD1Ev
+020136A0,,_ZN12dAttention_cD2Ev

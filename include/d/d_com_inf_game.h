@@ -937,9 +937,6 @@ public:
     /* 0x03F90 */ dEvt_control_c mEvent;
     /* 0x040C0 */ dEvent_manager_c mEvtManager;
     /* 0x04780 */ dAttention_c mAttention;
-    #if PLATFORM_WII || VERSION == VERSION_SHIELD
-    /* 0x04C9C */ u8 unk_0x4c9c[8];
-    #endif
     /* 0x04C9C */ dVibration_c mVibration;
     /* 0x04D2C */ u8 field_0x4d2c[4];
     /* 0x04D30 */ JKRArchive* mFieldMapArchive2;
