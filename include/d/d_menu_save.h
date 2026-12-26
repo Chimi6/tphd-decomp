@@ -33,7 +33,7 @@ public:
     }
 
     virtual void draw();
-    virtual ~dDlst_MenuSaveExplain_c() {}
+    virtual ~dDlst_MenuSaveExplain_c();
 
     // HD: the guide of the buttons instead of the message window
     /* 0x4 */ J2DScreen* mpScrn;
@@ -360,10 +360,10 @@ public:
     bool amiiboMoveAnm();
     void reportMoveAnmInitSet(int, int);
     bool reportMoveAnm();
-    void yesnoReset();
+    void yesnoReset(u8 i_type);
     bool getTouchTag(u64* o_tag);
-    void setTouchYesNo(u64 i_tag);
-    void setTouchFile(u64 i_tag);
+    u8 setTouchYesNo(u64 i_tag);
+    u8 setTouchFile(u64 i_tag);
     void errMsgClose();
     static bool isTouch();
     void _draw();
@@ -518,7 +518,7 @@ public:
     /* 0x10A8 */ CPaneMgr* mGuideAtxtPane;
     /* 0x10AC */ CPaneMgr* mGuideBtxtPane;
 
-    /* 0x10B0 */ virtual ~dMenu_save_c() {}
+    /* 0x10B0 */ virtual ~dMenu_save_c();
 };
 
 #endif /* D_MENU_D_MENU_SAVE_H */

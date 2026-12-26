@@ -20,6 +20,8 @@
 #include "d/d_msg_scrn_explain.h"
 #include "JSystem/J2DGraph/J2DAnmLoader.h"
 #include "f_op/f_op_msg_mng.h"
+#include "d/actor/d_a_player.h"
+#include "d/d_map_path_dmap.h"
 #include "d/d_cursor_mng.h"
 #include "d/d_hd_pad.h"
 #include "d/d_hd_screen.h"
@@ -49,7 +51,26 @@ extern "C" int SYSSwitchToEManual();  // the electronic manual of the console
 int func_02BDE9B0();
 int func_02BDE9F8();
 int func_02003148();
-void dMenu_save_setReturnPlace();  // 02A02028, not written yet
+int func_02ABAC38(int);  // HD: gives a room number of the trial of the figures, it seems
+
+// HD: keeps the player's place and goes to the trial that a figure opens; the name is ours
+void dMenu_save_setReturnPlace() {
+    dSv_savePoint_c& savePoint = g_dComIfG_gameInfo.info.getSavedata().getSavePoint();
+    savePoint.init();
+    fopAc_ac_c* player = dComIfGp_getLinkPlayer();
+    if (player != NULL) {
+        s8 floor = dMapInfo_c::calcFloorNo(player->current.pos.y, true, player->current.roomNo);
+        s8 layer = dComIfG_play_c::getLayerNo(0);
+        savePoint.set(dComIfGp_getStartStageName(), &player->current.pos, player->current.roomNo,
+                      floor, dComIfGp_getStartStageLayer(), dComIfGp_getStartStagePoint(), layer);
+    }
+
+    dComIfGp_setNextStage("D_SB11", 0, func_02ABAC38(1), -1, 0.0f, 0, 1, 0, 0, 1, 0);
+    g_dComIfG_gameInfo.info.getRestart().setLastSceneInfo(20.0f, 0, 0);
+    dComIfGs_setTurnRestart(dComIfGs_getTurnRestartPos(), 0, 0,
+                            daPy_py_c::setParamData(0, 1, 0xCA, 0));
+    dComIfGs_setLife(dComIfGs_getMaxLife());
+}
 
 dMs_HIO_c::dMs_HIO_c() {
     mDisplayWaitFrames = 15;
@@ -130,7 +151,12 @@ dMenu_save_c::dMenu_save_c() {
     field_0x21a1 = 0;
 }
 
+dMenu_save_c::~dMenu_save_c() {
+    dMw_closeMenuUi();
+}
+
 void dMenu_save_c::_create() {
+    OSReport("dMenu_save_c: %d bytes free\n", dComIfGp_getExpHeap2D()->getTotalFreeSize());
     stick = new STControl(2, 2, 1, 1, 0.9f, 0.5f, 0, 0x2000);
     mpMount = mDoDvdThd_mountArchive_c::create("/res/Layout/saveres.arc", 0, NULL);
     displayInit();
@@ -164,7 +190,7 @@ void dMenu_save_c::screenSet() {
     mSaveSel.Scr->setPriority("zelda_file_select2.blo", 0x1100000, mpArchive);
     dPaneClass_showNullPane(mSaveSel.Scr);
 
-    l_baseCsr = new dComIfG_inf_c::baseCsr_c(0, "LEGACY_cursor");
+    l_baseCsr = new dComIfG_inf_c::baseCsr_c(1, "LEGACY_cursor");
     l_baseCsr->create();
     l_csr = new dCsr_mng_c::csr_c("LEGACY_cursor");
     l_csr->set(l_baseCsr, 2, 0, 0);
@@ -1707,29 +1733,105 @@ void dMenu_save_c::openSaveSelect3() {
 }
 
 void dMenu_save_c::saveSelect() {
-    if (!mDoRst::isReset()) {
-        stick->checkTrigger();
+    if (mDoRst::isReset()) {
+        return;
+    }
 
-        if (mDoCPd_c::getTrigA(PAD_1)) {
+    if (mSelectedFile != 0xFF) {
+        mpBookWaku[mSelectedFile]->alphaAnimeLoop(60, 255, 64, 0);
+    }
+    stick->checkTrigger();
+
+    u8 touch = 0xFF;
+    u64 tag;
+    if (getTouchTag(&tag)) {
+        touch = setTouchFile(tag);
+    } else if (isTouch() && l_csr->m_touch_pane != NULL) {
+        touch = mTouchNum;
+    } else {
+        mTouchNum = 0xFF;
+    }
+
+    if (mSelectedFile != 0xFF &&
+        (dMw_A_TRIGGER() || (mTouchNum == mSelectedFile && isTouch() && l_csr->isTouchEnd()))) {
+        dMeter2Info_set2DVibrationM();
+
+        if (mSelectedFile < 3) {
             saveSelectStart();
-        } else if (mDoCPd_c::getTrigB(PAD_1)) {
-            closeSelect();
-        } else if (stick->checkUpTrigger()) {
-            if (mSelectedFile != 0) {
-                mDoAud_seStart(Z2SE_FILE_SELECT_CURSOR, NULL, 0, 0);
-                mLastSelFile = mSelectedFile;
+        } else if (mSelectedFile == 3) {
+            mWaitTimer = 15;
+            mDoAud_seStart(Z2SE_SY_CURSOR_OK, NULL, 0, 0);
+            mMenuProc = PROC_MANUAL_OPEN;
+        } else if (mSelectedFile == 4) {
+            mDoAud_seStart(Z2SE_SY_CURSOR_OK, NULL, 0, 0);
+            headerTxtSet(0x494);
+            selectDataMoveAnmInitSet(2849, 2859);
+            selectWakuAlpahAnmInit(mSelectedFile, 255, 0, g_msHIO.mSelectFrames);
+            yesnoMenuMoveAnmInitSet(2089, 2099, 0);
+            ketteiTxtDispAnmInit(1);
+            questionMoveAnmInitSet(3000, 3010);
+            questionTxtSet(0x146);
+            mMenuProc = PROC_OVERWRITE_DISP;
+        }
+        return;
+    }
+
+    if (dMw_B_TRIGGER()) {
+        closeSelect();
+    } else if (touch != 0xFF) {
+        mLastSelFile = mSelectedFile;
+        mSelectedFile = touch;
+        mPrevSelFile = 0xFF;
+        if (mLastSelFile != mSelectedFile) {
+            mDoAud_seStart(Z2SE_FILE_SELECT_CURSOR, NULL, 1, 0);
+            dMeter2Info_set2DVibration();
+            dataSelectAnmSet();
+            mMenuProc = PROC_SAVE_SELECT_MOVE_ANM;
+        }
+    } else if (dHdPad_isMenuUp()) {
+        if (mSelectedFile != 0) {
+            mDoAud_seStart(Z2SE_FILE_SELECT_CURSOR, NULL, 0, 0);
+            mLastSelFile = mSelectedFile;
+            mPrevSelFile = 0xFF;
+            // the manual and the way out are side by side below the last file
+            if (mSelectedFile == 3 || mSelectedFile == 4) {
+                mSelectedFile = 2;
+            } else {
                 mSelectedFile--;
-                dataSelectAnmSet();
-                mMenuProc = PROC_SAVE_SELECT_MOVE_ANM;
             }
-        } else if (stick->checkDownTrigger()) {
-            if (mSelectedFile != 2) {
+            dataSelectAnmSet();
+            mMenuProc = PROC_SAVE_SELECT_MOVE_ANM;
+        }
+    } else if (dHdPad_isMenuDown()) {
+        if (mSelectedFile < 3) {
+            if (mSelectedFile < 2) {
                 mDoAud_seStart(Z2SE_FILE_SELECT_CURSOR, NULL, 0, 0);
-                mLastSelFile = mSelectedFile;
-                mSelectedFile++;
-                dataSelectAnmSet();
-                mMenuProc = PROC_SAVE_SELECT_MOVE_ANM;
+            } else {
+                mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
             }
+            mLastSelFile = mSelectedFile;
+            mPrevSelFile = 0xFF;
+            mSelectedFile++;
+            dataSelectAnmSet();
+            mMenuProc = PROC_SAVE_SELECT_MOVE_ANM;
+        }
+    } else if (dHdPad_isMenuLeft()) {
+        if (mSelectedFile == 4) {
+            mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
+            mLastSelFile = mSelectedFile;
+            mPrevSelFile = 0xFF;
+            mSelectedFile = 3;
+            dataSelectAnmSet();
+            mMenuProc = PROC_SAVE_SELECT_MOVE_ANM;
+        }
+    } else if (dHdPad_isMenuRight()) {
+        if (mSelectedFile == 3) {
+            mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
+            mLastSelFile = mSelectedFile;
+            mPrevSelFile = 0xFF;
+            mSelectedFile = 4;
+            dataSelectAnmSet();
+            mMenuProc = PROC_SAVE_SELECT_MOVE_ANM;
         }
     }
 }
@@ -1798,13 +1900,60 @@ void dMenu_save_c::dataSelectAnmSet() {
 }
 
 void dMenu_save_c::saveSelectMoveAnime() {
-    bool bookWakuAnmComplete = true;
-    bool selWakuAnmComplete = true;
-    bool var_r29 = true;
+    // HD: the cursor can go on while it still moves
+    u8 next = mSelectedFile;
+    if (dHdPad_isMenuUp()) {
+        if (mSelectedFile != 0) {
+            if (mSelectedFile == 3 || mSelectedFile == 4) {
+                next = 2;
+            } else {
+                next = mSelectedFile - 1;
+            }
+        }
+    } else if (dHdPad_isMenuDown()) {
+        if (mSelectedFile < 3) {
+            next = mSelectedFile + 1;
+        }
+    } else if (dHdPad_isMenuLeft()) {
+        if (mSelectedFile == 4) {
+            next = 3;
+        }
+    } else if (dHdPad_isMenuRight()) {
+        if (mSelectedFile == 3) {
+            next = 4;
+        }
+    }
 
+    if (next != mSelectedFile) {
+        if (next < 3) {
+            mDoAud_seStart(Z2SE_FILE_SELECT_CURSOR, NULL, 0, 0);
+        } else {
+            mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
+        }
+
+        // the third place is needed again: finish it at once
+        if (mPrevSelFile != 0xFF) {
+            mpBookWaku[mPrevSelFile]->alphaAnime(1, 255, 0, 1);
+            field_0x74[mPrevSelFile] = SelStartFrameTbl[mPrevSelFile];
+            field_hd_0x58->setFrame(field_0x74[mPrevSelFile]);
+            mpSelData[mPrevSelFile]->getPanePtr()->animationTransform();
+            mpSelData[mPrevSelFile]->getPanePtr()->setAnimation((J2DAnmTransform*)NULL);
+        }
+
+        mPrevSelFile = mLastSelFile != next ? mLastSelFile : 0xFF;
+        mLastSelFile = mSelectedFile;
+        mSelectedFile = next;
+        dataSelectAnmSet();
+        return;
+    }
+
+    bool lastBookEnd = true;
+    bool lastWakuEnd = true;
+    bool lastMoveEnd = true;
     if (mLastSelFile != 0xFF) {
-        bookWakuAnmComplete = mpBookWaku[mLastSelFile]->alphaAnime(g_msHIO.mEffectDispFrames, 255, 0, 1);
-        selWakuAnmComplete = selectWakuAlpahAnm(mLastSelFile);
+        lastBookEnd =
+            mpBookWaku[mLastSelFile]->alphaAnime(g_msHIO.mEffectDispFrames, 255, 0, 1);
+        lastWakuEnd = selectWakuAlpahAnm(mLastSelFile);
 
         if (field_0x74[mLastSelFile] != SelStartFrameTbl[mLastSelFile]) {
             field_0x74[mLastSelFile] -= 2;
@@ -1815,14 +1964,34 @@ void dMenu_save_c::saveSelectMoveAnime() {
 
             field_0x44->setFrame(field_0x74[mLastSelFile]);
             mpSelData[mLastSelFile]->getPanePtr()->animationTransform();
-            var_r29 = false;
+            lastMoveEnd = false;
         }
     }
 
-    bool var_r28 = true;
-    bool var_r27 = true;
+    bool prevBookEnd = true;
+    bool prevWakuEnd = true;
+    bool prevMoveEnd = true;
+    if (mPrevSelFile != 0xFF) {
+        prevBookEnd =
+            mpBookWaku[mPrevSelFile]->alphaAnime(g_msHIO.mEffectDispFrames, 255, 0, 1);
+        prevWakuEnd = selectWakuAlpahAnm(mPrevSelFile);
+
+        if (field_0x74[mPrevSelFile] != SelStartFrameTbl[mPrevSelFile]) {
+            field_0x74[mPrevSelFile] -= 2;
+
+            if (field_0x74[mPrevSelFile] < SelStartFrameTbl[mPrevSelFile]) {
+                field_0x74[mPrevSelFile] = SelStartFrameTbl[mPrevSelFile];
+            }
+
+            field_hd_0x58->setFrame(field_0x74[mPrevSelFile]);
+            mpSelData[mPrevSelFile]->getPanePtr()->animationTransform();
+            prevMoveEnd = false;
+        }
+    }
+
+    bool bookEnd = true;
     if (mSelectedFile != 0xFF) {
-        var_r28 = mpBookWaku[mSelectedFile]->alphaAnime(g_msHIO.mEffectDispFrames, 0, 0xFF, 1);
+        bookEnd = mpBookWaku[mSelectedFile]->alphaAnime(g_msHIO.mEffectDispFrames, 0, 255, 1);
 
         if (field_0x74[mSelectedFile] != SelEndFrameTbl[mSelectedFile]) {
             field_0x74[mSelectedFile] += 2;
@@ -1833,48 +2002,77 @@ void dMenu_save_c::saveSelectMoveAnime() {
 
             field_0x40->setFrame(field_0x74[mSelectedFile]);
             mpSelData[mSelectedFile]->getPanePtr()->animationTransform();
-            var_r27 = false;
+            return;
         }
     }
 
-    if (bookWakuAnmComplete == true && selWakuAnmComplete == true && var_r29 == true && var_r28 == true &&
-        var_r27 == true) {
+    if (lastBookEnd && lastWakuEnd && lastMoveEnd && bookEnd && prevBookEnd && prevWakuEnd &&
+        prevMoveEnd)
+    {
         if (mSelectedFile != 0xFF) {
             mpSelData[mSelectedFile]->getPanePtr()->setAnimation((J2DAnmTransform*)NULL);
+            mpBookWaku[mSelectedFile]->alphaAnimeStart(0);
             selFileCursorShow();
         }
 
         if (mLastSelFile != 0xFF) {
             mpSelData[mLastSelFile]->getPanePtr()->setAnimation((J2DAnmTransform*)NULL);
         }
+
+        if (mPrevSelFile != 0xFF) {
+            mpSelData[mPrevSelFile]->getPanePtr()->setAnimation((J2DAnmTransform*)NULL);
+        }
         mMenuProc = PROC_SAVE_SELECT;
     }
 }
 
 void dMenu_save_c::saveYesNoSelect() {
-    if (!mDoRst::isReset()) {
-        stick->checkTrigger();
+    if (mDoRst::isReset()) {
+        return;
+    }
 
-        if (mDoCPd_c::getTrigA(PAD_1)) {
-            yesnoSelectStart();
-        } else if (mDoCPd_c::getTrigB(PAD_1)) {
-            yesnoCancelAnmSet();
-        } else if (stick->checkRightTrigger()) {
-            if (mYesNoCursor != CURSOR_NO) {
-                mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
-                mYesNoPrevCursor = mYesNoCursor;
-                mYesNoCursor = CURSOR_NO;
-                yesnoSelectAnmSet(0);
-                mMenuProc = PROC_YES_NO_CURSOR_MOVE_ANM;
-            }
-        } else if (stick->checkLeftTrigger()) {
-            if (mYesNoCursor != CURSOR_YES) {
-                mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
-                mYesNoPrevCursor = mYesNoCursor;
-                mYesNoCursor = CURSOR_YES;
-                yesnoSelectAnmSet(0);
-                mMenuProc = PROC_YES_NO_CURSOR_MOVE_ANM;
-            }
+    stick->checkTrigger();
+
+    u8 touch = 0xFF;
+    u64 tag;
+    if (getTouchTag(&tag)) {
+        touch = setTouchYesNo(tag);
+    } else if (isTouch() && l_csr->m_touch_pane != NULL) {
+        touch = mTouchNum;
+    } else {
+        mTouchNum = 0xFF;
+    }
+
+    if (mYesNoCursor != 0xFF &&
+        (dMw_A_TRIGGER() || (mTouchNum == mYesNoCursor && isTouch() && l_csr->isTouchEnd()))) {
+        dMeter2Info_set2DVibrationM();
+        yesnoSelectStart();
+    } else if (dMw_B_TRIGGER()) {
+        yesnoCancelAnmSet();
+    } else if (touch != 0xFF) {
+        mYesNoPrevCursor = mYesNoCursor;
+        mYesNoCursor = touch;
+        if (mYesNoPrevCursor != mYesNoCursor) {
+            mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 1, 0);
+            dMeter2Info_set2DVibration();
+            yesnoSelectAnmSet(0);
+            mMenuProc = PROC_YES_NO_CURSOR_MOVE_ANM;
+        }
+    } else if (dHdPad_isMenuRight()) {
+        if (mYesNoCursor != CURSOR_NO) {
+            mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
+            mYesNoPrevCursor = mYesNoCursor;
+            mYesNoCursor = CURSOR_NO;
+            yesnoSelectAnmSet(0);
+            mMenuProc = PROC_YES_NO_CURSOR_MOVE_ANM;
+        }
+    } else if (dHdPad_isMenuLeft()) {
+        if (mYesNoCursor != CURSOR_YES) {
+            mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
+            mYesNoPrevCursor = mYesNoCursor;
+            mYesNoCursor = CURSOR_YES;
+            yesnoSelectAnmSet(0);
+            mMenuProc = PROC_YES_NO_CURSOR_MOVE_ANM;
         }
     }
 }
@@ -2136,10 +2334,13 @@ bool dMenu_save_c::errYesNoSelect(u8 param_0, u8 param_1) {
 
     stick->checkTrigger();
 
+    u8 touch = 0xFF;
     u64 tag;
     if (getTouchTag(&tag)) {
-        setTouchYesNo(tag);
-    } else if (!isTouch() || l_csr->m_touch_pane == NULL) {
+        touch = setTouchYesNo(tag);
+    } else if (isTouch() && l_csr->m_touch_pane != NULL) {
+        touch = mTouchNum;
+    } else {
         mTouchNum = 0xFF;
     }
 
@@ -2159,9 +2360,9 @@ bool dMenu_save_c::errYesNoSelect(u8 param_0, u8 param_1) {
         return true;
     }
 
-    if (mTouchNum != 0xFF) {
+    if (touch != 0xFF) {
         mYesNoPrevCursor = mYesNoCursor;
-        mYesNoCursor = mTouchNum;
+        mYesNoCursor = touch;
         if (mYesNoPrevCursor != mYesNoCursor) {
             dMeter2Info_set2DVibration();
             errCurMove(param_0, 1);
@@ -2471,7 +2672,9 @@ bool dMenu_save_c::yesnoSelectMoveAnm(u8 param_0) {
         }
     }
 
-    if (var_r30 == true && var_r7 == true) {
+    // HD: waits for the text of the A button too
+    bool isTxtEnd = ketteiTxtDispAnm();
+    if (var_r30 == true && var_r7 == true && isTxtEnd == true) {
         if (mYesNoPrevCursor != 0xFF) {
             mpNoYes[mYesNoPrevCursor]->getPanePtr()->setAnimation((J2DAnmTransform*)NULL);
         }
@@ -2939,30 +3142,32 @@ bool dMenu_save_c::getTouchTag(u64* o_tag) {
     return true;
 }
 
-void dMenu_save_c::setTouchYesNo(u64 i_tag) {
-    static u64 const l_yesnoTag[2] = {MULTI_CHAR('N_no'), MULTI_CHAR('N_yes')};
+u8 dMenu_save_c::setTouchYesNo(u64 i_tag) {
+    static u64 const l_yesnoTag[2] = {MULTI_CHAR('N_no'), MULTI_CHAR('N_w_yes')};
 
     for (int i = 0; i < 2; i++) {
         if (i_tag == l_yesnoTag[i]) {
             mTouchNum = i;
-            return;
+            return mTouchNum;
         }
     }
 
     mTouchNum = 0xFF;
+    return mTouchNum;
 }
 
-void dMenu_save_c::setTouchFile(u64 i_tag) {
+u8 dMenu_save_c::setTouchFile(u64 i_tag) {
     static u64 const l_fileTag[5] = {MULTI_CHAR('N_sel_00'), MULTI_CHAR('N_sel_01'), MULTI_CHAR('N_sel_02'), MULTI_CHAR('N_sel_03'), MULTI_CHAR('N_sel_04')};
 
     for (int i = 0; i < 5; i++) {
         if (i_tag == l_fileTag[i]) {
             mTouchNum = i;
-            return;
+            return mTouchNum;
         }
     }
 
     mTouchNum = 0xFF;
+    return mTouchNum;
 }
 
 // HD: the texts next to the pictures of the buttons
@@ -3152,12 +3357,12 @@ void dMenu_save_c::reportAccept() {
 }
 
 // HD: puts both buttons back to where they start
-void dMenu_save_c::yesnoReset() {
+void dMenu_save_c::yesnoReset(u8 i_type) {
     for (int i = 0; i < 2; i++) {
         mNoYesBase[i]->setAlpha(0);
         mNoYesGold[i]->setAlpha(0);
         mNoYesGold2[i]->setAlpha(0);
-        field_0x40->setFrame(YnSelStartFrameTbl[i][0]);
+        field_0x40->setFrame(YnSelStartFrameTbl[i][i_type]);
         mpNoYes[i]->getPanePtr()->setAnimation(field_0x40);
         mpNoYes[i]->getPanePtr()->animationTransform();
         mpNoYes[i]->getPanePtr()->setAnimation((J2DAnmTransform*)NULL);
@@ -3199,11 +3404,17 @@ void dMenu_save_c::_draw2() {
     }
 }
 
+dDlst_MenuSaveExplain_c::~dDlst_MenuSaveExplain_c() {
+    delete mpScrn;
+}
+
 void dDlst_MenuSaveExplain_c::draw() {
     mpScrn->draw(0.0f, 0.0f, dComIfGp_getCurrentGrafPort());
 }
 
-
 void dDlst_MenuSave_c::draw() {
     Scr->draw(0.0f, 0.0f, dComIfGp_getCurrentGrafPort());
+    if (field_0x14 != NULL) {
+        mMsgString->drawOutFont(field_0x14, -1.0f);
+    }
 }
