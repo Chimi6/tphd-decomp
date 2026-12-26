@@ -336,51 +336,54 @@ extern BOOL __OSInReboot;
 #define ASSERT(cond) ASSERTLINE(__LINE__, cond)
 
 static inline u8 __OSf32tou8(__REGISTER f32 in) {
+#if !defined(__MWERKS__)
+	// the quantised store cuts off and stops at the ends of the range
+	return in <= 0.0f ? 0 : in >= 255.0f ? 255 : (u8)in;
+#else
 	f32 a;
 	__REGISTER f32* ptr = &a;
 	u8 r;
 
-#if defined(__MWERKS__)
 	asm { psq_st in, 0(ptr), 1, 2 };
-#else
-# pragma unused(in)
-#endif
 
 	r = *(u8 *)ptr;
 
 	return r;
+#endif
 }
 
 static inline u16 __OSf32tou16(__REGISTER f32 in) {
+#if !defined(__MWERKS__)
+	// the quantised store cuts off and stops at the ends of the range
+	return in <= 0.0f ? 0 : in >= 65535.0f ? 65535 : (u16)in;
+#else
 	f32 a;
 	__REGISTER f32* ptr = &a;
 	u16 r;
 
-#if defined(__MWERKS__)
 	asm { psq_st in, 0(ptr), 1, 3 };
-#else
-# pragma unused(in)
-#endif
 
 	r = *(u16 *)ptr;
 
 	return r;
+#endif
 }
 
 static inline s16 __OSf32tos16(__REGISTER f32 in) {
+#if !defined(__MWERKS__)
+	// the quantised store cuts off and stops at the ends of the range
+	return in <= -32768.0f ? -32768 : in >= 32767.0f ? 32767 : (s16)in;
+#else
 	f32 a;
 	__REGISTER f32* ptr = &a;
 	s16 r;
 
-#if defined(__MWERKS__)
 	asm { psq_st in, 0(ptr), 1, 5 };
-#else
-# pragma unused(in)
-#endif
 
 	r = *(s16*)ptr;
 
 	return r;
+#endif
 }
 
 static inline f32 __OSu16tof32(__REGISTER u16 const* arg) {
@@ -402,8 +405,7 @@ static inline f32 __OSs16tof32(__REGISTER s16 const* arg) {
 #if defined(__MWERKS__)
 	asm { psq_l ret, 0(arg), 1, 5 };
 #else
-# pragma unused(arg)
-	ret = 0;
+	ret = *arg;
 #endif
 
 	return ret;
