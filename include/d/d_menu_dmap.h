@@ -115,7 +115,7 @@ public:
     /* 0xCD8 */ J2DScreen* mFloorScreen;
     /* 0xCDC */ dSelect_cursor_c* mpDrawCursor;
     /* 0xCE0 */ J2DPicture* mMapPane;
-    /* 0xCE4 */ J2DPicture* field_hd_0xce4[2];  // HD: set in mapScreenInit
+    /* 0xCE4 */ J2DPicture* mpMapPicture[2];  // HD: TV and GamePad
     /* 0xCEC */ dMsgString_c* mString;
     /* 0xCF0 */ CPaneMgrAlphaMorf* mpBaseRoot;
     /* 0xCF4 */ CPaneMgrAlphaMorf* mpMapRoot[2];
@@ -132,7 +132,7 @@ public:
     /* 0xD24 */ CPaneMgr* mpMapSpace[2];
     /* 0xD2C */ CPaneMgr* mpButtonAB[2];
     /* 0xD34 */ CPaneMgr* mpButtonText[2];
-    /* 0xD3C */ CPaneMgr* field_hd_0xd3c[2];  // HD: set in buttonIconScreenInit
+    /* 0xD3C */ J2DPane* field_hd_0xd3c[2];  // HD: set in buttonIconScreenInit
     /* 0xD44 */ dMenu_ItemExplain_c* mpItemExplain;
     /* 0xD48 */ mDoDvdThd_mountArchive_c* mpArchiveMount;
     /* 0xD4C */ JKRArchive* mpArchive;
@@ -247,7 +247,7 @@ public:
     static dMenu_Dmap_c* myclass;
 
 private:
-    /* 0x004 */ dMenu_DmapMapCtrl_c* mMapCtrl;
+    /* 0x000 */ dMenu_DmapMapCtrl_c* mMapCtrl[2];  // HD: TV and GamePad
     /* 0x008 */ dMenu_DmapBg_c* mpDrawBg;
     /* 0x00C */ u8 field_0xc[0x10 - 0xC];
     /* 0x010 */ CPaneMgr* field_0x10;
@@ -309,6 +309,7 @@ private:
     /* 0x183 */ u8 field_0x183;
     /* 0x184 */ bool field_0x184;
     /* 0x185 */ bool field_0x185;
+    /* 0x188 */  // vtable
 };
 
 #endif /* D_MENU_D_MENU_DMAP_H */
