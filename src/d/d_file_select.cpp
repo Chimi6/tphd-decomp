@@ -124,6 +124,8 @@ static dFs_HIO_c g_fsHIO;
 
 // HD: new, the cursor of the menu and the screens it can touch
 static dComIfG_inf_c::baseCsr_c* l_baseCsr;
+bool dHdPad_isExitMenu();  // HD: the action "Exit Menu"
+
 static dCsr_mng_c::csr_c* l_csr;
 static dCsr_mng_c::bloObj_c* l_selObj;
 static dCsr_mng_c::bloObj_c* l_ynObj;
@@ -674,12 +676,14 @@ void dFile_select_c::dataSelect() {
     setBackTxt(1017);
     stick->checkTrigger();
 
-    u8 touchNum = 0xFF;
+    int touchNum = 0xFF;
     u64 tag;
     if (getTouchTag(&tag)) {
         touchNum = getTouchFile(tag);
     } else if (l_csr->m_touch_pane == NULL) {
         mTouchNum = 0xFF;
+    } else {
+        touchNum = mTouchNum;
     }
 
     if (mSelectNum != 0xFF &&
@@ -1145,30 +1149,68 @@ void dFile_select_c::selectDataOpenEraseMove() {
 
 // Handles selecting between copy / start / delete menus in quest log
 void dFile_select_c::menuSelect() {
+    setAcceptTxt(0x40C);
+
+    if ((fileSel.mpDialog != NULL && fileSel.mpDialog->isActive()) || mDoRst::isReset()) {
+        mSelIcon->setAlphaRate(0.0f);
+        return;
+    }
+    mSelIcon->setAlphaRate(1.0f);
     stick->checkTrigger();
 
-    // if a was pressed, do the menu selection process
-    if (mDoCPd_c::getTrigA(PAD_1)) {
+    int touchNum = 0xFF;
+    u64 tag;
+    if (getTouchTag(&tag)) {
+        touchNum = getTouchMenu(tag);
+    } else if (l_csr->m_touch_pane == NULL) {
+        mTouchNum = 0xFF;
+    } else {
+        touchNum = mTouchNum;
+    }
+
+    if (mSelectMenuNum != 0xFF &&
+        (dMw_A_TRIGGER() || (mTouchNum == mSelectMenuNum && l_csr->isTouchEnd())))
+    {
+        dMeter2Info_set2DVibrationM();
         menuSelectStart();
-    } 
-    // if b was pressed, do the menu cancel process
-    else if (mDoCPd_c::getTrigB(PAD_1)) {
+    } else if (dMw_B_TRIGGER()) {
         menuSelectCansel();
-    } else if (stick->checkRightTrigger()) {
-        if (!mIsDataNew[mSelectNum] && mSelectMenuNum != 0) {
+    } else if (touchNum != 0xFF) {
+        bool isMoved = mSelectMenuNum != touchNum;
+        mPrevSelectMenuNum = 0xFF;
+        mLastSelectMenuNum = mSelectMenuNum;
+        mSelectMenuNum = touchNum;
+        if (isMoved) {
+            mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 1, 0);
+            dMeter2Info_set2DVibration();
+            menuSelectAnmSet();  // run the menu selection animation
+            mDataSelProc = DATASELPROC_MENU_SELECT_MOVE_ANM;
+        }
+    } else if (dHdPad_isMenuRight()) {
+        if (mSelectMenuNum != 0) {
             mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
+            mPrevSelectMenuNum = 0xFF;
             mLastSelectMenuNum = mSelectMenuNum;
             mSelectMenuNum--;
             menuSelectAnmSet();  // run the menu selection animation
             mDataSelProc = DATASELPROC_MENU_SELECT_MOVE_ANM;
         }
-    } else if (stick->checkLeftTrigger()) {
-        if (!mIsDataNew[mSelectNum] && mSelectMenuNum != 2) {
+    } else if (dHdPad_isMenuLeft()) {
+        if (mSelectMenuNum != 2) {
             mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
+            mPrevSelectMenuNum = 0xFF;
             mLastSelectMenuNum = mSelectMenuNum;
             mSelectMenuNum++;
             menuSelectAnmSet();  // run the menu selection animation
             mDataSelProc = DATASELPROC_MENU_SELECT_MOVE_ANM;
+        }
+    } else if (dHdPad_isExitMenu()) {
+        // HD: the stamps of the slot
+        if (mFileInfo[mSelectNum]->getStampNum() != 0 &&
+            (mpStamp->mStatus == 0 || mpStamp->mStatus == 2))
+        {
+            mDoAud_seStart(Z2SE_SY_CURSOR_OK, NULL, 0, 0);
+            mDataSelProc = DATASELPROC_STAMP_MOVE;
         }
     }
 }
@@ -1427,7 +1469,7 @@ void dFile_select_c::nameInput() {
         }
         break;
     case 2:
-        dComIfGs_setPlayerName(mpName->getInputStrPtr());
+        strcpy(mSaveData.mSave.getPlayer().getPlayerInfo().getPlayerName(), mpName->getInputStrPtr());
         mpName->hideIcon();
         mFadeTimer = 15;
 
@@ -1462,8 +1504,8 @@ void dFile_select_c::nameInputFade() {
         char name[32];
         headerTxtSet(900, 1, 1);
         dName_getHorseName(name);
-        dComIfGs_setHorseName(name);
-        mpName->setNextNameStr(dComIfGs_getHorseName());
+        strcpy(mSaveData.mSave.getPlayer().getPlayerInfo().getHorseName(), name);
+        mpName->setNextNameStr(name);
         mpName->initial();
 
         mFadeTimer = 15;
@@ -1508,9 +1550,16 @@ void dFile_select_c::nameInput2() {
         mDataSelProc = DATASELPROC_BACK_NAME_INPUT_MOVE0;
         break;
     case 2:
-        dComIfGs_setHorseName(mpName->getInputStrPtr());
-        mIsSelectEnd = true;
-        mDataSelProc = DATASELPROC_NEXT_MODE_WAIT;
+        strcpy(mSaveData.mSave.getPlayer().getPlayerInfo().getHorseName(), mpName->getInputStrPtr());
+        // HD: asks once more before the game starts
+        modoruTxtChange(0);
+        headerTxtSet(0x495, 0, 0);
+        msgTxtSet(0x149);
+        mCommand = 4;
+        nameMoveAnmInitSet(0xd29, 0xd1f);
+        yesnoMenuMoveAnmInitSet(0x491, 0x49b);
+        msgMoveAnmInitSet(0xb21, 0xb2b);
+        mDataSelProc = DATASELPROC_NAME_INPUT_CANCEL_MOVE;
     }
 }
 
@@ -1520,7 +1569,7 @@ void dFile_select_c::backNameInputMove0() {
 
     if (mFadeTimer == 0) {
         headerTxtSet(901, 1, 1);
-        mpName->setNextNameStr(dComIfGs_getPlayerName());
+        mpName->setNextNameStr(mSaveData.mSave.getPlayer().getPlayerInfo().getPlayerName());
         mpName->initial();
         modoruTxtChange(1);
 
@@ -1660,13 +1709,37 @@ void dFile_select_c::setSaveDataForCopySel() {
 }
 
 void dFile_select_c::copyDataToSelect() {
+    setAcceptTxt(0x40C);
     stick->checkTrigger();
 
-    if (mDoCPd_c::getTrigA(PAD_1)) {
+    int touchNum = 0xFF;
+    u64 tag;
+    if (getTouchTag(&tag)) {
+        touchNum = getTouchCopy(tag);
+    } else if (l_csr->m_touch_pane == NULL) {
+        mTouchNum = 0xFF;
+    } else {
+        touchNum = mTouchNum;
+    }
+
+    if (field_0x026b != 0xFF &&
+        (dMw_A_TRIGGER() || (mTouchNum == field_0x026b && l_csr->isTouchEnd())))
+    {
+        dMeter2Info_set2DVibrationM();
         copyDataToSelectStart();
-    } else if (mDoCPd_c::getTrigB(PAD_1)) {
+    } else if (dMw_B_TRIGGER()) {
         copyDataToSelectCansel();
-    } else if (stick->checkUpTrigger()) {
+    } else if (touchNum != 0xFF) {
+        bool isMoved = field_0x026b != touchNum;
+        field_0x026c = field_0x026b;
+        field_0x026b = touchNum;
+        if (isMoved) {
+            mDoAud_seStart(Z2SE_FILE_SELECT_CURSOR, NULL, 1, 0);
+            dMeter2Info_set2DVibration();
+            copyDataToSelectMoveAnmSet();
+            mDataSelProc = DATASELPROC_COPY_DATA_TO_SELECT_MOVE_ANM;
+        }
+    } else if (dHdPad_isMenuUp()) {
         if (field_0x026b != 0) {
             mDoAud_seStart(Z2SE_FILE_SELECT_CURSOR, NULL, 0, 0);
             field_0x026c = field_0x026b;
@@ -1674,12 +1747,14 @@ void dFile_select_c::copyDataToSelect() {
             copyDataToSelectMoveAnmSet();
             mDataSelProc = DATASELPROC_COPY_DATA_TO_SELECT_MOVE_ANM;
         }
-    } else if (stick->checkDownTrigger() && field_0x026b != 1) {
-        mDoAud_seStart(Z2SE_FILE_SELECT_CURSOR, NULL, 0, 0);
-        field_0x026c = field_0x026b;
-        field_0x026b = 1;
-        copyDataToSelectMoveAnmSet();
-        mDataSelProc = DATASELPROC_COPY_DATA_TO_SELECT_MOVE_ANM;
+    } else if (dHdPad_isMenuDown()) {
+        if (field_0x026b != 1) {
+            mDoAud_seStart(Z2SE_FILE_SELECT_CURSOR, NULL, 0, 0);
+            field_0x026c = field_0x026b;
+            field_0x026b = 1;
+            copyDataToSelectMoveAnmSet();
+            mDataSelProc = DATASELPROC_COPY_DATA_TO_SELECT_MOVE_ANM;
+        }
     }
 }
 
@@ -2064,13 +2139,46 @@ void dFile_select_c::yesnoCursorShow() {
 }
 
 void dFile_select_c::YesNoSelect() {
+    setAcceptTxt(0x40C);
+    setBackTxt(0x3F9);
     stick->checkTrigger();
 
-    if (mDoCPd_c::getTrigA(PAD_1)) {
-        yesNoSelectStart();
-    } else if (mDoCPd_c::getTrigB(PAD_1)) {
-        yesnoCancelAnmSet();
-    } else if (stick->checkRightTrigger()) {
+    int touchNum = 0xFF;
+    u64 tag;
+    if (getTouchTag(&tag)) {
+        touchNum = getTouchYesNo(tag);
+    } else if (l_csr->m_touch_pane == NULL) {
+        mTouchNum = 0xFF;
+    } else {
+        touchNum = mTouchNum;
+    }
+
+    if (field_0x0268 != 0xFF &&
+        (dMw_A_TRIGGER() || (mTouchNum == field_0x0268 && l_csr->isTouchEnd())))
+    {
+        dMeter2Info_set2DVibrationM();
+        if (mCommand == 4) {
+            gameStart();
+        } else {
+            yesNoSelectStart();
+        }
+    } else if (dMw_B_TRIGGER()) {
+        if (mCommand == 4) {
+            toNameSelect();
+        } else {
+            yesnoCancelAnmSet();
+        }
+    } else if (touchNum != 0xFF) {
+        bool isMoved = field_0x0268 != touchNum;
+        field_0x0269 = field_0x0268;
+        field_0x0268 = touchNum;
+        if (isMoved) {
+            mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 1, 0);
+            dMeter2Info_set2DVibration();
+            yesnoSelectAnmSet();
+            mDataSelProc = DATASELPROC_YES_NO_CURSOR_MOVE_ANM;
+        }
+    } else if (dHdPad_isMenuRight()) {
         if (field_0x0268 != 0) {
             mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
             field_0x0269 = field_0x0268;
@@ -2078,12 +2186,14 @@ void dFile_select_c::YesNoSelect() {
             yesnoSelectAnmSet();
             mDataSelProc = DATASELPROC_YES_NO_CURSOR_MOVE_ANM;
         }
-    } else if (stick->checkLeftTrigger() && field_0x0268 != 1) {
-        mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
-        field_0x0269 = field_0x0268;
-        field_0x0268 = 1;
-        yesnoSelectAnmSet();
-        mDataSelProc = DATASELPROC_YES_NO_CURSOR_MOVE_ANM;
+    } else if (dHdPad_isMenuLeft()) {
+        if (field_0x0268 != 1) {
+            mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
+            field_0x0269 = field_0x0268;
+            field_0x0268 = 1;
+            yesnoSelectAnmSet();
+            mDataSelProc = DATASELPROC_YES_NO_CURSOR_MOVE_ANM;
+        }
     }
 }
 
@@ -4197,31 +4307,51 @@ void dFile_select_c::MemCardMsgWindowClose() {
 }
 
 bool dFile_select_c::errYesNoSelect() {
-    bool rv = false;
     stick->checkTrigger();
 
-    if (mDoCPd_c::getTrigA(PAD_1)) {
+    int touchNum = 0xFF;
+    u64 tag;
+    if (getTouchTag(&tag)) {
+        touchNum = getTouchYesNo(tag);
+    } else if (l_csr->m_touch_pane == NULL) {
+        mTouchNum = 0xFF;
+    } else {
+        touchNum = mTouchNum;
+    }
+
+    if (dMw_A_TRIGGER() && field_0x0268 != 0xFF) {
+        dMeter2Info_set2DVibrationM();
         if (field_0x0268 != 0) {
             mDoAud_seStart(Z2SE_SY_CURSOR_OK, 0, 0, 0);
         } else {
             mDoAud_seStart(Z2SE_SY_CURSOR_CANCEL, 0, 0, 0);
         }
         mSelIcon->setAlphaRate(0.0f);
-        rv = true;
-    } else if (stick->checkRightTrigger()) {
-        if (field_0x0268) {
+        return true;
+    }
+
+    if (touchNum != 0xFF) {
+        bool isMoved = field_0x0268 != touchNum;
+        field_0x0269 = field_0x0268;
+        field_0x0268 = touchNum;
+        if (isMoved) {
+            dMeter2Info_set2DVibration();
+            errCurMove(1);
+        }
+    } else if (dHdPad_isMenuRight()) {
+        if (field_0x0268 != 0) {
             field_0x0269 = field_0x0268;
             field_0x0268 = field_0x0268 ^ 1;
             errCurMove(0);
         }
-    } else if (stick->checkLeftTrigger()) {
+    } else if (dHdPad_isMenuLeft()) {
         if (field_0x0268 != 1) {
             field_0x0269 = field_0x0268;
             field_0x0268 = field_0x0268 ^ 1;
             errCurMove(0);
         }
     }
-    return rv;
+    return false;
 }
 
 void dFile_select_c::errCurMove(u8 param_1) {
@@ -4374,7 +4504,7 @@ bool dFile_select_c::nameMoveAnm() {
 
         if (field_0x0124 == 0xd1f) {
             field_0x0128 = false;
-            mCpSel.isShow = false;
+            mpName->releaseCursor();
         }
         ret = true;
     }
@@ -4872,6 +5002,7 @@ void dFile_select_c::reloadWait() {
         if (result == 1 && mDoMemCdRWm_TestCheckSumGameData(&mSaveData)) {
             mSaveData.mSave.initHd();
             setSaveDataToGame();
+            g_mapNotMirrored = !dComIfGs_getHeroMode();
             mIsSelectEnd = 1;
         } else {
             mIsNoData[slot] = 1;
@@ -4884,8 +5015,8 @@ void dFile_select_c::reloadWait() {
 void dFile_select_c::stampMove() {
     switch (mpStamp->mStatus) {
     case 0:
-        mpStamp->mFlagsHigh = mFileInfo[mSelectNum]->field_0x50;
-        mpStamp->mFlagsLow = mFileInfo[mSelectNum]->field_0x54;
+        mpStamp->mFlagsHigh = mFileInfo[mSelectNum]->mStampFlags >> 32;
+        mpStamp->mFlagsLow = (u32)mFileInfo[mSelectNum]->mStampFlags;
         mpStamp->_open();
         break;
     case 1:

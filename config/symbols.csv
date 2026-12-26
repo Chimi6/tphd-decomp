@@ -4383,3 +4383,4 @@ address,file,name
 0294C620,,_ZN12dFile_info_c11setLocationEP10dSv_save_c
 0294DAD8,,_ZN12dFile_info_c11setStampNumEP10dSv_save_c
 0294DC74,,_ZN12dFile_info_c11setHeroMarkEP10dSv_save_c
+02A1B2B8,,_Z17dHdPad_isExitMenuv
