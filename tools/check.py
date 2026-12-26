@@ -20,7 +20,7 @@ import sys
 
 import refbuild
 from objfile import Obj
-from rpx import ROOT, Rpx
+from rpx import R_REL24, ROOT, Rpx
 
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
@@ -58,6 +58,7 @@ def pair_up(code):
                 code.setdefault(n.replace(one, two), code[n])
 
 
+ONLY_CALLER = {}  # function -> the one function that calls it
 PINNED = set()  # names from config/symbols.csv
 
 
@@ -592,6 +593,16 @@ class Unit:
             lines.append(f"builtin {self.code['PSMTXCopy']:X} PSMTXCopy")
             lines.append("builtin 2C3682C PSMTXCopy")  # the library has a second one
         lines += [f"inline {x:X}" for x in INLINE]
+        # a function without a name that only one of ours calls is a part of it: the original's compiler did not build it in
+        whole = {self.address(n) for n in self.mine}
+        for a, by in ONLY_CALLER.items():
+            n, top = self.named.get(a), by
+            for _ in range(8):  # a part of a part
+                if top in whole or top not in ONLY_CALLER or self.address(self.named.get(top, "")) == top:
+                    break
+                top = ONLY_CALLER[top]
+            if top in whole and a not in whole and (n is None or self.address(n) != a):
+                lines.append(f"inline {a:X}")
         lines += [f"never {self.where[n]:X}" for n in NEVER if n in self.where]
         for n in RUNTIME:
             if n in self.where:
@@ -1005,6 +1016,23 @@ def startup(rpx, size, builtins):
         os.replace(os.path.join(WORK, p + ".new"), os.path.join(WORK, p + ".bin"))
 
 
+def only_callers(rpx, size):
+    """[(function, the one function that calls it)]; functions with their address in a table are left out"""
+    starts, callers, text = sorted(size), {}, rpx.by_name[".text"]
+    for i, (w,) in enumerate(struct.iter_unpack(">I", text.data[:len(text.data) & ~3])):
+        if w >> 26 == 18 and not w & 2:
+            at = text.addr + 4 * i
+            to = at + ((w & 0x3FFFFFC) ^ 0x2000000) - 0x2000000
+            by = starts[max(bisect.bisect(starts, at) - 1, 0)]
+            if to in size and to != by:
+                callers.setdefault(to, set()).add(by)
+    for s in (".text", ".rodata", ".data"):
+        for _, kind, to, _ in rpx.relocations(s):
+            if kind != R_REL24:
+                callers.pop(to, None)
+    return [(a, *by) for a, by in callers.items() if len(by) == 1]
+
+
 def prepare():
     os.makedirs(WORK, exist_ok=True)
     global ENGINE
@@ -1035,6 +1063,10 @@ def prepare():
         json.dump([found, sorted(twins)], open(out, "w"))
     found, twins = json.load(open(out))
     TWINS.update(twins)
+    out = os.path.join(WORK, "callers.json")
+    if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(os.path.join(ROOT, "build", "functions.json")):
+        json.dump(only_callers(rpx, size), open(out, "w"))
+    ONLY_CALLER.update(json.load(open(out)))
     for n, (z, p) in found.items():
         SIZES[n], HOMES[n] = z, os.path.join(ROOT, p)
     src = os.path.join(ROOT, "tools", "check", "args.cpp")

@@ -26,6 +26,10 @@
 | `written` | no difference found, but some instructions never ran |
 | `verified` | no difference found, and every instruction ran on both sides, in runs that were compared to the end (a jump that never ran does not count: it does nothing by itself) |
 
+What is one function in our source can be several in the original: its compiler kept constructors and long helpers apart.
+A function without a name that is called from one place only is run as a part of its caller. It is listed as `NAME.part`,
+and it is `verified` when the caller was found equal and every instruction of the part ran.
+
 ## How far to trust it
 
 It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 96.2 % of 5,706
