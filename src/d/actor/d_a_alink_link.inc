@@ -441,6 +441,7 @@ int daAlink_c::procCoSubjectivity() {
 
     shape_angle.y += mBodyAngle.y;
     setBodyAngleToCamera();
+    field_0x2fe4 = mCameraAngleY;
     keepSubjectAngle();
     return 1;
 }

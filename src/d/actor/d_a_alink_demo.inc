@@ -764,7 +764,8 @@ void daAlink_c::setDemoData() {
             }
         }
 
-        if (mDemo.getDemoType() == daPy_demo_c::DEMO_TYPE_START_e) {
+        // HD: the mode 95 stays as it is
+        if (mDemo.getDemoMode() != daPy_demo_c::DEMO_UNK_95_e && mDemo.getDemoType() == daPy_demo_c::DEMO_TYPE_START_e) {
             if (mDemo.getDemoMode() == daPy_demo_c::DEMO_UNK_14_e) {
                 if (mDemo.getTimer() != 0) {
                     mDemo.decTimer();
@@ -780,7 +781,9 @@ void daAlink_c::setDemoData() {
             }
             (void)0;
         } else {
-            if (mDemo.getDemoType() == daPy_demo_c::DEMO_TYPE_TOOL_e || (mDemo.getDemoType() == daPy_demo_c::DEMO_TYPE_SYSTEM_e && mAlinkStaffId != -1)) {
+            if (mDemo.getDemoMode() == daPy_demo_c::DEMO_UNK_95_e) {
+                (void)0;
+            } else if (mDemo.getDemoType() == daPy_demo_c::DEMO_TYPE_TOOL_e || (mDemo.getDemoType() == daPy_demo_c::DEMO_TYPE_SYSTEM_e && mAlinkStaffId != -1)) {
                 if (prm0_p != NULL) {
                     mDemo.setParam0(*prm0_p);
                 } else {

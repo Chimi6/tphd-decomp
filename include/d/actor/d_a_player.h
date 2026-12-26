@@ -235,6 +235,7 @@ public:
         DEMO_UNK_92_e,
         DEMO_HORSE_LOOK_DOWN_e,
         DEMO_UNK_94_e,
+        DEMO_UNK_95_e,  // new in HD
         DEMO_LAST_e,
 
         DEMO_NEW_ANM0_e = 0x200,
