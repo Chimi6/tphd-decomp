@@ -1,3 +1,4 @@
+#include "d/d_hd_los.h"
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/d_menu_save.h"
@@ -51,7 +52,6 @@ extern "C" int SYSSwitchToEManual();  // the electronic manual of the console
 int func_02BDE9B0();
 int func_02BDE9F8();
 int func_02003148();
-int func_02ABAC38(int);  // HD: gives a room number of the trial of the figures, it seems
 
 // HD: keeps the player's place and goes to the trial that a figure opens; the name is ours
 void dMenu_save_setReturnPlace() {
@@ -65,7 +65,7 @@ void dMenu_save_setReturnPlace() {
                       floor, dComIfGp_getStartStageLayer(), dComIfGp_getStartStagePoint(), layer);
     }
 
-    dComIfGp_setNextStage("D_SB11", 0, func_02ABAC38(1), -1, 0.0f, 0, 1, 0, 0, 1, 0);
+    dComIfGp_setNextStage("D_SB11", 0, dHdLos_getRoomNo(1), -1, 0.0f, 0, 1, 0, 0, 1, 0);
     g_dComIfG_gameInfo.info.getRestart().setLastSceneInfo(20.0f, 0, 0);
     dComIfGs_setTurnRestart(dComIfGs_getTurnRestartPos(), 0, 0,
                             daPy_py_c::setParamData(0, 1, 0xCA, 0));

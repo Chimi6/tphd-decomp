@@ -60,6 +60,7 @@ def pair_up(code):
 
 ONLY_CALLER = {}  # function -> the one function that calls it
 PINNED = set()  # names from config/symbols.csv
+POINTERS = {"MEMAllocFromDefaultHeapEx", "MEMFreeToDefaultHeap"}  # imported variables: they sit among the imported functions
 
 
 def pair(n):
@@ -110,7 +111,7 @@ def names():
             if r["file"]:
                 local[r["file"], r["name"]] = a
             else:
-                (code if 0x02000000 <= a < 0x10000000 else data)[r["name"]] = a
+                (code if 0x02000000 <= a < 0x10000000 and r["name"] not in POINTERS else data)[r["name"]] = a
     pair_up(code)
     for n in MESSAGES:
         code.pop(n, None)

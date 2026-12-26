@@ -2560,7 +2560,7 @@ address,file,name
 029F2B14,src/d/d_menu_option.cpp,_ZN10JASMemPoolI17Z2SoundHandlePoolED2Ev
 02BFEABC,,_Z19dInputMap_findScaleP11dInputMap_cP16dInputScaleRef_cPKc
 10188BC4,,_ZN6mReCPd5m_padE
-02ABAC38,,_Z13func_02ABAC38i
+02ABAC38,src/d/d_hd_los.cpp,_Z16dHdLos_getRoomNoi
 02AA8434,,_ZN17dSv_turnRestart_c3setERK4cXyzsam
 02A03240,src/d/d_menu_save.cpp,_ZN10dCsr_mng_c5csr_cC2EPKc
 02A0331C,src/d/d_menu_save.cpp,_ZN10dCsr_mng_c8bloObj_cC2Ev
@@ -5265,3 +5265,13 @@ address,file,name
 0209EDDC,,_ZN9daAlink_c23checkUpSwimButtonAcceptEv
 02AFB104,,_ZN14dHdPadScreen_c22checkMetamorphoseTouchEv
 100D5E62,,l_isWarpTouch
+02AB7E2C,src/d/d_hd_los.cpp,_Z20dHdLos_getNextRoomNoi
+02AB7E60,src/d/d_hd_los.cpp,_Z20dHdLos_getPrevRoomNoi
+02AB88DC,src/d/d_hd_los.cpp,_Z15dHdLos_getFloori
+02ABAA94,src/d/d_hd_los.cpp,_ZL8setTablePv
+02ABAAA0,src/d/d_hd_los.cpp,_Z11dHdLos_loadPKc
+02ABABBC,src/d/d_hd_los.cpp,_Z15dHdLos_getStartiP4cXyzP5csXyz
+10169FB8,src/d/d_hd_los.cpp,_ZL7l_table
+10163790,,g_hdLosActive
+02C57400,,MEMAllocFromDefaultHeapEx
+02C57408,,MEMFreeToDefaultHeap

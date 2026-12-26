@@ -10,37 +10,24 @@
 #include "JSystem/JKernel/JKRThread.h"
 #include "d/d_com_inf_game.h"
 #include "m_Do/m_Do_ext.h"
+#include "m_Do/m_Do_hd_fs.h"
 #include "m_Do/m_Do_MemCardRWmng.h"
 #include <cstdio>
 #include <cstring>
 
 // HD: every slot is a file in the storage of the console, reached through the Wii U's save library.
-struct FSClient {
-    u8 data[0x1700];
-};
-
-struct FSCmdBlock {
-    u8 data[0xA80];
-};
-
 struct FSStateChangeParams {
     void (*callback)(FSClient* client, FSCmdBlock* block, s32 state, void* param);
     void* param;
     OSMessageQueue* queue;
 };
 
-#define FS_ERROR_FLAG_NONE 0
 #define FS_ERROR_FLAG_OPEN 8
 
 extern "C" {
-extern void* (*MEMAllocFromDefaultHeapEx)(u32 size, s32 align);
-extern void (*MEMFreeToDefaultHeap)(void* ptr);
 
 void OSSetThreadName(OSThread* thread, const char* name);
 
-s32 FSAddClient(FSClient* client, u32 errorFlags);
-void FSInitCmdBlock(FSCmdBlock* block);
-s32 FSCloseFile(FSClient* client, FSCmdBlock* block, s32 handle, u32 errorFlags);
 s32 FSGetLastError(FSClient* client);
 u32 FSGetErrorCodeForViewer(FSClient* client, FSCmdBlock* block);
 void FSSetStateChangeNotification(FSClient* client, FSStateChangeParams* params);
