@@ -236,6 +236,29 @@ index 39b8e50..866ab01 100644
    Address VTablePtrSrc = This.withElementType(VTableTy);
    llvm::Instruction *VTable = Builder.CreateLoad(VTablePtrSrc, "vtable");
    TBAAAccessInfo TBAAInfo = CGM.getTBAAVTablePtrAccessInfo(VTableTy);
+diff --git a/clang/lib/CodeGen/CGDecl.cpp b/clang/lib/CodeGen/CGDecl.cpp
+index e84e05e..a3d5877 100644
+--- a/clang/lib/CodeGen/CGDecl.cpp
++++ b/clang/lib/CodeGen/CGDecl.cpp
+@@ -10,6 +10,7 @@
+ //
+ //===----------------------------------------------------------------------===//
+ 
++#include "GhsLayout.h"
+ #include "CGBlocks.h"
+ #include "CGCXXABI.h"
+ #include "CGCleanup.h"
+@@ -395,6 +396,10 @@ CodeGenFunction::AddInitializerToStaticVarDecl(const VarDecl &D,
+ 
+   GV->setConstant(
+       D.getType().isConstantStorage(getContext(), true, !NeedsDtor));
++
++  // GHS: a constant table is read, what it holds is never folded into the code.
++  if (ghs::on(getContext()) && GV->isConstant() && D.getType()->isArrayType())
++    GV->setExternallyInitialized(true);
+   GV->replaceInitializer(Init);
+ 
+   emitter.finalize(GV);
 diff --git a/clang/lib/CodeGen/CGExpr.cpp b/clang/lib/CodeGen/CGExpr.cpp
 index d642d46..060e6b7 100644
 --- a/clang/lib/CodeGen/CGExpr.cpp
@@ -486,7 +509,7 @@ index 9e42186..eec19b3 100644
           ++componentIndex) {
        addVTableComponent(vtableElem, layout, componentIndex, rtti,
 diff --git a/clang/lib/CodeGen/CodeGenModule.cpp b/clang/lib/CodeGen/CodeGenModule.cpp
-index a910e5e..1d2f192 100644
+index a910e5e..9ff36a0 100644
 --- a/clang/lib/CodeGen/CodeGenModule.cpp
 +++ b/clang/lib/CodeGen/CodeGenModule.cpp
 @@ -11,6 +11,7 @@
@@ -506,6 +529,17 @@ index a910e5e..1d2f192 100644
    llvm::AttrBuilder B(F->getContext());
  
    if ((!D || !D->hasAttr<NoUwtableAttr>()) && CodeGenOpts.UnwindTables)
+@@ -6610,6 +6613,10 @@ void CodeGenModule::EmitGlobalVarDefinition(const VarDecl *D,
+                   (!NeedsGlobalCtor && !NeedsGlobalDtor &&
+                    D->getType().isConstantStorage(getContext(), true, true)));
+ 
++  // GHS: a constant table is read, what it holds is never folded into the code.
++  if (ghs::on(getContext()) && GV->isConstant() && D->getType()->isArrayType())
++    GV->setExternallyInitialized(true);
++
+   // If it is in a read-only section, mark it 'constant'.
+   if (const SectionAttr *SA = D->getAttr<SectionAttr>()) {
+     const ASTContext::SectionInfo &SI = Context.SectionInfos[SA->getName()];
 diff --git a/clang/lib/CodeGen/GhsLayout.h b/clang/lib/CodeGen/GhsLayout.h
 new file mode 100644
 index 0000000..202d5e8
