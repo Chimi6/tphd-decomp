@@ -1,6 +1,7 @@
 #include "JSystem/JSystem.h" // IWYU pragma: keep
 
 #include "JSystem/JParticle/JPAEmitter.h"
+#include "JSystem/JParticle/JPAMath.h"
 #include "JSystem/JParticle/JPAEmitterManager.h"
 #include "JSystem/JParticle/JPAParticle.h"
 #include "JSystem/JParticle/JPAResourceManager.h"
@@ -124,7 +125,7 @@ void JPABaseEmitter::calcEmitterGlobalPosition(JGeometry::TVec3<f32>* dst) const
     mtx[0][3] = mGlobalTrs.x;
     mtx[1][3] = mGlobalTrs.y;
     mtx[2][3] = mGlobalTrs.z;
-    MTXMultVec(mtx, &mLocalTrs, dst);
+    ASM_MTXMultVec(mtx, &mLocalTrs, dst);
 }
 
 u32 JPABaseEmitter::getCurrentCreateNumber() const {

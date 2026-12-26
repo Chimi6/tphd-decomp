@@ -358,7 +358,10 @@ struct TVec3<f32> : public Vec {
     }
 
     void scaleAdd(__REGISTER f32 sc, const TVec3<f32>& a, const TVec3<f32>& b) {
-        JMAVECScaleAdd(&a, &b, this, sc);
+        // HD: plain code, not JMAVECScaleAdd
+        x = a.x * sc + b.x;
+        y = a.y * sc + b.y;
+        z = a.z * sc + b.z;
     }
 
     void negateInternal(TVec3<f32>* dst) {
