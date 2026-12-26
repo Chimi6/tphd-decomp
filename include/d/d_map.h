@@ -195,6 +195,8 @@ public:
     f32 getPackX() const { return mPackX; }
     int getStayRoomNo() const { return mStayRoomNo; }
     f32 getCenterZ() const { return mCenterZ; }
+    int getZoom() const { return mZoom; }
+    void setZoom(int i_zoom) { mZoom = i_zoom; }
 
     static dMap_c* m_mySelfPointer;
 

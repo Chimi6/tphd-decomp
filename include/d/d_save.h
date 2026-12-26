@@ -162,6 +162,7 @@ public:
     void setMagic(u8 i_magic) { mMagic = i_magic; }
     u8 getTransformStatus() const { return mTransformStatus; }
     void setTransformStatus(u8 i_status) { mTransformStatus = i_status; }
+    void setMapZoom(u8 i_zoom) { unk31[0] = i_zoom; }  // HD: of the map on the GamePad
 
 private:
     /* 0x00 */ u16 field_hd_0x0;  // HD: new; 1 in a new save
