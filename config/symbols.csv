@@ -443,6 +443,7 @@ address,file,name
 02AC89E8,,_Z23dTimer_createStockTimerv
 02A210DC,,_ZN9dMeter2_c22alphaAnimeTouchSubMenuEv
 02A4B26C,,_ZN14dMeterHaihai_cC1Eh
+02A4C7D8,,_ZN14dMeterHaihai_c10drawHaihaiEhffff
 02A38044,,_Z32dMeter2Info_isTouchAreaAvailablev
 029EFD28,,_ZN16dMenuMapCommon_c13clearIconInfoEv
 029EFDC0,,_ZN16dMenuMapCommon_cC2Ev
@@ -617,7 +618,7 @@ address,file,name
 029C1AA0,,_ZN14dMenu_DmapBg_c15mapIconScaleSetEh
 029C1AE4,,_ZN14dMenu_DmapBg_c16setAButtonStringEj
 029C1D44,,_ZN14dMenu_DmapBg_c16setBButtonStringEj
-029C1FA4,,_ZN14dMenu_DmapBg_c16setCButtonStringEj
+029C1FA4,,_ZN14dMenu_DmapBg_c16setCButtonStringEm
 029C2244,,_ZN14dMenu_DmapBg_c16setJButtonStringEj
 029C2250,,_ZN14dMenu_DmapBg_c13createExplainEv
 029BF338,,_ZN14dMenu_DmapBg_c10drawCursorEv
