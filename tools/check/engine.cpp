@@ -47,6 +47,8 @@ vector<u32> dictionary;
 u32 helper_lo = 0, helper_hi = 0;  // the compiler's shared "save/restore registers" routines: part of the caller
 bool helper(u32 a) { return a >= helper_lo && a < helper_hi; }
 
+Image begun, begun_mask;  // objects the start of the program fills: their values, and which bytes those are
+std::unordered_map<u32, u32> alias;  // a second copy of a library function -> the first
 const Image* image_at(u32 a) { for (auto& i : images) if (a >= i.addr && a - i.addr < i.data.size()) return &i; return nullptr; }
 
 // bytes our code reads as a bool: whatever else the input is, these are 0 or 1, as they are in the game
@@ -54,11 +56,12 @@ std::set<u32> bools; std::bitset<4096> bool_pages;
 u32 with_bools(u32 a, u32 v) { if (bool_pages[a >> 12 & 4095]) for (int k = 0; k < 4; k++) if (bools.count(a + k)) { int sh = 24 - 8 * k; u32 b = (v >> sh & 0xFF) != 0; v = (v & ~(0xFFu << sh)) | b << sh; } return v; }
 
 struct Key { u8 kind; u32 a; bool operator<(const Key& o) const { return kind != o.kind ? kind < o.kind : a < o.a; } };  // 1 memory word, 2 gpr arg, 3 call result, 4 fpr arg, 5 fpr result
-struct Input { u64 seed = 0; bool mutate = false; std::map<Key, u32> set; };
+struct Input { u64 seed = 0; bool mutate = false, solid = false; std::map<Key, u32> set; };  // solid: calls return objects and no word of memory is null
 
 float nice(u64 h) { static const float t[] = {0, 1, -1, 0.5f, 2, 10, 100, -10, 0.1f, 1000, -0.25f, 30, 3.5f, -200, 45, 0.01f};
     float f = t[h & 15]; return (h >> 4 & 3) ? f : f + (float)(s32)(h >> 8 & 0xFFF) / 64.0f - 32.0f; }
 u32 heap_ptr(u64 h) { return HEAP + (u32)(h % 4096) * 0x400; }
+u32 object(u64 h) { return HEAP + 0x200000 + (u32)(mix(h) % 256) * 0x1000; }
 u32 plausible(u64 h) { u32 k = h % 100; u64 v = h >> 8;
     if (k < 24) return 0; if (k < 40) return v % 17; if (k < 45) return ~0u; if (k < 62) return f2u(nice(v));
     if (k < 80) return heap_ptr(v); if (k < 86) return (u32)(v % 9) << 16 | (u32)(v >> 8) % 9;
@@ -89,7 +92,8 @@ struct Machine {
         auto s = in.set.find({1, a}); if (s != in.set.end()) return with_bools(a, s->second);
         if (auto* i = image_at(a)) { u32 v = 0; for (int k = 0; k < 4; k++) { u32 o = a + k - i->addr; v = v << 8 | (o < i->data.size() ? i->data[o] : 0); }
             return v; }
-        return startup ? 0 : with_bools(a, plausible(mix(in.seed ^ (u64)a << 20))); }
+        if (startup) return 0; u32 v; if (u32 o = a - begun.addr; o + 4 <= begun_mask.data.size() && begun_mask.data[o]) { v = 0; for (int k = 0; k < 4; k++) v = v << 8 | begun.data[o + k]; return v; }
+        v = plausible(mix(in.seed ^ (u64)a << 20)); return with_bools(a, v || !in.solid ? v : object(a)); }
     // what call n does to memory in the "mutate" runs: decided by the address alone, so both sides see the same
     bool changes(u32 a, u32 n) { if (mix(in.seed + n * 7919 + ((u64)a << 24)) % 6) return false; auto* i = image_at(a); return !(i && i->constant); }
     u32 changed(u32 a, u32 n) { return with_bools(a, plausible(mix(in.seed * 5 + n * 104729 + ((u64)a << 21)))); }
@@ -127,6 +131,7 @@ struct Machine {
     const vector<Call>* ours = nullptr;  // for the original: what our calls know about their targets
     static u32 narrow(u32 v, int less) { switch (less) { case 1: return (v ^ v >> 16) & 1; case 2: return (u32)(s32)(int8_t)v; case 3: return v & 0xFF; case 4: return (u32)(s32)(int16_t)v; case 5: return v & 0xFFFF; } return v; }
     void call(u32 target, bool indirect) {
+        if (auto q = alias.find(target); q != alias.end()) target = q->second;
         auto bi = builtins.find(target);
         if (bi != builtins.end()) { u32 keep = r[3]; builtin(bi->second); if (bi->second == "strlen" || bi->second == "strcmp") keep = r[3]; clobber(target); r[3] = keep; og[3] = {}; return; }
         Call c; c.target = target; c.indirect = indirect; c.written = wrote; c.at = pc; c.log = log.size(); c.hint = hint; if (hint >= 0) c.fills = hints; hint = -1;
@@ -144,7 +149,7 @@ struct Machine {
         int less = s != sigs.end() ? s->second.less : 0, know = ours && n < ours->size() ? (*ours)[n].hint : c.hint;
         if (s == sigs.end() && know >= 0) less = know >> 8 & 7;
         int back = sideB || s == sigs.end() ? 0 : s->second.back;  // 1: nothing, 2: a float, 3: a word, 4: two words
-        if (back == 0 || back >= 3) { r[3] = narrow(res(3, plausible(mix(h + 1))), less); og[3] = {}; og[3].kind = 3; og[3].a = n; }
+        if (back == 0 || back >= 3) { r[3] = narrow(res(3, in.solid ? object(h) : plausible(mix(h + 1))), less); og[3] = {}; og[3].kind = 3; og[3].a = n; }
         if (back == 0 || back == 4) { r[4] = plausible(mix(h + 2)); og[4] = {}; }
         if (back == 1 || back >= 3) { wrote = 0; return; }
         float fr = u2f(res(5, f2u(nice(mix(h + 3))))); f[1] = {fr, fr}; of[1] = {}; of[1].kind = 5; of[1].a = n; wrote = 0; }
@@ -357,6 +362,7 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
         for (int k = 0; k < std::min(g, 8); k++) if (uses >> k & 1 && !(s == sigs.end() && q.hint >= 0 && k & 1 && q.hint >> (12 + k / 2) & 1) && p.r[k] != q.r[k] && !(in_stack(p.r[k]) && in_stack(q.r[k]))) {
             u32 x = p.r[k], y = q.r[k]; const Image *ix = image_at(x), *iy = image_at(y); bool eq = false;
             if (ix && iy && ix->constant && iy->constant) { size_t n = 0, end = 256; auto z = objects.upper_bound(y); if (z != objects.begin() && y < (--z)->first + z->second) end = std::min<size_t>(end, z->first + z->second - y); for (eq = true; n < end; n++) { u8 m = a.rd8(x + n), o = b.rd8(y + n); if (m != o) { eq = n >= 12 && s != sigs.end(); break; } if (!m) break; } }  // the same text or constant at another address
+            if (ix && iy && !ix->constant && iy->constant) if (auto z = objects.upper_bound(y); z != objects.begin() && (--z)->first == y && z->second >= 2 && z->second <= 4096) { eq = true; for (u32 n = 0; n < z->second && eq; n++) eq = a.rd8(x + n) == b.rd8(y + n); }  // the same list, though not a constant
             if (!eq) { snprintf(t, 400, "call %zu to %08X (from %08X): argument r%d is %08X, ours %08X", i, p.target, p.at, 3 + k, x, y); d.text = t; return false; } }
         for (int k = 0; k < std::min(f, 8); k++) if (uses >> (8 + k) & 1 && !close(p.f[k], q.f[k])) { snprintf(t, 400, "call %zu to %08X (from %08X): argument f%d is %g, ours %g", i, p.target, p.at, 1 + k, p.f[k], q.f[k]); d.text = t; return false; } else if (p.f[k] != q.f[k]) approx = true;
         if (!segment(p.log, q.log, "at call", i)) return false; }
@@ -388,7 +394,7 @@ void check(const Fn& fn, int runs, bool verbose) {
                     else for (u32 x : {d.ta, d.tb}) if (x && !expand.count(x) && !never.count(x) && func_size.count(x) && func_size[x] <= (never.count(d.tb) ? 0x2000 : 0x400) && x != fn.a) { bool other = false; for (auto& c : (x == d.ta ? b : a).calls) other |= c.target == x; if (!other || (x == d.ta && never.count(d.tb))) { t = x; break; } }
                     if (t) { if (first.size() < 4000) first += (first.empty() ? "" : "\nFIRST ") + d.text; expand.insert(t); continue; } }
                 if (b.loose) { skipped++; faults["read past a table"]++; break; }
-                if (a.null_write) { skipped++; faults["wrote through null"]++; break; }
+                if (a.null_write) { skipped++; faults["wrote through null"]++; if (!in.solid) { Input n = in; n.solid = true; n.mutate = false; queue.push_front(n); } break; }
                 if (a.nan || b.nan) { skipped++; faults["compared not-a-number"]++; break; }
                 if (in.mutate) { if (!order++) other = d.text; break; }
                 why = d.text + " (seed " + std::to_string(in.seed) + ")"; if (verbose) { printf("  forced:"); for (auto& [k, v] : in.set) printf(" %d:%08X=%08X", k.kind, k.a, v); printf("\n  calls of the original:"); for (auto& c : a.calls) printf(" %08X", c.target); printf("\n  calls of ours:        "); for (auto& c : b.calls) printf(" %08X", c.target); printf("\n"); }
@@ -421,6 +427,8 @@ int main(int argc, char** argv) {
     std::ifstream f(argv[1]); std::string line; vector<Fn> fns; int runs = 300; bool verbose = false; setvbuf(stdout, nullptr, _IOFBF, 1 << 16);
     while (std::getline(f, line)) { std::istringstream s(line); std::string k; s >> k;
         if (k == "image") { std::string p; int c; Image i; s >> std::hex >> i.addr >> std::dec >> c >> p; std::ifstream g(p, std::ios::binary); i.data.assign(std::istreambuf_iterator<char>(g), {}); i.constant = c; images.push_back(std::move(i)); }
+        else if (k == "begun") { std::string p, q; s >> std::hex >> begun.addr >> p >> q; std::ifstream g(p, std::ios::binary), h(q, std::ios::binary); begun.data.assign(std::istreambuf_iterator<char>(g), {}); begun_mask.data.assign(std::istreambuf_iterator<char>(h), {}); }
+        else if (k == "alias") { u32 a, b; s >> std::hex >> a >> b; alias[a] = b; }
         else if (k == "helper") s >> std::hex >> helper_lo >> helper_hi;
         else if (k == "size") { u32 a, n; s >> std::hex >> a >> n; func_size[a] = n; }
         else if (k == "inline") { u32 a; s >> std::hex >> a; always.insert(a); }

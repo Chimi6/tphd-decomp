@@ -25,7 +25,7 @@ from rpx import ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 28  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 32  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport"}  # debug messages: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen"}  # done by the engine itself: often built into the caller
 
@@ -347,6 +347,15 @@ def twin_tables(a, b, size):
     return len(x) > 2 and x == y
 
 
+def is_table(a, z, size):
+    """could there be a table of virtual functions of z bytes?"""
+    raw = DATA.get(a, z)
+    if raw is None or len(raw) < 16:
+        return False
+    slots = list(struct.iter_unpack(">hhI", raw[:len(raw) & ~7]))
+    return slots[0][:2] == (0, 0) and all(to == 0 or to in size or to >= 0x10000000 for _, _, to in slots) and any(to in size for _, _, to in slots)
+
+
 def touched(code, how=None):
     """data addresses in a function, from the constants it builds; how: gets address -> the kinds of access"""
     reg, out = {}, set()
@@ -545,7 +554,8 @@ class Unit:
 
     def job(self, size, only, runs, verbose, builtins):
         lines = [f"runs {runs}", "helper %X %X" % HELPERS] + (["verbose"] if verbose else [])
-        lines += IMAGES()
+        lines += IMAGES() + [f"begun {0x100D3B00 + 375456:X} {os.path.join(WORK, 'bss.bin')} {os.path.join(WORK, 'mask.bin')}"]
+        lines.append("alias 2C36860 2C36F1C")  # PSMTXConcat: the library has a second one
         open(self.out + ".img", "wb").write(self.image)
         ro = 1
         lines.append(f"image {OURS:X} {ro} {self.out}.img")
@@ -629,6 +639,8 @@ class Unit:
                     out[n] = sure[0]
                     taken.add(sure[0])
                     continue
+            if n.startswith("_ZTV"):
+                v = {q: w for q, w in v.items() if is_table(q, z, size)}
             top = sorted(((len(w), a) for a, w in v.items()), reverse=True)
             if not top or top[0][0] < 2 or len(top) > 1 and top[1][0] * 1.5 > top[0][0] or top[0][1] in taken:
                 continue
@@ -651,7 +663,7 @@ class Unit:
                     continue
                 to = int.from_bytes(DATA.get(at + off - v, 4), "big")
                 if m in sizes and sizes[m][3] == 1:
-                    ok = 0x10000000 <= to < 0x10300000 and (m.startswith("_ZTV") or self.like(to, self.base[sizes[m][0]] + sizes[m][1], sizes[m][2]))
+                    ok = 0x10000000 <= to < 0x10300000 and (m.startswith("_ZTV") and is_table(to, sizes[m][2], size) or self.like(to, self.base[sizes[m][0]] + sizes[m][1], sizes[m][2]))
                 elif m in self.sigs or m in self.mine:
                     y = self.mine[m][1] if m in self.mine else SIZES.get(m, size.get(to, 0))
                     ok = to in size and self.named.get(to, m) == m and \
@@ -796,11 +808,16 @@ class Unit:
         if name is None:
             found = [(n, z, kind) for n, s, v, z, kind, _ in self.obj.symbols if n and s in self.base and self.base[s] + v == b
                      and kind in (1, 2)]
+            if not found:  # the table of a second base class is further on in the same variable
+                inside = [(n, z, kind, b - self.base[s] - v) for n, s, v, z, kind, _ in self.obj.symbols
+                          if n.startswith("_ZTV") and s in self.base and self.base[s] + v < b < self.base[s] + v + z]
+                if len(inside) == 1:
+                    found, a = [inside[0][:3]], a - inside[0][3]
             if len(found) != 1:
                 return None
             name, z, kind = found[0]
             if name.startswith("_ZTV"):
-                return (name, a) if 0x10000000 <= a < 0x10300000 and a not in taken and a not in self.known else None
+                return (name, a) if 0x10000000 <= a < 0x10300000 and a not in taken and a not in self.known and is_table(a, z, size) else None
             if kind == 1:  # data: ours must hold the same, apart from addresses
                 if not 1 <= z <= 0x4000 or not self.like(a, b, z):
                     return None
@@ -928,10 +945,11 @@ def startup(rpx, size, builtins):
     todo = [f"start {word(i):X}" for i in range(at, end, 4)]
     base, data = 0x100D3B00, rpx.by_name[".data"].data
     image = bytearray(data) + bytes(0x10300000 - base - len(data))
+    mask = bytearray(len(image))
     for a, v in started(os.path.join(WORK, "startup"), lines + todo):
         if base <= a < 0x10300000:
-            image[a - base] = v
-    for p, d in (("data", image[:len(data)]), ("bss", image[len(data):])):
+            image[a - base], mask[a - base] = v, 1
+    for p, d in (("data", image[:len(data)]), ("bss", image[len(data):]), ("mask", mask[len(data):])):
         open(os.path.join(WORK, p + ".new"), "wb").write(d)
         os.replace(os.path.join(WORK, p + ".new"), os.path.join(WORK, p + ".bin"))
 
@@ -981,7 +999,7 @@ def prepare():
     builtins = {n: v for n, v in IMPORTS.items() if n in RUNTIME}
     SIZE.update(size)
     BUILTINS.update(builtins)
-    if not os.path.exists(os.path.join(WORK, "bss.bin")):
+    if not os.path.exists(os.path.join(WORK, "mask.bin")):
         startup(rpx, size, builtins)
     return size, builtins
 
