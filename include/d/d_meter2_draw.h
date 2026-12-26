@@ -289,6 +289,7 @@ private:
     /* 0x748 */ u8 field_0x748[0xC];
     /* 0x756 */ u16 field_0x754;
     /* 0x756 */ s16 field_0x756;
+    u8 field_hd_0x818[0x6C];  // HD: not named yet, the place is only known roughly
     /* 0x758 */ u8 field_0x758;
     /* 0x759 */ u8 field_0x759;
     /* 0x75A */ u8 field_0x75a;

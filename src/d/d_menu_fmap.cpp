@@ -33,7 +33,6 @@
 // HD: the menus' own entry of the interface manager, in d_menu_window
 void dMw_openMenuUi();
 void dMw_closeMenuUi();
-BOOL dMw_MAP_TRIGGER();
 
 static dMf_HIO_c g_fmHIO;
 
@@ -648,7 +647,7 @@ u8 dMenu_Fmap_c::getNextStatus(u8* param_0) {
         dMeter2Info_set2DVibrationM();
     } else if ((mProcess == PROC_ALL_MAP || mProcess == PROC_REGION_MAP
                 || mProcess == PROC_PORTAL_WARP_MAP || mProcess == PROC_SPOT_MAP) && isSync()
-               && dMw_MAP_TRIGGER())
+               && dMw_LEFT_TRIGGER())
     {
         dMeter2Info_setMapStatus(0);
         mPanDirection = 1;
@@ -729,11 +728,6 @@ void dMenu_Fmap_c::all_map_proc() {
                 Z2GetAudioMgr()->seStart(Z2SE_SYS_ERROR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
                 mErrorSound = true;
 
-                    if (l_fmapCursor.get()->checkHold()) {
-                        field_0x311 = 1;
-                    }
-
-                    return;
             }
         } else {
             mpDraw2DBack->setRegionCursor(region);
@@ -743,11 +737,6 @@ void dMenu_Fmap_c::all_map_proc() {
                                              1.0f, 1.0f, -1.0f, -1.0f, 0);
                     mErrorSound = true;
 
-                        if (l_fmapCursor.get()->checkHold()) {
-                            field_0x311 = 1;
-                        }
-
-                        return;
                 }
             } else {
                 mpDraw2DBack->calcDrawPriority();
@@ -940,9 +929,6 @@ void dMenu_Fmap_c::region_map_proc() {
                 mErrorSound = true;
             }
 
-                if (l_fmapCursor.get()->checkHold()) {
-                    field_0x311 = 1;
-                }
         }
     } else if (l_portals.get()->checkTrig() && mpDraw2DTop->isWarpAccept()) {
             /* dSv_event_flag_c::F_0265 - Arbiter's Grounds - Arbiter's Grounds clear */
@@ -1513,7 +1499,7 @@ void dMenu_Fmap_c::portal_demo5_move() {
     mpStick->checkTrigger();
 
     if (dMw_B_TRIGGER() || l_portals.get()->checkTrig() || dMw_START_TRIGGER() || dMw_UP_TRIGGER()
-        || dMw_DOWN_TRIGGER() || dMw_LEFT_TRIGGER() || dMw_RIGHT_TRIGGER()
+        || dMw_DOWN_TRIGGER() || dMw_LEFT_TRIGGER() || dMw_LEFT_TRIGGER()  // HD: also "right"
         || dMeter2Info_isTouchKeyCheck(0xc))
     {
         dMsgObject_setTalkHeap(mpTalkHeap);
