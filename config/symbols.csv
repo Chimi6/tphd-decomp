@@ -1063,7 +1063,6 @@ address,file,name
 02A89AFC,,_ZN10dMsgUnit_c6setTagEiiPcb
 02A54E3C,,_ZL13setPlayerNamePc
 02A54FB0,,_ZL12setHorseNamePc
-10163790,,g_dHdTrial
 1012B604,,g_pointerSetting
 02AA5C40,,_ZNK17dSv_player_item_c10getMixItemEhh
 02AA7420,,_ZN15dSv_savePoint_c4initEv
@@ -1662,7 +1661,6 @@ address,file,name
 029D00D0,,_ZN15dMenu_Fishing_c9wait_moveEv
 02A01FE0,,_ZN12dMenu_save_c7isTouchEv
 02A02028,,_Z25dMenu_save_setReturnPlacev
-02AAD0EC,,_ZN16dSelect_cursor_c6setPosEffP7J2DPaneb
 02A02E94,,_ZN12dMenu_save_c14selFileWakuAnmEv
 02A02F38,,_ZN12dMenu_save_c11bookIconAnmEv
 02A03028,,_ZN12dMenu_save_c10saveSelAnmEv
@@ -1844,4 +1842,5 @@ address,file,name
 10138A54,src/d/actor/d_a_mg_rod.cpp,_ZL13l_fishingLure
 10138A60,src/d/actor/d_a_mg_rod.cpp,_ZL19l_lureFishingCamera
 10138A6C,src/d/actor/d_a_mg_rod.cpp,_ZL9l_setHook
-02BEBC44,,_Z13func_02BEBC44i
+02BEBC44,,_Z15dHdPad_getHoldXi
+02B9DB5C,,_Z9JUTReportiiPKcz

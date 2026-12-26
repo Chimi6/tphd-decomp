@@ -38,6 +38,7 @@ public:
     virtual ~dMenu_Letter_c();
 
     u8 getStatus() { return mStatus; }
+    bool isSync() { return mpMount == NULL || mpMount->sync(); }
 
 private:
     /* 0x04 */ u8 mStatus;

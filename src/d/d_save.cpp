@@ -1845,12 +1845,12 @@ int dSv_info_c::memory_to_card(char* card_ptr, int dataNum) {
     // HD: life and rupees of before the trial are what is saved
     u16 current_life = dComIfGs_getLife();
     u16 current_rupee = dComIfGs_getRupee();
-    if (g_dHdTrial != NULL) {
-        if (g_dHdTrial->mLife > 0) {
-            dComIfGs_setLife(g_dHdTrial->mLife);
+    if (dComIfG_getHdTrial() != NULL) {
+        if (dComIfG_getHdTrial()->mLife > 0) {
+            dComIfGs_setLife(dComIfG_getHdTrial()->mLife);
         }
-        if (g_dHdTrial->mRupee >= 0) {
-            dComIfGs_setRupee(g_dHdTrial->mRupee);
+        if (dComIfG_getHdTrial()->mRupee >= 0) {
+            dComIfGs_setRupee(dComIfG_getHdTrial()->mRupee);
         }
     }
 
@@ -1871,7 +1871,7 @@ int dSv_info_c::memory_to_card(char* card_ptr, int dataNum) {
 
     savedata->getPlayer().getPlayerStatusB().setDateIpl(OSGetTime());
 
-    if (g_dHdTrial == NULL) {
+    if (dComIfG_getHdTrial() == NULL) {
         savedata->getSavePoint().init();
         fopAc_ac_c* player = dComIfGp_getPlayer(0);
         if (player != NULL) {

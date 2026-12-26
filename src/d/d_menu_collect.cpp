@@ -364,7 +364,7 @@ void dMenu_Collect2D_c::screenSet() {
             0x60, static_cast<J2DTextBox*>(mpScreen->search(ftext_sv[i]))->getStringPtr(), NULL);
         dMeter2Info_getStringKanji(
             0x5F, static_cast<J2DTextBox*>(mpScreen->search(ftext_op[i]))->getStringPtr(), NULL);
-        if (g_dHdTrial != NULL) {
+        if (dComIfG_getHdTrial() != NULL) {
             // HD: the save entry can be switched off, then it is grey
             static_cast<J2DTextBox*>(mpScreen->search(ftext_sv[i]))
                 ->setFontColor(JUtility::TColor(127, 127, 127, 255),
@@ -1609,7 +1609,7 @@ void dMenu_Collect2D_c::wait_proc() {
         (l_csr->isTouchEnd() && mCursorX == mTouchX && mCursorY == mTouchY))
     {
         if (mCursorX == 0 && mCursorY == 4) {
-            if (g_dHdTrial != NULL) {
+            if (dComIfG_getHdTrial() != NULL) {
                 mDoAud_seStart(Z2SE_SYS_ERROR, NULL, 0, 0);
                 dMeter2Info_set2DVibrationM();
             } else if (mDoGph_gInf_c::getFader()->mStatus == 1) {

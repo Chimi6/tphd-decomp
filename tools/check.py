@@ -25,8 +25,8 @@ from rpx import ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 45  # of the cached units: raise it when compile_unit or Types changes
-MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport"}  # debug messages: no part of the comparison
+FORMAT = 46  # of the cached units: raise it when compile_unit or Types changes
+MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport", "_Z9JUTReportiiPKcz"}  # debug messages: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen"}  # done by the engine itself: often built into the caller
 
 
@@ -303,7 +303,9 @@ class Types:
                     outs.append((g, self.size(types[0]) if types else 12))
                 elif node:
                     p = self.pointee(node)
-                    if p and 0 < p[0] <= 0x40 and not p[1] and not p[2]:
+                    if p and p[0] == 1 and not p[1] and re.search(r'name: "char"', self.meta.get(self.field(node, "baseType") or "", "")):
+                        outs.append((300 + g, 1))  # a buffer for a text
+                    elif p and 0 < p[0] <= 0x40 and not p[1] and not p[2]:
                         outs.append((g, p[0]))
                     elif p and 0 < p[0] <= 0x800 and not p[1]:  # this, or something big: only when it is a local variable
                         outs.append((200 + g, p[0]))
@@ -574,6 +576,7 @@ class Unit:
         lines += IMAGES() + [f"begun {0x100D3B00 + 375456:X} {os.path.join(WORK, 'bss.bin')} {os.path.join(WORK, 'mask.bin')}"]
         if "_Z24fopAcM_getProcNameStringPK10fopAc_ac_c" in self.code:  # only makes text for messages
             lines.append(f"builtin {self.code['_Z24fopAcM_getProcNameStringPK10fopAc_ac_c']:X} OSReport")
+        lines += ["builtin 2B9DB5C OSReport", "builtin 2BEA8D0 OSReport"]  # JUTReport, and what turns its text into Unicode
         lines.append("alias 2C36860 2C36F1C")  # PSMTXConcat: the library has a second one
         own = {self.address(n) for n in self.mine}
         jumps = {a: b for a, b in JUMPS.items() if a not in own and b not in own}

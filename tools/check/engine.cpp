@@ -145,7 +145,8 @@ struct Machine {
         if (s != sigs.end()) {  // what the callee can read through its arguments, as it is now
             for (int k = 8; k < s->second.g; k++) calls.back().stack.push_back(rd(r[1] + 8 + 4 * (k - 8), 4));
             for (auto [reg, bytes] : s->second.in) for (int k = 0; k < bytes; k++) calls.back().seen.push_back(in_stack(c.r[reg]) ? rd8(c.r[reg] + k) : 0); }
-        if (s != sigs.end()) for (auto [reg, bytes] : s->second.out) { u32 p = c.r[reg % 200]; if (reg >= 200 && !in_stack(p)) continue; /* this: only a local object */ for (int k = 0; k < bytes; k += 4) { u32 v = f2u(nice(mix(h + 77 * reg + k))); for (int j = 0; j < std::min(4, bytes - k); j++) wr8(p + k + j, v >> (24 - 8 * j), true); if (in_stack(p)) spill.erase((p + k) & ~3); } }
+        if (s != sigs.end()) for (auto [reg, bytes] : s->second.out) { if (reg >= 300) { u32 p = c.r[reg - 300]; if (in_stack(p)) { wr8(p, 'A' + h % 26, true); wr8(p + 1, 0, true); spill.erase(p & ~3); spill.erase((p + 1) & ~3); } continue; }  // a buffer for a text
+            u32 p = c.r[reg % 200]; if (reg >= 200 && !in_stack(p)) continue; /* this: only a local object */ for (int k = 0; k < bytes; k += 4) { u32 v = f2u(nice(mix(h + 77 * reg + k))); for (int j = 0; j < std::min(4, bytes - k); j++) wr8(p + k + j, v >> (24 - 8 * j), true); if (in_stack(p)) spill.erase((p + k) & ~3); } }
         if (s == sigs.end()) for (auto [reg, bytes] : ours && n < ours->size() ? (*ours)[n].fills : c.fills) if (u32 p = c.r[reg - 3]; in_stack(p)) for (u32 k = 0; k < bytes; k += 4) { u32 v = f2u(nice(mix(h + 77 * reg + k))); for (u32 j = 0; j < std::min(4u, bytes - k); j++) wr8(p + k + j, v >> (24 - 8 * j), true); spill.erase((p + k) & ~3); }
         if (in.mutate) for (auto& [p, q] : pages) if (!in_stack(p << 12)) for (u32 k = 0; k < 4096; k += 4) if (changes((p << 12) + k, n)) { u32 a = (p << 12) + k, v = changed(a, n); for (int j = 0; j < 4; j++) q->d[k + j] = v >> (24 - 8 * j); }
         clobber(0x55);
@@ -458,7 +459,7 @@ int main(int argc, char** argv) {
         else if (k == "local") { u32 a, n; s >> std::hex >> a >> n; locals[a] = n; }
         else if (k == "object") { u32 a, n; s >> std::hex >> a >> n; objects[a] = n; }
         else if (k == "builtin") { u32 a; std::string n; s >> std::hex >> a >> n; builtins[a] = n; }
-        else if (k == "sig") { u32 a; Sig g; int r, z; s >> std::hex >> a >> std::dec >> g.g >> g.f >> g.less >> g.back >> g.uses; while (s >> r >> z) { if (r >= 200) { if (r < 208) g.out.push_back({r, z}); } else if (r >= 100) g.in.push_back({r - 100, z}); else if (r < 8) g.out.push_back({r, z}); } sigs[a] = g; }
+        else if (k == "sig") { u32 a; Sig g; int r, z; s >> std::hex >> a >> std::dec >> g.g >> g.f >> g.less >> g.back >> g.uses; while (s >> r >> z) { if (r >= 200) { if (r < 208 || (r >= 300 && r < 308)) g.out.push_back({r, z}); } else if (r >= 100) g.in.push_back({r - 100, z}); else if (r < 8) g.out.push_back({r, z}); } sigs[a] = g; }
         else if (k == "fn") { Fn n; s >> n.name >> std::hex >> n.a >> n.sa >> n.b >> n.sb >> std::dec >> n.args >> n.ret >> n.retsize; if (n.args == "-") n.args = ""; fns.push_back(n); }
         else if (k == "runs") s >> runs; else if (k == "verbose") verbose = true; }
     if (!todo.empty()) { start_up(todo); return 0; }

@@ -3,6 +3,7 @@
  * 
 */
 
+#include "d/d_hd_pad.h"
 #include "d/dolzel_rel.h" // IWYU pragma: keep
 
 #include "d/actor/d_a_mg_rod.h"
@@ -27,7 +28,6 @@
 #include "d/d_input_action.h"
 #include "m_Re/m_Re_controller_pad.h"
 
-u32 func_02BEBC44(int i_pad);  // HD: "X is held"
 
 // HD: the rod is used with named inputs
 static dInputAction_c l_fishingRod;
@@ -1005,7 +1005,7 @@ static void line_main(dmg_rod_class* i_this) {
 
     if (
         i_this->kind == MG_ROD_KIND_LURE && i_this->action != ACTION_LURE_CATCH && i_this->action == ACTION_LURE_HIT &&
-        (i_this->reel_btn_flags != 0 || func_02BEBC44(PAD_1))
+        (i_this->reel_btn_flags != 0 || dHdPad_getHoldX(PAD_1))
     ) {
         cLib_addCalc2(&i_this->field_0xf5c, 0.5f, 1.0f, 0.1f + YREG_F(11));
     }

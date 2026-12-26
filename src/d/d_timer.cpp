@@ -175,8 +175,8 @@ int dTimer_c::_create() {
     OS_REPORT("\n\n\nm_se_idx = %d\n\n\n", m_se_idx);
 
     // HD: the timer of the Cave of Shadows goes on from the time at which the cave was entered
-    if (m_timer_mode == 11 && g_dHdTrial != NULL) {
-        const OSTime* start_time = (const OSTime*)g_dHdTrial->field_0x0;
+    if (m_timer_mode == 11 && dComIfG_getHdTrial() != NULL) {
+        const OSTime* start_time = &dComIfG_getHdTrial()->mStartTime;
         if (*start_time != 0) {
             start(11, -1);
             m_mode = 4;
@@ -1732,7 +1732,7 @@ static int dTimer_Delete(dTimer_c* i_this) {
 }
 
 static int dTimer_Create(msg_class* i_this) {
-    if (g_dHdTrial != NULL) {
+    if (dComIfG_getHdTrial() != NULL) {
         fopMsgM_setStageLayer(i_this);
     }
 
@@ -1751,7 +1751,7 @@ fpc_ProcID dTimer_createTimer(s32 i_mode, u32 i_limitMs, u8 i_showType, u8 i_ico
 
 fpc_ProcID dTimer_createStockTimer() {
     // HD: in the Cave of Shadows the timer always runs
-    if (g_dHdTrial != NULL) {
+    if (dComIfG_getHdTrial() != NULL) {
         return fopMsgM_Timer_create(fpcNm_TIMER_e, 11, 60000000, 0, 0, 221.0f, 439.0f, 32.0f,
                                     419.0f, NULL);
     }

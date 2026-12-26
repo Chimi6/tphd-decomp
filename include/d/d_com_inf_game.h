@@ -1,6 +1,7 @@
 #ifndef D_COM_D_COM_INF_GAME_H
 #define D_COM_D_COM_INF_GAME_H
 
+#include "d/d_hd_trial.h"
 #include "d/d_attention.h"
 #include "d/d_cc_s.h"
 #include "d/d_event.h"
@@ -1071,7 +1072,7 @@ public:
     /* 0x00F38 */ dComIfG_play_c play;
     /* 0x05F64 */ dDlst_list_c drawlist;
     /* 0x1C2F8 */ dRes_control_c mResControl;
-    /* 0x1DDF8 */ u32 field_hd_0x1e448;  // HD: new, read by some 80 functions
+    /* 0x1DDF8 */ dHdTrial_c* mpHdTrial;  // HD: new, read by some 80 functions
                   u8 field_hd_0x1e44c[0x1F8];  // HD: new
                   u8 mFadeBrightness;
     /* 0x1DDF9 */ u8 mWorldDark;
@@ -1098,6 +1099,11 @@ public:
 STATIC_ASSERT(122384 == sizeof(dComIfG_inf_c));
 
 extern dComIfG_inf_c g_dComIfG_gameInfo;
+
+// HD: new
+inline dHdTrial_c* dComIfG_getHdTrial() {
+    return g_dComIfG_gameInfo.mpHdTrial;
+}
 extern GXColor g_blackColor;
 extern GXColor g_clearColor;
 extern GXColor g_whiteColor;
