@@ -21,6 +21,7 @@
 #include "d/d_meter_map.h"
 #include "d/d_meter_string.h"
 #include "f_op/f_op_msg_mng.h"
+#include "m_Re/m_Re_controller_pad.h"
 #include "d/actor/d_a_horse.h"
 #include <cstring>
 
@@ -47,9 +48,14 @@ static inline void dComIfGp_setHdStatusForce(u8 i_status, u8 i_flag) {
     g_dComIfG_gameInfo.play.mItemInfo.mHdSetFlagForce = i_flag;
 }
 
-// HD: new, the item buttons are shown for Link and hidden for the wolf; not done: it needs the new
-// functions of dMeter2Draw_c
-void dMeter2_c::changeItemButtons() {}
+// HD: new, the item buttons are shown for Link and hidden for the wolf
+void dMeter2_c::changeItemButtons() {
+    if (field_0x128 != 0) {
+        mpMeterDraw->hideItemButtons();
+    } else {
+        mpMeterDraw->showItemButtons();
+    }
+}
 
 int dMeter2_c::_create() {
     stage_stag_info_class* stag_info = dComIfGp_getStageStagInfo();
@@ -305,6 +311,32 @@ int dMeter2_c::_execute() {
     moveLightDrop();
     moveRupee();
     moveKey();
+    mpMeterDraw->moveItemB();
+    mpMeterDraw->setAStatusForce(dComIfGp_getAStatusForce());
+
+    // HD: a pressed touch button takes the place of A and B
+    switch (mpMeterDraw->getTouchStatus()) {
+    case 1:
+        dComIfGp_setDoStatusForce(0x5F, 0);
+        dComIfGp_setAStatusForce(0x5F, 0);
+        break;
+    case 2:
+        dComIfGp_setDoStatusForce(0x71, 0);
+        dComIfGp_setAStatusForce(0x71, 0);
+        break;
+    case 3:
+        if (mStatus & 0x1000000) {
+            dComIfGp_setDoStatusForce(0x12, 0);
+        } else {
+            dComIfGp_setDoStatusForce(0x60, 0);
+            dComIfGp_setAStatusForce(0x60, 0);
+        }
+        break;
+    case 4:
+        dComIfGp_setDoStatusForce(0x70, 0);
+        dComIfGp_setAStatusForce(0x70, 0);
+        break;
+    }
 
     if (mStatus & 0x1000000) {
         dComIfGp_setXStatus(0, 1);
@@ -557,6 +589,11 @@ void dMeter2_c::checkStatus() {
         }
     }
 
+    // HD: new
+    if (g_meter2_info.getMenuProc() == 7) {
+        mStatus |= 0x10;
+    }
+
     switch (dMeter2Info_getWindowStatus()) {
     case 1:
         mStatus |= 0x8;
@@ -728,6 +765,12 @@ void dMeter2_c::moveLife() {
 
     if (mLargeHeartScale != g_drawHIO.mBigHeartScale) {
         mLargeHeartScale = g_drawHIO.mBigHeartScale;
+        draw_life = true;
+    }
+
+    // HD: new
+    if (field_hd_0x218 != dComIfGp_isHeartColorChange()) {
+        field_hd_0x218 = dComIfGp_isHeartColorChange();
         draw_life = true;
     }
 
@@ -1029,8 +1072,14 @@ void dMeter2_c::moveLightDrop() {
         scale = g_drawHIO.mLightDrop.mVesselTalkScale;
         alpha = g_drawHIO.mLightDrop.mVesselAlpha[1];
     } else {
-        pos_x = g_drawHIO.mLightDrop.mVesselPosX;
-        pos_y = g_drawHIO.mLightDrop.mVesselPosY;
+        // HD: a 4:3 picture has its own position
+        if (mDoGph_gInf_c::isWide()) {
+            pos_x = g_drawHIO.mLightDrop.mVesselPosX;
+            pos_y = g_drawHIO.mLightDrop.mVesselPosY;
+        } else {
+            pos_x = g_drawHIO.mLightDrop.mVesselPosX_4x3;
+            pos_y = g_drawHIO.mLightDrop.mVesselPosY_4x3;
+        }
         scale = g_drawHIO.mLightDrop.mVesselScale;
         alpha = g_drawHIO.mLightDrop.mVesselAlpha[0];
     }
@@ -1659,8 +1708,100 @@ void dMeter2_c::moveButtonB() {
     }
 }
 
-// HD: new, not done: it needs the new functions of dMeter2Draw_c
-void dMeter2_c::moveButtonTouch() {}
+// HD: new
+void dMeter2_c::moveButtonTouch() {
+    dComIfG_item_info_class& info = g_dComIfG_gameInfo.play.mItemInfo;
+    bool draw_button = false;
+
+    if (info.mTouchStatusForce != 0) {
+        info.field_0x4eed = info.mTouchStatusForce;
+        info.mTouchStatusForce = 0;
+    }
+
+    if (field_hd_0x1cf != info.field_0x4eed) {
+        field_hd_0x1cf = info.field_0x4eed;
+        draw_button = true;
+    }
+
+    if (field_0x2d8 != g_drawHIO.field_0x134) {
+        field_0x2d8 = g_drawHIO.field_0x134;
+        draw_button = true;
+    }
+
+    if (field_0x2dc != g_drawHIO.field_0x13c) {
+        field_0x2dc = g_drawHIO.field_0x13c;
+        draw_button = true;
+    }
+
+    if (field_0x2e0 != g_drawHIO.field_0x140) {
+        field_0x2e0 = g_drawHIO.field_0x140;
+        draw_button = true;
+    }
+
+    if (field_0x318 != g_drawHIO.field_0x2e4) {
+        field_0x318 = g_drawHIO.field_0x2e4;
+        draw_button = true;
+    }
+
+    if (field_0x31c != g_drawHIO.field_0x2e8) {
+        field_0x31c = g_drawHIO.field_0x2e8;
+        draw_button = true;
+    }
+
+    if (field_0x320 != g_drawHIO.field_0x2ec) {
+        field_0x320 = g_drawHIO.field_0x2ec;
+        draw_button = true;
+    }
+
+    if (draw_button) {
+        mpMeterDraw->drawButtonTouch(field_hd_0x1cf, field_hd_0x158[0], field_hd_0x158[1],
+                                     field_hd_0x160);
+    }
+    info.field_0x4eed = 0;
+
+    if (info.mNunStatusForce != 0) {
+        dComIfGp_setNunStatus(info.mNunStatusForce, info.mNunDirectionForce,
+                              info.mNunSetFlagForce);
+        dComIfGp_setNunStatusForce(0, 0, 0);
+    }
+
+    if (mNunStatus != dComIfGp_getNunStatus()) {
+        mNunStatus = dComIfGp_getNunStatus();
+        mpMeterDraw->drawButtonNun(mNunStatus);
+    }
+
+    if (info.mRemoConStatusForce != 0) {
+        dComIfGp_setRemoConStatus(info.mRemoConStatusForce,
+                                  info.mRemoConDirectionForce,
+                                  info.mRemoConSetFlagForce);
+        dComIfGp_setRemoConStatusForce(0, 0, 0);
+    }
+
+    if (mRemoConStatus != dComIfGp_getRemoConStatus()) {
+        mRemoConStatus = dComIfGp_getRemoConStatus();
+        mpMeterDraw->drawButtonRemo(mRemoConStatus);
+    }
+
+    if (info.mNunZStatusForce != 0) {
+        dComIfGp_setNunZStatus(info.mNunZStatusForce, info.mNunZSetFlagForce);
+        dComIfGp_setNunZStatusForce(0, 0);
+    }
+
+    if (mNunZStatus != dComIfGp_getNunZStatus()) {
+        mNunZStatus = dComIfGp_getNunZStatus();
+        mpMeterDraw->drawButtonNunZ(mNunZStatus);
+    }
+
+    if (info.mNunCStatusForce != 0) {
+        dComIfGp_setNunCStatus(info.mNunCStatusForce, info.mNunCSetFlagForce);
+        dComIfGp_setNunCStatusForce(0, 0);
+    }
+
+    if (mNunCStatus != dComIfGp_getNunCStatus()) {
+        mNunCStatus = dComIfGp_getNunCStatus();
+        mpMeterDraw->drawButtonNunC(mNunCStatus);
+    }
+}
 
 void dMeter2_c::moveButtonR() {
     bool var_r7;
@@ -1783,6 +1924,7 @@ void dMeter2_c::moveButtonZ() {
     }
 
     mpMeterDraw->setButtonIconMidonaAlpha(mStatus);
+    mpMeterDraw->setButtonIconHdAlpha(mStatus, field_0x128);
     dComIfGp_setZStatus(0, 0);
 
     if (dComIfGp_getHdStatusForce() != 0) {
@@ -1792,6 +1934,7 @@ void dMeter2_c::moveButtonZ() {
 
     if (mHdStatus != dComIfGp_getHdStatus()) {
         mHdStatus = dComIfGp_getHdStatus();
+        mpMeterDraw->drawButtonHd(mHdStatus);
     }
 
     if (dComIfGp_getBottleStatusForce() != 0) {
@@ -2285,6 +2428,8 @@ void dMeter2_c::moveButtonXY() {
                     if (dComIfGp_getXStatusForce() != 0) {
                         dComIfGp_setXStatus(dComIfGp_getXStatusForce(), dComIfGp_getXSetFlagForce());
                         dComIfGp_setXStatusForce(0, 0);
+                    } else if (leaveSpinner) {
+                        mpMeterDraw->setEmphasisXY(i, 1);
                     }
 
                     if (mItemStatus[2 * i + 1] != dComIfGp_getXStatus()) {
@@ -2307,6 +2452,8 @@ void dMeter2_c::moveButtonXY() {
                     if (dComIfGp_getRStatusForce() != 0) {
                         dComIfGp_setRStatus(dComIfGp_getRStatusForce(), dComIfGp_getRSetFlagForce());
                         dComIfGp_setRStatusForce(0, 0);
+                    } else if (leaveSpinner) {
+                        mpMeterDraw->setEmphasisXY(i, 1);
                     }
 
                     if (mItemStatus[2 * i + 1] != dComIfGp_getRStatus()) {
@@ -2329,6 +2476,8 @@ void dMeter2_c::moveButtonXY() {
                     if (dComIfGp_getYStatusForce() != 0) {
                         dComIfGp_setYStatus(dComIfGp_getYStatusForce(), dComIfGp_getYSetFlagForce());
                         dComIfGp_setYStatusForce(0, 0);
+                    } else if (leaveSpinner) {
+                        mpMeterDraw->setEmphasisXY(i, 1);
                     }
 
                     if (mItemStatus[2 * i + 1] != dComIfGp_getYStatus()) {
@@ -2416,12 +2565,158 @@ void dMeter2_c::moveButtonCross() {
     alphaAnimeButtonCross();
 }
 
-// HD: new, the touch buttons next to the meter; not done: it needs the new functions of
-// dMeter2Draw_c
-void dMeter2_c::moveTouchSubMenu() {}
+// HD: new, the touch buttons next to the meter
+void dMeter2_c::moveTouchSubMenu() {
+    g_meter2_info.resetTouchKeyCheck();
+
+    bool option = g_dComIfG_gameInfo.info.getPlayer().getConfig().getShortCut();
+    f32 pos_x[5] = {0.0f, -150.0f, 0.0f, 0.0f, 0.0f};
+    f32 pos_y[5] = {200.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+    u16 string[5] = {0, 0, 0, 0, 0};
+
+    if (mStatus & 0x1000000) {
+        string[2] = 0x76F;
+    } else if (mpMeterDraw->getTouchStatus() == 3) {
+        string[2] = 0x76D;
+    }
+
+    if (mStatus & 0x4000020) {
+        string[0] = 0x76F;
+    } else {
+        string[0] = 0x76E;
+    }
+
+    bool draw_button = false;
+
+    for (int i = 0; i < 5; i++) {
+        if (field_0x160[i] != pos_x[i]) {
+            cLib_addCalc2(&field_0x160[i], pos_x[i], 0.5f, 50.0f);
+            if (fabsf(field_0x160[i] - pos_x[i]) < 0.5f) {
+                field_0x160[i] = pos_x[i];
+            }
+            draw_button = true;
+        }
+
+        if (field_0x174[i] != pos_y[i]) {
+            cLib_addCalc2(&field_0x174[i], pos_y[i], 0.5f, 50.0f);
+            if (fabsf(field_0x174[i] - pos_y[i]) < 0.5f) {
+                field_0x174[i] = pos_y[i];
+            }
+            draw_button = true;
+        }
+    }
+
+    if (field_0x174[0] == 0.0f || field_0x174[1] == 0.0f || field_0x174[2] == 0.0f ||
+        field_0x174[3] == 0.0f || field_0x174[4] == 0.0f || field_0x174[0] == 6.1f)
+    {
+        mpMeterDraw->setTouchButtonSelect(true);
+    } else {
+        mpMeterDraw->setTouchButtonSelect(false);
+    }
+
+    for (int i = 0; i < 5; i++) {
+        if (i == 0) {
+            if (field_0x174[0] == 200.0f && mTouchString[0] != string[0]) {
+                mTouchString[0] = string[0];
+
+                if (option && (mStatus & 0x4000000) && mTouchString[0] == 0x76F) {
+                    field_0x18c = -9.0f;
+                    field_0x188 = mDoGph_gInf_c::isWide() ? 194.0f : 195.0f;
+                } else if (option && (mStatus & 0x20) && mTouchString[0] == 0x76F) {
+                    field_0x18c = -13.0f;
+                    field_0x188 = mDoGph_gInf_c::isWide() ? 16.0f : -10.0f;
+                } else {
+                    field_0x18c = 0.0f;
+                    field_0x188 = 0.0f;
+                }
+                draw_button = true;
+            }
+        } else if (mTouchString[i] != string[i]) {
+            mTouchString[i] = string[i];
+            draw_button = true;
+        }
+    }
+
+    for (int i = 0; i < 5; i++) {
+        if (mTouchAreaAlpha[i] != g_drawHIO.mTouchAreaAlpha[i] ||
+            mTouchAreaPosX[i] != g_drawHIO.mTouchAreaPosX[i] ||
+            mTouchAreaPosY[i] != g_drawHIO.mTouchAreaPosY[i])
+        {
+            mTouchAreaAlpha[i] = g_drawHIO.mTouchAreaAlpha[i];
+            mTouchAreaPosX[i] = g_drawHIO.mTouchAreaPosX[i];
+            mTouchAreaPosY[i] = g_drawHIO.mTouchAreaPosY[i];
+            draw_button = true;
+        }
+    }
+
+    for (int i = 0; i < 5; i++) {
+        if (draw_button) {
+            if (i == 0) {
+                mpMeterDraw->drawTouchButton(i, mTouchString[i],
+                                             field_0x160[i] + mTouchAreaPosX[i] + field_0x188,
+                                             field_0x174[i] + mTouchAreaPosY[i] + field_0x18c);
+            } else {
+                mpMeterDraw->drawTouchButton(i, mTouchString[i], field_0x160[i] + mTouchAreaPosX[i],
+                                             field_0x174[i] + mTouchAreaPosY[i]);
+            }
+        }
+        mpMeterDraw->setTouchButtonAlpha(i, g_drawHIO.mTouchAreaScale[i]);
+    }
+
+    for (int i = 0; i < 5; i++) {
+        if ((field_0x174[i] == 0.0f || (i == 0 && field_0x174[0] == 6.1f)) &&
+            ((mReCPd::getTrigA(0) && mReCPd::getHoldB(0)) ||
+             (mReCPd::getTrigB(0) && mReCPd::getHoldA(0))) &&
+            i + 1 == mpMeterDraw->getTouchStatus())
+        {
+            switch (mpMeterDraw->getTouchStatus()) {
+            case 1:
+                if (mTouchString[i] == 0x76F) {
+                    g_meter2_info.mTouchKeyCheck |= 0x4000;
+                } else {
+                    g_meter2_info.mTouchKeyCheck |= 0x1000;
+                }
+                break;
+            case 2:
+                g_meter2_info.mTouchKeyCheck |= 0x2000;
+                break;
+            case 3:
+                if (mTouchString[i] == 0x76F) {
+                    g_meter2_info.mTouchKeyCheck |= 0x4000;
+                } else {
+                    g_meter2_info.mTouchKeyCheck |= 4;
+                }
+                break;
+            case 4:
+                g_meter2_info.mTouchKeyCheck |= 8;
+                break;
+            }
+        }
+    }
+
+    alphaAnimeTouchSubMenu();
+}
 
 // HD: new
-void dMeter2_c::alphaAnimeTouchSubMenu() {}
+void dMeter2_c::alphaAnimeTouchSubMenu() {
+    if ((mStatus & 0x1000010) || !dMeter2Info_isMapOpenCheck()) {
+        mpMeterDraw->setAlphaTouchButtonMin(0);
+    } else {
+        mpMeterDraw->setAlphaTouchButtonMax(0);
+    }
+
+    if (dMeter2Info_getMeterMapClass()->isDispMapInside() && !dComIfGp_isPauseFlag()) {
+        mpMeterDraw->setAlphaTouchButtonMax(1);
+    } else {
+        mpMeterDraw->setAlphaTouchButtonMin(1);
+    }
+
+    if (mStatus & 0x4000030) {
+        mpMeterDraw->setAlphaTouchButtonMin(2);
+    } else {
+        mpMeterDraw->setAlphaTouchButtonMax(2);
+    }
+}
 
 void dMeter2_c::moveSubContents() {
     JKRHeap* heap = mDoExt_setCurrentHeap(mpSubHeap);
@@ -2462,12 +2757,13 @@ void dMeter2_c::move2DContents() {
     check2DContents();
 
     if (mpEmpButton != NULL) {
-        // HD: also the buttons Nun, NunZ, NunC, Remo and Hd, once dMeter2Draw_c knows them
         bool show[dMeterButton_c::BUTTON_NONE_e];
         for (int i = 0; i < dMeterButton_c::BUTTON_NONE_e; i++) {
             show[i] = false;
         }
         u8 num = 2;  // how many buttons still fit
+        u8 nunDirection = g_dComIfG_gameInfo.play.mItemInfo.field_0x4ef0;
+        u8 remoConDirection = g_dComIfG_gameInfo.play.mItemInfo.field_0x4ef2;
 
         if (mpMeterDraw->isEmphasisS() && mpEmpButton->isSetButton(dMeterButton_c::BUTTON_S_e)) {
             setEmphasisButton(dMeterButton_c::BUTTON_S_e, mSButtonStatus, 0, false);
@@ -2481,6 +2777,20 @@ void dMeter2_c::move2DContents() {
             setEmphasisButton(dMeterButton_c::BUTTON_AB_e, mDoStatus, 2 - num, false);
             show[dMeterButton_c::BUTTON_AB_e] = true;
             num -= 2;
+        } else if (mpMeterDraw->isEmphasisA() && mpMeterDraw->isEmphasisRemo() &&
+                   mDoStatus == mRemoConStatus && num != 0)
+        {
+            setEmphasisButton(dMeterButton_c::BUTTON_AR_e, mDoStatus, 2 - num, false);
+            show[dMeterButton_c::BUTTON_AR_e] = true;
+            num -= 2;
+        }
+
+        if (mpMeterDraw->isEmphasisHd() && num != 0 &&
+            mpEmpButton->isSetButton(dMeterButton_c::BUTTON_HD_e))
+        {
+            setEmphasisButton(dMeterButton_c::BUTTON_HD_e, mHdStatus, 2 - num, false);
+            show[dMeterButton_c::BUTTON_HD_e] = true;
+            num -= 1;
         }
 
         if (mpMeterDraw->isEmphasisB() && mpMeterDraw->isEmphasis3D() && mAStatus == m3DStatus &&
@@ -2489,6 +2799,34 @@ void dMeter2_c::move2DContents() {
             setEmphasisButton(dMeterButton_c::BUTTON_REEL_e, mAStatus, 2 - num, false);
             show[dMeterButton_c::BUTTON_REEL_e] = true;
             num -= 2;
+        } else if (mpMeterDraw->isEmphasisNun() && nunDirection == 6 && num != 0) {
+            setEmphasisButton(dMeterButton_c::BUTTON_REEL2_e, mNunStatus, 2 - num, false);
+            show[dMeterButton_c::BUTTON_REEL2_e] = true;
+            num -= 1;
+        } else if (mpMeterDraw->isEmphasisNun() && num != 0 &&
+                   mpEmpButton->isSetButton(dMeterButton_c::BUTTON_NUN_e))
+        {
+            int button =
+                nunDirection == 5 ? dMeterButton_c::BUTTON_TATE_e : dMeterButton_c::BUTTON_NUN_e;
+            setEmphasisButton(button, mNunStatus, 2 - num, false);
+            show[button] = true;
+            num -= 1;
+        }
+
+        if (mpMeterDraw->isEmphasisNunZ() && num != 0 &&
+            mpEmpButton->isSetButton(dMeterButton_c::BUTTON_NUNZ_e))
+        {
+            setEmphasisButton(dMeterButton_c::BUTTON_NUNZ_e, mNunZStatus, 2 - num, false);
+            show[dMeterButton_c::BUTTON_NUNZ_e] = true;
+            num -= 1;
+        }
+
+        if (mpMeterDraw->isEmphasisNunC() && num != 0 &&
+            mpEmpButton->isSetButton(dMeterButton_c::BUTTON_NUNC_e))
+        {
+            setEmphasisButton(dMeterButton_c::BUTTON_NUNC_e, mNunCStatus, 2 - num, false);
+            show[dMeterButton_c::BUTTON_NUNC_e] = true;
+            num -= 1;
         }
 
         if ((!dComIfGp_is3DSetFlag(8) || !dComIfGp_event_runCheck()) &&
@@ -2544,8 +2882,7 @@ void dMeter2_c::move2DContents() {
         if (mpMeterDraw->isEmphasisZ() && num != 0 &&
             mpEmpButton->isSetButton(dMeterButton_c::BUTTON_Z_e))
         {
-            setEmphasisButton(dMeterButton_c::BUTTON_Z_e, mZStatus == 8 ? 100 : mZStatus, 2 - num,
-                              false);
+            setEmphasisButton(dMeterButton_c::BUTTON_Z_e, mZStatus == 8 ? 100 : mZStatus, 2 - num, false);
             show[dMeterButton_c::BUTTON_Z_e] = true;
             num -= 1;
         }
@@ -2555,6 +2892,17 @@ void dMeter2_c::move2DContents() {
         {
             setEmphasisButton(dMeterButton_c::BUTTON_R_e, mRStatus, 2 - num, false);
             show[dMeterButton_c::BUTTON_R_e] = true;
+            num -= 1;
+        }
+
+        if (!show[dMeterButton_c::BUTTON_AR_e] && !show[dMeterButton_c::BUTTON_AB_e] &&
+            !show[dMeterButton_c::BUTTON_REEL_e] && mpMeterDraw->isEmphasisRemo() && num != 0 &&
+            mpEmpButton->isSetButton(dMeterButton_c::BUTTON_REMO_e))
+        {
+            int button =
+                remoConDirection == 0 ? dMeterButton_c::BUTTON_REMO2_e : dMeterButton_c::BUTTON_REMO_e;
+            setEmphasisButton(button, mRemoConStatus, 2 - num, false);
+            show[button] = true;
             num -= 1;
         }
 
@@ -2569,7 +2917,7 @@ void dMeter2_c::move2DContents() {
         mpEmpButton->_execute(mStatus, show[0], show[1], show[2], show[3], show[4], show[5],
                               show[6], show[7], show[8], show[9], show[10], show[11], show[12],
                               show[13], show[14], show[15], show[16], show[17], show[18],
-                              show[19], show[20], show[21]);
+                              show[19], show[20], show[21], show[22]);
 
         for (int i = 0; i < dMeterButton_c::BUTTON_NONE_e; i++) {
             if (show[i]) {
@@ -2690,7 +3038,9 @@ void dMeter2_c::check2DContents() {
              mpMeterDraw->isEmphasisZ() || mpMeterDraw->isEmphasis3D() ||
              mpMeterDraw->isEmphasisC() || mpMeterDraw->isEmphasisS() ||
              mpMeterDraw->isEmphasisX() || mpMeterDraw->isEmphasisY() ||
-             mpMeterDraw->isEmphasisBin()))
+             mpMeterDraw->isEmphasisNun() || mpMeterDraw->isEmphasisRemo() ||
+             mpMeterDraw->isEmphasisNunZ() || mpMeterDraw->isEmphasisNunC() ||
+             mpMeterDraw->isEmphasisHd() || mpMeterDraw->isEmphasisBin()))
         {
             dComIfGp_setHeapLockFlag(8);
 
@@ -2705,7 +3055,9 @@ void dMeter2_c::check2DContents() {
             !mpMeterDraw->isEmphasisR() && !mpMeterDraw->isEmphasisZ() &&
             !mpMeterDraw->isEmphasis3D() && !mpMeterDraw->isEmphasisC() &&
             !mpMeterDraw->isEmphasisS() && !mpMeterDraw->isEmphasisX() &&
-            !mpMeterDraw->isEmphasisY() && !mpMeterDraw->isEmphasisBin() &&
+            !mpMeterDraw->isEmphasisY() && !mpMeterDraw->isEmphasisNun() &&
+            !mpMeterDraw->isEmphasisRemo() && !mpMeterDraw->isEmphasisNunZ() &&
+            !mpMeterDraw->isEmphasisNunC() && !mpMeterDraw->isEmphasisBin() &&
             mpEmpButton->isClose())
         {
             delete mpEmpButton;
@@ -3060,6 +3412,7 @@ void dMeter2_c::alphaAnimeLightDrop() {
     mpMeterDraw->setAlphaLightDropChange(false);
 }
 
+
 void dMeter2_c::alphaAnimeRupee() {
     if ((mStatus & 0x4000) || ((mStatus & 0x40) && dComIfGp_event_checkHind(0x80)) ||
         daPy_getPlayerActorClass()->getSumouMode() ||
@@ -3189,12 +3542,12 @@ void dMeter2_c::alphaAnimeButtonCross() {
         daPy_getPlayerActorClass()->checkEnemyAttentionLock() || dMeter2Info_isGameStatus(1))
     {
         if (mStatus & (0x40000000 | 0x1000)) {
-            mpMeterDraw->setAlphaButtonCrossItemAnimeMax();
+            mpMeterDraw->setAlphaTextCAnimeMax();
         } else {
-            mpMeterDraw->setAlphaButtonCrossItemAnimeMin();
+            mpMeterDraw->setAlphaTextCAnimeMin();
         }
         mpMeterDraw->setAlphaButtonCrossAnimeMin();
-        mpMeterDraw->setAlphaButtonCrossMapAnimeMin();
+        mpMeterDraw->setAlphaMapAnimeMin();
 
         if ((!dComIfGp_event_chkEventFlag(0x40) || dMeter2Info_isGameStatus(2) ||
              (mStatus & 0x100)) &&
@@ -3204,14 +3557,14 @@ void dMeter2_c::alphaAnimeButtonCross() {
         }
     } else {
         mpMeterDraw->setAlphaButtonCrossAnimeMax();
-        mpMeterDraw->setAlphaButtonCrossItemAnimeMin();
+        mpMeterDraw->setAlphaTextCAnimeMin();
 
         if (dMeter2Info_isSub2DStatus(1) ||
             (!dMeterMap_c::isFmapScreen() && !dMeterMap_c::isDmapScreen()))
         {
-            mpMeterDraw->setAlphaButtonCrossMapAnimeMin();
+            mpMeterDraw->setAlphaMapAnimeMin();
         } else {
-            mpMeterDraw->setAlphaButtonCrossMapAnimeMax();
+            mpMeterDraw->setAlphaMapAnimeMax();
         }
 
         if (field_0x190 < 5) {

@@ -15,10 +15,21 @@ class dKantera_icon_c;
 class dMeter2Draw_c : public dDlst_base_c {
 public:
     enum {
+        // HD: four item buttons
         SELECT_X_e,
+        SELECT_R_e,
         SELECT_Y_e,
-        SELECT_Z_e,
-        SELECT_MAX_e = 2,
+        SELECT_B_e,
+        SELECT_MAX_e,
+    };
+
+    // HD: one end of the way of an item picture
+    struct item_move {
+        /* 0x00 */ f32 pos_x;
+        /* 0x04 */ f32 pos_y;
+        /* 0x08 */ f32 width;
+        /* 0x0C */ f32 height;
+        /* 0x10 */ f32 rotation;
     };
 
     struct item_params {
@@ -46,7 +57,7 @@ public:
     void playPikariBpkAnimation(f32);
     void playOxygenBpkAnimation(J2DAnmColor*);
     void drawPikari(f32, f32, f32*, f32, JUtility::TColor, JUtility::TColor,
-                                   JUtility::TColor, JUtility::TColor, f32, u8);
+                                   JUtility::TColor, JUtility::TColor, f32, u8, bool = true);
     void drawPikari(CPaneMgr*, f32*, f32, JUtility::TColor, JUtility::TColor,
                                    JUtility::TColor, JUtility::TColor, f32, u8);
     void drawPikariHakusha(f32, f32, f32, f32, JUtility::TColor, JUtility::TColor,
@@ -96,6 +107,10 @@ public:
     void setAlphaButtonCrossItemAnimeMin();
     void setAlphaButtonCrossItemAnimeMax();
     void setAlphaButtonCrossMapAnimeMin();
+    void setAlphaMapAnimeMax();
+    void setAlphaMapAnimeMin();
+    void setAlphaTextCAnimeMax();
+    void setAlphaTextCAnimeMin();
     void setAlphaButtonCrossMapAnimeMax();
     void setAlphaButtonChange(bool);
     void setAlphaButtonAnimeMin();
@@ -118,9 +133,10 @@ public:
     void drawItemNum(u8, f32);
     void drawKanteraMeter(u8, f32);
     u8 isButtonVisible();
+    void setItemParam(int, u8);
     void setItemParamX(u8);
+    void setItemParamR(u8);
     void setItemParamY(u8);
-    void setItemParamZ(u8);
     void setItemParamB(u8);
     bool getFishingType();
     u8 getCanoeFishing();
@@ -129,244 +145,300 @@ public:
     bool getPlayerSubject();
     bool isBButtonShow(bool);
     s16 getButtonTimer();
+    void initWolfButton();
+    void drawItemBMove();
+    void initTouchButton();
 
     virtual ~dMeter2Draw_c();
 
     J2DScreen* getMainScreenPtr() { return mpScreen; }
-    bool isEmphasisC() { return field_0x766 == 7 ? true : false; }
+    bool isEmphasisA() { return mEmphasisA == 7 ? true : false; }
+    bool isEmphasisB() { return mEmphasisB == 7 ? true : false; }
+    bool isEmphasisNun() { return mEmphasisNun == 7 ? true : false; }
+    bool isEmphasisRemo() { return mEmphasisRemo == 7 ? true : false; }
+    bool isEmphasisNunZ() { return mEmphasisNunZ == 7 ? true : false; }
+    bool isEmphasisNunC() { return mEmphasisNunC == 7 ? true : false; }
+    bool isEmphasisBin() { return mEmphasisBin == 7 ? true : false; }
+    bool isEmphasisZ() { return mEmphasisZ == 7 ? true : false; }
+    bool isEmphasisHd() { return mEmphasisHd == 7 ? true : false; }
+    bool isEmphasis3D() { return mEmphasis3D == 7 ? true : false; }
+    bool isEmphasisC() { return mEmphasisC == 7 ? true : false; }
+    bool isEmphasisS() { return mEmphasisS == 7 ? true : false; }
+    bool isEmphasisX() { return mEmphasisXY[0] == 7 ? true : false; }
+    bool isEmphasisR() { return mEmphasisXY[1] == 7 ? true : false; }
+    bool isEmphasisY() { return mEmphasisXY[2] == 7 ? true : false; }
     f32 getMeterGaugeAlphaRate(u8 i_no) { return mMeterAlphaRate[i_no]; }
-    bool isEmphasisA() { return field_0x761 == 7 ? true : false; }
-    bool isEmphasisB() { return field_0x762 == 7 ? true : false; }
-    bool isEmphasisBin() { return field_0x763 == 7 ? true : false; }
-    bool isEmphasisZ() { return field_0x764 == 7 ? true : false; }
-    bool isEmphasis3D() { return field_0x765 == 7 ? true : false; }
-    bool isEmphasisS() { return field_0x767 == 7 ? true : false; }
-    bool isEmphasisX() { return field_0x768[0] == 7 ? true : false; }
-    bool isEmphasisY() { return field_0x768[1] == 7 ? true : false; }
-    bool isEmphasisR() { return field_0x768[2] == 7 ? true : false; }
-    void setEmphasisA(u8 param_0) { field_0x761 = param_0; }
-    void setEmphasisB(u8 param_0) { field_0x762 = param_0; }
-    u8 getInsideObjCheck() { return field_0x772; }
+    void setEmphasisA(u8 param_0) { mEmphasisA = param_0; }
+    void setEmphasisB(u8 param_0) { mEmphasisB = param_0; }
+    void setEmphasisXY(int i_no, u8 param_1) { mEmphasisXY[i_no] = param_1; }
+    u8 getTouchStatus() { return mTouchStatus; }
+    void setAStatusForce(u8 i_status) { mAStatusForce = i_status; }
+    void moveItemB();
+    void showItemButtons();
+    void hideItemButtons();
+    void setButtonIconHdAlpha(u32, u32);
+    void drawButtonTouch(u8, f32, f32, f32);
+    void drawButtonNun(u8);
+    void drawButtonRemo(u8);
+    void drawButtonNunZ(u8);
+    void drawButtonNunC(u8);
+    void drawButtonHd(u8);
+    void drawTouchButton(int, u16, f32, f32);
+    void setTouchButtonAlpha(int, f32);
+    void setTouchButtonSelect(bool);
+    void setAlphaTouchButtonMin(int);
+    void setAlphaTouchButtonMax(int);
 
 private:
     /* 0x004 */ item_params mItemParams[4];
     /* 0x074 */ JKRExpHeap* heap;
     /* 0x078 */ J2DScreen* mpScreen;
-    /* 0x07C */ J2DScreen* mpKanteraScreen;
-    /* 0x080 */ J2DScreen* mpPikariScreen;
-    /* 0x084 */ J2DPicture* mpItemNumTex[2][3];
-    /* 0x09C */ CPaneMgr* field_0x9c[3];
-    /* 0x0A8 */ int field_0xa8;
-    /* 0x0AC */ dKantera_icon_c* mpKanteraMeter[2];
-    /* 0x0B4 */ u8 field_0xb4[8];
-    /* 0x0BC */ CPaneMgr* mpParent;
-    /* 0x0C0 */ CPaneMgr* mpAText[5];
-    /* 0x0D4 */ CPaneMgr* mpBText[5];
-    /* 0x0E8 */ CPaneMgr* mpXYText[5][3];
-    /* 0x124 */ CPaneMgr* mpLifeParent;
-    /* 0x128 */ CPaneMgr* mpLifeParts[20];
-    /* 0x178 */ CPaneMgr* mpHeartMark[20];
-    u8 field_hd_0x1c8[0x4C];  // HD: not named yet, the place is only known roughly
-    /* 0x1C8 */ CPaneMgr* mpBigHeart;
-    /* 0x1CC */ CPaneMgr* mpMagicParent;
-    /* 0x1D0 */ CPaneMgr* mpMagicBase;
-    /* 0x1D4 */ CPaneMgr* mpMagicFrameL;
-    /* 0x1D8 */ CPaneMgr* mpMagicMeter;
-    /* 0x1DC */ CPaneMgr* mpMagicFrameR;
-    /* 0x1E0 */ CPaneMgr* mpLightDropParent;
-    /* 0x1E4 */ int field_0x1e4;
-    /* 0x1E8 */ CPaneMgr* mpSIParent[2];
-    u8 field_hd_0x278[0xC];  // HD: not named yet, the place is only known roughly
-    /* 0x1F0 */ CPaneMgr* mpSIParts[16][3];
-    /* 0x2B0 */ CPaneMgr* mpRupeeKeyParent;
-    /* 0x2B4 */ CPaneMgr* mpRupeeParent[3];
-    /* 0x2C0 */ CPaneMgr* mpRupeeTexture[4][2];
-    /* 0x2E0 */ CPaneMgr* mpKeyParent;
-    u8 field_hd_0x33c[0x8];  // HD: not named yet, the place is only known roughly
-    /* 0x2E4 */ CPaneMgr* mpKeyTexture[5];
-    /* 0x2F8 */ CPaneMgr* mpButtonParent;
-    /* 0x2FC */ int field_0x2fc;
-    /* 0x300 */ CPaneMgr* mpButtonA;
-    /* 0x304 */ CPaneMgr* mpButtonB;
-    u8 field_hd_0x368[0xC];  // HD: not named yet, the place is only known roughly
-    /* 0x308 */ CPaneMgr* mpButtonMidona;
-    u8 field_hd_0x378[0x4];  // HD: not named yet, the place is only known roughly
-    /* 0x30C */ CPaneMgr* mpButtonXY[3];
-    /* 0x318 */ CPaneMgr* mpLightB;
-    /* 0x31C */ CPaneMgr* mpLightXY[3];
-    /* 0x328 */ CPaneMgr* mpItemB;
-    /* 0x32C */ CPaneMgr* mpItemXY[2];
-    /* 0x334 */ CPaneMgr* mpItemR;
-    /* 0x338 */ CPaneMgr* mpBTextA;
-    /* 0x33C */ CPaneMgr* mpBTextB;
-    u8 field_hd_0x3b0[0x10];  // HD: not named yet, the place is only known roughly
-    /* 0x340 */ CPaneMgr* mpBTextXY[3];
-    u8 field_hd_0x3cc[0x8];  // HD: not named yet, the place is only known roughly
-    /* 0x34C */ CPaneMgr* mpTextA;
-    /* 0x350 */ CPaneMgr* mpTextB;
-    /* 0x354 */ CPaneMgr* mpTextXY[3];
-    u8 field_hd_0x3e8[0x20];  // HD: not named yet, the place is only known roughly
-    /* 0x360 */ CPaneMgr* mpTextI;
-    /* 0x364 */ CPaneMgr* mpTextM;
-    u8 field_hd_0x410[0x10];  // HD: not named yet, the place is only known roughly
-    /* 0x368 */ CPaneMgr* mpButtonCrossParent;
-    /* 0x36C */ int field_0x36c;
-    /* 0x370 */ u8 field_0x370[0x2C];
-    /* 0x39C */ CPaneMgr* mpPikariParent;
-    /* 0x3A0 */ CPaneMgrAlpha* mpLifeTexture[20][2];
-    /* 0x440 */ CPaneMgrAlpha* mpHeartBase[20];
-    /* 0x490 */ CPaneMgr* mpJujiI[5];
-    /* 0x4A4 */ CPaneMgr* mpJujiM[5];
-    /* 0x4B8 */ CPaneMgrAlpha* mpUzu;
-    /* 0x4BC */ u8 field_0x4bc[0x28];
-    /* 0x4E4 */ ResTIMG* mpItemBTex[2][2];
-    /* 0x4F4 */ ResTIMG* mpItemXYTex[2][2][2];
-    /* 0x514 */ J2DPicture* mpItemBPane;
-    /* 0x518 */ J2DPicture* mpItemXYPane[3];
-    /* 0x524 */ int field_0x524[2][2];
-    /* 0x534 */ J2DAnmTransformKey* mPikariBck;
-    /* 0x538 */ J2DAnmColor* mPikariBpk;
-    /* 0x53C */ J2DAnmColor* mpOxygenBpk[3];
-    /* 0x548 */ JUtility::TColor mPikariBlack;
-    /* 0x54C */ JUtility::TColor mPikariWhite;
-    /* 0x550 */ f32 field_0x550;
-    /* 0x554 */ f32 field_0x554;
-    /* 0x558 */ f32 field_0x558;
-    /* 0x55C */ f32 field_0x55c;
-    /* 0x560 */ f32 field_0x560;
-    /* 0x564 */ f32 field_0x564;
-    /* 0x568 */ f32 field_0x568;
-    /* 0x56C */ f32 field_0x56c;
-    /* 0x570 */ f32 field_0x570;
-    /* 0x574 */ f32 field_0x574;
-    /* 0x578 */ f32 field_0x578;
-    /* 0x57C */ f32 field_0x57c;
-    /* 0x580 */ f32 field_0x580;
-    /* 0x584 */ f32 field_0x584[3];
-    /* 0x590 */ f32 field_0x590[3];
-    /* 0x59C */ f32 field_0x59c[3];
-    /* 0x5A8 */ f32 field_0x5a8[3];
-    /* 0x5B4 */ f32 field_0x5b4[3];
-    /* 0x5C0 */ f32 field_0x5c0[3];
-    /* 0x5CC */ f32 field_0x5cc[3];
-    /* 0x5D8 */ f32 field_0x5d8[3];
-    /* 0x5E4 */ f32 field_0x5e4[3];
-    /* 0x5F0 */ f32 field_0x5f0[3];
-    /* 0x5FC */ f32 mMeterAlphaRate[3];
-    /* 0x608 */ f32 field_0x608;
-    /* 0x60C */ f32 field_0x60c;
-    /* 0x610 */ f32 field_0x610[3];
-    /* 0x61C */ f32 field_0x61c;
-    /* 0x620 */ f32 field_0x620[3];
-    /* 0x62C */ f32 field_0x62c[16];
-    /* 0x66C */ f32 field_0x66c[16];
-    /* 0x6AC */ f32 field_0x6ac[3];
-    /* 0x6B8 */ f32 field_0x6b8[3];
-    /* 0x6C4 */ f32 field_0x6c4[3];
-    /* 0x6D0 */ f32 field_0x6d0[3];
-    /* 0x6DC */ f32 field_0x6dc;
-    /* 0x6E0 */ f32 field_0x6e0;
-    /* 0x6E4 */ f32 field_0x6e4;
-    /* 0x6E8 */ f32 field_0x6e8;
-    /* 0x6EC */ f32 field_0x6ec;
-    /* 0x6F0 */ f32 field_0x6f0;
-    /* 0x6F4 */ f32 mLightDropVesselScale;
-    /* 0x6F8 */ f32 field_0x6f8;
-    /* 0x6FC */ f32 field_0x6fc;
-    /* 0x700 */ u8 field_0x700[0x18];
-    /* 0x718 */ f32 field_0x718;
-    /* 0x71C */ u8 field_0x71c[4];
-    /* 0x720 */ f32 mButtonZAlpha;
-    /* 0x724 */ f32 field_0x724;
-    /* 0x728 */ f32 field_0x728;
+    /* 0x07C */ J2DScreen* mpTextScreen;  // HD: the texts are a screen of their own
+    /* 0x080 */ J2DScreen* mpKanteraScreen;
+    /* 0x084 */ J2DScreen* mpPikariScreen;
+    /* 0x088 */ J2DPicture* mpItemNumTex[4][3];
+    /* 0x0B8 */ CPaneMgr* field_0xb8[2];
+    /* 0x0C0 */ CPaneMgr* field_0xc0;
+    /* 0x0C4 */ int field_0xc4;
+    /* 0x0C8 */ dKantera_icon_c* mpKanteraMeter[4];
+    /* 0x0D8 */ CPaneMgr* mpParent;
+    /* 0x0DC */ CPaneMgr* mpAText[9];
+    /* 0x100 */ int mATextNum;  // HD: how many of them are used
+    /* 0x104 */ CPaneMgr* mpBText[5];
+    /* 0x118 */ int mBTextNum;
+    /* 0x11C */ J2DScreen* mpPointingScreen;  // HD: zelda_pointing_message.blo
+    /* 0x120 */ CPaneMgr* mpPointingText;
+    /* 0x124 */ CPaneMgr* mpA2Text[5];
+    /* 0x138 */ int mA2TextNum;
+    /* 0x13C */ CPaneMgr* mpZText[5];
+    /* 0x150 */ int mZTextNum;
+    /* 0x154 */ CPaneMgr* mpTouchArrow[4];
+    /* 0x164 */ CPaneMgr* mpXYText[5][3];
+    /* 0x1A0 */ int mXYTextNum[3];
+    /* 0x1AC */ CPaneMgr* mpLifeParent;
+    /* 0x1B0 */ CPaneMgr* mpLifeParts[20];
+    /* 0x200 */ CPaneMgr* mpHeartMark[20];
+    /* 0x250 */ CPaneMgr* mpBigHeart;
+    /* 0x254 */ CPaneMgr* mpMagicParent;
+    /* 0x258 */ CPaneMgr* mpMagicBase;
+    /* 0x25C */ CPaneMgr* mpMagicFrameL;
+    /* 0x260 */ CPaneMgr* mpMagicMeter;
+    /* 0x264 */ CPaneMgr* mpMagicFrameR;
+    /* 0x268 */ CPaneMgr* mpLightDropParent;
+    /* 0x26C */ int field_0x26c;
+    /* 0x270 */ CPaneMgr* mpSIParent[2];
+    /* 0x278 */ CPaneMgr* mpSIParts[12][3];
+    /* 0x308 */ CPaneMgr* mpRupeeKeyParent;
+    /* 0x30C */ CPaneMgr* mpRupeeParent[3];
+    /* 0x318 */ CPaneMgr* mpRupeeIcon[2];  // HD: new
+    /* 0x320 */ CPaneMgr* mpRupeeTexture[4][2];
+    /* 0x340 */ CPaneMgr* mpKeyParent;
+    /* 0x344 */ CPaneMgr* mpKeyTexture[5];
+    /* 0x358 */ CPaneMgr* mpButtonParent;
+    /* 0x35C */ int field_0x35c;
+    /* 0x360 */ CPaneMgr* mpButtonA;
+    /* 0x364 */ CPaneMgr* mpButtonB;
+    /* 0x368 */ CPaneMgr* mpItemButtons;  // HD: all item buttons
+    /* 0x36C */ CPaneMgr* mpItemBoxes;
+    /* 0x370 */ CPaneMgr* mpButtonParent2;
+    /* 0x374 */ CPaneMgr* mpButtonMidona;
+    /* 0x378 */ CPaneMgr* mpMidona;
+    /* 0x37C */ CPaneMgr* mpButtonXY[3];
+    /* 0x388 */ CPaneMgr* mpLightB;
+    /* 0x38C */ CPaneMgr* mpLightXY[4];
+    /* 0x39C */ CPaneMgr* mpItemB;
+    /* 0x3A0 */ CPaneMgr* mpItemXY[3];
+    /* 0x3AC */ CPaneMgr* mpItemR;
+    /* 0x3B0 */ CPaneMgr* mpWolfButton[4];  // HD: smell, dig, attack of the wolf
+    /* 0x3C0 */ CPaneMgr* mpBTextA;
+    /* 0x3C4 */ CPaneMgr* mpBTextB;
+    /* 0x3C8 */ CPaneMgr* mpBTextXY[3];
+    /* 0x3D4 */ CPaneMgr* mpTextA;
+    /* 0x3D8 */ CPaneMgr* mpTextB;
+    /* 0x3DC */ CPaneMgr* mpTextA2;  // HD: new
+    /* 0x3E0 */ CPaneMgr* mpTextItem;
+    /* 0x3E4 */ CPaneMgr* mpTextL;
+    /* 0x3E8 */ CPaneMgr* mpButtonL;
+    /* 0x3EC */ CPaneMgr* mpItemButton[4];
+    /* 0x3FC */ CPaneMgr* mpTextXY[3];
+    /* 0x408 */ CPaneMgr* mpTextI;
+    /* 0x40C */ CPaneMgr* mpTextM;
+    /* 0x410 */ CPaneMgr* mpTextC;
+    /* 0x414 */ CPaneMgr* mpMap;
+    /* 0x418 */ CPaneMgr* mpCrossButton;
+    /* 0x41C */ CPaneMgr* mpCrossButton1;
+    /* 0x420 */ CPaneMgr* mpButtonCrossParent;
+    /* 0x424 */ int field_0x424;
+    /* 0x428 */ CPaneMgr* mpTouchArea[5];  // HD: map, Midna, items; the others stay empty
+    /* 0x43C */ CPaneMgr* mpTouchItemText;
+    /* 0x440 */ CPaneMgr* mpTouchText[5];
+    /* 0x454 */ CPaneMgr* mpPikariParent;
+    /* 0x458 */ CPaneMgr* field_0x458;
+    /* 0x45C */ CPaneMgr* mpButtonAPane;
+    /* 0x460 */ CPaneMgr* mpButtonBPane;
+    /* 0x464 */ CPaneMgrAlpha* mpLifeTexture[20][2];
+    /* 0x504 */ CPaneMgrAlpha* mpHeartBase[20];
+    /* 0x554 */ CPaneMgr* mpJujiI[3];
+    /* 0x560 */ CPaneMgr* mpJujiM[3];
+    /* 0x56C */ CPaneMgrAlpha* mpUzu;
+    /* 0x570 */ CPaneMgrAlpha* mpTouchButton[5];
+    /* 0x584 */ CPaneMgrAlpha* mpTouchButtonLight[5];
+    /* 0x598 */ ResTIMG* mpItemBTex[2][2];
+    /* 0x5A8 */ ResTIMG* mpItemXYTex[4][2][3];
+    /* 0x608 */ J2DPicture* mpItemBPane;
+    /* 0x60C */ J2DPicture* mpItemXYPane[3][2];
+    /* 0x624 */ CPaneMgr* mpSmellPane;
+    /* 0x628 */ CPaneMgr* mpWolfDigPane[2];
+    /* 0x630 */ CPaneMgr* mpWolfAttackPane[2];
+    /* 0x638 */ J2DPane* field_0x638;
+    /* 0x63C */ J2DPicture* mpItemBMovePane[2][2];  // HD: the item that flies to the B button
+    /* 0x64C */ CPaneMgr* mpGanonHeart;
+    /* 0x650 */ J2DAnmTransformKey* mPikariBck;
+    /* 0x654 */ J2DAnmColor* mPikariBpk;
+    /* 0x658 */ J2DAnmColor* mpOxygenBpk[3];
+    /* 0x664 */ JUtility::TColor mPikariBlack;
+    /* 0x668 */ JUtility::TColor mPikariWhite;
+    /* 0x66C */ f32 field_0x66c;
+    /* 0x670 */ f32 field_0x670;
+    /* 0x674 */ f32 field_0x674;
+    /* 0x678 */ item_move mItemBMoveFrom;
+    /* 0x68C */ item_move mItemBMoveTo;
+    /* 0x6A0 */ f32 mMeterSizeX[3];
+    /* 0x6AC */ f32 mMeterSizeY[3];
+    /* 0x6B8 */ f32 mMeterFramePosX[3];
+    /* 0x6C4 */ f32 mMeterFramePosY[3];
+    /* 0x6D0 */ f32 mMeterBaseSizeX[3];
+    /* 0x6DC */ f32 mMeterBaseSizeY[3];
+    /* 0x6E8 */ f32 mMeterScaleX[3];
+    /* 0x6F4 */ f32 mMeterScaleY[3];
+    /* 0x700 */ f32 mMeterPosX[3];
+    /* 0x70C */ f32 mMeterPosY[3];
+    /* 0x718 */ f32 mMeterAlphaRate[3];
+    /* 0x724 */ f32 mButtonAPikari;
+    /* 0x728 */ f32 mButtonBPikari;
     /* 0x72C */ f32 field_0x72c;
-    /* 0x730 */ f32 field_0x730;
-    /* 0x734 */ f32 field_0x734;
-    /* 0x738 */ f32 field_0x738;
-    /* 0x73C */ f32 field_0x73c;
-    /* 0x740 */ u16 field_0x740;
-    /* 0x742 */ s16 field_0x742[3];
-    /* 0x748 */ u8 field_0x748[0xC];
-    /* 0x756 */ u16 field_0x754;
-    /* 0x756 */ s16 field_0x756;
-    /* 0x758 */ u8 field_0x758;
-    /* 0x759 */ u8 field_0x759;
-    /* 0x75A */ u8 field_0x75a;
-    /* 0x75B */ u8 field_0x75b;
-    /* 0x75C */ u8 field_0x75c[3];
-    /* 0x75F */ u8 field_0x75f;
-    /* 0x760 */ u8 field_0x760;
-    /* 0x761 */ u8 field_0x761;
-    /* 0x762 */ u8 field_0x762;
-    /* 0x763 */ u8 field_0x763;
-    /* 0x764 */ u8 field_0x764;
-    /* 0x765 */ u8 field_0x765;
-    /* 0x766 */ u8 field_0x766;
-    /* 0x767 */ u8 field_0x767;
-    /* 0x768 */ u8 field_0x768[3];
-    /* 0x76B */ u8 field_0x76b;
-    /* 0x76C */ u8 field_0x76c[2];
-    /* 0x76E */ u8 field_0x76e;
-    /* 0x76F */ u8 mButtonBItem;
-    /* 0x770 */ u8 field_0x770;
-    /* 0x771 */ u8 field_0x771;
-    /* 0x772 */ u8 field_0x772;
-    /* 0x773 */ u8 field_0x773[2];
-    /* 0x778 */ f32 mParentScale;
-    /* 0x77C */ f32 mParentAlpha;
-    /* 0x780 */ f32 mButtonsPosX;
-    /* 0x784 */ f32 mButtonsPosY;
-    /* 0x788 */ f32 mButtonsScale;
-    /* 0x78C */ f32 field_0x78c;
-    /* 0x790 */ f32 mLifeParentAlpha;
-    /* 0x794 */ f32 mLifeParentHeartAlpha;
-    /* 0x798 */ f32 mHeartBaseAlpha;
-    /* 0x79C */ f32 mHeartAlpha;
-    /* 0x7A0 */ f32 mBigHeartAlpha;
-    /* 0x7A4 */ f32 field_0x7a4;
-    /* 0x7A8 */ f32 mMagicMeterAlpha;
-    /* 0x7AC */ f32 mMagicMeterFrameAlpha;
-    /* 0x7B0 */ f32 field_0x7b0;
-    /* 0x7B4 */ f32 mLanternMeterAlpha;
-    /* 0x7B8 */ f32 mLanternMeterFrameAlpha;
-    /* 0x7BC */ f32 field_0x7bc;
-    /* 0x7C0 */ f32 mOxygenMeterAlpha;
-    /* 0x7C4 */ f32 mOxygenMeterFrameAlpha;
-    /* 0x7C8 */ f32 field_0x7c8;
-    /* 0x7CC */ f32 field_0x7cc;
-    /* 0x7D0 */ f32 field_0x7d0;
-    /* 0x7D4 */ f32 mRupeeAlpha;
-    /* 0x7D8 */ f32 mRupeeFrameAlpha;
-    /* 0x7DC */ f32 mRupeeCountAlpha;
+    /* 0x730 */ f32 mPointingTextTimer;
+    /* 0x734 */ f32 mItemPikari[4];
+    /* 0x744 */ f32 mButtonXYPikari[3];
+    /* 0x750 */ f32 mLightDropPikari[12];
+    /* 0x780 */ f32 mLightDropPikariLoop[12];
+    /* 0x7B0 */ f32 field_0x7b0[3];
+    /* 0x7BC */ f32 field_0x7bc[3];
+    /* 0x7C8 */ f32 field_0x7c8[3];
+    /* 0x7D4 */ f32 field_0x7d4[3];
     /* 0x7E0 */ f32 field_0x7e0;
     /* 0x7E4 */ f32 field_0x7e4;
-    /* 0x7E8 */ f32 mKeyAlpha;
-    /* 0x7EC */ f32 mKeyNumAlpha;
+    /* 0x7E8 */ f32 field_0x7e8;
+    /* 0x7EC */ f32 field_0x7ec;
     /* 0x7F0 */ f32 field_0x7f0;
-    /* 0x7F4 */ f32 mMainHUDButtonsAlpha;
-    /* 0x7F8 */ f32 mButtonDisplayBackAlpha;
-    /* 0x7FC */ f32 mButtonAAlpha;
-    /* 0x800 */ f32 mButtonBAlpha;
-    /* 0x804 */ f32 mButtonXAlpha;
-    /* 0x808 */ f32 mButtonYAlpha;
-    /* 0x80C */ f32 field_0x80c;
-    /* 0x810 */ f32 field_0x810;
-    /* 0x814 */ f32 mItemBBaseAlpha[2];
-    /* 0x81C */ f32 mButtonXItemBaseAlpha[2];
-    /* 0x824 */ f32 mButtonYItemBaseAlpha[2];
-    /* 0x82C */ f32 field_0x82c[2];
-    /* 0x834 */ f32 mButtonZItemBaseAlpha;
-    /* 0x838 */ f32 mButtonBaseAlpha;
-    /* 0x83C */ f32 mButtonATextSpacing;
-    /* 0x840 */ f32 mButtonCrossAlpha;
-    /* 0x844 */ f32 mButtonCrossITEMAlpha;
-    /* 0x848 */ f32 mButtonCrossMAPAlpha;
-    /* 0x84C */ GXColor mButtonATextColor;
-    /* 0x850 */ GXColor mButtonBTextColor;
-    /* 0x854 */ GXColor field_0x854;
-    /* 0x858 */ GXColor mButtonZTextColor;
-    /* 0x85C */ GXColor mButtonXYTextColor;
-    /* 0x860 */ u8 field_0x860[2];
+    /* 0x7F4 */ f32 field_0x7f4;
+    /* 0x7F8 */ f32 field_0x7f8[2];
+    /* 0x800 */ f32 mTouchArrowAlpha[4];
+    /* 0x810 */ f32 mLightDropVesselScale;
+    /* 0x814 */ f32 field_0x814;
+    /* 0x818 */ f32 field_0x818;
+    /* 0x81C */ f32 field_0x81c;
+    /* 0x820 */ f32 mTouchButtonScale[5];
+    /* 0x834 */ f32 field_0x834;
+    /* 0x838 */ f32 field_0x838;
+    /* 0x83C */ f32 mButtonZAlpha;
+    /* 0x840 */ f32 field_0x840;
+    /* 0x844 */ f32 field_0x844;
+    /* 0x848 */ f32 field_0x848;
+    /* 0x84C */ f32 field_0x84c;
+    /* 0x850 */ f32 field_0x850;
+    /* 0x854 */ f32 field_0x854;
+    /* 0x858 */ f32 field_0x858;
+    /* 0x85C */ u16 field_0x85c;
+    /* 0x85E */ s16 field_0x85e[4];
+    /* 0x866 */ s16 mTouchBlinkTimer[5];
+    /* 0x870 */ u16 field_0x870;
+    /* 0x872 */ s16 mItemBMoveTimer;
+    /* 0x874 */ s16 mLightDropPikariTimer;
+    /* 0x876 */ u8 field_0x876;
+    /* 0x877 */ u8 field_0x877;
+    /* 0x878 */ u8 field_0x878;
+    /* 0x879 */ u8 field_0x879;
+    /* 0x87A */ u8 field_0x87a[3];
+    /* 0x87D */ u8 field_0x87d;
+    /* 0x87E */ u8 field_0x87e;
+    /* 0x87F */ u8 mEmphasisA;
+    /* 0x880 */ u8 mEmphasisB;
+    /* 0x881 */ u8 mEmphasisNun;
+    /* 0x882 */ u8 mEmphasisRemo;
+    /* 0x883 */ u8 mEmphasisNunZ;
+    /* 0x884 */ u8 mEmphasisNunC;
+    /* 0x885 */ u8 mEmphasisBin;
+    /* 0x886 */ u8 mEmphasisZ;
+    /* 0x887 */ u8 mEmphasisHd;
+    /* 0x888 */ u8 mEmphasis3D;
+    /* 0x889 */ u8 field_0x889;
+    /* 0x88A */ u8 mEmphasisC;
+    /* 0x88B */ u8 mEmphasisS;
+    /* 0x88C */ u8 mEmphasisXY[3];  // X, R, Y
+    /* 0x88F */ u8 field_0x88f;
+    /* 0x890 */ u8 field_0x890[3];
+    /* 0x893 */ u8 mButtonBItem;
+    /* 0x894 */ u8 mSelectItemB;
+    /* 0x895 */ u8 field_0x895;
+    /* 0x896 */ u8 mTouchStatus;
+    /* 0x897 */ u8 mDirectUseItem[4];
+    /* 0x89B */ u8 mAStatusForce;
+    /* 0x89C */ f32 mParentScale;
+    /* 0x8A0 */ f32 mParentAlpha;
+    /* 0x8A4 */ f32 mButtonsPosX;
+    /* 0x8A8 */ f32 mButtonsPosY;
+    /* 0x8AC */ f32 mButtonsScale;
+    /* 0x8B0 */ f32 field_0x8b0;
+    /* 0x8B4 */ f32 mLifeParentAlpha;
+    /* 0x8B8 */ f32 mLifeParentHeartAlpha;
+    /* 0x8BC */ f32 mHeartBaseAlpha;
+    /* 0x8C0 */ f32 mHeartAlpha;
+    /* 0x8C4 */ f32 mBigHeartAlpha;
+    /* 0x8C8 */ f32 field_0x8c8;
+    /* 0x8CC */ f32 mMagicMeterAlpha;
+    /* 0x8D0 */ f32 mMagicMeterFrameAlpha;
+    /* 0x8D4 */ f32 field_0x8d4;
+    /* 0x8D8 */ f32 mLanternMeterAlpha;
+    /* 0x8DC */ f32 mLanternMeterFrameAlpha;
+    /* 0x8E0 */ f32 field_0x8e0;
+    /* 0x8E4 */ f32 mOxygenMeterAlpha;
+    /* 0x8E8 */ f32 mOxygenMeterFrameAlpha;
+    /* 0x8EC */ f32 field_0x8ec;
+    /* 0x8F0 */ f32 field_0x8f0;
+    /* 0x8F4 */ f32 field_0x8f4;
+    /* 0x8F8 */ f32 mRupeeAlpha;
+    /* 0x8FC */ f32 mRupeeFrameAlpha;
+    /* 0x900 */ f32 mRupeeCountAlpha;
+    /* 0x904 */ f32 field_0x904;
+    /* 0x908 */ f32 field_0x908;
+    /* 0x90C */ f32 mKeyAlpha;
+    /* 0x910 */ f32 mKeyNumAlpha;
+    /* 0x914 */ f32 field_0x914;
+    /* 0x918 */ f32 mMainHUDButtonsAlpha;
+    /* 0x91C */ f32 mButtonDisplayBackAlpha;
+    /* 0x920 */ f32 mButtonAAlpha;
+    /* 0x924 */ f32 mButtonBAlpha;
+    /* 0x928 */ f32 mButtonXAlpha;
+    /* 0x92C */ f32 mButtonYAlpha;
+    /* 0x930 */ f32 field_0x930;
+    /* 0x934 */ f32 field_0x934;
+    /* 0x938 */ f32 mItemBBaseAlpha[2];
+    /* 0x940 */ f32 mButtonXItemBaseAlpha[2];
+    /* 0x948 */ f32 mButtonYItemBaseAlpha[2];
+    /* 0x950 */ f32 field_0x950[2];
+    /* 0x958 */ f32 mButtonZItemBaseAlpha;
+    /* 0x95C */ f32 mButtonBaseAlpha;
+    /* 0x960 */ f32 mButtonATextSpacing;
+    /* 0x964 */ f32 mButtonCrossAlpha;
+    /* 0x968 */ f32 mButtonCrossITEMAlpha;
+    /* 0x96C */ f32 mButtonCrossMAPAlpha;
+    /* 0x970 */ GXColor mButtonATextColor;
+    /* 0x974 */ GXColor mButtonBTextColor;
+    /* 0x978 */ GXColor field_0x978;
+    /* 0x97C */ GXColor mButtonZTextColor;
+    /* 0x980 */ GXColor mButtonXYTextColor;
+    /* 0x984 */ u8 field_0x984[2];
 };
 
 #endif /* D_METER_D_METER2_DRAW_H */
