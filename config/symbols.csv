@@ -4395,7 +4395,8 @@ address,file,name
 027CE594,src/d/actor/d_a_obj_mirror_table.cpp,_ZN18daObjMirrorTable_c6createEv
 027D4580,src/d/actor/d_a_obj_mvstair.cpp,_ZL20daObjStair_create1stP12daObjStair_c
 027D4454,,_ZN12daObjStair_c9create1stEv
-027E5A00,src/d/actor/d_a_obj_picture.cpp,_ZN14daObjPicture_c10createHeapEv
+027E5A00,src/d/actor/d_a_obj_picture.cpp,_ZL25daObjPicture_c_createHeapP10fopAc_ac_c
+027E5A04,,_ZN14daObjPicture_c10createHeapEv
 0282AE74,src/d/actor/d_a_obj_swBallB.cpp,_ZN14daObjSwBallB_c10CreateHeapEv
 0282C1DC,src/d/actor/d_a_obj_swBallC.cpp,_ZN14daObjSwBallC_c10CreateHeapEv
 02836858,src/d/actor/d_a_obj_swpush.cpp,_ZN11daObjSwpush5Act_c11Mthd_CreateEv
@@ -4405,7 +4406,6 @@ address,file,name
 02847E08,src/d/actor/d_a_obj_tks.cpp,_ZN10daObjTks_c6CreateEv
 0284804C,src/d/actor/d_a_obj_tks.cpp,_ZN10daObjTks_cD2Ev
 0285A4E8,src/d/actor/d_a_obj_volcball.cpp,_ZN15daObjVolcBall_c7executeEv
-0286F340,src/d/actor/d_a_obj_wind_stone.cpp,_ZN13daWindStone_c10createHeapEv
 0287D7D8,src/d/actor/d_a_obj_zraMark.cpp,_ZN14daObjZraMark_c6CreateEv
 02892620,src/d/actor/d_a_swhit0.cpp,_ZL13daSwhit0_DrawP10daSwhit0_c
 0289EBA8,src/d/actor/d_a_tag_guard.cpp,_ZL17daTagGuard_CreateP10fopAc_ac_c
@@ -4467,7 +4467,7 @@ address,file,name
 027CA4A8,src/d/actor/d_a_obj_mirror_chain.cpp,_ZN18daObjMirrorChain_c10createHeapEv
 027CA8B8,src/d/actor/d_a_obj_mirror_chain.cpp,_ZN18daObjMirrorChain_c4drawEv
 027DBF1C,src/d/actor/d_a_obj_nougu.cpp,_ZN13daObj_Nougu_c6createEv
-027E77FC,src/d/actor/d_a_obj_picture.cpp,_ZN14daObjPicture_c7executeEv
+027E77FC,src/d/actor/d_a_obj_picture.cpp,_ZL20daObjPicture_executeP14daObjPicture_c
 027FDBE4,src/d/actor/d_a_obj_sakuita_rope.cpp,_ZL17daObjItaRope_DrawP14daObjItaRope_c
 027FF338,src/d/actor/d_a_obj_scannon.cpp,_ZN11daSCannon_c10createHeapEv
 02806B48,src/d/actor/d_a_obj_sekizoa.cpp,_ZN15daObj_Sekizoa_c6createEv
@@ -4476,8 +4476,10 @@ address,file,name
 0282A290,src/d/actor/d_a_obj_swBallA.cpp,_ZN14daObjSwBallA_c6createEv
 028381A8,src/d/actor/d_a_obj_swpush2.cpp,_ZN12daObjSwpush25Act_c12Mthd_ExecuteEv
 028668D0,src/d/actor/d_a_obj_waterPillar.cpp,_ZN12daWtPillar_cD2Ev
-0286F8BC,src/d/actor/d_a_obj_wind_stone.cpp,_ZN13daWindStone_c6DeleteEv
-0286FDF4,src/d/actor/d_a_obj_wind_stone.cpp,_ZN13daWindStone_c7executeEv
+0286F8BC,src/d/actor/d_a_obj_wind_stone.cpp,_ZL18daWindStone_DeleteP13daWindStone_c
+0286F810,src/d/actor/d_a_obj_wind_stone.cpp,_ZN13daWindStone_c6DeleteEv
+0286FDF4,src/d/actor/d_a_obj_wind_stone.cpp,_ZL19daWindStone_executeP13daWindStone_c
+0286FD68,src/d/actor/d_a_obj_wind_stone.cpp,_ZN13daWindStone_c7executeEv
 02873DBC,src/d/actor/d_a_obj_yel_bag.cpp,_ZN12daObj_YBag_c6createEv
 028894B8,src/d/actor/d_a_set_bgobj.cpp,_ZN12daSetBgObj_c6DeleteEv
 02889A5C,src/d/actor/d_a_scene_exit2.cpp,_ZN10daScExit_c7_deleteEv
@@ -5486,3 +5488,11 @@ address,file,name
 100DF968,src/d/actor/d_a_e_ww.cpp,_ZZL18setMidnaBindEffectP13fopEn_enemy_cP15Z2CreatureEnemyP4cXyzS4_E6e_prim
 100DF970,src/d/actor/d_a_e_ww.cpp,_ZZL18setMidnaBindEffectP13fopEn_enemy_cP15Z2CreatureEnemyP4cXyzS4_E5e_env
 100DF978,src/d/actor/d_a_e_ww.cpp,_ZZL18setMidnaBindEffectP13fopEn_enemy_cP15Z2CreatureEnemyP4cXyzS4_E6eff_id
+027E6968,,_ZN14daObjPicture_c13chkHitRopeSphEv
+027E73BC,,_ZN14daObjPicture_c7executeEv
+0249D98C,,_ZN13daNpcF_Path_c10getNextIdxEv
+0249D9D0,,_ZN13daNpcF_Path_c12getBeforeIdxEv
+0249DAD0,,_ZN13daNpcF_Path_c12getBeforePosER4cXyz
+0249DB4C,,_ZN13daNpcF_Path_c10getNextPosER4cXyz
+0286F340,src/d/actor/d_a_obj_wind_stone.cpp,_ZL24daWindStone_c_createHeapP10fopAc_ac_c
+0286F220,,_ZN13daWindStone_c10createHeapEv

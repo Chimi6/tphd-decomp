@@ -9,9 +9,10 @@
 #include "d/d_com_inf_game.h"
 #include "d/d_s_play.h"
 
-static const int l_bmdName[] = {4, 4};
+// HD: the last six are the stairs of the Cave of Shadows
+static const int l_bmdName[] = {4, 4, 1, 2, 3, 4, 5, 6};
 
-static const int l_dzbName[] = {7, 7};
+static const int l_dzbName[] = {7, 7, 7, 8, 9, 10, 11, 12};
 
 static const f32 l_move_len[] = {
     150.0f,
@@ -22,7 +23,7 @@ static const f32 l_move_len[] = {
     550.0f,
 };
 
-static const u32 l_heap_size[] = {0xB40, 0x2C60};
+static const u32 l_heap_size[] = {0xB40, 0x2C60, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000, 0x8000};
 
 void daObjStair_c::initBaseMtx() {
     mpModel->setBaseScale(scale);
@@ -80,9 +81,15 @@ int daObjStair_c::Create() {
     return 1;
 }
 
-static char* l_arcName[2] = {
+static char* l_arcName[8] = {
     "K_mvkai00",
     "Lv9_mvkai",
+    "los_stair",
+    "los_stair",
+    "los_stair",
+    "los_stair",
+    "los_stair",
+    "los_stair",
 };
 
 int daObjStair_c::CreateHeap() {
@@ -99,7 +106,9 @@ int daObjStair_c::CreateHeap() {
 
 int daObjStair_c::create1st() {
     mType = getType();
-    if (getMdlType() == 7 || getMdlType() == 0) {
+    if (mType == TYPE_FREE_LENGTH) {
+        mResType = getMdlType();
+    } else if (getMdlType() == 7 || getMdlType() == 0) {
         mResType = 0;
     } else if (getMdlType() == 1) {
         mResType = 1;

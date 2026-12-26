@@ -732,7 +732,7 @@ void daE_WW_c::executeMaster() {
                 field_0x6c0 = 0;
                 field_0x6c4 = 0;
                 setRandamNumber();
-                field_0x728 = 20;
+                field_0x728 = dComIfG_getHdTrial() != NULL ? 40 : 20;
                 return;
             }
 
@@ -1150,22 +1150,6 @@ void daE_WW_c::executeChase() {
         if (speedF == fVar1 && abs((s16)(shape_angle.y - fopAcM_searchPlayerAngleY(this))) < 0x2000) {
             mActionMode = ACTION_MODE_10;
             setBck(BCK_WW_WAIT, J3DFrameCtrl::EMode_LOOP, 3.0f, 1.0f);
-        }
-        break;
-    }
-
-    case ACTION_MODE_200: {
-        field_0x75a = 1;
-        cLib_addCalcAngleS(&shape_angle.y, getNearPlayerAngle(), 8, 0x800, 0x100);
-        cLib_chaseF(&speedF, 0.0f, 1.5f);
-
-        f32 fVar2 = 0.0f;
-        if (speedF == fVar2) {
-            if (abs((s16)(shape_angle.y - fopAcM_searchPlayerAngleY(this))) < 0x2000) {
-                speedF = 0.0f;
-                setActionMode(ACTION_MOVE_OUT, ACTION_MODE_10);
-                setBck(BCK_WW_WAIT, J3DFrameCtrl::EMode_LOOP, 3.0f, 1.0f);
-            }
         }
         break;
     }
@@ -1982,6 +1966,10 @@ int daE_WW_c::execute() {
         if (field_0x744[i] != 0) {
             field_0x744[i]--;
         }
+    }
+
+    if (field_0x74c != 0) {
+        field_0x74c--;
     }
 
     action();

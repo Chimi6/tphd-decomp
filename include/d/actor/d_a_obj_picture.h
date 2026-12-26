@@ -30,6 +30,7 @@ public:
     void moveLineFall1();
     void moveLineFall2();
     bool chkHitRope();
+    bool chkHitRopeSph();
     bool chkHitBombTg();
     void setPicAtCol();
 
@@ -40,6 +41,7 @@ public:
     const
 #endif
     static dCcD_SrcCps s_CcDCps;
+    static dCcD_SrcSph s_CcDSph;
 #if DEBUG
     const
 #endif
@@ -47,11 +49,11 @@ public:
 
 private:
     /* 0x574 */ dCcD_Stts field_0x574;
+    /* HD */ dCcD_Stts mTgSphStts;
     /* 0x5B0 */ dCcD_Stts field_0x5b0;
     /* 0x5EC */ dCcD_Stts field_0x5ec;
-    u8 field_hd_0x628[0x3C];  // HD: not named yet, the place is only known roughly
     /* 0x628 */ dCcD_Cps mCps[2];
-    u8 field_hd_0x8ec[0x138];  // HD: not named yet, the place is only known roughly
+    /* HD */ dCcD_Sph mTgSph;  // HD: where the two ropes meet
     /* 0x8B0 */ dCcD_Cyl mAtCyl;
     /* 0x9EC */ dCcD_Cps mCps2[2];
     /* 0xC74 */ u8 field_0xC74[0xC7C - 0xC74];
