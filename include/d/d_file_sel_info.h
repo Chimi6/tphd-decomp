@@ -20,6 +20,19 @@ class CPaneMgrAlpha;
 
 class dFile_info_c {
 public:
+    // HD: new, what is drawn next to an opened slot
+    enum {
+        ITEM_WOOD_STICK_e = 0x1,
+        ITEM_SWORD_e = 0x2,
+        ITEM_MASTER_SWORD_e = 0x4,
+        ITEM_SHIELD_e = 0x8,
+        ITEM_WOOD_SHIELD_e = 0x10,
+        ITEM_HYLIA_SHIELD_e = 0x20,
+        ITEM_KOKIRI_e = 0x40,
+        ITEM_ZORA_e = 0x80,
+        ITEM_ARMOR_e = 0x100,
+    };
+
     dFile_info_c(JKRArchive*, u8);
     void screenSet();
     int setSaveData(dSv_save_c*, int, u8);
@@ -36,6 +49,11 @@ public:
     CPaneMgrAlpha* getDatBase() { return mDatBase; }
     CPaneMgrAlpha* getNoDatBase() { return mNoDatBase; }
     void draw() { _draw(); }
+
+    bool isItem(u16 i_flag) { return (mItemFlags & i_flag) != 0; }
+    u8 getStampNum() { return mStampNum; }
+    u8 getCrystalNum() { return mCrystalNum; }
+    u8 getMirrorNum() { return mMirrorNum; }
 
     // HD: the time of the save, NULL for an empty slot
     OSTime* getSaveTime() { return mpSaveTime; }
@@ -56,10 +74,10 @@ public:
     /* 0x38 */ char* mPlayTime;
     /* 0x3C */ char* mSaveStatus;
     /* 0x40 */ char* field_0x40;  // HD: new
-    /* 0x44 */ u16 field_0x44;  // HD: new
-    /* 0x46 */ u8 field_0x46;  // HD: new
-    /* 0x47 */ u8 field_0x47;  // HD: new
-    /* 0x48 */ u8 field_0x48;  // HD: new
+    /* 0x44 */ u16 mItemFlags;  // HD: new, ITEM_*_e
+    /* 0x46 */ u8 mCrystalNum;  // HD: new
+    /* 0x47 */ u8 mMirrorNum;  // HD: new
+    /* 0x48 */ u8 mStampNum;  // HD: new
     /* 0x4C */ int field_0x4c;  // HD: new
     /* 0x50 */ int field_0x50;  // HD: new
     /* 0x54 */ int field_0x54;  // HD: new
