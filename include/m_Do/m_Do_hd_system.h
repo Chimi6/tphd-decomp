@@ -34,4 +34,12 @@ public:
     static mDoHdErrorViewer_c* sInstance;
 };
 
+// The console's settings for the sound: 0 mono, 1 stereo, 2 surround
+u32 mDoAud_getTvOutputMode();
+u32 mDoAud_getPadOutputMode();
+
+// whether the GamePad has the main sound
+bool mDoAud_isPadOutput();
+void mDoAud_setPadOutput(bool i_on);
+
 #endif /* M_DO_M_DO_HD_SYSTEM_H */

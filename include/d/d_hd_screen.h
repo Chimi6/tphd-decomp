@@ -59,6 +59,7 @@ public:
     enum {
         PRO_e = 3,
         TYPE4_e = 4,
+        TYPE5_e = 5,
         TYPE6_e = 6,
     };
 
@@ -70,7 +71,17 @@ public:
     static int getRequest();
     static void setRequest(int i_type);
 
-    /* 0x00 */ u8 field_0x0[0x14];
+    // one of the two controllers of type 3 and 5, and it answers
+    bool isProActive() { return (mType == PRO_e || mType == TYPE5_e) && mpPad != NULL && mpPad->field_0x9c != 0; }
+
+    struct pad_c {
+        /* 0x00 */ u8 field_0x0[0x9C];
+        /* 0x9C */ int field_0x9c;
+    };
+
+    /* 0x00 */ u8 field_0x0[8];
+    /* 0x08 */ pad_c* mpPad;
+    /* 0x0C */ u8 field_0xc[8];
     /* 0x14 */ int mType;
 };
 

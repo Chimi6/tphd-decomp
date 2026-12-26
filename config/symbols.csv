@@ -4320,3 +4320,16 @@ address,file,name
 100AEF58,,j3dDefaultTransformInfo
 100AEFA8,,j3dDefaultScale
 100AEF78,,j3dDefaultMtx
+02BEA628,,_Z22mDoAud_getTvOutputModev
+02BEA69C,,_Z23mDoAud_getPadOutputModev
+02B06D48,,_Z18mDoAud_isPadOutputv
+02B06D38,,_Z19mDoAud_setPadOutputb
+02C02BF4,,_ZN9Z2AudioCS6updateEv
+02C02C08,,_ZN9Z2AudioCS7connectEl
+02C02AD0,,_ZN9Z2AudioCS4initEP7JKRHeapP10JKRArchivell
+02AD9F9C,src/m_Do/m_Do_audio.cpp,_Z14mDoAud_Executev
+02ADB858,,_ZN25mDoDvdThd_mountXArchive_c6createEPKchN10JKRArchive10EMountModeEP7JKRHeap
+02C06AE0,,_ZN10Z2AudioMgr13setOutputModeEm
+1012AFC0,src/m_Do/m_Do_audio.cpp,_ZL14l_tvOutputMode
+1012AFC4,src/m_Do/m_Do_audio.cpp,_ZL15l_padOutputMode
+1017E710,src/m_Do/m_Do_audio.cpp,_ZL17g_mDoAud_zelAudio
