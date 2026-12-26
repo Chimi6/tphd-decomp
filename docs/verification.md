@@ -8,17 +8,23 @@
    set gets a value made from its address, so any pointer can be followed.
 3. Calls to other functions are recorded, not run. Both sides get the same made-up result; in a third of the runs the call
    also changes memory. If only one side has a small callee built in, it is run for real on both.
-4. When a branch has gone only one way, the next inputs are made to send it the other way.
+4. When a branch has gone only one way, the next inputs are made to send it the other way. For that, the interpreter knows
+   for each value which input it came from and what was done to it (sums, masks, float arithmetic, conversions, texts,
+   jump tables), and works backwards. A null pointer that stops a run becomes an object, an endless counter a small one.
+   It goes on until every branch is reached, nothing new comes, or about two seconds have passed.
 5. The game's constants are as they are after start-up: the original's 1,063 start-up functions are run first, and so are ours.
-6. Compared: the return value, memory written between calls and at the end, and each call's target, order and arguments,
+6. A callee counts as built in only if the other side has no call of it anywhere (or it just looks something up), and the
+   input that led there is tried again with eight other memories.
+7. Compared: the return value, memory written between calls and at the end, and each call's target, order and arguments,
    including those on the stack and structs the callee only reads. Floats may differ in the last digits. Debug messages
-   are no part of it: HD left some out and translated others.
+   are no part of it: HD left some out and translated others. Nor is the registration of destructors for the end of the
+   program, which never comes.
 
 | State in `config/progress.csv` | Means |
 |---|---|
 | `named` | we are sure which function it is, but it differs from the source we have |
 | `written` | no difference found, but some instructions never ran |
-| `verified` | no difference found, and every instruction ran on both sides |
+| `verified` | no difference found, and every instruction ran on both sides, in runs that were compared to the end (a jump that never ran does not count: it does nothing by itself) |
 
 ## How far to trust it
 
