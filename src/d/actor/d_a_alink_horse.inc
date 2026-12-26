@@ -53,7 +53,11 @@ void daAlink_c::setHorseZeldaDamage() {
 }
 
 BOOL daAlink_c::checkHorseDashAccept() {
-    return !checkStageName("F_SP103");
+    daHorse_c* horse = dComIfGp_getHorseActor();
+    if (horse == NULL) {
+        return FALSE;
+    }
+    return !checkStageName("F_SP103") && !horse->checkResetStateFlg0(daHorse_c::RFLG0_UNK_80000000);
 }
 
 BOOL daAlink_c::checkCowGame() {

@@ -24,8 +24,9 @@ f32 daAlink_c::getCrawlMoveSpeed() {
 }
 
 void daAlink_c::setCrawlMoveDirectionArrow() {
-    static const u8 data_80452F38 = 1;
-    static const u8 data_80452F39 = 4;
+    // HD: the mirrored map swaps left and right
+    u8 left = g_mapNotMirrored ? 1 : 4;
+    u8 right = g_mapNotMirrored ? 4 : 1;
 
     u8 direction = 0;
 
@@ -38,17 +39,17 @@ void daAlink_c::setCrawlMoveDirectionArrow() {
 
     if (field_0x3198 & 4) {
         if (!bvar) {
-            direction |= data_80452F38;
+            direction |= left;
         } else {
-            direction |= data_80452F39;
+            direction |= right;
         }
     }
 
     if (field_0x3198 & 8) {
         if (!bvar) {
-            direction |= data_80452F39;
+            direction |= right;
         } else {
-            direction |= data_80452F38;
+            direction |= left;
         }
     }
 
@@ -282,6 +283,7 @@ BOOL daAlink_c::checkCrawlSideWall(cXyz* param_0, cXyz* param_1, cXyz* param_2, 
 void daAlink_c::decideCrawlDoStatus() {
     if (dComIfGp_checkCameraAttentionStatus(field_0x317c, 0x80)) {
         if (checkSubjectEnd(TRUE) || mWaterY > current.pos.y) {
+            mSight.enableStickAim(FALSE);
             dComIfGp_clearPlayerStatus0(0, 0x2000);
         }
     } else if (dCam_getBody()->ChangeModeOK(4) && mWaterY <= current.pos.y) {

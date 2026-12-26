@@ -1030,13 +1030,13 @@ int daAlink_c::procBossBodyHang() {
         }
 
         if (mProcVar2.field_0x300c != 0 &&
-            ((dComIfGp_getDoStatus() == BUTTON_STATUS_FINISH && doTrigger()) || swordSwingTrigger()))
+            ((dComIfGp_getDoStatus() == BUTTON_STATUS_FINISH && mDoTriggerTimer >= 0) || swordSwingTrigger()))
         {
             if (mEquipItem != 0x103) {
                 setSwordModel();
             }
 
-            if (dComIfGp_getDoStatus() == BUTTON_STATUS_FINISH && doTrigger()) {
+            if (dComIfGp_getDoStatus() == BUTTON_STATUS_FINISH && doTriggerKeep()) {
                 if (field_0x32cc != 0) {
                     setSingleAnimeBaseMorf(ANM_DRAGON_CUT_FINAL, 3.0f);
                 } else {
@@ -1338,8 +1338,12 @@ int daAlink_c::procLadderUpStart() {
     daPy_frameCtrl_c* framectrl = mUnderFrameCtrl;
     field_0x2f99 = 6;
 
-    if (checkAnmEnd(framectrl) && !checkLadderFall()) {
-        changeLadderMoveProc(1);
+    if (framectrl->getRate() == 0.0f) {
+        posMove();
+
+        if (!checkLadderFall()) {
+            changeLadderMoveProc(1);
+        }
     }
 
     return 1;
@@ -1448,7 +1452,9 @@ int daAlink_c::procLadderDownStart() {
     daPy_frameCtrl_c* frame_ctrl = mUnderFrameCtrl;
     field_0x2f99 = 6;
 
-    if (checkAnmEnd(frame_ctrl)) {
+    if (frame_ctrl->getRate() == 0.0f) {
+        posMove();
+
         if (!checkLadderFall()) {
             changeLadderMoveProc(0);
         }
@@ -1586,9 +1592,10 @@ int daAlink_c::procLadderMove() {
     daPy_frameCtrl_c* frame_ctrl = mUnderFrameCtrl;
 
     if (!checkLadderFall()) {
-        if (checkAnmEnd(frame_ctrl)) {
+        if (frame_ctrl->getRate() == 0.0f) {
+            posMove();
             changeLadderMoveProc(field_0x3198);
-        } else if (frame_ctrl->getRate() != 0.0f) {
+        } else {
             f32 anm_speed = getLadderMoveAnmSpeed();
             if (frame_ctrl->getRate() < 0.0f) {
                 anm_speed *= -1.0f;

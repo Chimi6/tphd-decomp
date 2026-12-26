@@ -699,7 +699,10 @@ BOOL daAlink_c::checkCutCancelNextMode(int param_0) {
 
     mNormalSpeed = 0.0f;
     field_0x2f98 = param_0;
-    onModeFlg(4);
+
+    if (!checkBoardRestart()) {
+        onModeFlg(4);
+    }
 
     if (checkNextAction(1)) {
         return 1;

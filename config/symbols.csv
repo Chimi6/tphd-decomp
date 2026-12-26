@@ -5712,3 +5712,12 @@ address,file,name
 0286F220,,_ZN13daWindStone_c10createHeapEv
 020136A0,,_ZN12dAttention_cD1Ev
 020136A0,,_ZN12dAttention_cD2Ev
+0201668C,,_ZL27daAlink_wolfLockHitCallbackP10fopAc_ac_cP12dCcD_GObjInfS0_S2_
+020C761C,,_ZN9daAlink_c21startWolfLockHitCountEv
+02029830,,_ZN9daAlink_c19endWolfLockHitCountEv
+100D5710,src/d/actor/d_a_alink.cpp,_ZL18l_wolfLockHitCount
+100D570C,src/d/actor/d_a_alink.cpp,_ZL16l_wolfLockHitNum
+101340EC,src/d/actor/d_a_alink.cpp,_ZL18l_wolfLockHitActor
+028C2084,,_ZNK4dBgS9GetTriPntERK13cBgS_PolyInfoP4cXyzS4_S4_
+0203B928,,_ZN9daAlink_c23cancelBowMoveRideNotAtnEv
+100D5700,src/d/actor/d_a_alink.cpp,_ZL19l_goatCatchDistance

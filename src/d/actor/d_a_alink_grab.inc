@@ -1466,7 +1466,6 @@ int daAlink_c::procFmChainUpInit() {
 int daAlink_c::procFmChainUp() {
     daPy_frameCtrl_c* framectrl = &mUnderFrameCtrl[0];
 
-    setGrabStatus(BUTTON_STATUS_UNK_150, BUTTON_STATUS_FLAG_EMPHASIS);
     setShapeAngleToAtnActor(0);
 
     if (checkAnmEnd(framectrl) || (checkInputOnR() && framectrl->getFrame() > mpHIO->mItem.mFmChain.m.mGripAnm.mCancelFrame)) {
@@ -1506,7 +1505,6 @@ int daAlink_c::procFmChainStrongPullInit() {
 }
 
 int daAlink_c::procFmChainStrongPull() {
-    setGrabStatus(BUTTON_STATUS_UNK_150, BUTTON_STATUS_FLAG_EMPHASIS);
 
     if (checkAnmEnd(&mUnderFrameCtrl[0])) {
         if (mDemo.getDemoMode() == daPy_demo_c::DEMO_FM_CHAIN_STRONG_PULL_e) {
@@ -2045,6 +2043,8 @@ int daAlink_c::procGoatMoveInit() {
     return 1;
 }
 
+static f32 l_goatCatchDistance = 2000.0f;
+
 int daAlink_c::procGoatMove() {
     if (mProcVar2.field_0x300c == 0) {
         if (checkAnmEnd(&mUnderFrameCtrl[0])) {
@@ -2065,15 +2065,16 @@ int daAlink_c::procGoatMove() {
     mDoMtx_stack_c::YrotS(-shape_angle.y);
     mDoMtx_stack_c::multVecSR(&sp14, &sp14);
 
-    if (sp14.z < 700.0f) {
+    // HD: he may grab from further away
+    if (sp14.z < l_goatCatchDistance + 1000.0f) {
         if (sp14.z > 0.0f) {
-            if (fabsf(sp14.x) < 70.0f) {
-                if (l_cutsceneAction.get()->checkTrig() || l_cutsceneAction.get()->checkHold()) {
+            if (fabsf(sp14.x) < 140.0f) {
+                if (l_cutsceneAction.get()->checkHold()) {
                     mProcVar3.field_0x300e = 1;
                     ((daCow_c*)temp_r3)->setCrazyBeforeCatch();
                 }
 
-                if (sp14.z < 600.0f) {
+                if (sp14.z < l_goatCatchDistance) {
                     setDoStatusEmphasys(BUTTON_STATUS_GRAB);
                 }
             }

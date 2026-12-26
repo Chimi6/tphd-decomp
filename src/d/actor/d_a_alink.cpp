@@ -8,6 +8,7 @@
 #include "d/actor/d_a_alink.h"
 #include "d/d_menu_window.h"
 #include "d/d_map_gx.h"
+#include "d/d_hd_los.h"
 #include "d/d_hd_trial.h"
 #include "JSystem/J2DGraph/J2DAnmLoader.h"
 #include "JSystem/J3DGraphBase/J3DMaterial.h"
@@ -16781,14 +16782,14 @@ int daAlink_c::procSideRoll() {
 
             checkNextAction(0);
         }
-    } else if (mProcVar2.field_0x300c != 0 && !checkNotJumpSinkLimit() &&
-               frameCtrl_p->getFrame() > mpHIO->mGuard.mTurnMove.m.mTurnAnm.mCancelFrame)
-    {
-        procCutFinishJumpUpInit();
     } else if (frameCtrl_p->getFrame() > mpHIO->mGuard.mTurnMove.m.mTurnAnm.mCancelFrame) {
-        onModeFlg(4);
-        if (!checkNextAction(1)) {
-            cLib_chaseF(&mNormalSpeed, 0.0f, 7.5f);
+        if (mProcVar2.field_0x300c != 0 && !checkNotJumpSinkLimit()) {
+            procCutFinishJumpUpInit();
+        } else {
+            onModeFlg(4);
+            if (!checkNextAction(1)) {
+                cLib_chaseF(&mNormalSpeed, 0.0f, 7.5f);
+            }
         }
     } else {
         if (frameCtrl_p->checkPass(19.0f)) {

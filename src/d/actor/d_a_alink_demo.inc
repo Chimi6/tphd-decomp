@@ -1020,6 +1020,7 @@ void daAlink_c::setGetItemFace(u16 i_itemNo) {
         || i_itemNo == dItemNo_UTAWA_HEART_e
         || i_itemNo == dItemNo_WEAR_ZORA_e
         || i_itemNo == dItemNo_WALLET_LV3_e
+        || i_itemNo == dItemNo_NOENTRY_218_e  // HD: new
         || (i_itemNo >= dItemNo_BOOMERANG_e && i_itemNo <= dItemNo_W_HOOKSHOT_e)
         || i_itemNo == dItemNo_FISHING_ROD_1_e
         || i_itemNo == dItemNo_ARROW_LV3_e

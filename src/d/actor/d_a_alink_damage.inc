@@ -920,6 +920,10 @@ int daAlink_c::procDamage() {
 
 int daAlink_c::procCoLargeDamageInit(int i_type, BOOL i_isLargeDmg, s16 param_2, s16 param_3,
                                      dCcD_GObjInf* i_hitObj, int param_5) {
+    if (dComIfG_getHdTrial() != NULL) {
+        dComIfG_getHdTrial()->setWolfLockHitNum(endWolfLockHitCount());
+    }
+
     u32 is_rein_ride = checkReinRide();
 
     if (!commonProcInitNotSameProc(PROC_LARGE_DAMAGE)) {
@@ -930,7 +934,9 @@ int daAlink_c::procCoLargeDamageInit(int i_type, BOOL i_isLargeDmg, s16 param_2,
         ((daCrod_c*)mCopyRodAcKeep.getActor())->offControll();
     }
 
-    field_0x3480 = -1.0f;
+    if (i_type != -6) {
+        field_0x3480 = -1.0f;
+    }
     mFallVoiceInit = 0;
 
     int direction;
@@ -1733,6 +1739,7 @@ int daAlink_c::procCoElecDamage() {
                 procWolfSwimWaitInit(0);
             } else {
                 procSwimWaitInit(0);
+                field_0x32d0 = 1;
             }
         } else if (mProcID == PROC_ELEC_DAMAGE) {
             checkWaitAction();
@@ -1842,11 +1849,11 @@ int daAlink_c::procDkCaught() {
     mProcVar0.field_0x3008--;
 
     if (l_escapeGrabAction.get()->checkHold()) {
-        mProcVar0.field_0x3008 -= mpHIO->mDamage.mDamCaught.m.mInputFadeTime;
+        mProcVar0.field_0x3008 -= l_escapeGrabAction.get()->getStick().x;
     }
 
     if (checkInputOnR() && abs((s16)(mStickAngle - mPrevStickAngle)) > 0x1000) {
-        mProcVar0.field_0x3008 -= mpHIO->mDamage.mDamCaught.m.mInputFadeTime;
+        mProcVar0.field_0x3008 -= l_escapeGrabAction.get()->getStick().x;
     }
 
     if (mProcVar0.field_0x3008 < 0) {
