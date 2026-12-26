@@ -60,6 +60,16 @@ class Rpx:
         for off, info, addend in struct.iter_unpack(">IIi", self.by_name[".rela" + section].data):
             yield off, info & 0xFF, (syms[info >> 8][1] + addend) & 0xFFFFFFFF, info >> 8
 
+    def imports(self):
+        """name -> address of the 8-byte stub, for the system functions the code calls"""
+        out, t = {}, self.text
+        for at, kind, target, i in self.relocations(".text"):
+            if target >= 0xC0000000 and kind == R_REL24 and self.symbols[i][0]:
+                w, = struct.unpack_from(">I", t.data, at - t.addr)
+                off = w & 0x03FFFFFC
+                out[self.symbols[i][0]] = at + off - ((off & 0x02000000) << 1)
+        return out
+
     def section_at(self, addr):
         for s in self.sections:
             if s.flags & 2 and s.addr <= addr < s.addr + s.size:

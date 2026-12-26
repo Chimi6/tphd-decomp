@@ -64,7 +64,7 @@ def one(path):
                 kinds[n] = kind, f"+{p + check.OURS - at:X} {old}->{w:08x}"
         u.image = bytes(image)
         u.job(size, set(kinds), 200, False, builtins)
-        r = subprocess.run([os.path.join(check.WORK, "engine"), u.out + ".job"], capture_output=True, text=True, timeout=300)
+        r = subprocess.run([check.ENGINE, u.out + ".job"], capture_output=True, text=True, timeout=300)
         for state, n in re.findall(r"^(SAME|DIFF|NORUN) (\S+)", r.stdout, re.M):
             out.append((state, *kinds[n], path, n))
     for e in (".job", ".img"):
@@ -84,7 +84,7 @@ def main():
     files = random.Random(1).sample(sorted(passed), min(count, len(passed)))
     SHARED = check.names(), size, builtins, passed
     total, missed, examples = collections.Counter(), collections.Counter(), []
-    with multiprocessing.get_context("fork").Pool(8) as pool:
+    with multiprocessing.get_context("fork").Pool(int(os.environ.get("JOBS", 8))) as pool:
         for rows in pool.imap_unordered(one, files):
             for state, kind, what, path, n in rows:
                 total[kind] += 1

@@ -1,0 +1,13 @@
+#ifndef MSL_VA_LIST_H
+#define MSL_VA_LIST_H
+
+// The compiler's own: the reference's version needs MWCC's built-in functions.
+typedef __builtin_va_list __va_list;
+
+#define va_list __va_list
+#define va_start(list, last) __builtin_va_start(list, last)
+#define va_arg(list, type) __builtin_va_arg(list, type)
+#define va_end(list) __builtin_va_end(list)
+#define __va_copy(a, b) __builtin_va_copy(a, b)
+
+#endif

@@ -29,7 +29,7 @@ def main():
         if int(ran[2]) < 6 and ((at, name) not in match or float(match[at, name]["gap"]) < 0.5):
             unsure += 1
             continue
-        whole = ran[1] == ran[2] and ran[3] == ran[4] and " weak" not in r["text"]
+        whole = ran[1] == ran[2] and ran[3] == ran[4] and " weak" not in r["text"] and " order=" not in r["text"]
         rows[at] = (r["file"], name, "verified" if whole else "written")
     with open(os.path.join(ROOT, "config", "progress.csv"), "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")

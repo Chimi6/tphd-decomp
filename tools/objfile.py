@@ -29,7 +29,22 @@ class Obj:
             elif h[1] == SHT_RELA:
                 self.relocs[h[7]] = [(o, t & 0xFF, t >> 8, a) for o, t, a in struct.iter_unpack(">IIi", self.data[i])]
 
+        # what is private to a file is addressed as "section + offset": name the symbol instead
+        inside = {}
+        for k, (n, s, v, z, kind, _) in enumerate(self.symbols):
+            if n and kind in (1, 2) and z and 0 < s < 0xFF00:
+                inside.setdefault(s, []).append((v, z, k))
+        for rel in self.relocs.values():
+            for i, (o, t, sym, add) in enumerate(rel):
+                if self.symbols[sym][4] == 3:
+                    at = self.symbols[sym][2] + add
+                    k = next(((k, v) for v, z, k in inside.get(self.symbols[sym][1], ()) if v <= at < v + z), None)
+                    if k:
+                        rel[i] = o, t, k[0], at - k[1]
+
     def functions(self):
         """in the order of the source: (name, section, value, size, bind)"""
-        return sorted(((n, s, v, z, b) for n, s, v, z, t, b in self.symbols if t == 2 and 0 < s < 0xFF00 and z),
+        # thunks are left out: the original keeps the adjustment in the table
+        return sorted(((n, s, v, z, b) for n, s, v, z, t, b in self.symbols if t == 2 and 0 < s < 0xFF00 and z
+                       and not n.startswith(("_ZTh", "_ZTv"))),
                       key=lambda f: (f[1], f[2]))

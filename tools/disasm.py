@@ -12,6 +12,7 @@ from rpx import ROOT, R_ADDR16_LO, Rpx
 rpx, md = Rpx(), Cs(CS_ARCH_PPC, CS_MODE_32 | CS_MODE_BIG_ENDIAN | CS_MODE_PS)
 md.skipdata = True
 size = dict(json.load(open(os.path.join(ROOT, "build", "functions.json"))))
+check.IMPORTS.update(rpx.imports())
 code, data, local = check.names()
 name = {a: n for (f, n), a in local.items()} | {a: n for n, a in {**data, **code}.items()}
 for n, v, _, _ in rpx.symbols:

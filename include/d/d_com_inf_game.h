@@ -155,6 +155,7 @@ enum dComIfG_ButtonStatus {
     /* 0x86 */ BUTTON_STATUS_UNK_134,
     /* 0x87 */ BUTTON_STATUS_UNK_135,
     /* 0x88 */ BUTTON_STATUS_UNK_136,
+    /* 0x89 */ BUTTON_STATUS_HD_NEW,  // HD: new; somewhere between 0x7C and here, the ones below moved by one
     /* 0x89 */ BUTTON_STATUS_UNK_137,
     /* 0x8A */ BUTTON_STATUS_UNK_138,
     /* 0x8B */ BUTTON_STATUS_UNK_139,
@@ -945,6 +946,7 @@ public:
     /* 0x04D78 */ void* field_0x4d78[2];
     /* 0x04D80 */ JKRArchive* mCollectResArchive;
     /* 0x04D84 */ JKRArchive* mFmapResArchive;
+    void* field_hd_0x4cc0[2];  // HD: new; somewhere between mCollectResArchive and mDmapResArchive
     /* 0x04D88 */ JKRArchive* mDmapResArchive;
     /* 0x04D8C */ JKRArchive* mOptionResArchive;
     /* 0x04D90 */ void* field_0x4d90[2];
@@ -958,7 +960,6 @@ public:
     /* 0x04DB4 */ void* field_0x4db4;
     /* 0x04DB8 */ JKRArchive* mCardIconResArchive;
     /* 0x04DBC */ JKRArchive* mMsgDtArchive[15];
-    void* field_hd_0x4cc0[2];  // HD: new; somewhere between mMsgArchive[7] and mMain2DArchive
     /* 0x04DF8 */ JKRArchive* mMain2DArchive;
     /* 0x04DFC */ void* field_0x4dfc[2];
     /* 0x04E04 */ dPa_control_c* mParticle;
@@ -1062,7 +1063,9 @@ public:
     /* 0x00F38 */ dComIfG_play_c play;
     /* 0x05F64 */ dDlst_list_c drawlist;
     /* 0x1C2F8 */ dRes_control_c mResControl;
-    /* 0x1DDF8 */ u8 mFadeBrightness;
+    /* 0x1DDF8 */ u32 field_hd_0x1e448;  // HD: new, read by some 80 functions
+                  u8 field_hd_0x1e44c[0x1F8];  // HD: new
+                  u8 mFadeBrightness;
     /* 0x1DDF9 */ u8 mWorldDark;
     /* 0x1DDFA */ s8 field_0x1ddfa;
     /* 0x1DDFB */ s8 mPolyDamageOff;
@@ -1073,6 +1076,7 @@ public:
     /* 0x1DE09 */ u8 field_0x1de09;
     /* 0x1DE0A */ u8 field_0x1de0a;
     /* 0x1DE0B */ u8 mIsDebugMode;
+                  u8 field_hd_0x1e658;  // HD: new
     #if DEBUG
     /* 0x1DE0C */ OSStopwatch mStopwatch;
     #endif

@@ -163,7 +163,8 @@ public:
     void setTransformStatus(u8 i_status) { mTransformStatus = i_status; }
 
 private:
-    /* 0x00 */ u16 mMaxLife;
+    /* 0x00 */ u16 field_hd_0x0;  // HD: new
+               u16 mMaxLife;
     /* 0x02 */ u16 mLife;
     /* 0x04 */ u16 mRupee;
     /* 0x06 */ u16 mMaxOil;

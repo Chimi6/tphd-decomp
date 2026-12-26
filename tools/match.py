@@ -144,19 +144,35 @@ def load_ref(path):
         for off, t, sym, add in o.relocs.get(sec, ()):
             if not value <= off < value + size:
                 continue
-            n, s, v, _, kind, _ = o.symbols[sym]
+            n, s, v, _, kind, bind = o.symbols[sym]
             if t in (10, 18):
                 f.calls[n if kind != 3 else f"{o.names[s]}+{add}"] += 1
             if t == R_ADDR16_LO and kind != 3 and kind != 2 and not n.startswith("."):
-                f.refs.add((n, add))
+                f.refs.add(((path if bind == 0 else None, n), add))
             if t == R_ADDR16_LO and 0 < s < 0xFF00 and o.data[s] and o.flags[s] & 4 == 0:
                 op = o.data[sec][off & ~3] >> 2
                 if v + add < len(o.data[s]):
                     constant(f, o.data[s], v + add, op)
         out.append(f)
+    rank = {n: i for i, n in enumerate(ORDER.get(os.path.relpath(path, os.path.join(BUILD, "ref", str(refbuild.VERSION)))[:-2], ()))}
+    out.sort(key=lambda f: rank.get(f.key, 1 << 30))
     return out
 
 
+def ends(rpx, index):
+    """where files end: the function that fills a file's data when the program starts is its last one"""
+    data, addr = rpx.by_name[".rodata"].data, len(rpx.by_name[".rodata"].data)
+    word = lambda i: int.from_bytes(data[i:i + 4], "big")
+    while word(addr - 4) not in index:  # the table of these functions closes .rodata
+        addr -= 4
+    out = []
+    while word(addr - 4) in index:
+        addr -= 4
+        out.append(index[word(addr)])
+    return sorted(out)
+
+
+ORDER = {}  # file -> its functions as the original's compiler orders them (tools/order.py)
 SHARED = {}
 
 
@@ -188,7 +204,7 @@ def align(p):
     return out
 
 
-def globals_of(ref, hd, index, result):
+def by_name(ref, hd, index, result):
     """data symbols: the HD address that turns up in the same functions, and only there"""
     pair, left, right, own = collections.Counter(), collections.Counter(), collections.Counter(), {}
     seen = {}
@@ -217,11 +233,105 @@ def globals_of(ref, hd, index, result):
         if c >= 1.9 or left[n] == 1:
             best.setdefault(n, []).append((both, c, y))
     out, used = [], set()
-    ranked = sorted(((max(v), sorted(v)[-2][0] if len(v) > 1 else 0, n) for n, v in best.items()), reverse=True)
+    ranked = sorted(((max(v), sorted(v)[-2][0] if len(v) > 1 else 0, n) for n, v in best.items()),
+                    key=lambda x: (x[0], x[1], str(x[2])), reverse=True)
     for (both, c, y), second, n in ranked:
         if c >= 2 and both > 0.35 and both > second * 1.15 and y not in used:
             used.add(y)
-            out.append((None, n, y))
+            out.append((n[0] and os.path.relpath(n[0], os.path.join(BUILD, "ref", str(refbuild.VERSION)))[:-2], n[1], y))
+    return out
+
+
+def globals_of(base, result):
+    """variables other files see: the address from which our offsets into it are what the original's functions touch"""
+    from check import touched
+    import members
+    rpx = Rpx()
+    size = dict(json.load(open(os.path.join(BUILD, "functions.json"))))
+    files = collections.defaultdict(list)
+    for (p, n), (a, score, *_) in result.items():
+        if score >= 2.5:
+            files[p].append((n, a))
+    votes, uses, seen = collections.defaultdict(collections.Counter), collections.Counter(), set()
+    whole, common, whose = collections.Counter(), collections.Counter(), collections.defaultdict(collections.Counter)
+    code = set()
+    for p in files:
+        code.update(x[0] for x in Obj(p if p.endswith(".o") else os.path.join(base, p + ".o")).functions())
+    for p, l in files.items():
+        o = Obj(p if p.endswith(".o") else os.path.join(base, p + ".o"))
+        functions = {n: (s, v, z) for n, s, v, z, _ in o.functions()}
+        for n, a in l:
+            if n in seen or n not in functions or a not in size:
+                continue
+            seen.add(n)
+            s, v, z = functions[n]
+            rel = collections.defaultdict(dict)
+            for at, how, sym, add in o.relocs.get(s, ()):
+                name, sec, _, _, kind, bind = o.symbols[sym]
+                if v <= at < v + z and how != 10 and bind and kind != 2 and name and name not in code and not name.startswith(("_ZTV", ".")):
+                    rel[name][at - v] = add
+            theirs = {x for x in touched(rpx.bytes_at(a, size[a])) if x >= 0x10000000}
+            common.update(theirs)
+            for name, r in rel.items():
+                ours = {x for x, _ in members.inside(o.data[s][v:v + z], 0x40000000, 0x100000, r)} or set(r.values())
+                uses[name] += 1
+                hits = collections.Counter(y - x for x in ours for y in theirs)
+                if 0 in ours:  # often its address is handed on: that tells most, as members may have moved
+                    uses[name] += 1
+                    for y in theirs:
+                        whose[name][y] += 1
+                for at, k in hits.items():
+                    votes[name][at] += k / len(ours)
+                    if k == len(ours) and k >= 3:
+                        whole[name, at] += 1
+    for n, v in whose.items():
+        for at, k in v.items():  # an address half the game uses says little
+            votes[n][at] += k * min(1.0, 2 * v[at] / common[at])
+    out, used = [], set()
+    ranked = []
+    for n, v in votes.items():
+        top = v.most_common(2)
+        (at, k), second = top[0], top[1][1] if len(top) > 1 else 0
+        if (k >= 1.9 or whole[n, at]) and k > 0.45 * uses[n] and k > 1.15 * second:
+            ranked.append((k / uses[n] * min(k, 5), n, at))
+    for _, n, at in sorted(ranked, reverse=True):
+        if at not in used:
+            used.add(at)
+            out.append((None, n, at))
+    return out
+
+
+def rising(items):
+    """the heaviest part of a list of (place, weight, name) in which the places rise"""
+    best = []
+    for i, (x, w, _) in enumerate(items):
+        k = max((j for j in range(i) if items[j][0] <= x), key=lambda j: best[j][0], default=None)
+        best.append((w + (best[k][0] if k is not None else 0), k))
+    k, out = max(range(len(best)), key=lambda j: best[j][0], default=None), []
+    while k is not None:
+        out.append(items[k][2])
+        k = best[k][1]
+    return out[::-1]
+
+
+def by_callers(files, base, first, index, known):
+    """files nothing has placed yet: where the functions sit that others call by name"""
+    p = os.path.join(BUILD, "bound.json")
+    known = ({n: int(a, 16) for n, a in json.load(open(p)).items()} if os.path.exists(p) else {}) | known
+    out = {}
+    for p in files:
+        if p in first:
+            continue
+        o = Obj(os.path.join(base, p + ".o"))
+        own = [n for n, *_ in o.functions()]
+        weak = {x[0] for x in o.symbols if x[5] == 2}
+        at = sorted(index[known[n]] for n in own if n not in weak and known.get(n) in index)
+        best = []
+        for i in range(len(at)):  # the densest group: other hits are wrong names
+            group = [x for x in at if at[i] <= x <= at[i] + max(20, 2 * len(own))]
+            best = max(best, group, key=len)
+        if len(best) >= 2 and len(best) * 2 > len(at):
+            out[p] = best[0], best[-1]
     return out
 
 
@@ -230,25 +340,36 @@ def main():
     rpx = Rpx()
     hd, index = load_hd(rpx)
     placed = json.load(open(os.path.join(BUILD, "files.json")))
-    first, last = {}, {}
+    if os.path.exists(os.path.join(BUILD, "order.json")):
+        ORDER.update(json.load(open(os.path.join(BUILD, "order.json"))))
+    last_ones = ends(rpx, index)
+    # no file reaches over the end of another: where its traces disagree, the part with most of them counts
+    traces, first, last = collections.defaultdict(lambda: collections.defaultdict(list)), {}, {}
     for a, (p, _) in placed.items():
         i = index[int(a)]
-        first[p], last[p] = min(first.get(p, i), i), max(last.get(p, i), i)
+        traces[p][bisect.bisect_left(last_ones, i)].append(i)
+    for p, parts in traces.items():
+        l = max(parts.values(), key=len)
+        first[p], last[p] = min(l), max(l)
     base = os.path.join(BUILD, "ref", version)
     files = [os.path.relpath(os.path.join(d, n), base)[:-2] for d, _, ns in os.walk(base) for n in ns if n.endswith(".o")]
-    # files are linked in alphabetical order inside a folder: an unplaced one lies between its placed neighbours
+    proved = {}
+    if os.path.exists(os.path.join(BUILD, "proved.json")):  # from the last tools/check.py --all
+        proved = {n: int(a, 16) for n, a in json.load(open(os.path.join(BUILD, "proved.json"))).items() if not n.startswith("_ZL")}
+    proved.update(rpx.imports())
+    loose = by_callers(files, base, first, index, proved)
+    # files are linked in the order of their names in capitals ("_" comes after the letters), src/d and src/d/actor as
+    # one list: an unplaced file lies between its placed neighbours
     folders = collections.defaultdict(list)
     for p in files:
-        folders[os.path.dirname(p)].append(p)
-    window = {}
+        folders[os.path.dirname(p).replace("src/d/actor", "src/d")].append(p)
+    amount = {p: os.path.getsize(os.path.join(base, p + ".o")) // 650 for p in files}  # functions, roughly
+    window, amount_of = {}, lambda p: len(max(traces[p].values(), key=len))  # how much speaks for a file's place
     for folder, ps in folders.items():
-        ps.sort(key=lambda p: os.path.basename(p).lower())
+        ps.sort(key=lambda p: os.path.basename(p).rsplit(".", 1)[0].upper())
         known = [p for p in ps if p in first]
         good = []
-        for p in known:  # keep a rising chain
-            while good and first[good[-1]] > first[p]:
-                good.pop()
-            good.append(p)
+        good = rising([(first[p], amount_of(p), p) for p in known])
         pos = {p: k for k, p in enumerate(ps)}
         for p in ps:
             before = [q for q in good if pos[q] < pos[p]]
@@ -256,21 +377,25 @@ def main():
             if p in good or (before and after):
                 lo = last[before[-1]] + 1 if before else max(0, first[p] - 200)
                 hi = first[after[0]] if after else min(len(hd), last[p] + 200)
-                if hi - lo < 1500:
+                k = bisect.bisect_left(last_ones, first[p]) if p in good else None
+                if k is not None:
+                    lo, hi = max(lo, last_ones[k - 1] + 1 if k else 0), min(hi, last_ones[k] + 1 if k < len(last_ones) else hi)
+                if hi - lo < max(1500, 3 * amount[p]):  # the player alone has about 2,000 functions
                     window[p] = (lo, hi)
+    for p, (lo, hi) in loose.items():
+        if p not in window:
+            k = bisect.bisect_left(last_ones, lo)
+            window[p] = max(last_ones[k - 1] + 1 if k else 0, lo - 2 * amount[p]), min(last_ones[k] + 1 if k < len(last_ones) else len(hd), hi + 2 * amount[p] + 1)
     ref = {p: load_ref(os.path.join(base, p + ".o")) for p in window}
     count = collections.Counter(k for f in hd for c in (f.texts, f.floats, f.imm) for k in c)
     idf = {k: min(1.0, max(0.12, 1 - math.log(n) / 8)) for k, n in count.items()}
     print(f"{len(ref)} of {len(files)} reference files have a window, {sum(map(len, ref.values()))} functions")
     byname = {r.key: r for fs in ref.values() for r in fs}
-    proved = {}
-    if os.path.exists(os.path.join(BUILD, "proved.json")):  # from the last tools/check.py --all
-        proved = {n: int(a, 16) for n, a in json.load(open(os.path.join(BUILD, "proved.json"))).items()}
     bound, result = dict(proved), {}
     for turn in range(5):
         result, votes = {}, collections.defaultdict(collections.Counter)
         SHARED.update(hd=hd, ref=ref, window=window, bound=bound, idf=idf)
-        with multiprocessing.get_context("fork").Pool(10) as pool:
+        with multiprocessing.get_context("fork").Pool(int(os.environ.get("JOBS", 10))) as pool:
             for part in pool.imap_unordered(align, sorted(ref, key=lambda p: -len(ref[p])), chunksize=2):
                 result.update(part)
         # a callee's name: the calls of matched pairs, in the same number and order of kinds, vote for it
@@ -304,11 +429,25 @@ def main():
         w = csv.writer(f, lineterminator="\n")
         w.writerow(("address", "size", "file", "name", "score", "gap"))
         w.writerows(rows)
-    data = globals_of(ref, hd, index, result)
+    data = globals_of(base, result)
+    names, spots = {x[1] for x in data}, {x[2] for x in data}
+    data += [x for x in by_name(ref, hd, index, result) if x[0] or x[1] not in names and x[2] not in spots]
     json.dump(data, open(os.path.join(BUILD, "data.json"), "w"), indent=0)
     print(f"{len(data)} data symbols found")
     json.dump({n: f"{a:08X}" for n, a in sorted(bound.items())}, open(os.path.join(BUILD, "bound.json"), "w"), indent=0)
     code = sum(f.size for f in hd)
+    # where files surely are, for the next run
+    found = collections.defaultdict(lambda: collections.defaultdict(list))
+    for (p, n), (a, s, g) in result.items():
+        if s > 5 and g > 0.5:
+            found[p][bisect.bisect_left(last_ones, index[a])].append((a, n))
+    sure = {}
+    for p, parts in found.items():
+        l = max(parts.values(), key=len)
+        if len(l) >= 4 and len(l) * 2 > sum(map(len, parts.values())):
+            sure.update({str(a): (p, "matched") for a, n in l})
+    old = {a: v for a, v in placed.items() if v[0] not in {p for p, _ in sure.values()}}
+    json.dump(old | sure, open(os.path.join(BUILD, "files.json"), "w"))
     print(f"strong pairs cover {sum(r[1] for r in rows if float(r[4]) > 3) / code:.1%} of the code")
 
 

@@ -9,8 +9,10 @@
 3. Calls to other functions are recorded, not run. Both sides get the same made-up result; in a third of the runs the call
    also changes memory. If only one side has a small callee built in, it is run for real on both.
 4. When a branch has gone only one way, the next inputs are made to send it the other way.
-5. Compared: the return value, memory written between calls and at the end, and each call's target, order and arguments,
-   including those on the stack and structs the callee only reads. Floats may differ in the last digits.
+5. The game's constants are as they are after start-up: the original's 1,063 start-up functions are run first, and so are ours.
+6. Compared: the return value, memory written between calls and at the end, and each call's target, order and arguments,
+   including those on the stack and structs the callee only reads. Floats may differ in the last digits. Debug messages are
+   compared by their values, not their wording, as HD's were partly translated into English; the result then says `text`.
 
 | State in `config/progress.csv` | Means |
 |---|---|
@@ -20,8 +22,25 @@
 
 ## How far to trust it
 
-It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 97.5 % of 1,338
-mistakes were noticed (60 files). Most of the rest left out a call, often to a function that does nothing.
+It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 96.2 % of 3,294
+mistakes were noticed (60 files). Most of the rest changed something that is not compared, see below.
 
 Not compared: the contents of a buffer on the stack that the callee may write to (it could be uninitialised), and the
-number of arguments of indirect calls. Not supported: paired-single loads with quantised formats.
+number of arguments of indirect calls. An argument that the called function never reads may differ too. Paired loads work for floats and the four integer formats the game sets up; its other formats are not supported.
+
+## What the original's compiler does differently
+
+Our clang is changed to do the same (`tools/ghsclang/ghs-layout.patch`), so that a correct source gives no false difference:
+
+- The vtable pointer follows the members of the first class with virtual functions; padding at the end of a base is not reused.
+- `new X(...)` works out the arguments before it asks for memory, also checks a given place for null, and has the constructor
+  ask for the memory itself. An array with a constructor or destructor starts with 8 bytes: its size in bytes and `~count`.
+- A small struct without constructor is returned through a hidden first argument, before `this`; any other class after it.
+- A float becomes a small integer by way of `int`.
+- Values may stay in registers over a call to a function of the same file that is known not to touch them.
+
+## Which function is which
+
+`tools/match.py` uses strings, constants, calls, offsets and order. The order is well known: files are linked by name in
+capitals (`src/d` and `src/d/actor` as one list), a file's start-up function is its last one, and inside a file functions are
+in the order of a walk over the calls between them (`tools/order.py`). The system's functions are named by the executable itself.

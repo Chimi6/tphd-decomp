@@ -5,13 +5,16 @@ A path that exists in src/ or libs/ here is ours; otherwise the reference's own 
 Names come from config/symbols.csv, then from the matcher (build/matches.csv). See docs/verification.md.
 """
 import argparse
+import bisect
 import collections
 import csv
+import hashlib
 import json
 import multiprocessing
 import os
 import pickle
 import re
+import struct
 import subprocess
 import sys
 
@@ -22,8 +25,22 @@ from rpx import ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 2  # of the cached units: raise it when compile_unit or Types changes
-RUNTIME = {"memcpy", "memset", "memmove", "PSMTXCopy"}  # done by the engine itself: often built into the caller
+FORMAT = 16  # of the cached units: raise it when compile_unit or Types changes
+RUNTIME = {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen"}  # done by the engine itself: often built into the caller
+
+
+ENGINE = None
+SIZE, BUILTINS = {}, {}  # the original's functions; its memcpy and the like
+HOMES = {}  # function -> the object file of the reference that has it
+SIZES = {}  # function -> how long the reference is, over all files
+USES = {}  # function of the original -> the argument registers it reads (r3-r10: bits 0-7, f1-f8: bits 8-15)
+IMPORTS = {}  # the system's functions -> the stubs the original calls them through
+HINTS = {}  # (file, name) -> address the matcher is not sure of: used last, where calls do not say otherwise
+
+
+# the compiler's routines for arrays of objects and for clearing memory: run as a part of their caller
+NEVER = "_Znwm", "_Znwmi", "_ZnwmP7JKRHeapi", "_Znam", "_Znami", "_ZnamP7JKRHeapi", "_ZdlPv", "_ZdaPv"
+INLINE = 0x02C3C6E4, 0x02C3C570, 0x02C3C81C, 0x02C3C734, 0x02C42908
 
 
 def names():
@@ -31,28 +48,43 @@ def names():
     code, data, local = {}, {}, {}
     p = os.path.join(ROOT, "build", "bound.json")
     if os.path.exists(p):
-        code.update({n: int(a, 16) for n, a in json.load(open(p)).items()})
+        code.update({n: int(a, 16) for n, a in json.load(open(p)).items() if not n.startswith(("_ZL", "_ZN12_GLOBAL__N_1"))})
     p = os.path.join(ROOT, "build", "matches.csv")
     if os.path.exists(p):
-        for r in csv.DictReader(open(p)):
-            if float(r["score"]) > 1.0:
-                local[r["file"], r["name"]] = int(r["address"], 16)
+        rows = [(r["file"], r["name"], int(r["address"], 16), float(r["score"]), float(r["gap"])) for r in csv.DictReader(open(p))]
+        area = {}
+        for f, n, x, score, gap in rows:
+            if score > 3 and gap > 0.5:
+                local[f, n] = x
+                area[f] = min(x, area.get(f, (x, x))[0]), max(x, area.get(f, (x, x))[1])
+        for f, n, x, score, gap in rows:  # a weak match counts only near the sure ones of its file
+            if (f, n) not in local and score > 1 and (f not in area or area[f][0] - 0x4000 <= x <= area[f][1] + 0x4000):
+                HINTS[f, n] = x
     p = os.path.join(ROOT, "build", "data.json")
     if os.path.exists(p):
         for f, n, a in json.load(open(p)):
-            if f:
-                local[f, n] = a
-            else:
+            if not f:  # private data is placed while checking, see place_data
                 data[n] = a
+    p = os.path.join(ROOT, "build", "learned.json")
+    if os.path.exists(p):  # variables several files placed at the same address
+        data.update({n: int(a, 16) for n, a in json.load(open(p)).items()})
     with open(os.path.join(ROOT, "config", "symbols.csv")) as f:
         for r in csv.DictReader(f):
             a = int(r["address"], 16)
             for n in [n for n, x in code.items() if x == a]:  # what we know beats what the matcher voted for
                 del code[n]
+            for n in [n for n, x in HINTS.items() if x == a]:
+                del HINTS[n]
+            for n in [n for n, x in local.items() if x == a and n[1] != r["name"]]:
+                del local[n]
             if r["file"]:
                 local[r["file"], r["name"]] = a
             else:
                 (code if 0x02000000 <= a < 0x10000000 else data)[r["name"]] = a
+    for n, a in IMPORTS.items():
+        for x in [x for x, y in code.items() if y == a]:
+            del code[x]
+    code.update(IMPORTS)
     return code, data, local
 
 
@@ -71,19 +103,49 @@ def compile_unit(path, extra=()):
             return out, *pickle.load(open(cache, "rb"))
     except (OSError, IndexError, EOFError, pickle.PickleError):
         pass
-    first = [os.path.join(ROOT, i) for i in ("include", "src", "libs/JSystem/include")]
+    first = [os.path.join(ROOT, i) for i in ("include", "src", "include/revolution", "libs/JSystem/include")]
     src = os.path.join(ROOT if mine else refbuild.TP, path)
     r = subprocess.run([*refbuild.CLANG, *refbuild.arguments(path, refbuild.VERSION, first), "-g", "-DTPHD=1", *extra,
                         "-MD", "-MF", out + ".d", "-S", "-emit-llvm", src, "-o", out + ".ll"], cwd=refbuild.TP, capture_output=True, text=True, errors="replace")
     if r.returncode:
         raise SystemExit("does not compile: " + path + "\n" + "\n".join(
             x for x in r.stderr.splitlines() if "error" in x or "note" in x)[:3000])
-    subprocess.run([*refbuild.CLANG, "--target=powerpc-unknown-eabi", "-mcpu=750", "-O2", "-ffunction-sections", "-Wno-everything",
+    mark_calls(out + ".ll")
+    subprocess.run([*refbuild.CLANG, "--target=powerpc-unknown-eabi", "-mcpu=750", "-O2", "-ffunction-sections", "-fdata-sections", "-Wno-everything",
                     "-c", out + ".ll", "-o", out + ".o"], check=True)
     made = Obj(out + ".o"), Types(out + ".ll").sigs
     os.remove(out + ".ll")
     pickle.dump(made, open(cache, "wb"))
     return out, *made
+
+
+SMALL = {"i1": 1, "signext i8": 2, "zeroext i8": 3, "signext i16": 4, "zeroext i16": 5}  # as in the engine's narrow()
+
+
+def small(head):
+    """what a function returns when it is less than a word"""
+    m = re.search(r"\b(?:(signext|zeroext) )?(?:\w+\([^)]*\) |noundef )*(i1|i8|i16)\s*$", head.strip())
+    return 0 if not m else 1 if m[2] == "i1" else SMALL.get(f"{m[1]} {m[2]}", 0)
+
+
+def mark_calls(path):
+    """an instruction without effect in front of each call through a pointer tells the engine its arguments"""
+    out = []
+    for x in open(path, errors="replace"):
+        m = re.match(r"\s+(?:%\S+ = )?(?:tail |notail )?call (.*?)(%[\w.]+)\((.*)\)[^()]*$", x) if "call " in x else None
+        if m and "..." not in m[1]:
+            g = f = 0
+            for q in Types.split(m[3]):
+                if q.startswith(("float", "double")):
+                    f += 1
+                elif q.startswith("i64"):
+                    g += (g & 1) + 2
+                else:
+                    g += 1
+            code = 0x800 | small(m[1]) << 8 | min(f, 8) << 4 | min(g, 8)
+            out.append(f'  call void asm sideeffect "ori 0,0,{code}", ""()\n')
+        out.append(x)
+    open(path, "w").writelines(out)
 
 
 class Types:
@@ -186,7 +248,39 @@ class Types:
         r = re.search(r"\b(void|float|double|ptr|i\d+)\s*$", re.sub(r"(range|dereferenceable|dereferenceable_or_null)\([^)]*\)", "", head).strip())
         r = r[1] if r else "void"
         size = {"i1": 1, "i8": 1, "i16": 2, "i64": 8}.get(r, 4)
-        return kinds, "v" if r == "void" else "f" if r in ("float", "double") else "i", size, g, f, outs
+        return kinds, "v" if r == "void" else "f" if r in ("float", "double") else "i", size, g, f, outs, small(head)
+
+
+def touched(code, how=None):
+    """data addresses in a function, from the constants it builds; how: gets address -> the kinds of access"""
+    reg, out = {}, set()
+    for (w,) in struct.iter_unpack(">I", code):
+        op, d, a, v = w >> 26, w >> 21 & 31, w >> 16 & 31, (w & 0xFFFF) - ((w & 0x8000) << 1)
+        if op == 15 and (a == 0 or a in reg):
+            reg[d] = (reg.get(a, 0) if a else 0) + (v << 16) & 0xFFFFFFFF
+            continue
+        if a in reg and a and (op in (12, 14) or 32 <= op <= 55):
+            at = reg[a] + v & 0xFFFFFFFF
+            if at >= 0x03000000:
+                out.add(at)
+                if how is not None:  # as wide as it is read or written; an update form counts as the plain one
+                    how[at].add("addr" if op in (12, 14) else op & ~1 if op < 48 else op & ~1)
+            if op in (12, 14) or op < 48 and op & 1 and op != 47 and op != 46:
+                reg[d if op in (12, 14) else a] = at
+                if op in (12, 14):
+                    continue
+        if op == 18 and w & 1:
+            for r in (0, *range(3, 13)):
+                reg.pop(r, None)
+        elif op == 31 and w >> 1 & 1023 == 444 and d == w >> 11 & 31 and d in reg:
+            reg[a] = reg[d]
+        elif op in (31, 20, 21, 24, 25, 26, 27, 28, 29):
+            reg.pop(a, None)
+            if op == 31:
+                reg.pop(d, None)
+        elif op in (7, 8, 14, 15, 32, 33, 34, 35, 40, 41, 42, 43):
+            reg.pop(d, None)
+    return out
 
 
 class Unit:
@@ -195,21 +289,75 @@ class Unit:
         self.out, self.obj, self.sigs = compile_unit(path, extra)
         self.code, self.data, self.local = known
         self.bind = {}  # learned while checking
+        self.own, self.guests = {f[0] for f in self.obj.functions()}, {}
+        self.named = {a: n for n, a in self.code.items()}
+        # tables of classes that are whole in a header: the original has a copy in every file
+        self.copies = {x[0] for x in self.obj.symbols if x[0].startswith("_ZTV") and 0 < x[1] < 0xFF00 and x[5] == 2}
+        self.shared = {x[0] for x in self.obj.symbols if x[5] != 0 and x[4] in (0, 1)} - self.copies  # variables other files see too
 
     def address(self, name):
-        for at in (self.bind.get(name), self.local.get((self.path, name)), self.code.get(name), self.data.get(name)):
+        for at in (self.bind.get(name), self.local.get((self.path, name)), self.code.get(name),
+                   None if name in self.copies else self.data.get(name)):
             if at:
                 return at
         return None
 
+    def adopt(self, name):
+        """take in a function of another file, with its data: the original has it built into its caller"""
+        if name not in HOMES:
+            return False
+        g, o = Obj(HOMES[name]), self.obj
+        index = {}
+        for i, x in enumerate(o.symbols):
+            if x[0] and x[5] and x[0] not in index:
+                index[x[0]] = i
+        places, symbols = {}, {}
+
+        def section(s):
+            if s not in places:
+                places[s] = len(o.data)
+                o.names.append(g.names[s])
+                o.flags.append(g.flags[s])
+                o.align.append(g.align[s])
+                o.size.append(g.size[s])
+                o.data.append(g.data[s])
+                if s in g.relocs:
+                    o.relocs[places[s]] = [(off, t, symbol(k), add) for off, t, k, add in g.relocs[s]]
+            return places[s]
+
+        def symbol(k):
+            if k not in symbols:
+                n, s, v, z, kind, bind = g.symbols[k]
+                if n and bind and n in index:
+                    symbols[k] = index[n]
+                else:
+                    symbols[k] = len(o.symbols)
+                    o.symbols.append(None)
+                    if 0 < s < 0xFF00 and not (kind == 2 and bind):
+                        x = n, section(s), v, z, kind, bind
+                    else:  # a function of its own: taken in when it turns out to be needed
+                        x = n, s if s >= 0xFF00 else 0, v if s >= 0xFF00 else 0, z, kind, bind
+                    o.symbols[symbols[k]] = x
+            return symbols[k]
+        n, s, v, z, kind, bind = next(x for x in g.symbols if x[0] == name and 0 < x[1] < 0xFF00)
+        at = index.get(name)
+        if at is None or 0 < o.symbols[at][1] < 0xFF00:
+            return False
+        o.symbols[at] = n, section(s), v, z, kind, bind
+        self.guests[name] = z
+        return True
+
     def link(self):
         o = self.obj
-        self.base, at = {}, OURS
+        self.base, self.gaps, at = {}, [], OURS
         for i, fl in enumerate(o.flags):
             if fl & 2 and o.size[i]:
                 at = (at + max(4, o.align[i]) - 1) & -max(4, o.align[i])
                 self.base[i] = at
                 at += o.size[i]
+                if not fl & 4:  # room behind each table, to notice reads past its end
+                    self.gaps.append((at, at + 0x800))
+                    at += 0x800
         self.fake, self.where = {}, {}
         value = []
         for n, s, v, z, kind, _ in o.symbols:
@@ -251,11 +399,26 @@ class Unit:
                     raise SystemExit(f"relocation type {t} in {self.path}")
         self.image = bytes(image)
         self.mine = {n: (self.base[s] + v, z) for n, s, v, z, _ in o.functions()}
+        self.begin()
+
+    def begin(self):
+        """our data as it is when the program has started: the original's compiler fills more of it then than ours"""
+        todo = [f"start {a:X}" for n, (a, _) in self.mine.items() if n.startswith("_GLOBAL__")]
+        if not todo:
+            return
+        open(self.out + ".begin.img", "wb").write(self.image)
+        lines = IMAGES() + [f"image {OURS:X} 0 {self.out}.begin.img"] + [f"size {a:X} {n:X}" for a, n in SIZE.items()]
+        lines += [f"local {a:X} {z:X}" for a, z in self.mine.values()] + [f"builtin {a:X} {n}" for n, a in BUILTINS.items()]
+        lines += [f"builtin {self.where[n]:X} {n}" for n in RUNTIME if n in self.where]
+        image = bytearray(self.image)
+        for a, v in started(self.out + ".begin", lines + todo):
+            if 0 <= a - OURS < len(image):
+                image[a - OURS] = v
+        self.image = bytes(image)
 
     def job(self, size, only, runs, verbose, builtins):
         lines = [f"runs {runs}", "helper %X %X" % HELPERS] + (["verbose"] if verbose else [])
-        for a, c, p in (("02000020", 1, "text"), ("10000000", 1, "rodata"), ("100D3B00", 0, "data")):
-            lines.append(f"image {a} {c} {os.path.join(WORK, p + '.bin')}")
+        lines += IMAGES()
         open(self.out + ".img", "wb").write(self.image)
         ro = 1
         lines.append(f"image {OURS:X} {ro} {self.out}.img")
@@ -263,16 +426,24 @@ class Unit:
         lines += [f"builtin {a:X} {n}" for n, a in builtins.items()]
         if "PSMTXCopy" in self.code:
             lines.append(f"builtin {self.code['PSMTXCopy']:X} PSMTXCopy")
+            lines.append("builtin 2C3682C PSMTXCopy")  # the library has a second one
+        lines += [f"inline {x:X}" for x in INLINE]
+        lines += [f"report {IMPORTS[n]:X}" for n in ("OSReport",) if n in IMPORTS]
+        lines += [f"never {self.where[n]:X}" for n in NEVER if n in self.where]
         for n in RUNTIME:
             if n in self.where:
                 lines.append(f"builtin {self.where[n]:X} {n}")
-        for n, (kinds, _, _, g, f, outs) in self.sigs.items():
+        for n, (kinds, ret, size_, g, f, outs, less) in self.sigs.items():
             if n in self.where and n not in RUNTIME:
-                lines.append(f"sig {self.where[n]:X} {g} {f} " + " ".join(f"{r} {z}" for r, z in outs if z))
+                back = 1 if ret == "v" else 2 if ret == "f" else 4 if size_ == 8 else 3
+                lines.append(f"sig {self.where[n]:X} {g} {f} {less} {back} {USES.get(self.where[n], 0xFFFF)} " + " ".join(f"{r} {z}" for r, z in outs if z))
+        lines += [f"gap {x:X} {y:X}" for x, y in self.gaps]
         todo = []
         for n, (at, z) in self.mine.items():
             a = self.address(n)
             if not a or a not in size:
+                lines.append(f"local {at:X} {z:X}")
+            elif n not in self.own:
                 lines.append(f"local {at:X} {z:X}")
             elif only is None or n in only:
                 kinds, ret, rs, *_ = self.sigs.get(n, ("", "v", 4))
@@ -286,7 +457,7 @@ class Unit:
         out = []
         for n, (state, text, _) in results.items():
             m = re.search(r"original=(\d+)/(\d+) ours=(\d+)/(\d+)", text)
-            if state != "SAME" or not m or m[1] != m[2] or m[3] != m[4] or " weak" in text:
+            if state != "SAME" or not m or m[1] != m[2] or m[3] != m[4] or " weak" in text or " order=" in text:
                 continue
             sec, v, z = next((s, v, z) for q, s, v, z, _ in self.obj.functions() if q == n)
             if int(m[2]) >= 12:
@@ -298,13 +469,91 @@ class Unit:
                     out.append((q, self.where[q], 0))
         return out
 
+    def place_data(self, size, taken):
+        """where the original keeps our file's data: both sides of a pair touch the same offsets of it"""
+        spots = sorted((self.base[s] + v if s in self.base else 0, z, n, s) for n, s, v, z, kind, _ in self.obj.symbols
+                       if n and kind == 1 and z and s in self.base and n not in self.bind and not self.address(n))
+        starts, votes, pairs = [x[0] for x in spots], collections.defaultdict(lambda: collections.defaultdict(set)), []
+        for f, (at, z) in self.mine.items():
+            a = self.address(f)
+            if not a or a not in size:
+                continue
+            kinds, own = collections.defaultdict(set), collections.defaultdict(set)
+            theirs = [x for x in touched(TEXT.get(a, size[a]), kinds) if x >= 0x10000000]
+            pairs.append((f, kinds, own))
+            for x in touched(self.image[at - OURS:at - OURS + z], own):
+                i = bisect.bisect_right(starts, x) - 1
+                if i >= 0 and x < spots[i][0] + spots[i][1]:
+                    for y in theirs:
+                        votes[i][y - x + spots[i][0]].add((f, x))
+        out = {}
+        for i, v in votes.items():
+            at, z, n, s = spots[i]
+            top = sorted(((len(w), a) for a, w in v.items()), reverse=True)
+            if top[0][0] < 2 or len(top) > 1 and top[1][0] * 1.5 > top[0][0] or top[0][1] in taken:
+                continue
+            if self.obj.data[s] and not n.startswith("_ZTV") and not self.like(top[0][1], at, z):
+                continue
+            out[n] = top[0][1]
+            taken.add(top[0][1])
+        return out or self.place_alone(spots, starts, pairs, taken)
+
+    def place_alone(self, spots, starts, pairs, taken):
+        """variables that are the only one used in their way by a function, on both sides"""
+        known = {a for a in self.where.values() if a >= 0x10000000} | taken
+        votes = collections.defaultdict(collections.Counter)
+        for f, theirs, own in pairs:
+            left, right = collections.defaultdict(list), collections.defaultdict(list)
+            for x, k in own.items():
+                i = bisect.bisect_right(starts, x) - 1
+                if i >= 0 and x < spots[i][0] + spots[i][1]:
+                    left[tuple(sorted(map(str, k))), bool(self.obj.flags[spots[i][3]] & 1)].append((i, x - spots[i][0]))
+                elif x < 0x10000000 and x >= OURS:
+                    left[tuple(sorted(map(str, k))), True].append((None, 0))
+            for y, k in theirs.items():
+                if y >= 0x100D3B00 and y not in known and y not in own:
+                    right[tuple(sorted(map(str, k))), True].append(y)
+            for k, l in left.items():
+                if len(l) == 1 and len(right[k]) == 1 and l[0][0] is not None:
+                    votes[l[0][0]][right[k][0] - l[0][1]] += 1
+        out = {}
+        for i, v in votes.items():
+            at, z, n, s = spots[i]
+            a, k = v.most_common(1)[0]
+            if k * 2 <= sum(v.values()) or a in taken or n.startswith("_ZTV") or sum(a in w for w in votes.values()) > 1 or not self.like(a, at, z):
+                continue
+            out[n] = a
+            taken.add(a)
+        return out
+
+    def like(self, a, b, z):
+        """is our initialised data the same as the original's, apart from addresses?"""
+        raw, own = DATA.get(a, z), self.image[b - OURS:b - OURS + z]
+        if raw is None:
+            raw = DATA.get(a, z, "bss")  # what the original puts there when it starts
+            if raw is None or not any(raw):
+                return 0x10100000 <= a < 0x10300000
+        for k in range(0, z - z % 4, 4):
+            x, y = int.from_bytes(raw[k:k + 4], "big"), int.from_bytes(own[k:k + 4], "big")
+            if x != y and not (0x02000000 <= x < 0x10300000 and OURS <= y < 0x10300000):
+                return False
+        return raw[z - z % 4:] == own[z - z % 4:]
+
     def learn(self, text, size, taken):
         """(name, address) when a difference is only that our symbol sits elsewhere than the original's"""
         c = re.search(r"goes to ([0-9A-F]{8}).*ours to ([0-9A-F]{8})", text) or \
-            re.search(r"(?: is|struct with) ([0-9A-F]{8})(?: at byte \d+)?, ours ([0-9A-F]{8})", text)
+            re.search(r"(?: is|struct with|returns) ([0-9A-F]{8})(?: at byte \d+)?, ours ([0-9A-F]{8})", text)
         if not c:
             return None
+        if any(f"(from {x:08X}"[:12] in text for x in INLINE):
+            return None  # the callee may be a constructor around ours
         a, b = int(c[1], 16), int(c[2], 16)
+        w = re.search(r"memory ([0-9A-F]{8}).*; written at ([0-9A-F]{8})", text)
+        if w and int(w[1], 16) >= OURS:
+            a, b = int(w[2], 16), int(w[1], 16)
+            for n, s, v, z, kind, _ in self.obj.symbols:
+                if n and kind == 1 and s in self.base and self.base[s] + v <= b < self.base[s] + v + z:
+                    a, b = a - (b - self.base[s] - v), self.base[s] + v
         name = next((n for n, x in self.fake.items() if x == b), None)
         if name is None:
             found = [(n, z, kind) for n, s, v, z, kind, _ in self.obj.symbols if n and s in self.base and self.base[s] + v == b
@@ -312,49 +561,90 @@ class Unit:
             if len(found) != 1:
                 return None
             name, z, kind = found[0]
+            if name.startswith("_ZTV"):
+                return (name, a) if a >= 0x10000000 and a not in taken else None
             if kind == 1:  # data: ours must hold the same, apart from addresses
-                raw = DATA.get(a, z)
-                own = self.image[b - OURS:b - OURS + z]
-                if raw is None or not 4 <= z <= 0x4000:
+                if not 1 <= z <= 0x4000 or not self.like(a, b, z):
                     return None
-                for k in range(0, z - 3, 4):
-                    x, y = int.from_bytes(raw[k:k + 4], "big"), int.from_bytes(own[k:k + 4], "big")
-                    if x != y and not (0x02000000 <= x < 0x10300000 and OURS <= y < 0x10300000):
-                        return None
                 return (name, a) if a not in taken else None
+        if name in self.fake and name not in self.sigs:  # a variable of another file
+            return (name, a) if 0x10000000 <= a < 0x10300000 and a not in taken else None
         if name not in self.sigs or a not in size or a in taken:
+            return None
+        z = self.mine[name][1] if name in self.mine else SIZES.get(name, size[a])
+        if abs(z - size[a]) > 64 and max(z, size[a]) > 3 * min(z, size[a]):  # surely another function
+            return None
+        if self.named.get(a, name) != name:  # known as something else: the original just has our function built in
             return None
         return name, a
 
     def check(self, size, builtins, only=None, runs=200, verbose=False):
-        results = {}
-        for _ in range(12):
+        results, hinted, quick = {}, False, True  # quick: a few runs are enough to see where things are
+        for _ in range(40):
             self.link()
-            todo = self.job(size, only, runs, verbose, builtins)
-            r = subprocess.run([os.path.join(WORK, "engine"), self.out + ".job"], capture_output=True, text=True, timeout=300)
+            placed = self.place_data(size, set(self.bind.values()))
+            if placed:
+                self.bind.update(placed)
+                self.link()
+            todo = self.job(size, only, min(runs, 12) if quick else runs, verbose, builtins)
+            while True:
+                try:
+                    r = subprocess.run([ENGINE, self.out + ".job"], capture_output=True, text=True, timeout=200)
+                    break
+                except subprocess.TimeoutExpired:  # long loops: fewer runs are better than no result
+                    if runs <= 5:
+                        raise
+                    runs = max(5, runs // 4)
+                    todo = self.job(size, only, runs, verbose, builtins)
             if r.returncode:
                 raise SystemExit(f"the engine stopped ({r.returncode}) in {self.path}: {r.stdout[-300:]}")
-            taken, learned, text, votes = set(self.bind.values()), {}, None, collections.Counter()
+            taken, learned, text, last, done, votes, guesses = \
+                set(self.bind.values()), {}, None, None, False, collections.Counter(), collections.Counter()
             for x in r.stdout.splitlines():
                 m = re.match(r"(SAME|DIFF|NORUN) (\S+) ?(.*)", x)
                 if m:
                     results[m[2]] = [m[1], m[3], []]
-                    text = results[m[2]][2]
-                    pair = self.learn(x, size, taken) if m[1] == "DIFF" else None
-                    if pair:
-                        votes[pair] += 2
+                    text, done = results[m[2]][2], False
+                    last = self.learn(x, size, taken) if m[1] == "DIFF" else None
+                    if last:
+                        votes[last] += 1
                 elif x.startswith("FIRST "):  # before a callee was run in place of being called
                     pair = self.learn(x, size, taken)
                     if pair:
-                        votes[pair] += 1
+                        (guesses if done else votes)[pair] += 1
+                    if last:  # what came after may only follow from that
+                        votes[last] -= 1
+                        guesses[last] += 1
+                    done, last = True, None
                 elif text is not None:
                     text.append(x)
-            for (n, a), _ in votes.most_common():
-                if n not in learned and a not in taken:
-                    learned[n] = a
-                    taken.add(a)
+            # a small variable holds too little to tell it apart: two functions must agree
+            few = {n for n, _, _, z, kind, _ in self.obj.symbols if kind == 1 and z < 4}
+            for counted in (votes, guesses):
+                for (n, a), k in counted.most_common():
+                    if k > (n in few) and n not in learned and a not in taken and not (counted is guesses and votes[n, a] > 0):
+                        learned[n] = a
+                        taken.add(a)
+                if learned:
+                    break
+            if not learned and len(self.guests) < 60:
+                last = [v[1] for v in results.values() if v[0] == "DIFF"]
+                wanted = {int(m[1], 16) for x in last for m in [re.search(r"ours to (038[0-9A-F]{5})", x)] if m}
+                names = [n for n, a in self.fake.items() if a in wanted and n not in NEVER and n not in RUNTIME and SIZES.get(n, 0xFFFF) <= 0x800]
+                if any([self.adopt(n) for n in names]):
+                    continue
+            if not learned and quick:
+                quick = False
+                continue
             if not learned:
-                break
+                if hinted:
+                    break
+                hinted = True
+                used = {self.address(n) for n in self.mine} | taken
+                learned = {n: HINTS[self.path, n] for n in self.mine if not self.address(n)
+                           and HINTS.get((self.path, n)) and HINTS[self.path, n] not in used}
+                if not learned:
+                    break
             self.bind.update(learned)
         rev = {a: n for n, a in self.where.items() if a > 0xFFFF}
         for k, v in results.items():
@@ -362,18 +652,83 @@ class Unit:
         return results, todo
 
 
+def IMAGES():
+    return [f"image {a} {c} {os.path.join(WORK, p + '.bin')}" for a, c, p in
+            (("02000020", 1, "text"), ("10000000", 1, "rodata"), ("100D3B00", 0, "data"))]
+
+
+def started(out, lines):
+    """(address, byte) of all that the startup functions in lines write"""
+    open(out, "w").write("\n".join(lines) + "\n")
+    r = subprocess.run([ENGINE, out], capture_output=True, text=True, check=True).stdout
+    return [(int(x[:8], 16), int(x[9:], 16)) for x in r.splitlines() if not x.startswith("FAULT")]
+
+
+def startup(rpx, size, builtins):
+    """The original's data once the functions that run before main have run: constants such as cXyz are made there."""
+    ro = rpx.by_name[".rodata"]
+    # the table of these functions is the last thing in .rodata, with a zero at its end
+    end = len(ro.data)
+    word = lambda i: int.from_bytes(ro.data[i:i + 4], "big")
+    while word(end - 4) not in size:
+        end -= 4
+    at = end
+    while word(at - 4) in size:
+        at -= 4
+    lines = IMAGES() + [f"size {a:X} {n:X}" for a, n in size.items()] + [f"builtin {a:X} {n}" for n, a in builtins.items()]
+    lines.append("helper %X %X" % HELPERS)
+    todo = [f"start {word(i):X}" for i in range(at, end, 4)]
+    base, data = 0x100D3B00, rpx.by_name[".data"].data
+    image = bytearray(data) + bytes(0x10300000 - base - len(data))
+    for a, v in started(os.path.join(WORK, "startup"), lines + todo):
+        if base <= a < 0x10300000:
+            image[a - base] = v
+    for p, d in (("data", image[:len(data)]), ("bss", image[len(data):])):
+        open(os.path.join(WORK, p + ".new"), "wb").write(d)
+        os.replace(os.path.join(WORK, p + ".new"), os.path.join(WORK, p + ".bin"))
+
+
 def prepare():
     os.makedirs(WORK, exist_ok=True)
-    engine, src = os.path.join(WORK, "engine"), os.path.join(ROOT, "tools", "check", "engine.cpp")
-    if not os.path.exists(engine) or os.path.getmtime(engine) < os.path.getmtime(src):
-        subprocess.run(["g++", "-O2", "-std=c++20", src, "-o", engine], check=True)
+    global ENGINE
+    src = os.path.join(ROOT, "tools", "check", "engine.cpp")
+    # named after its source: a run keeps its engine while the source is being changed
+    ENGINE = os.path.join(WORK, "engine-" + hashlib.sha1(open(src, "rb").read()).hexdigest()[:10])
+    if not os.path.exists(ENGINE):
+        subprocess.run(["g++", "-O2", "-std=c++20", src, "-o", ENGINE + ".new"], check=True)
+        os.replace(ENGINE + ".new", ENGINE)
     rpx = Rpx()
     for s in ("text", "rodata", "data"):
         p = os.path.join(WORK, s + ".bin")
         if not os.path.exists(p):
             open(p, "wb").write(rpx.by_name["." + s].data)
     size = dict(json.load(open(os.path.join(ROOT, "build", "functions.json"))))
-    builtins = {n: v for n, v, sec, _ in rpx.symbols if n in RUNTIME and v}
+    out = os.path.join(WORK, "homes.json")
+    matched = os.path.join(ROOT, "build", "matches.csv")
+    if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(matched):
+        found, top = {}, os.path.join(ROOT, "build", "ref", str(refbuild.VERSION))
+        for d, _, names in os.walk(top):
+            for n in names:
+                if n.endswith(".o"):
+                    found.update((x[0], (x[3], os.path.relpath(os.path.join(d, n), ROOT))) for x in Obj(os.path.join(d, n)).functions() if x[4])
+        json.dump(found, open(out, "w"))
+    for n, (z, p) in json.load(open(out)).items():
+        SIZES[n], HOMES[n] = z, os.path.join(ROOT, p)
+    src = os.path.join(ROOT, "tools", "check", "args.cpp")
+    out = os.path.join(WORK, "args-" + hashlib.sha1(open(src, "rb").read()).hexdigest()[:10])
+    if not os.path.exists(out + ".txt"):
+        subprocess.run(["g++", "-O2", "-std=c++20", src, "-o", out], check=True)
+        open(out + ".in", "w").writelines(f"{a:X} {z}\n" for a, z in size.items())
+        r = subprocess.run([out, os.path.join(WORK, "text.bin"), f"{rpx.by_name['.text'].addr:X}", out + ".in"],
+                           capture_output=True, text=True, check=True)
+        open(out + ".txt", "w").write(r.stdout)
+    USES.update((int(a, 16), int(m)) for a, m in map(str.split, open(out + ".txt")))
+    IMPORTS.update(rpx.imports())
+    builtins = {n: v for n, v in IMPORTS.items() if n in RUNTIME}
+    SIZE.update(size)
+    BUILTINS.update(builtins)
+    if not os.path.exists(os.path.join(WORK, "bss.bin")):
+        startup(rpx, size, builtins)
     return size, builtins
 
 
@@ -382,10 +737,18 @@ class DATA:
     parts = None
 
     @classmethod
-    def get(cls, at, n):
-        cls.parts = cls.parts or [(a, open(os.path.join(WORK, p + ".bin"), "rb").read()) for a, p in
-                                  ((0x10000000, "rodata"), (0x100D3B00, "data"))]
-        return next((d[at - a:at - a + n] for a, d in cls.parts if a <= at and at - a + n <= len(d)), None)
+    def get(cls, at, n, part=None):
+        cls.parts = cls.parts or [(a, open(os.path.join(WORK, p + ".bin"), "rb").read(), p) for a, p in
+                                  ((0x10000000, "rodata"), (0x100D3B00, "data"), (0x100D3B00 + 375456, "bss"))]
+        return next((d[at - a:at - a + n] for a, d, p in cls.parts
+                     if a <= at and at - a + n <= len(d) and (p == part or not part and p != "bss")), None)
+
+
+class TEXT(DATA):
+    @staticmethod
+    def get(at, n):
+        TEXT.all = getattr(TEXT, "all", None) or open(os.path.join(WORK, "text.bin"), "rb").read()
+        return TEXT.all[at - 0x02000020:at - 0x02000020 + n]
 
 
 SHARED = None
@@ -395,7 +758,8 @@ def one(path):
     known, size, builtins, only, runs, verbose = SHARED
     u = Unit(path, known)
     res, todo = u.check(size, builtins, {n for n in u.sigs if only in n} if only else None, runs, verbose)
-    return [(u.address(n), n, *r) for n, r in res.items()], len(u.mine) - len(todo), u.bind, u.proved(res)
+    return [(u.address(n), n, *r) for n, r in res.items()], len(u.own) - len(todo), u.bind, u.proved(res), \
+        [(n, a) for n, a in u.bind.items() if a >= 0x10000000 and n in u.shared]
 
 
 def safe(path):
@@ -417,14 +781,16 @@ def main():
     size, builtins = prepare()
     known = names()
     SHARED = known, size, builtins, a.only, a.runs, a.v
-    files = a.files if a.all is None else sorted({f for f, _ in known[2] if re.search(a.all, f)})
-    rows, count, bad, proved = [], collections.Counter(), [], []
-    with multiprocessing.get_context("fork").Pool(min(len(files), 10)) as pool:
+    files = a.files if a.all is None else sorted({f for f, _ in [*known[2], *HINTS] if re.search(a.all, f)})
+    rows, count, bad, proved, placed = [], collections.Counter(), [], [], collections.defaultdict(collections.Counter)
+    with multiprocessing.get_context("fork").Pool(min(len(files), int(os.environ.get("JOBS", 10)))) as pool:
         for path, r in pool.imap(safe, files):
             if isinstance(r, str):
                 bad.append(f"{path}: {r if a.all is None else r[:200]}")
                 continue
-            res, without, bind, proof = r
+            res, without, bind, proof, data = r
+            for n, x in data:
+                placed[n][x] += 1
             proved += [(path, *x) for x in proof]
             count.update(x[2] for x in res)
             rows += [(f"{at:08X}", path, n, state, text) for at, n, state, text, _ in res]
@@ -444,6 +810,13 @@ def main():
             w = csv.writer(f, lineterminator="\n")
             w.writerow(("address", "file", "name", "state", "text"))
             w.writerows(sorted(rows))
+        learned = os.path.join(ROOT, "build", "learned.json")
+        found = json.load(open(learned)) if os.path.exists(learned) else {}
+        for n, v in placed.items():
+            x, k = v.most_common(1)[0]
+            if k >= 2 and k >= 0.7 * sum(v.values()):
+                found[n] = f"{x:08X}"
+        json.dump(found, open(learned, "w"), indent=0, sort_keys=True)
         votes = collections.defaultdict(collections.Counter)
         for _, n, at, _ in set(proved):
             votes[n][at] += 1

@@ -514,13 +514,12 @@ private:
     /* 0x0006C */ dDlst_base_c* mp2DOpaTopDrawLists[16];
     /* 0x000AC */ dDlst_base_c** mp2DOpaTopStart;
     /* 0x000B0 */ dDlst_base_c** mp2DOpaTopEnd;
-    /* 0x000B4 */ dDlst_base_c* mp2DOpaDrawLists[64];
+    /* 0x000B4 */ dDlst_base_c* mp2DOpaDrawLists[65];  // HD: one more
     /* 0x001B4 */ dDlst_base_c** mp2DOpaStart;
     /* 0x001B8 */ dDlst_base_c** mp2DOpaEnd;
-    /* 0x001BC */ dDlst_base_c* mp2DXluDrawLists[32];
+    /* 0x001BC */ dDlst_base_c* mp2DXluDrawLists[128];  // HD: 32 before
     /* 0x0023C */ dDlst_base_c** mp2DXluStart;
     /* 0x00240 */ dDlst_base_c** mp2DXluEnd;
-    u8 field_hd_0x244[0x184];  // HD: new; somewhere between mDrawBuffers[8] and field_0x250
     /* 0x00244 */ dDlst_window_c* mWindow;
     /* 0x00248 */ view_port_class* mViewport;
     /* 0x0024C */ view_class* mView;

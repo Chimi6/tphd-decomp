@@ -38,7 +38,7 @@ python3 -m http.server -d page 8000                    # the progress page: http
 
 | Folder | Holds |
 |---|---|
-| `include/` (later `src/`, `libs/`) | the files that differ from the reference |
+| `include/`, `src/`, `libs/` | the files that differ from the reference |
 | `config/progress.csv` | name and state of each function worked on |
 | `tools/` | our tools for `Zelda.rpx` |
 | `page/` | the progress map |

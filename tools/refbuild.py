@@ -17,7 +17,7 @@ NAMES = {0: "GZ2E01", 4: "RZDE01_02", 10: "Shield"}
 VERSION = int(os.environ.get("REF_VERSION", "4"))  # the reference's own version that is closest to HD
 FLAGS = ("--target=powerpc-unknown-eabi -mcpu=750 -O2 -finline-hint-functions -fno-exceptions -fno-rtti -ffreestanding "
          "-fno-unwind-tables -fno-asynchronous-unwind-tables -fno-strict-aliasing -fwrapv -ffp-contract=on -fsigned-char "
-         "-fno-threadsafe-statics -fno-vectorize -fno-slp-vectorize -fno-builtin -ffunction-sections -w -ferror-limit=5 "
+         "-fno-threadsafe-statics -fkeep-persistent-storage-variables -fno-sized-deallocation -fcheck-new -fno-delete-null-pointer-checks -fno-strict-return -fno-vectorize -fno-slp-vectorize -fno-builtin -ffunction-sections -w -ferror-limit=5 "
          "-fms-extensions -Wno-narrowing -Wno-register -Wno-everything -D__GEKKO__").split()
 
 
@@ -77,8 +77,16 @@ def arguments(path, version, first=()):
 def compile_one(path, version, extra=()):
     out = os.path.join(ROOT, "build", "ref", str(version), path + ".o")
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    cmd = [*CLANG, *arguments(path, version), *extra, "-c", path, "-o", out]
-    r = subprocess.run(cmd, cwd=TP, capture_output=True, text=True, errors="replace")
+    # with our own headers in front, or without them where that does not compile
+    ours = [os.path.join(ROOT, i) for i in ("include", "src", "include/revolution", "libs/JSystem/include")]
+    for first, define in ((ours, ["-DTPHD=1"]), ((), [])) if version == VERSION else (((), []),):
+        src = os.path.join(ROOT, path)  # our own version of the file, if we have one
+        cmd = [*CLANG, *arguments(path, version, first), *define, *extra, "-c", src if first and os.path.exists(src) else path, "-o", out]
+        r = subprocess.run(cmd, cwd=TP, capture_output=True, text=True, errors="replace")
+        if not r.returncode:
+            if version == VERSION and not define:
+                print(f"{path}: only without our headers", flush=True)
+            break
     return path, r.returncode, [m for m in re.findall(r"(?:fatal )?error: .*", r.stderr)], r.stderr
 
 
