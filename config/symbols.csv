@@ -4944,3 +4944,15 @@ address,file,name
 0295D604,,_ZN21dGamepad_Fmap2DBack_c4drawEv
 0296015C,,_ZN20dGamepad_Fmap2DTop_cD1Ev
 0296045C,,_ZN20dGamepad_Fmap2DTop_c4drawEv
+1012B390,,_ZN13mDoGph_gInf_c7m_widthE
+1012B394,,_ZN13mDoGph_gInf_c8m_heightE
+1011DAE0,src/d/d_drawlist.cpp,_ZL14l_shadowOffset
+1011DAE4,src/d/d_drawlist.cpp,_ZL19l_shadowOffsetScale
+10182DD4,,_ZN14mDoLib_clipper9mFovyRateE
+02BD613C,,GXHD_setPolygonOffsetEnable
+02BDA0E8,,GXGetTexObjTlut
+02BDC40C,,GXLoadTlut
+02B032FC,,_ZN11J3DUClipper15calcViewFrustumEv
+02BD9F90,,GXSetLineWidth
+02BD9F94,,GXSetPointSize
+02BDC688,,GXLoadTexMtxImm

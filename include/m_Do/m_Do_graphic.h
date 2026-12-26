@@ -147,8 +147,8 @@ public:
         #endif
     }
 
-    static f32 getWidth() { return FB_WIDTH; }
-    static f32 getHeight() { return FB_HEIGHT; }
+    static int getWidth() { return m_width; }
+    static int getHeight() { return m_height; }
 
     static f32 getMinYF() {
         #if WIDESCREEN_SUPPORT

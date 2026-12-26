@@ -22,6 +22,8 @@ void GXHD_flushState(int, int, int, int, int);
 /* counts the draws */
 void GXHD_countDraw(int);
 void GXHD_setOption(int bit, int on);
+void GXHD_setPolygonOffsetEnable(BOOL front, BOOL back);
+void GX2SetPolygonOffset(f32 frontOffset, f32 frontScale, f32 backOffset, f32 backScale, f32 clamp);
 
 /* a picture that is drawn into has no memory of its own: the layer knows it by a made-up address */
 void* GXHD_allocImageKey(u32 size);
