@@ -386,49 +386,7 @@ BOOL daAlink_c::changeCutReverseProc(daAlink_c::daAlink_ANM i_anmID) {
             sp28.y = current.pos.y + 30.0f;
             sp28.z = current.pos.z;
         }
-
-        if (commonLineCheck(&sp28, &field_0x3720) && !dComIfG_Bgsp().GetPolyAttackThrough(mLinkLinChk) && dComIfG_Bgsp().GetWallCode(mLinkLinChk) != 7) {
-            cM3dGPla tri;
-            dComIfG_Bgsp().GetTriPla(mLinkLinChk, &tri);
-
-            f32 normal_y;
-            if (checkMagneBootsOn()) {
-                mDoMtx_multVecSR(mMagneBootInvMtx, &tri.mNormal, &sp1C);
-                normal_y = sp1C.y;
-            } else {
-                normal_y = tri.mNormal.y;
-            }
-
-            if (!cBgW_CheckBGround(normal_y) && !checkCutDashAnime()) {
-                int poly_att = dComIfG_Bgsp().GetPolyAtt0(mLinkLinChk);
-
-                if (!checkWoodSwordEquip() && (poly_att == 2 || poly_att == 5 || poly_att == 14 || poly_att == 8 || poly_att == 10)) {
-                    csXyz particle_rot(cM_atan2s(tri.mNormal.y, tri.mNormal.absXZ()), cM_atan2s(-tri.mNormal.x, -tri.mNormal.z), 0);
-    
-                    u16 particle_name;
-                    if (poly_att == 5 || poly_att == 14) {
-                        particle_name = ID_ZI_J_COLHIT_KIKUZU;
-                    } else if (poly_att == 8) {
-                        particle_name = ID_ZI_J_COLHIT_ICE;
-                    } else {
-                        particle_name = ID_ZI_J_COLHIT_HIBANA;
-                        dKy_SordFlush_set(*mLinkLinChk.GetCrossP(), 2);
-                    }
-
-                    dComIfGp_particle_set(particle_name, mLinkLinChk.GetCrossP(), &particle_rot, NULL);
-                }
-
-                u32 sound_id;
-                if (mAtCps[0].GetAtSe() == dCcD_SE_SWORD_STAB) {
-                    sound_id = Z2SE_HIT_SWORD;
-                } else {
-                    sound_id = dCcD_GObjInf::getHitSeID(mAtCps[0].GetAtSe(), 0);
-                }
-
-                mZ2Link.startHitItemSE(sound_id, dKy_pol_sound_get(&mLinkLinChk), NULL, -1.0f);
-                return procCutReverseInit(i_anmID);
-            }
-        }
+        // HD: the sword does not bounce off walls any more, the line check from here is gone
     }
 
     return 0;
@@ -1596,7 +1554,7 @@ int daAlink_c::procCutJump() {
         cLib_chaseF(&mNormalSpeed, 5.0f, 1.0f);
     }
 
-    if (checkCutTurnInput()) {
+    if (checkCutTurnInput() || checkSpinStick()) {
         field_0x3198 = getCutTurnDirection();
     }
 
@@ -1657,7 +1615,7 @@ int daAlink_c::procCutJumpLand() {
     field_0x2f99 = 4;
     onEndResetFlg0(ERFLG0_UNK_8000000);
 
-    if (field_0x3198 != 2 && checkCutTurnInput()) {
+    if (field_0x3198 != 2 && (checkCutTurnInput() || checkSpinStick())) {
         field_0x3198 = getCutTurnDirection();
     }
 
@@ -1668,7 +1626,9 @@ int daAlink_c::procCutJumpLand() {
         procCutTurnInit(1, field_0x3198);
     } else {
         if (frameCtrl->getFrame() > mpHIO->mCut.mCutJump.m.mLandAnm.mCancelFrame) {
-            onModeFlg(4);
+            if (!checkBoardRestart()) {
+                onModeFlg(4);
+            }
 
             if (checkNextAction(1)) {
                 return 1;
@@ -2392,7 +2352,7 @@ int daAlink_c::procCutLargeJump() {
         field_0x2f99 = 4;
     }
 
-    if (checkModeFlg(2) && checkCutTurnInput()) {
+    if (checkModeFlg(2) && (checkCutTurnInput() || checkSpinStick())) {
         field_0x3198 = getCutTurnDirection();
     }
 
@@ -2477,7 +2437,7 @@ int daAlink_c::procCutLargeJumpLand() {
     onEndResetFlg0(ERFLG0_UNK_8000000);
     field_0x2f99 = 4;
 
-    if (field_0x3198 != 2 && checkCutTurnInput()) {
+    if (field_0x3198 != 2 && (checkCutTurnInput() || checkSpinStick())) {
         field_0x3198 = getCutTurnDirection();
     }
 

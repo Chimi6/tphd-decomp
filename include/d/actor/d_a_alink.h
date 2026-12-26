@@ -1687,6 +1687,7 @@ public:
     void orderPeep();
     int orderTalk(int);
     int orderZTalk();
+    int checkDoButtonAction();
     int checkNormalAction();
     bool checkReadyItem();
     BOOL checkItemAction();
@@ -1726,6 +1727,8 @@ public:
     void setFootSpeed();
     void posMove();
     void autoGroundHit();
+    bool checkSubjectMoveProc() const;
+    void keepSubjectOnGround();
     bool startPeepChange();
     void setLastSceneDamage(int i_dmgAmount, u32* o_mode);
     void setLastSceneMode(u32*);
@@ -1840,6 +1843,7 @@ public:
     int procStepMove();
     int procCrouchInit();
     int procCrouch();
+    int procCoMetamorphoseInitBase(int i_isTouch);  // HD: new
     int procCoMetamorphoseInit();
     int procCoMetamorphose();
     int procCoMetamorphoseOnlyInit();
@@ -3474,6 +3478,8 @@ public:
     }
     virtual void skipPortalObjWarp();
     virtual BOOL checkTreasureRupeeReturn(int i_itemNo) const;
+    virtual bool checkPointSubWindowMode() const;  // HD: new here
+    virtual bool getDpdFarFlg() const { return mDpdFarFlg; }  // HD: new here
     virtual void cancelGoronThrowEvent();
     virtual cXyz* getHookshotTopPos();
     virtual bool checkHookshotReturnMode() const;
@@ -4388,7 +4394,8 @@ public:
     /* 0x030D2 */ s16 field_0x30d2;
     /* 0x030D4 */ s16 mMidnaProcNeckY;
     /* 0x030D6 */ s16 field_0x30d6;
-    /* 0x030D8 */ u8 field_0x30d8[0x14];
+    /* 0x0314C */ u8 mIsTouchMetamorphose;  // HD: new, started on the GamePad's screen
+    /* 0x030D8 */ u8 field_0x30d8[0x13];
     /* 0x03160 */ u8 field_hd_0x3160[2];  // new in HD
     /* 0x030EC */ s16 field_0x30ec;
     /* 0x030EE */ s16 mRollJumpAngle;
@@ -4489,7 +4496,8 @@ public:
     /* 0x0341D */ u8 mSpinDirection;  // of the turned stick: 2 is none
     /* 0x0341E */ u8 field_hd_0x341e;
     /* 0x0341F */ u8 field_hd_0x341f;
-    /* 0x03420 */ u8 field_hd_0x3420[2];
+    /* 0x03420 */ u8 field_hd_0x3420;
+    /* 0x03421 */ u8 mDpdFarFlg;
     /* 0x03422 */ u8 field_hd_0x3422;
     /* 0x03423 */ u8 field_hd_0x3423[5];
     /* 0x03428 */ s16 field_hd_0x3428;

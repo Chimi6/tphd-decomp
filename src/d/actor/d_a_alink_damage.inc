@@ -86,9 +86,9 @@ void daAlink_c::checkCutLandDamage() {
 
         if (fall_amount >= mpHIO->mDamage.mDamFall.m.mSmallDmgHeight && !checkNoLandDamageSlidePolygon()) {
             if (fall_amount >= mpHIO->mDamage.mDamFall.m.mBigDmgHeight) {
-                setLandDamagePoint(8);
+                setLandDamagePoint(2);  // HD: 8
             } else {
-                setLandDamagePoint(4);
+                setLandDamagePoint(2);  // HD: 4
             }
 
             onModeFlg(8);
@@ -195,6 +195,9 @@ int daAlink_c::setDamagePoint(int i_dmgAmount, BOOL i_checkZoraMag, BOOL i_setDm
     #endif
     {
         dComIfGp_setItemLifeCount(-i_dmgAmount, 0);
+        if (dComIfG_getHdTrial() != NULL) {
+            dComIfG_getHdTrial()->mDamage += i_dmgAmount;
+        }
     }
 
     onResetFlg1(RFLG1_DAMAGE_IMPACT);
@@ -1395,7 +1398,7 @@ int daAlink_c::procLargeDamageUp() {
                 checkNextAction(0);
             }
         } else if (framectrl->getFrame() > field_0x3478) {
-            if (!checkEventRun()) {
+            if (!checkEventRun() && !checkBoardRestart()) {
                 onModeFlg(4);
             }
 
@@ -1561,7 +1564,7 @@ int daAlink_c::procLandDamageInit(int param_0) {
         }
     } else if (param_0 == 1) {
         if (!checkEventRun()) {
-            setLandDamagePoint(4);
+            setLandDamagePoint(2);  // HD: 2 instead of 4
         }
 
         start_frame = mpHIO->mDamage.mDamFall.m.mSmallDmgLandStartFrame;
@@ -1569,7 +1572,7 @@ int daAlink_c::procLandDamageInit(int param_0) {
         dComIfGp_getVibration().StartShock(VIBMODE_S_POWER4, 0x1F, cXyz(0.0f, 1.0f, 0.0f));
     } else {
         if (!checkEventRun()) {
-            setLandDamagePoint(8);
+            setLandDamagePoint(2);  // HD: 2 instead of 8
         }
 
         start_frame = mpHIO->mDamage.mDamFall.m.mLandAnm.mStartFrame;

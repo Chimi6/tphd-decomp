@@ -30,14 +30,12 @@ bool daAlink_c::getZoraSwim() const {
 }
 
 f32 daAlink_c::getSwimFrontMaxSpeed() const {
-    if (checkBootsOrArmorHeavy()) {
-        return mpHIO->mSwim.m.mUnderwaterFallMaxSpeed;
-    } else if (checkZoraWearAbility()) {
-        return 8.0f;  // HD: was 14.0f
+    if (checkBootsOrArmorHeavy() || checkZoraWearAbility()) {
+        return 8.0f;  // HD: was 14.0f for the Zora armor
     } else if (checkSwimDashMode()) {
-        return mpHIO->mSwim.m.mDashMaxSpeed;
+        return 11.0f;  // HD: no longer the values of the table
     } else {
-        return mpHIO->mSwim.m.mForwardMaxSpeed;
+        return 6.0f;
     }
 }
 
@@ -184,15 +182,34 @@ void daAlink_c::swimBgCheck(f32 param_0) {
     }
 }
 
+// HD: the stick's angle for the swimming under water, with the swimming control's inversion of the
+// axes; close to straight up or down it snaps
+static s16 getDiveStickAngle(s16 i_angle) {
+    if (l_diveControlAction.get()->getStick().x < 0.0f) {
+        i_angle = -i_angle;
+    }
+    if (l_diveControlAction.get()->getStick().y > 0.0f) {
+        i_angle = 0x8000 - i_angle;
+    }
+
+    if (abs(i_angle) < 0x1000) {
+        return 0;
+    }
+    if (abs(i_angle) > 0x7000) {
+        return -0x8000;
+    }
+    return i_angle;
+}
+
 void daAlink_c::setSpeedAndAngleSwim() {
     if (!checkBootsOrArmorHeavy() && dComIfGp_getDoStatus() == BUTTON_STATUS_NONE && (!checkHookshotAnime() || (checkHookshotItem(mEquipItem) && (mItemMode == 0 || mItemMode == 1)))) {
         if (checkZoraWearAbility()) {
-            if (checkNoResetFlg0(FLG0_SWIM_UP)) {
-                if (field_0x2fcd == 0) {
-                    setDoStatus(BUTTON_STATUS_DIVE);
-                }
-            } else {
-                setDoStatus(BUTTON_STATUS_SWIM);
+            // HD: the button's word changes while he swims with it; on the surface only while he waits or moves
+            u8 status = checkZoraSwimMove() ? BUTTON_STATUS_DIVE : BUTTON_STATUS_SWIM;
+            if (!checkNoResetFlg0(FLG0_SWIM_UP)) {
+                setDoStatus(status);
+            } else if (field_0x2fcd == 0 && (mProcID == PROC_SWIM_MOVE || mProcID == PROC_SWIM_WAIT)) {
+                setDoStatus(status);
             }
         } else if (!checkNoResetFlg0(FLG0_SWIM_UP)) {
             setDoStatus(BUTTON_STATUS_UNK_151);
@@ -216,10 +233,11 @@ void daAlink_c::setSpeedAndAngleSwim() {
             if (checkEventRun()) {
                 var_r28 = mMoveAngle;
             } else {
-                var_r28 = shape_angle.y + (16384.0f * cM_ssin(mStickAngle));
+                var_r28 = shape_angle.y + (16384.0f * cM_ssin(getDiveStickAngle(mStickAngle)));
             }
 
-            cLib_addCalcAngleS(&shape_angle.y, var_r28, mpHIO->mSwim.m.mUnderwaterTurnRate, mpHIO->mSwim.m.mUnderwaterMaxTurn, mpHIO->mSwim.m.mUnderwaterMinTurn);
+            // HD: turns at half the speed, 30 instead of the HIO's 15
+            cLib_addCalcAngleS(&shape_angle.y, var_r28, 30, mpHIO->mSwim.m.mUnderwaterMaxTurn, mpHIO->mSwim.m.mUnderwaterMinTurn);
         }
 
         current.angle.y = shape_angle.y;
@@ -312,7 +330,7 @@ void daAlink_c::setSpeedAndAngleSwim() {
 
 int daAlink_c::checkNextActionSwim() {
     if (checkSwimButtonMove() && getZoraSwim()) {
-        field_0x3000 = 30;
+        field_0x3000 = 15;  // HD: 15 instead of 30
     }
 
     if ((checkZoraWearAbility() && !checkHeavyStateOn(TRUE, TRUE)) || checkNoResetFlg0(FLG0_SWIM_UP)) {
@@ -336,7 +354,7 @@ int daAlink_c::checkNextActionSwim() {
             return procSwimDiveInit();
         }
 
-        field_0x3000 = 30;
+        field_0x3000 = 15;  // HD: 15 instead of 30
         return procSwimMoveInit();
     }
 
@@ -450,7 +468,7 @@ int daAlink_c::checkSwimAction(int param_0) {
                     seStartOnlyReverb(Z2SE_AL_JUMP_DIVE_WATER);
 
                     if (checkZoraWearAbility()) {
-                        field_0x3000 = 30;
+                        field_0x3000 = 15;  // HD: 15 instead of 30
                     }
                     return procSwimMoveInit();
                 }
@@ -510,6 +528,25 @@ int daAlink_c::checkSwimUpAction() {
         field_0x3480 = 65.0f;
     }
 
+    // HD: below the surface the dive levels out slowly
+    s16 dive_angle = getDiveStickAngle(mStickAngle);
+    bool diving = checkSwimButtonAccept() && checkZoraSwimMove();
+    bool level_out = field_0x3080 <= 0 || abs(dive_angle) >= 0x4000;
+
+    if (diving && level_out && !checkBootsOrArmorHeavy() && !checkNoResetFlg0(FLG0_SWIM_UP)) {
+        f32 depth = mWaterY - current.pos.y;
+        if (depth <= 160.0f) {
+            s16 surface_angle = 8192.0f * ((80.0f - depth) / 80.0f);
+            if (abs(dive_angle) >= 0x4000 && abs(surface_angle) <= 0x200) {
+                mProcVar3.field_0x300e = 0;
+                mProcVar4.field_0x3010 = 2;
+            } else if (field_0x3080 < surface_angle) {
+                mProcVar3.field_0x300e = surface_angle;
+                mProcVar4.field_0x3010 = 2;
+            }
+        }
+    }
+
     f32 var_f31;
     if (checkWolf()) {
         var_f31 = mpHIO->mWolf.mWlSwim.m.mSurfacingHeight;
@@ -517,7 +554,7 @@ int daAlink_c::checkSwimUpAction() {
         var_f31 = mpHIO->mSwim.m.mFloatUpHeight;
     }
 
-    if (!checkBootsOrArmorHeavy() && !checkNoResetFlg0(FLG0_SWIM_UP)) {
+    if (!diving && !checkBootsOrArmorHeavy() && !checkNoResetFlg0(FLG0_SWIM_UP)) {
         if (speed.y >= 0.0f && mWaterY - current.pos.y < var_f31) {
             if (checkWolf()) {
                 return procWolfSwimUpInit();
@@ -531,8 +568,11 @@ int daAlink_c::checkSwimUpAction() {
         if (!checkBootsOrArmorHeavy()) {
             current.pos.y = field_0x3480 + mLinkAcch.GetGroundH();
             field_0x3798.y = current.pos.y;
-            mProcVar3.field_0x300e = getGroundAngle(&mLinkAcch.m_gnd, shape_angle.y);
-            mProcVar4.field_0x3010 = 2;
+            s16 ground_angle = getGroundAngle(&mLinkAcch.m_gnd, shape_angle.y);
+            if (field_0x3080 > ground_angle) {
+                mProcVar3.field_0x300e = ground_angle;
+                mProcVar4.field_0x3010 = 2;
+            }
     
             if (speed.y < -1.0f) {
                 speed.y = -1.0f;
@@ -551,6 +591,17 @@ int daAlink_c::checkSwimUpAction() {
 
         if (speed.y > 1.0f) {
             speed.y = 1.0f;
+        }
+    } else if (current.pos.y - field_0x3480 - 300.0f < mLinkAcch.GetGroundH() && !checkBootsOrArmorHeavy()) {
+        // HD: near the ground the way down gets less steep
+        f32 height = (current.pos.y - field_0x3480 - mLinkAcch.GetGroundH()) / 300.0f;
+        s16 ground_angle = getGroundAngle(&mLinkAcch.m_gnd, shape_angle.y);
+        s16 max_angle = height * (0x7FFF - ground_angle) + ground_angle;
+        if (field_0x3080 > max_angle && checkZoraSwimMove()) {
+            field_0x3080 = max_angle;
+            if (speed.y < -1.0f) {
+                speed.y = -1.0f;
+            }
         }
     }
 
@@ -655,13 +706,13 @@ void daAlink_c::setSwimMoveAnime() {
     BOOL var_r25 = FALSE;
 
     if (field_0x2f98 == 4) {
-        f32 temp_f29 = mpHIO->mSwim.m.mUnderwaterMaxSpeed + mpHIO->mSwim.m.mUnderwaterButtonAdditionalSpeed;
+        f32 temp_f29 = 21.0f;  // HD: the speeds are no longer the values of the table
 
         field_0x3478 = mpHIO->mSwim.m.mUnderwaterMinAnmSpeed;
         field_0x347c = mpHIO->mSwim.m.mUnderwaterMaxAnmSpeed;
 
-        if (mMaxSpeed < mpHIO->mSwim.m.mUnderwaterMaxSpeed) {
-            mMaxSpeed = mpHIO->mSwim.m.mUnderwaterMaxSpeed;
+        if (mMaxSpeed < 12.0f) {
+            mMaxSpeed = 12.0f;
         } else if (doTrigger()) {
             mMaxSpeed += 0.75f;
             if (mMaxSpeed > temp_f29) {
@@ -683,7 +734,7 @@ void daAlink_c::setSwimMoveAnime() {
                 mProcVar5.field_0x3012 = 1;
             }
         } else if (!checkSwimMoveHandAnime()) {
-            cLib_chaseF(&mMaxSpeed, mpHIO->mSwim.m.mUnderwaterMaxSpeed, 0.4f);
+            cLib_chaseF(&mMaxSpeed, 12.0f, 0.4f);
         }
 
         var_f31 = 1.0f / mpHIO->mSwim.m.mUnderwaterMaxSpeed;
@@ -832,15 +883,17 @@ void daAlink_c::setSwimMoveAnime() {
         } else if (mProcVar4.field_0x3010 == 2) {
             cLib_addCalcAngleS(&field_0x3080, mProcVar3.field_0x300e, 5, 0x1000, 0x100);
             mProcVar4.field_0x3010 = 0;
+        } else if (checkEventRun()) {
+            cLib_addCalcAngleS(&field_0x3080, 0, 5, 0x200, 0x80);
         } else {
             s16 var_r24;
-            if (checkInputOnR() && !checkEventRun()) {
-                var_r24 = 13653.0f * cM_scos(mStickAngle);
+            if (checkInputOnR()) {
+                var_r24 = 13653.0f * cLib_minMaxLimit<f32>(cM_scos(getDiveStickAngle(mStickAngle)), -0.9f, 0.9f);
             } else {
                 var_r24 = 0;
             }
 
-            cLib_addCalcAngleS(&field_0x3080, var_r24, 5, 0x200, 0x80);
+            cLib_addCalcAngleS(&field_0x3080, var_r24, 6, 0x199, 0x66);  // HD: 6, 0x199, 0x66 instead of 5, 0x200, 0x80
         }
     } else if (field_0x3080 != 0) {
         setOldRootQuaternion(field_0x3080, 0, 0);
@@ -867,7 +920,7 @@ BOOL daAlink_c::checkSwimButtonMove() {
 }
 
 BOOL daAlink_c::checkZoraSwimMove() {
-    return checkSwimButtonMove() || field_0x3000 != 0;
+    return field_0x3000 != 0 || checkSwimButtonMove();
 }
 
 BOOL daAlink_c::checkSwimNeckUpDown() const {
@@ -1032,13 +1085,13 @@ int daAlink_c::procSwimWait() {
         return 1;
     }
 
-    if (checkSwimButtonAccept() && doTrigger()) {
+    if (checkSwimButtonAccept() && l_diveControlAction.get()->checkTrig()) {
         procSwimDiveInit();
     } else if ((checkInputOnR() && mNormalSpeed >= mpHIO->mSwim.m.mForwardMinSpeed) ||
-               (checkUpSwimButtonAccept() && doButton()))
+               (checkUpSwimButtonAccept() && l_diveControlAction.get()->checkHold()))
     {
-        if (checkUpSwimButtonAccept() && doButton()) {
-            field_0x3000 = 30;
+        if (checkUpSwimButtonAccept() && l_diveControlAction.get()->checkHold()) {
+            field_0x3000 = 15;  // HD: 15 instead of 30
         }
 
         procSwimMoveInit();
@@ -1095,8 +1148,8 @@ int daAlink_c::procSwimMove() {
 
     daPy_frameCtrl_c* framectrl = mUnderFrameCtrl;
 
-    if (checkUpSwimButtonAccept() && doButton()) {
-        field_0x3000 = 30;
+    if (checkUpSwimButtonAccept() && l_diveControlAction.get()->checkHold()) {
+        field_0x3000 = 15;  // HD: 15 instead of 30
     }
 
     setSwimMoveAnime();
@@ -1114,7 +1167,7 @@ int daAlink_c::procSwimMove() {
         return 1;
     }
 
-    if (checkSwimButtonAccept() && doTrigger() && !getZoraSwim()) {
+    if (checkSwimButtonAccept() && l_diveControlAction.get()->checkTrig() && !getZoraSwim()) {
         procSwimDiveInit();
     } else if (dComIfGp_getDoStatus() == BUTTON_STATUS_DASH && doTrigger()) {
         onNoResetFlg1(FLG1_DASH_MODE);
@@ -1139,18 +1192,20 @@ int daAlink_c::procSwimDiveInit() {
         mProcVar2.field_0x300c = 1;
         setSingleAnimeParam(ANM_SWIM_DIVE, &mpHIO->mSwim.m.mDiveAnm);
         voiceStart(Z2SE_AL_V_DIVING);
+        offNoResetFlg0(FLG0_SWIM_UP);
+        mZ2Link.setInWater(true);
+        field_0x2f99 = 0x10;
+        field_0x3588 = l_waitBaseAnime;
     } else {
+        // HD: no diving animation under water
         mProcVar2.field_0x300c = 0;
-        setSingleAnimeParam(ANM_SWIM_DIVE, &mpHIO->mSwim.m.mUnderwaterDiveAnm);
     }
 
-    field_0x2f99 = 0x10;
-    field_0x3588 = l_waitBaseAnime;
     field_0x3480 = mpHIO->mSwim.m.mStartHeight;
     mProcVar4.field_0x3010 = 0;
 
     dComIfGp_setPlayerStatus0(0, 0x100000);
-    field_0x3000 = 30;
+    field_0x3000 = 15;  // HD: 15 instead of 30
     field_0x3478 = 0.0f;
     field_0x347c = 1.0f / mpHIO->mSwim.m.mUnderwaterDiveAnm.mEndFrame;
     return 1;
@@ -1160,14 +1215,19 @@ int daAlink_c::procSwimDive() {
     daPy_frameCtrl_c* frame_ctrl = mUnderFrameCtrl;
 
     if (mProcVar2.field_0x300c == 0) {
+        // HD: under water it starts to swim at once
         setDoStatus(BUTTON_STATUS_SWIM);
-    } else if (checkNoResetFlg0(FLG0_SWIM_UP) && frame_ctrl->getFrame() > 20.0f) {
+        setOldRootQuaternion(-field_0x3080, 0, 0);
+        return procSwimMoveInit();
+    }
+
+    if (frame_ctrl->getFrame() > 20.0f) {
         offNoResetFlg0(FLG0_SWIM_UP);
         mZ2Link.setInWater(true);
     }
 
     field_0x2f99 = 7;
-    field_0x3000 = 30;
+    field_0x3000 = 15;  // HD: 15 instead of 30
     setNormalSpeedF(0.0f, mpHIO->mSwim.m.mDeceleration);
 
     field_0x3478 = field_0x347c * frame_ctrl->getFrame();
@@ -1188,9 +1248,7 @@ int daAlink_c::procSwimDive() {
         speed.y = mpHIO->mSwim.m.mMaxFallSpeed;
 
         if (mProcVar2.field_0x300c != 0) {
-            field_0x3080 = 0x2800;
-            mProcVar3.field_0x300e = field_0x3080;
-            mProcVar4.field_0x3010 = 1;
+            field_0x3080 = 0x1D00;  // HD: 0x1D00 instead of 0x2800, and it is not held
         }
 
         setOldRootQuaternion(-field_0x3080, 0, 0);
@@ -1266,7 +1324,7 @@ int daAlink_c::procSwimHookshotSubject() {
 
     // HD: Link swims along the camera while he aims
     s16 angle = shape_angle.y;
-    field_0x2fe4 = dCam_getControledAngleY(dComIfGp_getCamera(field_0x317c));
+    field_0x2fe4 = dCam_getAngleY(dComIfGp_getCamera(field_0x317c));
     if (mItemVar0.field_0x3018 == 0) {
         shape_angle.y = field_0x2fe4;
         setSpeedAndAngleSwim();
@@ -1342,12 +1400,12 @@ int daAlink_c::procSwimHookshotMove() {
         return 1;
     }
 
-    if (checkSwimButtonAccept() && doTrigger()) {
+    if (checkSwimButtonAccept() && l_diveControlAction.get()->checkTrig()) {
         return procSwimDiveInit();
     }
 
     if (checkUpSwimButtonAccept() && doTrigger()) {
-        field_0x3000 = 30;
+        field_0x3000 = 15;  // HD: 15 instead of 30
         return procSwimMoveInit();
     }
 
@@ -1476,13 +1534,23 @@ int daAlink_c::procSwimDamage() {
 
     if (checkAnmEnd(frame_ctrl)) {
         if (!checkNextActionSwim()) {
-            return procSwimWaitInit(0);
+            int rt = procSwimWaitInit(0);
+            if (rt) {
+                field_0x32d0 = 1;  // HD: new
+            }
+            return rt;
         }
     } else if (frame_ctrl->getFrame() > field_0x3478) {
         onModeFlg(4);
 
-        if (!checkNextActionSwim() && checkInputOnR()) {
-            return procSwimMoveInit();
+        if (!checkNextActionSwim()) {
+            // HD: the dive button works here too
+            if (l_diveControlAction.get()->checkHold()) {
+                return procSwimDiveInit();
+            }
+            if (checkInputOnR()) {
+                return procSwimMoveInit();
+            }
         }
     }
 

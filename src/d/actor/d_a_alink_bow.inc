@@ -130,7 +130,7 @@ void daAlink_c::deleteArrow() {
 
     if (arrow_p != NULL && fopAcM_GetName(arrow_p) == fpcNm_ARROW_e) {
         if (arrow_p->checkBombArrow() &&
-            (mDamageTimer == mpHIO->mDamage.m.mInvincibleTime || checkModeFlg(8)))
+            (mDamageTimer == 48 || checkModeFlg(8)))
         {
             arrow_p->setBombArrowExplode();
             dComIfGp_addSelectItemNum(mSelectItemId, -1);
@@ -163,12 +163,24 @@ void daAlink_c::changeArrowType() {
 
     if (arrowChangeTrigger()) {
         if (mEquipItem == dItemNo_HAWK_ARROW_e) {
+            if (checkFreeAim()) {
+                onNoResetFlg3(FLG3_UNK_2);
+                onEndResetFlg2(ERFLG2_UNK_4);
+            }
+
             if (dComIfGp_checkPlayerStatus0(0, 0x200000)) {
                 dComIfGp_clearPlayerStatus0(0, 0x200000);
+                daAlink_hideHawkeye();
                 seStartSystem(Z2SE_AL_HAWK_EYE_PUTOFF);
             } else {
                 dComIfGp_setPlayerStatus0(0, 0x200000);
+                daAlink_showHawkeye();
                 seStartSystem(Z2SE_AL_HAWK_EYE_PUTON);
+
+                if (checkFreeAim()) {
+                    mCameraAngleY = shape_angle.y + mBodyAngle.y;
+                    mCameraAngleX = mBodyAngle.x;
+                }
             }
         } else {
             if (field_0x301e == 1) {
@@ -471,6 +483,8 @@ int daAlink_c::checkNextActionBow() {
                 mItemVar0.field_0x3018 = 0;
             }
 
+            offNoResetFlg2(FLG2_AIM_STARTED);
+
             if (!checkResetFlg0(RFLG0_UNK_80)) {
                 mItemMode = 3;
             }
@@ -500,8 +514,9 @@ int daAlink_c::checkNextActionBow() {
         }
     }
 
-    if (rt && is_hawk_arrow) {
+    if (rt && mTargetedActor == NULL && is_hawk_arrow) {
         dComIfGp_setPlayerStatus0(0, 0x200000);
+        daAlink_showHawkeye();
         seStartSystem(Z2SE_AL_HAWK_EYE_PUTON);
     }
 
@@ -566,6 +581,8 @@ int daAlink_c::procBowSubjectInit() {
     if (!commonProcInitNotSameProc(PROC_BOW_SUBJECT)) {
         return 0;
     }
+
+    mSight.enableStickAim(TRUE);  // HD: aims with the left stick
 
     setSingleAnimeBaseSpeed(ANM_ATN_WAIT_RIGHT, 0.0f,
                             mpHIO->mItem.mBow.m.mStartInterpolation);

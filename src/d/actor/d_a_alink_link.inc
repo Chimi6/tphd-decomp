@@ -368,7 +368,9 @@ static int daAlink_searchPeepObj(fopAc_ac_c* i_actor, void* i_data) {
 
 int daAlink_c::procCoSubjectivityInit() {
     commonProcInit(PROC_SUBJECTIVITY);
-    mNormalSpeed = 0.0f;
+    if (checkZeroSpeedF()) {
+        onModeFlg(1);
+    }
 
     setSubjectMode();
     mPrevAngleY = shape_angle.y;
@@ -379,16 +381,19 @@ int daAlink_c::procCoSubjectivityInit() {
         setSingleAnimeBaseSpeed(ANM_WAIT, 0.0f, 3.0f);
     }
 
+    field_0x2fe4 = shape_angle.y;
     return 1;
 }
 
 int daAlink_c::procCoSubjectivity() {
-    onResetFlg0(RFLG0_UNK_4000000);
-    setTalkStatus();
-
-    if (orderTalk(1)) {
-        return 1;
+    if (checkMagneBootsOn()) {
+        camera_process_class* view = dComIfGp_getCamera(field_0x317c);
+        cXyz direction = view->view.lookat.center - view->view.lookat.eye;
+        mDoMtx_multVecSR(mMagneBootInvMtx, &direction, &direction);
+        mMoveAngle = mStickAngle + direction.atan2sX_Z();
     }
+
+    onResetFlg0(RFLG0_UNK_4000000);
 
     if ((checkWolf() && checkWolfGroundSpecialMode()) || (!checkWolf() && checkGroundSpecialMode())) {
         return 1;
@@ -397,16 +402,47 @@ int daAlink_c::procCoSubjectivity() {
     if (checkSubjectEnd(FALSE) || (dComIfGp_checkPlayerStatus0(0, 0x200000) && checkSetItemTrigger(dItemNo_HAWK_EYE_e))) {
         seStartSystem(Z2SE_SUBJ_VIEW_OUT);
         checkWaitAction();
-    } else if (!checkWolf() && (checkItemAction() || checkItemChangeFromButton())) {
+        return 1;
+    }
+
+    setTalkStatus();
+    if (orderTalk(1)) {
+        return 1;
+    }
+
+    if (!checkWolf() && (checkItemAction() || checkItemChangeFromButton())) {
         if (checkUpperReadyThrowAnime()) {
+            onNoResetFlg3(FLG3_UNK_2);
             mCameraAngleX = mBodyAngle.x;
         }
 
         return 1;
-    } else {
-        setBodyAngleToCamera();
     }
 
+    // HD: Link can walk in this view
+    if (checkWolf() ? checkNextActionWolf(0) : checkNextAction(0)) {
+        return 1;
+    }
+
+    if (checkZeroSpeedF()) {
+        onModeFlg(1);
+        field_0x2f98 = 3;
+        current.angle.y = shape_angle.y - 0x4000;
+
+        if (field_0x2f8c != 0) {
+            setSingleAnimeBaseSpeed(ANM_ATN_WAIT_RIGHT, 0.0f, 4.0f);
+        }
+    } else {
+        offModeFlg(1);
+        if (!checkWolf()) {
+            setBlendAtnMoveAnime(-1.0f);
+        }
+    }
+
+    shape_angle.y += mBodyAngle.y;
+    setBodyAngleToCamera();
+    field_0x2fe4 = mCameraAngleY;
+    keepSubjectAngle();
     return 1;
 }
 

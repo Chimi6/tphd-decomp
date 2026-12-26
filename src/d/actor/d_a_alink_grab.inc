@@ -1529,7 +1529,7 @@ int daAlink_c::getWallGrabStatus() {
 }
 
 BOOL daAlink_c::wallGrabTrigger() {
-    return mDoTriggerTimer >= 0;
+    return doTrigger();
 }
 
 BOOL daAlink_c::wallGrabButton() {

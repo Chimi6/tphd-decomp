@@ -1682,16 +1682,22 @@ void daAlink_c::setClimbShapeOffset() {
 }
 
 int daAlink_c::getClimbDirectionFromAngle() {
-    s16 angle = mMoveAngle - shape_angle.y;
-    if (abs(angle) > 0x7000) {
+    int angle;
+    if (field_hd_0x3054 != 0) {
+        angle = (s16)(mMoveAngle - field_hd_0x3056);
+    } else {
+        angle = (s16)(mMoveAngle - shape_angle.y);
+    }
+
+    if (abs(angle) > 0x6000) {
         return DIR_BACKWARD;
     }
 
-    if (angle >= 0x1000) {
+    if (angle >= 0x2000) {
         return DIR_LEFT;
     }
 
-    if (angle <= -0x1000) {
+    if (angle <= -0x2000) {
         return DIR_RIGHT;
     }
 

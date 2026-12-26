@@ -1177,7 +1177,7 @@ void dCamera_c::debugDrawInit() {
 }
 
 // HD: the option to aim without the lock-on button is on, and the button is not held
-static bool checkFreeAim() {
+bool checkFreeAim() {
     static dInputAction_c lockon("LockOn");
     return !lockon.get()->checkHold() && (dComIfGs_getOptCameraControl() & 0x10);
 }
