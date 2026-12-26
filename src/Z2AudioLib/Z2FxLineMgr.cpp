@@ -151,8 +151,8 @@ void Z2FxLineMgr::setLine(Z2FxLineConfig* config, bool param_1, bool param_2) {
     JASDsp::setFXLine(buf1, mFxLineBuffer[buf1], &dsp_config);
 
     if (rearBuf1 != 0xFF) {
-        dsp_config.field_0x2 = getRearSend(config->unk0.unk1);
-        dsp_config.field_0x6 = getRearSend(config->unk0.unk2);
+        dsp_config.field_0x2 = getRearSend(dsp_config.field_0x2);
+        dsp_config.field_0x6 = getRearSend(dsp_config.field_0x6);
         JASDsp::setFXLine(rearBuf1, mFxLineBuffer[rearBuf1], &dsp_config);
     }
 
@@ -180,8 +180,8 @@ void Z2FxLineMgr::setLine(Z2FxLineConfig* config, bool param_1, bool param_2) {
     JASDsp::setFXLine(buf2, mFxLineBuffer[buf2], &dsp_config);
 
     if (rearBuf2 != 0xFF) {
-        dsp_config.field_0x2 = getRearSend(config->unk18.unk1);
-        dsp_config.field_0x6 = getRearSend(config->unk18.unk2);
+        dsp_config.field_0x2 = getRearSend(dsp_config.field_0x2);
+        dsp_config.field_0x6 = getRearSend(dsp_config.field_0x6);
         JASDsp::setFXLine(rearBuf2, mFxLineBuffer[rearBuf2], &dsp_config);
     }
 

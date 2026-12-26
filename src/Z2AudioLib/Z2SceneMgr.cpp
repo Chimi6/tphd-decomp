@@ -1759,7 +1759,7 @@ void Z2SceneMgr::framework() {
         }
     }
 
-    JASDriver::setDSPLevel(outputVolume_);
+    JASDriver::setOutputLevel(outputVolume_);
 }
 
 void Z2SceneMgr::load1stDynamicWave() {

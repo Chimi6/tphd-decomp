@@ -29,7 +29,8 @@ void Z2AudioMgr::init(JKRSolidHeap* heap, u32 memSize, void* baaData, JKRArchive
     JAU_JASInitializer JASInitializer;
     JASInitializer.audioMemSize_ = memSize;
     JASInitializer.mJasTrackPoolSize = 140;
-    JASInitializer.dspLevel_ = 1.3f;
+    JASInitializer.channelLevel_ = 1.64f;
+    JASInitializer.dspLevel_ = 4.0f;
     JASInitializer.waveArcDir_ = "Audiores/Waves/";
     JASInitializer.initJASystem(heap);
 
@@ -62,8 +63,8 @@ void Z2AudioMgr::init(JKRSolidHeap* heap, u32 memSize, void* baaData, JKRArchive
     categoryArrangement.mItems[8].mMaxInactiveSe = 5;
     categoryArrangement.mItems[9].mMaxActiveSe = 8;
     categoryArrangement.mItems[9].mMaxInactiveSe = 4;
-    categoryArrangement.mItems[10].mMaxInactiveSe = 4;
-    categoryArrangement.mItems[11].mMaxInactiveSe = 2;
+    categoryArrangement.mItems[10].mMaxActiveSe = 4;
+    categoryArrangement.mItems[10].mMaxInactiveSe = 2;
     seMgr->setCategoryArrangement(categoryArrangement);
 
     seMgr->getCategory(0)->getParams()->moveVolume(Z2Param::VOL_SE_SYSTEM_DEFAULT, 0);
@@ -85,7 +86,7 @@ void Z2AudioMgr::init(JKRSolidHeap* heap, u32 memSize, void* baaData, JKRArchive
 
     JAIStreamMgr* streamMgr = mSoundMgr.getStreamMgr();
     JAUStreamStaticAramMgr_<1>* streamStaticAramMgr = new(heap, 0) JAUStreamStaticAramMgr_<1>();
-    streamStaticAramMgr->reserveAram(NULL, 0, 0x14);
+    streamStaticAramMgr->reserveAram(NULL, 0, 0x28);
     streamMgr->setStreamAramMgr(streamStaticAramMgr);
     streamMgr->getParams()->moveVolume(Z2Param::VOL_BGM_DEFAULT, 0);
 
@@ -105,6 +106,7 @@ void Z2AudioMgr::init(JKRSolidHeap* heap, u32 memSize, void* baaData, JKRArchive
     sectionHeap->newDynamicSeqBlock(0x17E0);
     sectionHeap->newDynamicSeqBlock(0x5380);
     sectionHeap->newDynamicSeqBlock(resMaxSize);
+    sectionHeap->newDynamicSeqBlock(0x25A0);  // HD: new
 
     Z2AudioArcLoader audioArcLoader(sectionHeap);
     bool baaLoadResult = audioArcLoader.load(baaData);
