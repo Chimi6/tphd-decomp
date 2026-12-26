@@ -559,6 +559,7 @@ void dMenu_Fmap_c::_move() {
     u8 process = mProcess;
     field_0x311 = 0;
     mpDraw2DBack->clearIconInfo();
+    mpDraw2DBack->field_0x122d = 0;
 
     (this->*move_process[mProcess])();
     
@@ -2553,9 +2554,7 @@ bool dMenu_Fmap_c::removeRoomData(dMenu_Fmap_stage_data_c* i_stageData) {
         if (dzs_data != NULL) {
             mpHeap->free(dzs_data);
         }
-        if (fmap_data != NULL) {
-            delete fmap_data;
-        }
+        delete fmap_data;
         delete room_data;
         room_data = next_data;
     }
@@ -2655,7 +2654,7 @@ void dMenu_Fmap_c::resetRoomDataBit() {
     }
 }
 
-// HD: a place that the game keeps in the unused part of the save data
+// HD: a place that is kept in the unused part of the save data
 struct dMenu_Fmap_savedMark_c {
     /* 0x00 */ char mStageName[8];
     /* 0x08 */ f32 mPosX;

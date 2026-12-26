@@ -697,3 +697,6 @@ address,file,name
 02A15124,,_Z14dMw_UP_TRIGGERv
 02A15150,,_Z16dMw_DOWN_TRIGGERv
 10167214,,_ZZ27dMenuFmap_getStartStageNamePvE13virtual_stage
+10123640,,_ZZN12dMenu_Fmap_c17tableArrowPosInitEbE10stage_name
+10123650,,_ZZN12dMenu_Fmap_c16howlArrowPosInitEvE10stage_name
+10095C84,,_ZZN12dMenu_Fmap_c16howlArrowPosInitEvE7i_swBit
