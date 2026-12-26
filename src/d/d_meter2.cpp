@@ -2908,7 +2908,7 @@ void dMeter2_c::move2DContents() {
 
         if (mpMeterDraw->isEmphasisBin() && num != 0 &&
             mpEmpButton->isSetButton(dMeterButton_c::BUTTON_BIN_e) &&
-            !dMeter2Info_is2DActiveTouchArea())
+            !dMeter2Info_isTouchAreaAvailable())
         {
             setEmphasisButton(dMeterButton_c::BUTTON_BIN_e, mBottleStatus, 2 - num, false);
             show[dMeterButton_c::BUTTON_BIN_e] = true;

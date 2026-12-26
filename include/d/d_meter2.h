@@ -95,6 +95,7 @@ public:
     void offRupeeSoundBit(int bit) { mRupeeSound &= ~(1 << bit); }
     bool isRupeeSoundBit(int bit) { return mRupeeSound & (1 << bit); }
     dMeter2Draw_c* getMeterDrawPtr() { return mpMeterDraw; }
+    bool isTouchAreaReady(int i_area) { return field_0x174[i_area] == 0.0f; }
     s16 getNowLifeGauge() { return mNowLifeGauge; }
     u8 getSubContents() { return mSubContentType; }
     u16 getSubContentsStringType() { return mSubContentsStringType; }

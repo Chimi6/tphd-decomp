@@ -41,6 +41,7 @@ public:
     void setMirror();
     void openRing();
     void closeRing();
+    void updateItems();
 
     /* 0x00 */ int mMode;
     /* 0x04 */ dHdPadItems_c* mpItems;

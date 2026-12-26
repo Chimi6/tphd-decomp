@@ -3,6 +3,7 @@
  * Main HUD drawing
  */
 
+#include "d/d_hd_screen.h"
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/d_meter2_draw.h"
@@ -1357,6 +1358,7 @@ void dMeter2Draw_c::initButton() {
     setAlphaButtonChange(true);
     mpButtonParent->setAlphaRate(0.0f);
     mpButtonParent2->setAlphaRate(0.0f);
+    g_padScreen->updateItems();
 }
 
 void dMeter2Draw_c::initButtonCross() {
@@ -2243,7 +2245,8 @@ void dMeter2Draw_c::drawRupee(s16 i_rupeeNum) {
         static_cast<J2DPicture*>(mpRupeeTexture[3][1]->getPanePtr())->changeTexture(timg, 0);
     }
     for (int i = 0; i < 2; i++) {
-        mpRupeeIcon[i]->paneTrans(icon_offset, 0.0f);
+        mpRupeeIcon[i]->getPanePtr()->translate(mpRupeeIcon[i]->getInitTransX() + icon_offset,
+                                                mpRupeeIcon[i]->getInitTransY());
     }
 
     int digit_2 = num / 100;

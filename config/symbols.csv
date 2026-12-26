@@ -443,7 +443,7 @@ address,file,name
 02AC89E8,,_Z23dTimer_createStockTimerv
 02A210DC,,_ZN9dMeter2_c22alphaAnimeTouchSubMenuEv
 02A4B26C,,_ZN14dMeterHaihai_cC1Eh
-02A38044,,_Z31dMeter2Info_is2DActiveTouchAreav
+02A38044,,_Z32dMeter2Info_isTouchAreaAvailablev
 029EFD28,,_ZN16dMenuMapCommon_c13clearIconInfoEv
 029EFDC0,,_ZN16dMenuMapCommon_cC2Ev
 029EFEA8,,_ZN16dMenuMapCommon_cD2Ev
@@ -2059,3 +2059,4 @@ address,file,name
 02A32DAC,,_ZN13dMeter2Draw_c23getNowLightDropRateCalcEv
 02A34174,,_ZN13dMeter2Draw_c14getFishingTypeEv
 02A35B88,,_ZN13dMeter2Draw_c17drawPikariHakushaEffffN8JUtility6TColorES1_S1_S1_
+02AF9F5C,,_ZN14dHdPadScreen_c11updateItemsEv

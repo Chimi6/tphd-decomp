@@ -1560,6 +1560,19 @@ u8 dMeter2Info_is2DActiveTouchArea() {
     return dMeter2Info_getMeterClass()->getMeterDrawPtr()->getTouchStatus();
 }
 
+// HD: is the touch screen open to something, and may it be touched now?
+bool dMeter2Info_isTouchAreaAvailable() {
+    if (dMeter2Info_getMeterClass() == NULL) {
+        return false;
+    }
+
+    int area = dMeter2Info_is2DActiveTouchArea();
+    if (area <= 0) {
+        return false;
+    }
+    return area > 2 || dMeter2Info_getMeterClass()->isTouchAreaReady(area - 1);
+}
+
 bool dMeter2Info_isMapOpenCheck() {
     return dMeter2Info_getMeterMapClass()->isMapOpenCheck();
 }

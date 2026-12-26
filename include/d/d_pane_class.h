@@ -79,6 +79,8 @@ public:
 
     f32 getRotateZ() { return getPanePtr()->getRotateZ(); }
 
+    f32 getInitTransX() { return mInitTrans.x; }
+    f32 getInitTransY() { return mInitTrans.y; }
     f32 getInitCenterPosX() { return mInitPos.x + mInitSize.x * 0.5f; }
 
     f32 getInitCenterPosY() { return mInitPos.y + mInitSize.y * 0.5f; }

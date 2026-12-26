@@ -311,6 +311,7 @@ void dMeter2Info_set2DVibration();
 void dMeter2Info_set2DVibrationM();
 void dMeter2Info_offUseButton(int pButton);
 u8 dMeter2Info_is2DActiveTouchArea();
+bool dMeter2Info_isTouchAreaAvailable();
 u8 dMeter2Info_getRecieveLetterNum();
 u8 dMeter2Info_getPixel(f32 i_posX, f32 i_posY, f32 param_2, f32 param_3, f32 i_sizeX,
                           f32 i_sizeY, struct ResTIMG const* i_resTimg);
