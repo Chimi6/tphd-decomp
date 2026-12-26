@@ -6,10 +6,10 @@
 struct CSTControl;
 class J2DTextBox;
 class STControl;
-class dHdPageBg_c;
-class dHdPageButtons_c;
-class dHdPageList_c;
-class dHdPageScreen_c;
+class dMenuElement_Background;
+class dMenuElement_ButtonHelp;
+class dMenuElement_VerticalMenu;
+class dMenuElement_Screen;
 class dMsgString_c;
 class mDoDvdThd_mountArchive_c;
 
@@ -47,12 +47,12 @@ private:
     /* 0x0C */ JKRArchive* mpArchive;
     /* 0x10 */ STControl* mpStick;
     /* 0x14 */ mDoDvdThd_mountArchive_c* mpMount;
-    /* 0x18 */ dHdPageBg_c* mpBg;
-    /* 0x1C */ dHdPageScreen_c* mpBaseScreen;
-    /* 0x20 */ dHdPageList_c* mpMenuScreen;
-    /* 0x24 */ dHdPageScreen_c* mpTitleScreen;
-    /* 0x28 */ dHdPageButtons_c* mpIconScreen;
-    /* 0x2C */ dHdPageList_c* mpList;  // the same as mpMenuScreen
+    /* 0x18 */ dMenuElement_Background* mpBg;
+    /* 0x1C */ dMenuElement_Screen* mpBaseScreen;
+    /* 0x20 */ dMenuElement_VerticalMenu* mpMenuScreen;
+    /* 0x24 */ dMenuElement_Screen* mpTitleScreen;
+    /* 0x28 */ dMenuElement_ButtonHelp* mpIconScreen;
+    /* 0x2C */ dMenuElement_VerticalMenu* mpList;  // the same as mpMenuScreen
     /* 0x30 */ dMsgString_c* mpString;
     /* 0x34 */ J2DTextBox* mpText;
     /* 0x38 */ J2DTextBox* mpRubyText;
