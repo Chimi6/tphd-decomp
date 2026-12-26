@@ -3064,8 +3064,8 @@ address,file,name
 02BB7224,,_ZN13JPAExtraShapeC1EPKh
 02BB726C,,_ZN11JPAKeyBlockC1EPKh
 02BB72B8,,_ZN11JPAKeyBlock4calcEf
-02BB7350,,_ZN17JPAResourceLoader8load_jpcEPKhP18JPAResourceManager
-02BB7818,,_ZN17JPAResourceLoaderC1EPKhP18JPAResourceManager
+02BB7350,,_ZN17JPAResourceLoader8load_jpcEPKhP18JPAResourceManagerPKv
+02BB7818,,_ZN17JPAResourceLoaderC1EPKhP18JPAResourceManagerPKv
 02BD1264,,_ZNK12JPAFieldBase14calcFadeAffectEP13JPAFieldBlockf
 02BD1300,,_ZN12JPAFieldBase10calcAffectEP13JPAFieldBlockP15JPABaseParticle
 02BD13F4,,_ZN15JPAFieldGravity7prepareEP18JPAEmitterWorkDataP13JPAFieldBlock
@@ -3101,7 +3101,7 @@ address,file,name
 02B15F9C,,_ZNK14JPABaseEmitter12getDrawCountEv
 02B15FAC,,_ZNK14JPABaseEmitter22getCurrentCreateNumberEv
 02B16014,,_ZN14JPABaseEmitter14createParticleEv
-02B1613C,,_ZNK14JPABaseEmitter25calcEmitterGlobalPositionEPN9JGeometry5TVec3IfEE
+02B1613C,,_ZN7JPAListI15JPABaseParticleE8pop_backEv
 02B16194,,_ZN14JPABaseEmitter17deleteAllParticleEv
 02B162A4,,_ZN14JPABaseEmitter11loadTextureEh11_GXTexMapID
 02B17468,,_Z12JPAGetDirMtxRKN9JGeometry5TVec3IfEEPA4_f
@@ -3127,7 +3127,7 @@ address,file,name
 02B1CC08,,_ZN11JPAResource7setPTevEv
 02B1CEF4,,_ZN11JPAResource5drawPEP18JPAEmitterWorkData
 02B1D614,,_ZN11JPAResource4drawEP18JPAEmitterWorkDataP14JPABaseEmitter
-02B1D73C,,_ZN18JPAResourceManagerC1EPKvP7JKRHeap
+02B1D73C,,_ZN18JPAResourceManagerC1EPKvP7JKRHeapS1_
 02B1D860,,_ZNK18JPAResourceManager25checkUserIndexDuplicationEt
 02B1D94C,,_ZN18JPAResourceManager11swapTextureEPK7ResTIMGPKc
 02B1D9F0,,_ZNK18JPAResourceManager11getResourceEt
@@ -3136,3 +3136,9 @@ address,file,name
 02B1DB34,,_ZN18JPAResourceManager9registTexEP10JPATexture
 02B1DB50,,_ZN10JPATextureC1EPKh
 02B1DBEC,,_ZN10JPATextureD1Ev
+02C36EA8,,PSMTXIdentity
+02B1D7D4,,_ZN18JPAResourceManagerD1Ev
+02BE7578,,GXHD_removeTexture
+02BE7E2C,,GXHD_getGtxTexture
+02BE7984,,GXHD_registTexture
+02B15FBC,,_ZN7JPAListI15JPABaseParticleE9pop_frontEv
