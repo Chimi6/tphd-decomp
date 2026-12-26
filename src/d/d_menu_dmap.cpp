@@ -1715,9 +1715,12 @@ dMenu_Dmap_c::~dMenu_Dmap_c() {
         delete field_0x98;
     }
 
-    if (mMapCtrl[0] != NULL) {
-        mMapCtrl[0]->_delete();
-        delete mMapCtrl[0];
+    for (int i = 0; i < 2; i++) {
+        if (mMapCtrl[i] != NULL) {
+            mMapCtrl[i]->_delete();
+            delete mMapCtrl[i];
+            mMapCtrl[i] = NULL;
+        }
     }
 
     if (mpDresArchiveMount != NULL) {
@@ -1740,6 +1743,7 @@ dMenu_Dmap_c::~dMenu_Dmap_c() {
     OS_REPORT("MenuDmap free ==================> %d bytes use,  %d bytes remain\n",
               field_0xe8->getTotalFreeSize() - iVar2, field_0xe8->getTotalFreeSize());
 
+    field_0xe8->getFreeSize();
     dMenu_Dmap_c::myclass = NULL;
 }
 
