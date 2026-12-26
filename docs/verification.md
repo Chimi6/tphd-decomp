@@ -29,7 +29,12 @@ Not compared: the contents of a buffer on the stack that the callee may write to
 number of arguments of indirect calls. The buffer for a returned struct is compared only at the end. An argument that the called function never reads may differ too. Paired loads work for floats and the four integer formats the game sets up; its other formats are not supported.
 
 Left out, because the game never gets there: runs in which a pointer to a member of an object would be null, or in which
-the function writes through null. What our source reads as a `bool` holds 0 or 1.
+the function writes through null (constructors do that when they ask for memory, so such a run is repeated with calls that
+never return null). Also runs in which our side reads past the end of one of our own tables. If all of a function's equal runs
+were of such a kind, it does not count as verified. What our source reads as a `bool` holds 0 or 1.
+
+Two different addresses count as equal when both point to the same text, or to constant tables with the same contents over
+their whole length. A function that is nothing but a jump counts as the one it jumps to.
 
 ## What the original's compiler does differently
 
@@ -38,10 +43,11 @@ Our clang is changed to do the same (`tools/ghsclang/ghs-layout.patch`), so that
 - The vtable pointer follows the members of the first class with virtual functions; padding at the end of a base is not reused.
 - `new X(...)` works out the arguments before it asks for memory, also checks a given place for null, and has the constructor
   ask for the memory itself. An array with a constructor or destructor starts with 8 bytes: its size in bytes and `~count`.
-- A small struct without constructor is returned through a hidden first argument, before `this`; any other class after it.
+- A struct of 8 bytes or less without a copy constructor of its own is returned in registers. Any other class is returned
+  through a hidden argument after `this`.
 - A float becomes a small integer by way of `int`.
 - A destructor leaves out storing its class's own table when its body is empty, but always stores those of second bases.
-- `a[i]` of an array variable with one element reads element 0. The square of a constant is worked out by the compiler.
+- `a[i]` of an array variable with one element reads element 0. Other constant tables are read, not folded into the code. The square of a constant is worked out by the compiler.
 - Values may stay in registers over a call to a function of the same file that is known not to touch them.
 
 ## Which function is which
