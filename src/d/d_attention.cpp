@@ -4,6 +4,10 @@
 #include "JSystem/JKernel/JKRSolidHeap.h"
 #include "d/actor/d_a_player.h"
 #include "d/d_com_inf_game.h"
+#include "d/actor/d_a_alink.h"
+#include "d/d_camera.h"
+#include "d/d_cursor_mng.h"
+#include "d/d_input_action.h"
 #include "d/d_s_play.h"
 #include "d/d_debug_viewer.h"
 #include "d/d_stage.h"
@@ -27,27 +31,64 @@ public:
     /* 0xC */ f32 field_0xc;
 };
 
-namespace {
-static bool padLockTrigger(s32 i_padNo) {
-    return mDoCPd_c::getTrigL(i_padNo) != 0;
-}
+// HD: more kinds of targets than on the GameCube
+#define ATTN_FLAGS_LOCK                                                                            \
+    (fopAc_AttnFlag_LOCK_e | fopAc_AttnFlag_TALK_e | fopAc_AttnFlag_BATTLE_e |                     \
+     fopAc_AttnFlag_UNK_3_e | fopAc_AttnFlag_UNK_4_e | fopAc_AttnFlag_UNK_5_e)
+#define ATTN_FLAGS_ACTION                                                                          \
+    (fopAc_AttnFlag_SPEAK_e | fopAc_AttnFlag_CARRY_e | fopAc_AttnFlag_DOOR_e |                     \
+     fopAc_AttnFlag_JUEL_e | fopAc_AttnFlag_UNK_10_e | fopAc_AttnFlag_ETC_e)
 
-static bool padLockButton(s32 i_padNo) {
-    return mDoCPd_c::getHoldLockL(i_padNo) != 0;
-}
+namespace {
+// HD: the cursor while the player aims at a target
+class sightCsr_c : public dComIfG_inf_c::baseCsr_c {
+public:
+    sightCsr_c() : baseCsr_c(1, "LEGACY_cursor") { field_0x13c = 0; }
+    virtual ~sightCsr_c() {}
+    virtual void draw(f32 i_x, f32 i_y) {
+        mLockCursor.setPos(i_x, i_y);
+        dComIfGd_set2DXlu(&mLockCursor);
+        baseCsr_c::draw(i_x, i_y);
+    }
+
+    /* 0x140 */ daAlink_lockCursor_c mLockCursor;
+};
+
+// HD: the cursor otherwise
+class parallelCsr_c : public dComIfG_inf_c::baseCsr_c {
+public:
+    parallelCsr_c() : baseCsr_c(1, "LEGACY_cursor") { field_0x13c = 0; }
+    virtual ~parallelCsr_c() {}
+    virtual void draw(f32 i_x, f32 i_y) { baseCsr_c::draw(i_x, i_y); }
+};
 }  // namespace
 
-type_tbl_entry dAttention_c::loc_type_tbl[3] = {
+static dCsr_mng_c::csr_c* l_csr;
+static sightCsr_c* l_sightCsr;
+static parallelCsr_c* l_parallelCsr;
+static bool l_targetReleased;
+static dCsr_mng_c::ccObj_c l_ccObj;
+static dInputAction_c l_lockonAction;
+
+static bool padLockButton() {
+    return l_lockonAction.get()->checkHold();
+}
+
+type_tbl_entry dAttention_c::loc_type_tbl[6] = {
     {fopAc_attn_LOCK_e, fopAc_AttnFlag_LOCK_e},
     {fopAc_attn_TALK_e, fopAc_AttnFlag_TALK_e},
     {fopAc_attn_BATTLE_e, fopAc_AttnFlag_BATTLE_e},
+    {fopAc_attn_UNK_3, fopAc_AttnFlag_UNK_3_e},
+    {fopAc_attn_UNK_4, fopAc_AttnFlag_UNK_4_e},
+    {fopAc_attn_UNK_5, fopAc_AttnFlag_UNK_5_e},
 };
 
-type_tbl_entry dAttention_c::act_type_tbl[5] = {
+type_tbl_entry dAttention_c::act_type_tbl[6] = {
     {fopAc_attn_SPEAK_e, fopAc_AttnFlag_SPEAK_e},
     {fopAc_attn_CARRY_e, fopAc_AttnFlag_CARRY_e},
     {fopAc_attn_DOOR_e, fopAc_AttnFlag_DOOR_e},
     {fopAc_attn_JUEL_e, fopAc_AttnFlag_JUEL_e},
+    {fopAc_attn_UNK_10, fopAc_AttnFlag_UNK_10_e},
     {fopAc_attn_ETC_e, fopAc_AttnFlag_ETC_e},
 };
 
@@ -156,6 +197,7 @@ int dAttDraw_CallBack_c::execute(u16 param_0, J3DTransformInfo* transform) {
 dAttDrawParam_c g_AttDwHIO;
 
 dAttention_c::dAttention_c(fopAc_ac_c* i_player, u32 i_padNo) {
+    l_lockonAction = dInputAction_c("LockOn");
     mpPlayer = i_player;
     mPadNo = i_padNo;
 
@@ -172,8 +214,24 @@ dAttention_c::dAttention_c(fopAc_ac_c* i_player, u32 i_padNo) {
     field_0x32c = 0;
     mAttnBlockTimer = 0;
 
-    heap = mDoExt_createSolidHeapFromGameToCurrent(0x9000, 0);
+    heap = mDoExt_createSolidHeapFromGameToCurrent(0x10000, 0);
     JUT_ASSERT(0x198, heap != NULL);
+
+    // HD: a target can be chosen by aiming at it
+    l_csr = new dCsr_mng_c::csr_c("LEGACY_cursor");
+    l_csr->set(NULL, 0x200, 0x40, 0);
+    dCsr_mng_c::entryCsr(l_csr);
+    l_ccObj.set(0x200, 0x40, 0);
+    dCsr_mng_c::entryObj(&l_ccObj);
+
+    mpKeepTarget = NULL;
+    mKeepTargetID = fpcM_ERROR_PROCESS_ID_e;
+
+    l_sightCsr = new sightCsr_c();
+    l_sightCsr->mLockCursor.create();
+    l_sightCsr->create();
+    l_parallelCsr = new parallelCsr_c();
+    l_parallelCsr->create();
 
     J3DModelData* modelDataR = (J3DModelData*)dComIfG_getObjectRes("Always", 0x25);
     JUT_ASSERT(0x1BB, modelDataR);
@@ -258,6 +316,16 @@ dAttention_c::dAttention_c(fopAc_ac_c* i_player, u32 i_padNo) {
 }
 
 dAttention_c::~dAttention_c() {
+    dCsr_mng_c::releaseObj(0x200);
+    dCsr_mng_c::releaseCsr(l_csr);
+
+    delete l_csr;
+    l_csr = NULL;
+    delete l_parallelCsr;
+    l_parallelCsr = NULL;
+    delete l_sightCsr;
+    l_sightCsr = NULL;
+
     if (heap != NULL) {
         mDoExt_destroySolidHeap(heap);
         heap = NULL;
@@ -334,7 +402,7 @@ dAttList_c* dAttention_c::getActionBtnXY() {
     return NULL;
 }
 
-int dAttention_c::loc_type_num = 3;
+int dAttention_c::loc_type_num = 6;
 
 int dAttention_c::chkAttMask(u32 i_type, u32 i_mask) {
     int i;
@@ -350,7 +418,9 @@ int dAttention_c::chkAttMask(u32 i_type, u32 i_mask) {
 static int check_event_condition(u32 i_attnType, u16 i_condition) {
     switch (i_attnType) {
     case fopAc_attn_TALK_e:
+    case fopAc_attn_UNK_4:
     case fopAc_attn_SPEAK_e:
+    case fopAc_attn_UNK_10:
         if (!(i_condition & dEvtCnd_CANTALK_e)) {
             return true;
         }
@@ -370,7 +440,7 @@ static int check_event_condition(u32 i_attnType, u16 i_condition) {
     return false;
 }
 
-int dAttention_c::act_type_num = 5;
+int dAttention_c::act_type_num = 6;
 
 type_tbl_entry dAttention_c::chk_type_tbl[1] = {
     {fopAc_attn_CHECK_e, fopAc_AttnFlag_CHECK_e},
@@ -492,6 +562,12 @@ f32 dAttention_c::calcWeight(int i_listType, fopAc_ac_c* i_actor, f32 i_distance
         }
     }
 
+    // HD: the same for all types, so worked out only once
+    f32 angle_weight = 0.0f;
+    if (num > 1) {
+        angle_weight = distace_weight(i_distance, i_angle, 0.5f);
+    }
+
     for (i = 0; i < num; i++) {
         f32 dist_weight;
         type_tbl_entry* type_tbl_entry = &table[i];
@@ -500,20 +576,41 @@ f32 dAttention_c::calcWeight(int i_listType, fopAc_ac_c* i_actor, f32 i_distance
             dist_index = i_actor->attention_info.distances[type_tbl_entry->type];
             dist_entry* dist_tbl_entry = &dist_table[dist_index];
 
+            // HD: most targets can be locked on from further away
+            f32 dist_max = dist_tbl_entry->mDistMax;
+            if (dist_index != 0 &&
+                (dist_index != 0x1B || strcmp(dComIfGp_getStartStageName(), "F_SP117") != 0 ||
+                 dComIfGp_roomControl_getStayNo() != 3))
+            {
+                dist_max *= 1.3f;
+            }
+
             if (fopAcM_CheckStatus(i_actor, 0x20000000) ||
                 check_event_condition(type_tbl_entry->type, i_actor->eventInfo.getCondition())) {
                 dist_weight = 0.0f;
             } else if (check_flontofplayer(dist_tbl_entry->mAngleSelect, i_angle, i_invAngle)) {
                 dist_weight = 0.0f;
             } else if (!check_distace(&mOwnerAttnPos, i_angle, &i_actor->attention_info.position,
-                                      dist_tbl_entry->mDistMax, dist_tbl_entry->mDistanceAdjust, dist_tbl_entry->mUpperY,
+                                      dist_max, dist_tbl_entry->mDistanceAdjust, dist_tbl_entry->mUpperY,
                                       dist_tbl_entry->mLowerY)) {
                 dist_weight = 0.0f;
             } else {
-                dist_weight = distace_weight(i_distance, i_angle, 0.5f);
+                dist_weight = num > 1 ? angle_weight : distace_weight(i_distance, i_angle, 0.5f);
             }
 
             f32 dist_tbl_weight = dist_tbl_entry->mWeight;
+            if (i_actor == mpKeepTarget) {
+                // HD: the target that was aimed at comes first
+                switch (type_tbl_entry->type) {
+                case fopAc_attn_UNK_3:
+                case fopAc_attn_UNK_4:
+                case fopAc_attn_UNK_5:
+                case fopAc_attn_UNK_10:
+                    dist_tbl_weight += 100.0f;
+                    break;
+                }
+            }
+
             if (dist_weight > 0.0f && dist_tbl_weight > max_weight) {
                 max_weight = dist_tbl_weight;
                 weight = dist_weight / dist_tbl_weight;
@@ -654,14 +751,16 @@ int dAttention_c::SelectAttention(fopAc_ac_c* i_actor) {
     inv_angle = cSAngle(globe.U().Inv()) - fopAcM_GetShapeAngle_p(i_actor)->y;
 
     u32 attn_type;
-    if ((i_actor->attention_info.flags & fopAc_AttnFlags_LOCK) && !chkFlag(0x4000)) {
+    if ((i_actor->attention_info.flags & ATTN_FLAGS_LOCK) && !chkFlag(0x4000)) {
         f32 weight = calcWeight('L', i_actor, globe.R(), angle.Val(), inv_angle.Val(), &attn_type);
         setList('L', i_actor, weight, globe.R(), angle, attn_type);
+        i_actor->attention_info.flags &= ~(fopAc_AttnFlag_UNK_3_e | fopAc_AttnFlag_UNK_5_e);
     }
 
-    if (i_actor->attention_info.flags & fopAc_AttnFlags_ACTION) {
+    if (i_actor->attention_info.flags & ATTN_FLAGS_ACTION) {
         f32 weight = calcWeight('A', i_actor, globe.R(), angle.Val(), inv_angle.Val(), &attn_type);
         setList('A', i_actor, weight, globe.R(), angle, attn_type);
+        i_actor->attention_info.flags &= ~fopAc_AttnFlag_UNK_10_e;
     }
 
     if (i_actor->attention_info.flags & fopAc_AttnFlag_CHECK_e) {
@@ -792,11 +891,28 @@ bool dAttention_c::chaseAttention() {
         cSGlobe g2(mOwnerAttnPos - actor->attention_info.position);
         a2 = g2.U() - fopAcM_GetShapeAngle_p(actor)->y;
 
+        if (mLockOnList[offset].mType == fopAc_attn_UNK_3) {
+            actor->attention_info.flags |= fopAc_AttnFlag_UNK_3_e;
+        } else if (mLockOnList[offset].mType == fopAc_attn_UNK_5) {
+            actor->attention_info.flags |= fopAc_AttnFlag_UNK_5_e;
+        }
+
         u32 type;
         f32 weight = calcWeight('L', actor, g1.R(), a1.Val(), a2.Val(), &type);
+        actor->attention_info.flags &= ~(fopAc_AttnFlag_UNK_3_e | fopAc_AttnFlag_UNK_5_e);
+
         if (weight <= 0.0f) {
             type = mLockOnList[offset].mType;
             int tbl_idx = actor->attention_info.distances[type];
+
+            // HD: most targets are kept from further away
+            f32 dist_max = dist_table[tbl_idx].mDistMaxRelease;
+            if (tbl_idx != 0 &&
+                (tbl_idx != 0x1B || strcmp(dComIfGp_getStartStageName(), "F_SP117") != 0 ||
+                 dComIfGp_roomControl_getStayNo() != 3))
+            {
+                dist_max *= 1.3f;
+            }
 
             if (!chkAttMask(type, actor->attention_info.flags)) {
                 return false;
@@ -805,7 +921,7 @@ bool dAttention_c::chaseAttention() {
             } else if (check_flontofplayer(dist_table[tbl_idx].mAngleSelect, a1.Val(), a2.Val())) {
                 return false;
             } else if (check_distace(&mOwnerAttnPos, a1.Val(), &actor->attention_info.position,
-                                     dist_table[tbl_idx].mDistMaxRelease,
+                                     dist_max,
                                      dist_table[tbl_idx].mDistanceAdjust,
                                      dist_table[tbl_idx].mUpperY, dist_table[tbl_idx].mLowerY)) {
                 f32 weight = distace_weight(g1.R(), a1.Val(), 0.5f);
@@ -823,7 +939,7 @@ bool dAttention_c::chaseAttention() {
         return true;
     }
 
-    return (actor->attention_info.flags & fopAc_AttnFlags_LOCK) != false;
+    return (actor->attention_info.flags & ATTN_FLAGS_LOCK) != false;
 }
 
 f32 dAttention_c::EnemyDistance(fopAc_ac_c* i_actor) {
@@ -1053,7 +1169,7 @@ void dAttention_c::checkButton() {
 
     switch (field_0x32b) {
     case 4:
-        if (padLockButton(mPadNo) || chkFlag(0x1000000)) {
+        if (padLockButton() || chkFlag(0x1000000)) {
             field_0x32b = 0;
             setFlag(0x200);
             clrFlag(0x1000000);
@@ -1070,7 +1186,7 @@ void dAttention_c::checkButton() {
             return;
         }
 
-        if (!padLockButton(mPadNo)) {
+        if (!padLockButton()) {
             field_0x32b = 4;
         }
     }
@@ -1242,7 +1358,8 @@ void dAttention_c::judgementStatus4Switch() {
             }
             var_r30 = 21;
         } else if (field_0x32b == 0) {
-            if (mDoCPd_c::getStickY(mPadNo) < mAttParam.FreeStick()) {
+            static dInputAction_c l_move("PlayerMovement");
+            if (l_move.get()->getStick().y < mAttParam.FreeStick()) {
                 mAttnStatus = EState_NONE;
                 freeAttention();
             } else if (nextAttention()) {
@@ -1324,6 +1441,89 @@ void dAttention_c::judgementStatus4Switch() {
     }
 }
 
+// HD: new, chooses a target by aiming at it
+int dAttention_c::pointTarget() {
+    offHdFlag(0xF);
+
+    bool trigger = l_lockonAction.get()->checkTrig();
+    l_sightCsr->mLockCursor.update();
+    l_targetReleased = false;
+
+    if (mKeepTargetID != fpcM_ERROR_PROCESS_ID_e) {
+        mpKeepTarget = fopAcM_SearchByID(mKeepTargetID);
+        if (mpKeepTarget == NULL) {
+            mKeepTargetID = fpcM_ERROR_PROCESS_ID_e;
+        }
+    }
+
+    clrFlag(0x8000000);
+
+    dCsr_mng_c::obj_c* obj = l_csr->m_pointed_obj;
+    if (obj != NULL && obj->signature() == 'cc  ') {
+        dCsr_mng_c::ccObj_c* cc_obj = (dCsr_mng_c::ccObj_c*)obj;
+
+        if (!dComIfGp_event_runCheck() && dCam_getBody()->Mode() != 7 &&
+            !dComIfGp_checkPlayerStatus0(0, 0x480))
+        {
+            if ((LockonTruth() && fopAcM_SearchByID(cc_obj->m_actor_id) != LockonTarget(0)) ||
+                !LockonTruth() || fopAcM_SearchByID(cc_obj->m_actor_id) != LockonTarget(0))
+            {
+                setFlag(0x8000000);
+            }
+        }
+
+        if (Lockon() && trigger) {
+            if (chkFlag(0x8000000)) {
+                mAttnStatus = EState_NONE;
+                setFlag(0x1000000);
+                mpKeepTarget = fopAcM_SearchByID(cc_obj->m_actor_id);
+                mKeepTargetID = fopAcM_GetID(mpKeepTarget);
+            }
+        } else if (!LockonTruth()) {
+            if (Lockon() && mpKeepTarget != NULL) {
+                setFlag(0x1000000);
+            }
+            mpKeepTarget = fopAcM_SearchByID(cc_obj->m_actor_id);
+            mKeepTargetID = fopAcM_GetID(mpKeepTarget);
+        } else {
+            mpKeepTarget = NULL;
+            mKeepTargetID = fpcM_ERROR_PROCESS_ID_e;
+        }
+    } else if (!LockonTruth()) {
+        mpKeepTarget = NULL;
+        mKeepTargetID = fpcM_ERROR_PROCESS_ID_e;
+    } else if (!attn_opt_hold && trigger) {
+        l_targetReleased = true;
+        mpKeepTarget = NULL;
+        mKeepTargetID = fpcM_ERROR_PROCESS_ID_e;
+    }
+
+    return 1;
+}
+
+// HD: new, which cursor is on the screen
+int dAttention_c::setCursor() {
+    if (!l_csr->m_action.get()->checkHold()) {
+        l_csr->m_csr = NULL;
+    } else if (chkFlag(0x8000000)) {
+        l_csr->m_csr = l_sightCsr;
+    } else {
+        l_csr->m_csr = l_parallelCsr;
+    }
+
+    return 1;
+}
+
+// HD: new, the actor under the cursor
+fopAc_ac_c* dAttention_c::getPointedActor() {
+    dCsr_mng_c::obj_c* obj = l_csr->m_pointed_obj;
+    if (obj != NULL && obj->signature() == 'cc  ') {
+        return fopAcM_SearchByID(((dCsr_mng_c::ccObj_c*)obj)->m_actor_id);
+    }
+
+    return NULL;
+}
+
 int dAttention_c::Run() {
     clrFlag(0x3FFFFF);
 
@@ -1355,8 +1555,11 @@ int dAttention_c::Run() {
 #endif
 
     setOwnerAttentionPos();
+    pointTarget();
 
-    if (dComIfGp_event_runCheck() || chkFlag(0x10000)) {
+    if (dComIfGp_event_runCheck() || chkFlag(0x10000) ||
+        (dCam_getBody()->Mode() == 8 && !dComIfGp_checkPlayerStatus0(0, 0x480)))
+    {
         mAttnStatus = EState_NONE;
         field_0x32b = 4;
         field_0x32c = 0;
@@ -1364,6 +1567,8 @@ int dAttention_c::Run() {
         clrFlag(0x10000000);
         mLockTargetID = fpcM_ERROR_PROCESS_ID_e;
         freeAttention();
+        l_parallelCsr->field_0x13c = 0;
+        l_parallelCsr->onNavi();
     } else {
         checkButton();
 
@@ -1381,7 +1586,7 @@ int dAttention_c::Run() {
             setFlag(0x10000000);
             clrFlag(0x800000);
         } else if (chkFlag(0x10000000)) {
-            if (!padLockButton(mPadNo)) {
+            if (!padLockButton()) {
                 if (chkFlag(0x20000000)) {
                     lockSoundStart(Z2SE_SY_CAMERA_L_CANCEL);
                     clrFlag(0x20000000);
@@ -1390,7 +1595,7 @@ int dAttention_c::Run() {
                 clrFlag(0x10000000);
             }
         } else {
-            if (padLockButton(mPadNo)) {
+            if (padLockButton()) {
                 if (LockonTarget(0) == NULL) {
                     lockSoundStart(Z2SE_SY_CAMERA_L_MOVE);
                     setFlag(0x20000020);
@@ -1398,6 +1603,20 @@ int dAttention_c::Run() {
 
                 setFlag(0x10000000);
             }
+        }
+
+        if (dCam_getBody()->Mode() == 7 || dComIfGp_checkPlayerStatus0(0, 0x480)) {
+            clrFlag(0x20000000);
+        }
+
+        if (Lockon() && !LockonTruth()) {
+            l_parallelCsr->field_0x13c = 1;
+            l_parallelCsr->onNavi();
+            l_sightCsr->onNavi();
+        } else {
+            l_parallelCsr->field_0x13c = 1;
+            l_parallelCsr->onNavi();
+            l_sightCsr->onNavi();
         }
     }
 
@@ -1421,6 +1640,8 @@ int dAttention_c::Run() {
 }
 
 void dAttention_c::Draw() {
+    setCursor();
+
     if (mAttParam.CheckFlag(dAttParam_c::EFlag_ARROW_OFF)) {
         draw[0].field_0x173 = 3;
         draw[1].field_0x173 = 3;
@@ -1583,8 +1804,10 @@ void dAttDraw_c::draw(cXyz& i_pos, Mtx i_mtx) {
     cXyz view_pos;
     cMtx_multVec(dComIfGd_getViewMtx(), &i_pos, &view_pos);
 
-    f32 size = 1.0f;
-    if (view_pos.z < temp_f30) {
+    f32 size;
+    if (view_pos.z >= temp_f30) {
+        size = 1.0f;
+    } else {
         size = (view_pos.z * temp_f31) / (-100.0f + -g_AttDwHIO.mCursorDistance);
     }
 
@@ -1626,7 +1849,7 @@ fopAc_ac_c* dAttention_c::LockonTarget(s32 i_no) {
     }
 
     fopAc_ac_c* actor = mLockOnList[listIdx].getActor();
-    if (actor == NULL || !(actor->attention_info.flags & fopAc_AttnFlags_LOCK)) {
+    if (actor == NULL || !(actor->attention_info.flags & ATTN_FLAGS_LOCK)) {
         return NULL;
     }
 
@@ -1779,7 +2002,20 @@ int dAttCatch_c::request(fopAc_ac_c* i_reqActor, u8 i_itemNo, f32 i_horizontalDi
         return 0;
     }
 
-    if (i_angle != 0) {
+    if (i_itemNo == dItemNo_FAIRY_e) {
+        // HD: a fairy is caught at any angle from close by
+        cSGlobe globe(vec_to_player);
+        s16 angle = globe.U() - fopAcM_GetShapeAngle_p(player)->y;
+        if (angle < 0) {
+            angle = -angle;
+        }
+        if (angle == -0x8000) {
+            angle = 0x7fff;
+        }
+        if (angle > i_angle && player_xz_dist > i_horizontalDist * 0.5f) {
+            return 0;
+        }
+    } else if (i_angle != 0) {
         cSGlobe globe(vec_to_player);
         s16 angle = globe.U() - fopAcM_GetShapeAngle_p(player)->y;
         if (angle < 0) {
