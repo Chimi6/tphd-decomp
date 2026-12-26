@@ -73,6 +73,12 @@ public:
 
     void deleteArrow() { field_0x93f = 1; }
 
+    // HD: the arrow flies to this point
+    void setAimPos(const cXyz& i_pos) {
+        field_0x947 = true;
+        mAimPos = i_pos;
+    }
+
     static fopAc_ac_c* makeArrow(fopAc_ac_c* i_actor, u16 param_1) {
         return (fopAc_ac_c*)fopAcM_fastCreate(fpcNm_ARROW_e,
                                               param_1 << 8,
