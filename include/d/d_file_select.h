@@ -11,12 +11,42 @@
 
 class dFile_info_c;
 
+// HD: new, shows whether an amiibo can be read; named after what it seems to be
+class dAmiiboIcon_c {
+public:
+    dAmiiboIcon_c(int, int, f32, f32);
+    ~dAmiiboIcon_c();
+    void move(bool i_isHidden);
+
+    /* 0x00 */ u8 field_0x00[0x18];
+};
+
+// HD: new, the screen that comes up over the file menu (state in mState)
+class dFile_amiibo_c : public dDlst_base_c {
+public:
+    dFile_amiibo_c(u8, u8);
+
+    void open();
+    void close();
+    void move();
+
+    virtual void draw();
+    virtual ~dFile_amiibo_c();
+
+    /* 0x004 */ u8 field_0x004[0x3dc];
+    /* 0x3E0 */ int field_0x3e0;
+    /* 0x3E4 */ int field_0x3e4;
+    /* 0x3E8 */ u8 field_0x3e8[0x5c];
+    /* 0x444 */ int mState;
+};
+
 class dDlst_FileSel_c : public dDlst_base_c {
 public:
     void draw();
     virtual ~dDlst_FileSel_c() {
         delete Scr;
         delete mMessageString;
+        delete mpAmiiboIcon;
     }
 
     dDlst_FileSel_c() {
@@ -28,11 +58,14 @@ public:
 
         mMessageString = new dMsgString_c();
         JUT_ASSERT(110, mMessageString != NULL);
+
+        mpAmiiboIcon = new dAmiiboIcon_c(2, 2, -77.5f, 441.0f);
     }
 
     /* 0x04 */ J2DScreen* Scr;
     /* 0x08 */ JUTFont* font[2];
-    /* 0x0C */ dMsgString_c* mMessageString;
+    /* 0x10 */ dMsgString_c* mMessageString;
+    /* 0x14 */ dAmiiboIcon_c* mpAmiiboIcon;  // HD: new
 };
 
 class dFile_select3D_c {
@@ -111,6 +144,43 @@ public:
     virtual ~dDlst_FileSel3m_c() { delete Scr3m; }
 
     /* 0x04 */ J2DScreen* Scr3m;
+    /* 0x08 */ u8 field_0x08[4];
+};
+
+// HD: new, the button guide
+class dDlst_FileSelGuide_c : public dDlst_base_c {
+public:
+    void draw();
+    virtual ~dDlst_FileSelGuide_c() { delete ScrGuide; }
+
+    /* 0x04 */ J2DScreen* ScrGuide;
+    /* 0x08 */ u8 field_0x08[4];
+};
+
+// HD: new, the message window
+class dDlst_FileSelMsg_c : public dDlst_base_c {
+public:
+    dDlst_FileSelMsg_c();
+    void draw();
+    virtual ~dDlst_FileSelMsg_c() {
+        delete mpBlackPict;
+        delete ScrMsg;
+    }
+
+    /* 0x04 */ J2DScreen* ScrMsg;
+    /* 0x08 */ u8 field_0x08[4];
+    /* 0x0C */ J2DPicture* mpBlackPict;
+    /* 0x10 */ u8 mBlackAlpha;
+};
+
+// HD: new, the buttons to touch
+class dDlst_FileSelCont_c : public dDlst_base_c {
+public:
+    void draw();
+    virtual ~dDlst_FileSelCont_c() { delete ScrCont; }
+
+    /* 0x04 */ J2DScreen* ScrCont;
+    /* 0x08 */ u8 field_0x08[4];
 };
 
 class dFs_HIO_c : public JORReflexible {
@@ -146,118 +216,103 @@ public:
     /* 0x0023 */ u8 field_0x0023;
 };
 
-// Trying to define this using dSv_save_c causes alignment issues
-typedef u8 SaveDataBuf[SAVEDATA_SIZE];
+// HD: one save slot as it lies in the console's storage
+struct dFile_saveData_c {
+    /* 0x000 */ dSv_save_c mSave;
+    /* 0xDF8 */ u32 mCheckSum[2];
+};
 
 class dFile_select_c {
 public:
     typedef void (dFile_select_c::*DispFunc)();
 
     enum DataSelProc_e {
-        DATASELPROC_MEMCARD_CHECK_MAIN,
-        DATASELPROC_DATA_SELECT_IN,
-        DATASELPROC_DATA_SELECT_INIT,
-        DATASELPROC_DATA_SELECT,
-        DATASELPROC_DATA_SELECT_MOVE_ANIME,
-        DATASELPROC_SELECT_DATA_OPEN_MOVE,
-        DATASELPROC_SELECT_DATA_NAME_MOVE,
-        DATASELPROC_SELECT_DATA_OPENERASE_MOVE,
-        DATASELPROC_MENU_SELECT,
-        DATASELPROC_MENU_SELECT_MOVE_ANM,
-        DATASELPROC_TO_NAME_MOVE,
-        DATASELPROC_TO_COPY_PANE_MOVE,
-        DATASELPROC_TO_ERASE_PANE_MOVE,
-        DATASELPROC_BACK_SELECT_MOVE,
-        DATASELPROC_NAME_TO_DATA_SELECT_MOVE,
-        DATASELPROC_NAME_INPUT_WAIT,
-        DATASELPROC_NAME_INPUT,
-        DATASELPROC_NAME_INPUT_FADE,
-        DATASELPROC_NAME_INPUT2_MOVE,
-        DATASELPROC_NAME_INPUT2,
-        DATASELPROC_BACK_NAME_INPUT_MOVE0,
-        DATASELPROC_BACK_NAME_INPUT_MOVE,
-        DATASELPROC_COPY_DATA_TO_SELECT,
-        DATASELPROC_COPY_DATA_TO_SELECT_MOVE_ANM,
-        DATASELPROC_COPY_TO_SEL_BACK,
-        DATASELPROC_COPY_TO_SEL_PANE_MOVE,
-        DATASELPROC_YES_NO_SELECT,
-        DATASELPROC_YES_NO_CANCEL_MOVE,
-        DATASELPROC_YES_NO_CURSOR_MOVE_ANM,
-        DATASELPROC_CMD_EXEC_PANE_MOVE0,
-        DATASELPROC_COMMAND_EXEC,
-        DATASELPROC_DATA_ERASE_WAIT,
-        DATASELPROC_DATA_ERASE_WAIT2,
-        DATASELPROC_DATA_COPY_WAIT,
-        DATASELPROC_DATA_COPY_WAIT2,
-        DATASELPROC_COPY_PANE_MOVE_OK,
-        DATASELPROC_COPY_PANE_MOVE_OK2,
-        DATASELPROC_ERASE_PANE_MOVE_OK,
-        DATASELPROC_ERASE_PANE_MOVE_OK2,
-        DATASELPROC_ERROR_MSG_PANE_MOVE,
-        DATASELPROC_ERASE_END_BACK_SELECT_WAIT,
-        DATASELPROC_ERASE_END_BACK_SELECT,
-        DATASELPROC_BACK_DAT_SEL_WAIT,
-        DATASELPROC_BACK_DAT_SEL_WAIT2,
-        DATASELPROC_BACK_DAT_SEL_PANE_MOVE,
-        DATASELPROC_TO_NAME_MOVE2,
-        DATASELPROC_NEXT_MODE_WAIT,
-
-        #if PLATFORM_WII || PLATFORM_SHIELD
-        DATASELPROC_DATA_SELECT_IN_COPY,
-        DATASELPROC_CARD_TO_NAND_DATA_COPY,
-        DATASELPROC_CARD_TO_NAND_DATA_COPY_WAIT,
-        DATASELPROC_CARD_TO_NAND_DATA_COPY_WAIT2,
-        DATASELPROC_CARD_TO_NAND_DATA_COPY_OK_DISP,
-        DATASELPROC_CARD_TO_NAND_DATA_COPY_OK_DISP2,
-        DATASELPROC_CARD_TO_NAND_DATA_COPY_OK_DISP3,
-        DATASELPROC_CARD_TO_NAND_DATA_COPY_ERR_DISP,
-        DATASELPROC_CARD_TO_NAND_DATA_COPY_ERR_DISP2,
-        DATASELPROC_CARD_TO_NAND_DATA_COPY_ERR_DISP3,
-        #endif
+        /* 0x00 */ DATASELPROC_MEMCARD_CHECK_MAIN,
+        /* 0x01 */ DATASELPROC_DATA_SELECT_IN,
+        /* 0x02 */ DATASELPROC_DATA_SELECT_INIT,
+        /* 0x03 */ DATASELPROC_DATA_SELECT,
+        /* 0x04 */ DATASELPROC_DATA_SELECT_MOVE_ANIME,
+        /* 0x05 */ DATASELPROC_SELECT_DATA_OPEN_MOVE,
+        /* 0x06 */ DATASELPROC_SELECT_DATA_NAME_MOVE,
+        /* 0x07 */ DATASELPROC_SELECT_DATA_OPENERASE_MOVE,
+        /* 0x08 */ DATASELPROC_CONT_SELECT_INIT,
+        /* 0x09 */ DATASELPROC_CONT_SELECT,
+        /* 0x0A */ DATASELPROC_CONT_SELECT_MOVE_ANM,
+        /* 0x0B */ DATASELPROC_CONT_TO_DATA_SELECT,
+        /* 0x0C */ DATASELPROC_CONT_TO_MANUAL,
+        /* 0x0D */ DATASELPROC_CONT_DATA_MOVE,
+        /* 0x0E */ DATASELPROC_CONT_DATA_MOVE_WAIT,
+        /* 0x0F */ DATASELPROC_MENU_SELECT,
+        /* 0x10 */ DATASELPROC_MENU_SELECT_MOVE_ANM,
+        /* 0x11 */ DATASELPROC_TO_NAME_MOVE,
+        /* 0x12 */ DATASELPROC_TO_COPY_PANE_MOVE,
+        /* 0x13 */ DATASELPROC_TO_ERASE_PANE_MOVE,
+        /* 0x14 */ DATASELPROC_BACK_SELECT_MOVE,
+        /* 0x15 */ DATASELPROC_MENU_TO_CONT_MOVE,
+        /* 0x16 */ DATASELPROC_NAME_TO_DATA_SELECT_MOVE,
+        /* 0x17 */ DATASELPROC_NAME_INPUT_WAIT,
+        /* 0x18 */ DATASELPROC_NAME_INPUT,
+        /* 0x19 */ DATASELPROC_NAME_INPUT_FADE,
+        /* 0x1A */ DATASELPROC_NAME_INPUT2_MOVE,
+        /* 0x1B */ DATASELPROC_NAME_INPUT2,
+        /* 0x1C */ DATASELPROC_NAME_INPUT_CANCEL_MOVE,
+        /* 0x1D */ DATASELPROC_BACK_NAME_INPUT_MOVE0,
+        /* 0x1E */ DATASELPROC_BACK_NAME_INPUT_MOVE,
+        /* 0x1F */ DATASELPROC_COPY_DATA_TO_SELECT,
+        /* 0x20 */ DATASELPROC_COPY_DATA_TO_SELECT_MOVE_ANM,
+        /* 0x21 */ DATASELPROC_COPY_TO_SEL_BACK,
+        /* 0x22 */ DATASELPROC_COPY_TO_SEL_PANE_MOVE,
+        /* 0x23 */ DATASELPROC_YES_NO_SELECT,
+        /* 0x24 */ DATASELPROC_YES_NO_CANCEL_MOVE,
+        /* 0x25 */ DATASELPROC_YES_NO_CURSOR_MOVE_ANM,
+        /* 0x26 */ DATASELPROC_CMD_EXEC_PANE_MOVE0,
+        /* 0x27 */ DATASELPROC_COMMAND_EXEC,
+        /* 0x28 */ DATASELPROC_DATA_ERASE_WAIT,
+        /* 0x29 */ DATASELPROC_DATA_ERASE_WAIT2,
+        /* 0x2A */ DATASELPROC_DATA_COPY_WAIT,
+        /* 0x2B */ DATASELPROC_DATA_COPY_WAIT2,
+        /* 0x2C */ DATASELPROC_COPY_PANE_MOVE_OK,
+        /* 0x2D */ DATASELPROC_COPY_PANE_MOVE_OK2,
+        /* 0x2E */ DATASELPROC_ERASE_PANE_MOVE_OK,
+        /* 0x2F */ DATASELPROC_ERASE_PANE_MOVE_OK2,
+        /* 0x30 */ DATASELPROC_ERROR_MSG_PANE_MOVE,
+        /* 0x31 */ DATASELPROC_ERASE_END_BACK_SELECT_WAIT,
+        /* 0x32 */ DATASELPROC_ERASE_END_BACK_SELECT,
+        /* 0x33 */ DATASELPROC_BACK_DAT_SEL_WAIT,
+        /* 0x34 */ DATASELPROC_BACK_DAT_SEL_WAIT2,
+        /* 0x35 */ DATASELPROC_BACK_DAT_SEL_PANE_MOVE,
+        /* 0x36 */ DATASELPROC_TO_NAME_MOVE2,
+        /* 0x37 */ DATASELPROC_AMIIBO_MOVE,
+        /* 0x38 */ DATASELPROC_AMIIBO_LOAD_WAIT,
+        /* 0x39 */ DATASELPROC_NEXT_MODE_WAIT,
+        /* 0x3A */ DATASELPROC_MANUAL_OPEN,  // HD: new
     };
 
     enum MemCardCheckProc_e {
-        MEMCARDCHECKPROC_STAT_CHECK,
-        MEMCARDCHECKPROC_LOAD_WAIT,
-        MEMCARDCHECKPROC_ERRMSG_WAIT_KEY,
-        MEMCARDCHECKPROC_NO_SAVE_SEL_DISP,
-        MEMCARDCHECKPROC_ERRMSG_WAIT_NO_SAVE_SEL,
-        MEMCARDCHECKPROC_ERRMSG_WAIT_FORMAT_SEL,
-        MEMCARDCHECKPROC_FORMAT_YES_SEL_DISP,
-        MEMCARDCHECKPROC_FORMAT_NO_SEL_DISP,
-        MEMCARDCHECKPROC_ERRMSG_WAIT_FORMAT_SEL2,
-        MEMCARDCHECKPROC_FORMAT_YES_SEL2_DISP,
-        MEMCARDCHECKPROC_FORMAT,
-        MEMCARDCHECKPROC_FORMAT_WAIT,
-        MEMCARDCHECKPROC_FORMAT_CHECK,
-        MEMCARDCHECKPROC_MAKE_GAMEFILE_SEL,
-        MEMCARDCHECKPROC_MAKE_GAMEFILE_SEL_DISP,
-        MEMCARDCHECKPROC_MAKE_GAMEFILE,
-        MEMCARDCHECKPROC_MAKE_GAMEFILE_WAIT,
-        MEMCARDCHECKPROC_MAKE_GAMEFILE_CHECK,
-        MEMCARDCHECKPROC_NO_FILESPACE_DISP,
-        MEMCARDCHECKPROC_GOTO_IPL_SELECT_DISP,
-        MEMCARDCHECKPROC_GOTO_IPL_SELECT,
-        MEMCARDCHECKPROC_GOTO_IPL,
-        MEMCARDCHECKPROC_MSG_WINDOW_INIT_OPEN,
-        MEMCARDCHECKPROC_MSG_WINDOW_OPEN,
-        MEMCARDCHECKPROC_MSG_WINDOW_CLOSE,
-        MEMCARDCHECKPROC_ERR_YESNO_CURSOR_MOVE_ANM,
-        MEMCARDCHECKPROC_SAVEDATA_CLEAR,
-
-        #if PLATFORM_WII || PLATFORM_SHIELD
-        MEMCARDCHECKPROC_NAND_STAT_CHECK,
-        MEMCARDCHECKPROC_GAMEFILE_INIT_SEL,
-        MEMCARDCHECKPROC_GAMEFILE_INIT_SEL_DISP,
-        MEMCARDCHECKPROC_GAMEFILE_INIT,
-        MEMCARDCHECKPROC_GAMEFILE_INIT_CHECK,
-        MEMCARDCHECKPROC_LOAD_WAIT_CARD,
-        MEMCARDCHECKPROC_CARD_DATA_COPY_SEL,
-        MEMCARDCHECKPROC_CARD_DATA_COPY_SEL2_DISP,
-        MEMCARDCHECKPROC_CARD_DATA_COPY_SEL2,
-        MEMCARDCHECKPROC_LOAD_WAIT_NAND,
-        MEMCARDCHECKPROC_LOAD_NAND_FILE,
-        #endif
+        /* 0x00 */ MEMCARDCHECKPROC_STAT_CHECK,
+        /* 0x01 */ MEMCARDCHECKPROC_LOAD_WAIT,
+        /* 0x02 */ MEMCARDCHECKPROC_ERRMSG_WAIT_KEY,
+        /* 0x03 */ MEMCARDCHECKPROC_NO_SAVE_SEL_DISP,
+        /* 0x04 */ MEMCARDCHECKPROC_ERRMSG_WAIT_NO_SAVE_SEL,
+        /* 0x05 */ MEMCARDCHECKPROC_MAKE_GAMEFILE_SEL,
+        /* 0x06 */ MEMCARDCHECKPROC_MAKE_GAMEFILE_SEL_DISP,
+        /* 0x07 */ MEMCARDCHECKPROC_MAKE_GAMEFILE,
+        /* 0x08 */ MEMCARDCHECKPROC_MAKE_GAMEFILE_WAIT,
+        /* 0x09 */ MEMCARDCHECKPROC_MAKE_GAMEFILE_CHECK,
+        /* 0x0A */ MEMCARDCHECKPROC_NO_FILESPACE_DISP,
+        /* 0x0B */ MEMCARDCHECKPROC_GOTO_IPL_SELECT_DISP,
+        /* 0x0C */ MEMCARDCHECKPROC_GOTO_IPL_SELECT,
+        /* 0x0D */ MEMCARDCHECKPROC_GOTO_IPL,
+        /* 0x0E */ MEMCARDCHECKPROC_MSG_WINDOW_INIT_OPEN,
+        /* 0x0F */ MEMCARDCHECKPROC_MSG_WINDOW_OPEN,
+        /* 0x10 */ MEMCARDCHECKPROC_MSG_WINDOW_CLOSE,
+        /* 0x11 */ MEMCARDCHECKPROC_ERR_YESNO_CURSOR_MOVE_ANM,
+        /* 0x12 */ MEMCARDCHECKPROC_SAVEDATA_CLEAR,
+        /* 0x13 */ MEMCARDCHECKPROC_NAND_STAT_CHECK,
+        /* 0x14 */ MEMCARDCHECKPROC_GAMEFILE_INIT_SEL,
+        /* 0x15 */ MEMCARDCHECKPROC_GAMEFILE_INIT_SEL_DISP,
+        /* 0x16 */ MEMCARDCHECKPROC_GAMEFILE_INIT,
+        /* 0x17 */ MEMCARDCHECKPROC_GAMEFILE_INIT_CHECK,
     };
 
     dFile_select_c(JKRArchive*);
@@ -351,7 +406,7 @@ public:
     void screenSetDetail();
     void setWakuAnm();
     void displayInit();
-    void setSaveData();
+    void setSaveData(int);  // HD: one slot at a time
     void headerTxtSet(u16, u8, u8);
     bool headerTxtChangeAnm();
     void modoruTxtChange(u8);
@@ -384,17 +439,6 @@ public:
     void noSaveSelDispInit();
     void MemCardNoSaveSelDisp();
     void MemCardErrMsgWaitNoSaveSel();
-    void formatYesSelDispInitSet();
-    void formatNoSelDispInitSet();
-    void MemCardFormatYesSelDisp();
-    void MemCardFormatNoSelDisp();
-    void MemCardErrMsgWaitFormatSel();
-    void formatYesSel2DispInitSet();
-    void MemCardErrMsgWaitFormatSel2();
-    void MemCardFormatYesSel2Disp();
-    void MemCardFormat();
-    void MemCardFormatWait();
-    void MemCardFormatCheck();
     void MemCardMakeGameFileSel();
     void MemCardMakeGameFileSelDisp();
     void MemCardMakeGameFile();
@@ -416,36 +460,53 @@ public:
     bool nameMoveAnm();
     void MemCardSaveDataClear();
     void setInitSaveData();
+
+    // HD: new, the names are ours
+    void contSelectInit();
+    void contSelect();
+    void contSelectMoveAnm();
+    void contToDataSelect();
+    void contToManual();
+    void contDataMove();
+    void contDataMoveWait();
+    void menuToContMove();
+    void nameInputCancelMove();
+    void amiiboMove();
+    void amiiboLoadWait();
+    void screenSetAmiibo();
+    void screenSetGuide();
+    void screenSetMsg();
+    void screenSetCont();
+    void setBackTxt(u32);
+    void setAcceptTxt(u32);
+    void dispSaveData(int);
+    void msgTxtSet(u16);
+    void msgMoveAnmInitSet(int, int);
+    bool msgMoveAnm();
+    void contMoveAnmInitSet(int, int);
+    bool contMoveAnm();
+    void contCursorShow();
+    void fileInfoScaleAnmInitSet(int, int);
+    void toNameSelect();
+    void setSaveDataToGame();
+    void gameStart();
+    bool getTouchTag(u64*);
+    void manualOpen();
+    int getTouchFile(u64);
+    int getTouchCont(u64);
+    int getTouchMenu(u64);
+    int getTouchCopy(u64);
+    int getTouchYesNo(u64);
+
     void dataSave();
 
-    #if PLATFORM_WII || PLATFORM_SHIELD
-    bool GCtoWiiTimeConvert();
-    void dataSelectInCopy();
-    void cardToNandDataCopy();
-    void cardToNandDataCopyWait();
-    void cardToNandDataCopyWait2();
-    void cardToNandDataCopyOkDisp();
-    void cardToNandDataCopyOkDisp2();
-    void cardToNandDataCopyOkDisp3();
-    void cardToNandDataCopyErrDisp();
-    void cardToNandDataCopyErrDisp2();
-    void cardToNandDataCopyErrDisp3();
     void loadFileNAND();
     void errDispInitSet(char*);
     void nandStatCheck();
-    void MemCardLoadWaitCard();
-    void cardDataCopySel();
-    void cardDataCopySel2Disp();
-    void cardDataCopySel2();
-    void cardDataCopyNoSelect();
-    void loadWaitNand();
-    void loadNandFile();
     void gameFileInitSel();
     void gameFileInitSelDisp();
     void gameFileInit();
     void gameFileInitCheck();
-    void saveDataClearInit();
-    #endif
 
     #if DEBUG
     void titleMsgCheck();
@@ -462,233 +523,250 @@ public:
     int getSelectNum() { return mSelectNum; }
     void setUseType(u8 type) { mUseType = type; }
 
-    /* 0x0004 */ u8 field_0x04[4];
-    /* 0x0008 */ JKRArchive* mpArchive;
-    /* 0x000C */ dFile_select3D_c* mpFileSelect3d;
-    /* 0x0010 */ dDlst_FileSel_c fileSel;
+    /* 0x0000 */ u8 field_0x04[4];
+    /* 0x0004 */ JKRArchive* mpArchive;
+    /* 0x0008 */ dFile_select3D_c* mpFileSelect3d;
+    /* 0x000C */ dDlst_FileSel_c fileSel;
     /* 0x0024 */ dDlst_FileSelDt_c mSelDt;
     /* 0x0034 */ dDlst_FileSelCp_c mCpSel;
     /* 0x0048 */ dDlst_FileSelYn_c mYnSel;
     /* 0x0054 */ dDlst_FileSel3m_c m3mSel;
-    /* 0x005C */ u8 field_0x005c[4];
-    /* 0x0060 */ dSelect_cursor_c* mSelIcon;
-    /* 0x0064 */ dSelect_cursor_c* mSelIcon2;
-    /* 0x0068 */ dName_c* mpName;
-    /* 0x006C */ dFile_warning_c* mpFileWarning;
-    /* 0x0070 */ dFile_info_c* mFileInfo[3];
-    /* 0x007C */ dFile_info_c* mCpFileInfo[2];
-    /* 0x0084 */ J2DAnmTransform* mBaseMoveAnm;
-    /* 0x0088 */ J2DAnmTransform* field_0x0088;
-    /* 0x008C */ J2DAnmTransform* mYnSelBck3;
-    /* 0x0090 */ J2DAnmTransform* field_0x0090;
-    /* 0x0094 */ J2DAnmTransform* field_0x0094;
-    /* 0x0098 */ J2DAnmTransform* field_0x0098;
-    /* 0x009C */ J2DAnmTransform* field_0x009c;
-    /* 0x00A0 */ s32 field_0x00a0;
-    /* 0x00A4 */ CPaneMgr* mBaseMovePane;
-    /* 0x00A8 */ u8 field_0x00a8[0xb0-0xa8];
-    /* 0x00B0 */ s32 mBaseMoveAnmFrame;
-    /* 0x00B4 */ s32 mBaseMoveAnmFrameMax;
-    /* 0x00B8 */ u8 field_0x00b8;
-    /* 0x00B9 */ u8 field_0x00b9;
-    /* 0x00BA */ u8 field_0x00ba;
-    /* 0x00BB */ u8 field_0x00bb;
-    /* 0x00BC */ CPaneMgr* mSelFilePanes[3];
-    /* 0x00C8 */ f32 field_0x00c8[3];
-    /* 0x00D4 */ f32 field_0x00d4[3];
-    /* 0x00E0 */ s32 field_0x00e0[3];
-    /* 0x00EC */ s32 field_0x00ec;
-    /* 0x00F0 */ CPaneMgr* mYnSelPane[2];
-    /* 0x00F8 */ s32 field_0x00f8[2];
-    /* 0x0100 */ s32 field_0x0100;
-    /* 0x0104 */ s32 field_0x0104;
-    /* 0x0108 */ bool field_0x0108;
-    /* 0x0109 */ bool field_0x0109;
-    /* 0x010A */ u8 field_0x10a[2];
-    /* 0x010C */ J2DPane* mBaseSubPane;
-    /* 0x0110 */ int field_0x0110;
-    /* 0x0114 */ int field_0x0114;
-    /* 0x0118 */ J2DPane* m3mMenuPane;
-    u8 field_hd_0x118[0x48];  // HD: not named yet, the place is only known roughly
-    /* 0x011C */ J2DPane* mNameBasePane;
-    /* 0x0120 */ int field_0x0120;
-    /* 0x0124 */ int field_0x0124;
-    /* 0x0128 */ bool field_0x0128;
-    /* 0x0129 */ u8 field_0x0129[0x012C - 0x0129];
-    /* 0x012C */ J2DPane* mErrorMsgPane;
-    /* 0x0130 */ int field_0x0130;
-    /* 0x0134 */ int field_0x0134;
-    u8 field_hd_0x17c[0x18];  // HD: not named yet, the place is only known roughly
-    /* 0x0138 */ CPaneMgrAlpha* mErrorMsgTxtPane[2];
-    /* 0x0140 */ char* mErrorMsgStringPtr[2];
-    /* 0x0148 */ u8 mErrorTxtDispIdx;
-    /* 0x0149 */ u8 field_0x0149;
-    /* 0x014A */ bool field_0x014a;
-    /* 0x014B */ bool field_0x014b;
-    /* 0x014C */ CPaneMgrAlpha* mDeleteEfPane[3];
-    /* 0x0158 */ CPaneMgrAlpha* mCopyEfPane[3];
-    /* 0x0164 */ CPaneMgr* mSelFileMoyoPane[3];
-    /* 0x0170 */ CPaneMgr* mSelFileGoldPane[3];
-    /* 0x017C */ CPaneMgr* mSelFileGold2Pane[3];
-    /* 0x0188 */ CPaneMgr* mSelFilePane_Book_l[3];
-    /* 0x0194 */ u8 field_0x0194[3];
-    /* 0x0197 */ u8 field_0x0197[3];
-    /* 0x019A */ u8 field_0x019a[3];
-    /* 0x019D */ u8 field_0x019d[3];
-    /* 0x01A0 */ CPaneMgrAlpha* mYnSelPane_m[2];
-    /* 0x01A8 */ CPaneMgrAlpha* mYnSelPane_g[2];
-    /* 0x01B0 */ CPaneMgrAlpha* mYnSelPane_gr[2];
-    /* 0x01B8 */ u8 field_0x01b8[2];
-    /* 0x01BA */ u8 field_0x01ba[2];
-    /* 0x01BC */ u8 field_0x01bc[2];
-    /* 0x01BE */ u8 field_0x01be[2];
-    u8 field_hd_0x21c[0x4];  // HD: not named yet, the place is only known roughly
-    /* 0x01C0 */ CPaneMgr* mYnSelTxtPane[2];
-    /* 0x01C8 */ J2DAnmColor* mFileSelBpk;
-    /* 0x01CC */ s32 mSelFileBpkFrame;
-    /* 0x01D0 */ J2DAnmTextureSRTKey* mFileSel05Btk;
-    /* 0x01D4 */ s32 mSelFileBtk05Frame;
-    /* 0x01D8 */ J2DAnmColor* mSelFileBookBpk;
-    /* 0x01DC */ s32 mSelFileBookBpkFrame;
-    /* 0x01E0 */ J2DAnmTextureSRTKey* mSelFileBookBtk;
-    /* 0x01E4 */ s32 mSelFileBookBtkFrame;
-    /* 0x01E8 */ J2DAnmTevRegKey* mSelFileBookBrk;
-    /* 0x01EC */ s32 mSelFileBookBrkFrame;
-    /* 0x01F0 */ J2DAnmTextureSRTKey* mDtEffBtk;
-    /* 0x01F4 */ s32 mDtEffBtkFrame;
-    /* 0x01F8 */ J2DAnmTextureSRTKey* mCpEffBtk;
-    /* 0x01FC */ s32 mCpEffBtkFrame;
-    /* 0x0200 */ J2DAnmTevRegKey* mCpDtEffBrk;
-    /* 0x0204 */ s32 mCpDtEffBrkFrame;
-    /* 0x0208 */ u8 field_0x0208;
-    /* 0x0209 */ u8 field_0x0209;
-    /* 0x020A */ u8 mFadeTimer;
-    /* 0x020B */ u8 field_0x020b;
-    /* 0x020C */ CPaneMgrAlpha* mHeaderTxtPane[2];
-    /* 0x0214 */ char* mHeaderStringPtr[2];
-    /* 0x021C */ u8 mHeaderTxtDispIdx;
-    /* 0x021D */ u8 field_0x021d;
-    /* 0x021E */ u8 field_0x021e;
-    /* 0x021F */ u8 field_0x021f;
-    /* 0x0220 */ CPaneMgrAlpha* mFileInfoDatBasePane[3];
-    /* 0x022C */ CPaneMgrAlpha* mFileInfoNoDatBasePane[3];
-    /* 0x0238 */ CPaneMgrAlpha* mBbtnPane;
-    /* 0x023C */ CPaneMgrAlpha* mAbtnPane;
-    /* 0x0240 */ CPaneMgrAlpha* mModoruTxtPane;
-    /* 0x0244 */ CPaneMgrAlpha* mKetteiTxtPane;
-    /* 0x024A */ bool field_0x0248;
-    /* 0x024A */ bool field_0x0249;
-    /* 0x024A */ u8 field_0x024a;
-    /* 0x024B */ u8 field_0x024b;
-    /* 0x024C */ u8 field_0x024c;
-    /* 0x024B */ u8 field_0x024d[3];
-    /* 0x0250 */ char* mModoruStringPtr;
-    /* 0x0254 */ STControl* stick;
-    /* 0x0258 */ u8 mIsDataNew[3];
-    /* 0x025B */ u8 mIsNoData[3];
-    /* 0x025C */ u8 field_0x025e[0x0264 - 0x025e];
-    /* 0x0264 */ u8 mLastSelectNum; // previously selected quest log
-    u8 field_hd_0x2c5[0x1];  // HD: not named yet, the place is only known roughly
-    /* 0x0265 */ u8 mSelectNum; // currently selected quest log
-    /* 0x0266 */ u8 mLastSelectMenuNum; // previously select menu number (for copy / start / delete)
-    /* 0x0267 */ u8 mSelectMenuNum; // currently selected menu number  (for copy / start / delete)
-    u8 field_hd_0x2c9[0x1];  // HD: not named yet, the place is only known roughly
-    /* 0x0268 */ u8 field_0x0268;
-    /* 0x0269 */ u8 field_0x0269;
-    /* 0x026A */ u8 mCpDataNum;
-    /* 0x026B */ u8 field_0x026b;
-    /* 0x026C */ u8 field_0x026c;
-    /* 0x026D */ u8 mCpDataToNum;
-    /* 0x026E */ u8 mCommand;
-    u8 field_hd_0x2d1[0x1];  // HD: not named yet, the place is only known roughly
-    /* 0x026F */ u8 mDataSelProc;
-    /* 0x0270 */ bool mIsSelectEnd;
-    /* 0x0271 */ u8 mCardCheckProc;
-    /* 0x0272 */ u8 field_0x0272;
-    /* 0x0273 */ u8 mNextCardCheckProc;
-    /* 0x0274 */ u8 mKeyWaitCardCheckProc;
-    /* 0x0272 */ u8 field_0x0275[0x7];
-    /* 0x0281 */ bool field_0x0280;
-    /* 0x0281 */ bool field_0x0281;
-    /* 0x0282 */ bool field_0x0282;
-    /* 0x0283 */ bool field_0x0283;
-    /* 0x0284 */ DispFunc mWindowCloseMsgDispCb;
-    /* 0x0290 */ DispFunc mKeyWaitMsgDispCb;
-    /* 0x029C */ J2DAnmTransform* mCpSelBck;
-    /* 0x02A0 */ J2DAnmTransform* mCpSelBck2;
-    /* 0x02A4 */ CPaneMgr* mCpSelPane[3];
-    /* 0x02B0 */ u8 field_0x02b0[0x2b4-0x2b0];
-    /* 0x02B4 */ int field_0x02b4[3];
-    /* 0x02C0 */ CPaneMgr* mCpSelPane_moyo[2];
-    /* 0x02C8 */ CPaneMgr* mCpSelPane_gold[2];
-    /* 0x02D0 */ CPaneMgr* mCpSelPane_gold2[2];
-    /* 0x02D8 */ CPaneMgr* mCpSelPane_book[2];
-    /* 0x02E0 */ u8 field_0x02e0[2];
-    /* 0x02E2 */ u8 field_0x02e2[2];
-    /* 0x02E4 */ u8 field_0x02e4[2];
-    /* 0x02E4 */ u8 field_0x02e6[0x2e8-0x2e6];
-    /* 0x02E8 */ J2DAnmColor* mCpSelBpk;
-    /* 0x02EC */ s32 mCpSelBpkFrame;
-    /* 0x02F0 */ J2DAnmTextureSRTKey* mCpSel03Btk;
-    /* 0x02F4 */ s32 mCpSel03BtkFrame;
-    /* 0x02F8 */ J2DAnmColor* mCpSelBookBpk;
-    /* 0x02FC */ s32 mCpSelBookBpkFrame;
-    /* 0x0300 */ J2DAnmTextureSRTKey* mCpSelBookBtk;
-    /* 0x0304 */ s32 mCpSelBookBtkFrame;
-    /* 0x0308 */ J2DAnmTevRegKey* mCpSelBookBrk;
-    /* 0x030C */ s32 mCpSelBookBrkFrame;
-    /* 0x0310 */ J2DAnmTransform* mYnSelBck;
-    /* 0x0314 */ J2DAnmTransform* mYnSelBck2;
-    /* 0x0318 */ J2DAnmColor* mYnSelBpk;
-    /* 0x031C */ s32 mYnSelBpkFrame;
-    /* 0x0320 */ J2DAnmTextureSRTKey* mYnSelBtk;
-    /* 0x0324 */ s32 mYnSelBtkFrame;
-    /* 0x0328 */ J2DAnmTransform* m3mBck;
-    /* 0x032C */ J2DAnmTransform* m3mBck2;
-    /* 0x0330 */ J2DAnmColor* m3mBpk;
-    /* 0x0334 */ s32 m3mBpkFrame;
-    /* 0x0338 */ J2DAnmTextureSRTKey* m3mBtk;
-    /* 0x033C */ s32 m3mBtkFrame;
-    /* 0x0340 */ CPaneMgr* m3mSelPane[3];
-    /* 0x034C */ s32 field_0x034c[3];
-    /* 0x0358 */ int field_0x0358;
-    /* 0x035C */ int field_0x035c;
-    /* 0x0360 */ bool field_0x0360;
-    /* 0x0361 */ u8 field_0x0361[3];
-    /* 0x0364 */ CPaneMgr* m3mSelPane_mo[3];
-    /* 0x0370 */ CPaneMgr* m3mSelPane_g[3];
-    /* 0x037C */ CPaneMgr* m3mSelPane_gr[3];
-    /* 0x0388 */ u8 field_0x0388[3];
-    /* 0x038B */ u8 field_0x038b[3];
-    /* 0x038E */ u8 field_0x038e[3];
-    /* 0x0390 */ u8 field_0x0391[3];
-    /* 0x0394 */ CPaneMgr* m3mSelTextPane[3];
-    u8 field_hd_0x3f8[0x4];  // HD: not named yet, the place is only known roughly
-    /* 0x03A0 */ J2DAnmTextureSRTKey* mSelDtBtk;
-    /* 0x03A4 */ s32 mSelDtBtkFrame;
-    /* 0x03A8 */ CPaneMgr* mSelDtPane_mset;
-    u8 field_hd_0x408[0x74];  // HD: not named yet, the place is only known roughly
-    /* 0x03AC */ s16 mWaitTimer;
-    /* 0x03AE */ u8 field_0x03AE[0x03B0 - 0x03AE];
-    /* 0x03B0 */ u8 mUseType;
-    /* 0x03B1 */ u8 field_0x03b1;
-    /* 0x03B2 */ u16 field_0x03b2;
-    /* 0x03B4 */ s32 field_0x03b4;
-    /* 0x03B8 */ SaveDataBuf mSaveData[SAVEDATA_NUM];
-    /* 0x2374 */ u8 mFadeFlag;
-    /* 0x2375 */ bool mHasDrawn;
-
-    #if PLATFORM_GCN
-    /* 0x2378 */ J2DPicture* mpFadePict;
-    #endif
-
-    #if PLATFORM_WII || PLATFORM_SHIELD
-    /* 0x2376 */ u8 field_0x2376[SAVEFILE_SIZE];
-    /* 0x4332 */ u8 field_0x4332;
-    /* 0x4333 */ u8 field_0x4333;
-    #endif
+    /* 0x0060 */ dDlst_FileSelGuide_c mGuideSel;  // HD: the button guide
+    /* 0x006C */ dDlst_FileSelMsg_c mMsgSel;  // HD: the message window
+    /* 0x0080 */ dDlst_FileSelCont_c mContSel;  // HD: the buttons to touch
+    /* 0x008C */ dFile_amiibo_c* mpAmiibo;  // HD: new
+    /* 0x0090 */ dSelect_cursor_c* mSelIcon;
+    /* 0x0094 */ dSelect_cursor_c* mSelIcon2;
+    /* 0x0098 */ dName_c* mpName;
+    /* 0x009C */ dFile_warning_c* mpFileWarning;
+    /* 0x00A0 */ dFile_info_c* mFileInfo[3];
+    /* 0x00AC */ dFile_info_c* mCpFileInfo[2];
+    /* 0x00B4 */ J2DAnmTransform* mBaseMoveAnm;
+    /* 0x00B8 */ J2DAnmTransform* field_0x0088;
+    /* 0x00BC */ J2DAnmTransform* mYnSelBck3;
+    /* 0x00C0 */ J2DAnmTransform* mYnSelBck3Hd;  // HD: new
+    /* 0x00C4 */ J2DAnmTransform* field_0x0090;
+    /* 0x00C8 */ J2DAnmTransform* field_0x0094;
+    /* 0x00CC */ J2DAnmTransform* field_0x0098;
+    /* 0x00D0 */ J2DAnmTransform* field_0x009c;
+    /* 0x00D4 */ s32 field_0x00a0;
+    /* 0x00D8 */ CPaneMgr* mBaseMovePane;
+    /* 0x00DC */ u8 field_0x00a8[0xb0-0xa8];
+    /* 0x00E4 */ s32 mBaseMoveAnmFrame;
+    /* 0x00E8 */ s32 mBaseMoveAnmFrameMax;
+    /* 0x00EC */ u8 field_0x00b8;
+    /* 0x00ED */ u8 field_0x00b9;
+    /* 0x00EE */ u8 field_0x00ba;
+    /* 0x00EF */ u8 field_0x00bb;
+    /* 0x00F0 */ CPaneMgr* mSelFilePanes[4];
+    /* 0x0100 */ f32 field_0x00c8[4];
+    /* 0x0110 */ f32 field_0x00d4[4];
+    /* 0x0120 */ s32 field_0x00e0[4];
+    /* 0x0130 */ s32 field_0x00ec;
+    /* 0x0134 */ CPaneMgr* mYnSelPane[2];
+    /* 0x013C */ s32 field_0x00f8[2];
+    /* 0x0144 */ s32 field_0x0100;
+    /* 0x0148 */ s32 field_0x0104;
+    /* 0x014C */ bool field_0x0108;
+    /* 0x014D */ bool field_0x0109;
+    /* 0x014E */ u8 field_0x10a[2];
+    /* 0x0150 */ J2DPane* mBaseSubPane;
+    /* 0x0154 */ int field_0x0110;
+    /* 0x0158 */ int field_0x0114;
+    /* 0x015C */ J2DPane* m3mMenuPane;
+    /* 0x0160 */ J2DPane* mNameBasePane;
+    /* 0x0164 */ int field_0x0120;
+    /* 0x0168 */ int field_0x0124;
+    /* 0x016C */ bool field_0x0128;
+    /* 0x016D */ u8 field_0x0129[0x012C - 0x0129];
+    /* 0x0170 */ J2DPane* mErrorMsgPane;
+    /* 0x0174 */ int field_0x0130;
+    /* 0x0178 */ int field_0x0134;
+    /* 0x017C */ CPaneMgrAlpha* mErrorMsgTxtPane[2];
+    /* 0x0184 */ char* mErrorMsgStringPtr[2];
+    /* 0x018C */ u8 mErrorTxtDispIdx;
+    /* 0x018D */ u8 field_0x0149;
+    /* 0x018E */ bool field_0x014a;
+    /* 0x018F */ bool field_0x014b;
+    /* 0x0190 */ u8 field_hd_0x190[4];  // HD: new
+    /* 0x0194 */ CPaneMgrAlpha* mMsgBasePane;  // HD: new
+    /* 0x0198 */ CPaneMgr* mGuideTxtPane;  // HD: new
+    /* 0x019C */ CPaneMgrAlpha* mDeleteEfPane[3];
+    /* 0x01A8 */ CPaneMgrAlpha* mCopyEfPane[3];
+    /* 0x01B4 */ CPaneMgr* mSelFileMoyoPane[4];
+    /* 0x01C4 */ CPaneMgr* mSelFileGoldPane[4];
+    /* 0x01D4 */ CPaneMgr* mSelFileGold2Pane[4];
+    /* 0x01E4 */ CPaneMgr* mSelFilePane_Book_l[4];
+    /* 0x01F4 */ u8 field_0x0194[4];
+    /* 0x01F8 */ u8 field_0x0197[4];
+    /* 0x01FC */ u8 field_0x019a[4];
+    /* 0x0200 */ CPaneMgrAlpha* mYnSelPane_m[2];
+    /* 0x0208 */ CPaneMgrAlpha* mYnSelPane_g[2];
+    /* 0x0210 */ CPaneMgrAlpha* mYnSelPane_gr[2];
+    /* 0x0218 */ u8 field_0x01b8[2];
+    /* 0x021A */ u8 field_0x01ba[2];
+    /* 0x021C */ u8 field_0x01bc[2];
+    /* 0x021E */ u8 field_0x01be[2];
+    /* 0x0220 */ CPaneMgr* mYnSelTxtPane[2];
+    /* 0x0228 */ J2DAnmColor* mFileSelBpk;
+    /* 0x022C */ s32 mSelFileBpkFrame;
+    /* 0x0230 */ J2DAnmTextureSRTKey* mFileSel05Btk;
+    /* 0x0234 */ s32 mSelFileBtk05Frame;
+    /* 0x0238 */ J2DAnmColor* mSelFileBookBpk;
+    /* 0x023C */ s32 mSelFileBookBpkFrame;
+    /* 0x0240 */ J2DAnmTextureSRTKey* mSelFileBookBtk;
+    /* 0x0244 */ s32 mSelFileBookBtkFrame;
+    /* 0x0248 */ J2DAnmTevRegKey* mSelFileBookBrk;
+    /* 0x024C */ s32 mSelFileBookBrkFrame;
+    /* 0x0250 */ J2DAnmTextureSRTKey* mDtEffBtk;
+    /* 0x0254 */ s32 mDtEffBtkFrame;
+    /* 0x0258 */ J2DAnmTextureSRTKey* mCpEffBtk;
+    /* 0x025C */ s32 mCpEffBtkFrame;
+    /* 0x0260 */ J2DAnmTevRegKey* mCpDtEffBrk;
+    /* 0x0264 */ s32 mCpDtEffBrkFrame;
+    /* 0x0268 */ u8 field_0x0208;
+    /* 0x0269 */ u8 field_0x0209;
+    /* 0x026A */ u8 mFadeTimer;
+    /* 0x026B */ u8 field_0x020b;
+    /* 0x026C */ CPaneMgrAlpha* mHeaderTxtPane[2];
+    /* 0x0274 */ char* mHeaderStringPtr[2];
+    /* 0x027C */ u8 mHeaderTxtDispIdx;
+    /* 0x027D */ u8 field_0x021d;
+    /* 0x027E */ u8 field_0x021e;
+    /* 0x027F */ u8 field_0x021f;
+    /* 0x0280 */ CPaneMgrAlpha* mFileInfoDatBasePane[3];
+    /* 0x028C */ CPaneMgrAlpha* mFileInfoNoDatBasePane[3];
+    /* 0x0298 */ CPaneMgrAlpha* mBbtnPane;
+    /* 0x029C */ CPaneMgrAlpha* mAbtnPane;
+    /* 0x02A0 */ CPaneMgrAlpha* mModoruTxtPane;
+    /* 0x02A4 */ CPaneMgrAlpha* mKetteiTxtPane;
+    /* 0x02A8 */ bool field_0x0248;
+    /* 0x02A9 */ bool field_0x0249;
+    /* 0x02AA */ u8 field_0x024a;
+    /* 0x02AB */ u8 field_0x024b;
+    /* 0x02AC */ u8 field_0x024c;
+    /* 0x02AD */ u8 field_0x024d[3];
+    /* 0x02B0 */ char* mModoruStringPtr;
+    /* 0x02B4 */ STControl* stick;
+    /* 0x02B8 */ u8 mIsDataNew[3];
+    /* 0x02BB */ u8 mIsNoData[3];
+    /* 0x02BE */ u8 field_0x025e[6];
+    /* 0x02C4 */ u8 mPrevSelectNum;  // HD: new, the one before mLastSelectNum
+    /* 0x02C5 */ u8 mLastSelectNum; // previously selected quest log
+    /* 0x02C6 */ u8 mSelectNum; // currently selected quest log
+    /* 0x02C7 */ u8 mPrevSelectMenuNum;  // HD: new, the one before mLastSelectMenuNum
+    /* 0x02C8 */ u8 mLastSelectMenuNum; // previously select menu number (for copy / start / delete)
+    /* 0x02C9 */ u8 mSelectMenuNum; // currently selected menu number  (for copy / start / delete)
+    /* 0x02CA */ u8 field_0x0268;
+    /* 0x02CB */ u8 field_0x0269;
+    /* 0x02CC */ u8 mCpDataNum;
+    /* 0x02CD */ u8 field_0x026b;
+    /* 0x02CE */ u8 field_0x026c;
+    /* 0x02CF */ u8 mCpDataToNum;
+    /* 0x02D0 */ u8 field_hd_0x2d0;  // HD: new
+    /* 0x02D1 */ u8 mCommand;
+    /* 0x02D2 */ u8 mDataSelProc;
+    /* 0x02D3 */ u8 mIsSelectEnd;
+    /* 0x02D4 */ u8 mCardCheckProc;
+    /* 0x02D5 */ u8 field_0x0272;
+    /* 0x02D6 */ u8 mNextCardCheckProc;
+    /* 0x02D7 */ u8 mKeyWaitCardCheckProc;
+    /* 0x02D8 */ u8 field_0x0275[8];
+    /* 0x02E0 */ bool field_0x0280;
+    /* 0x02E1 */ bool field_0x0281;
+    /* 0x02E2 */ bool field_0x0282;
+    /* 0x02E3 */ bool field_0x0283;
+    /* 0x02E4 */ DispFunc mWindowCloseMsgDispCb;
+    /* 0x02EC */ DispFunc mKeyWaitMsgDispCb;
+    /* 0x02F4 */ J2DAnmTransform* mCpSelBck;
+    /* 0x02F8 */ J2DAnmTransform* mCpSelBck2;
+    /* 0x02FC */ CPaneMgr* mCpSelPane[3];
+    /* 0x0308 */ u8 field_0x02b0[0x2b4-0x2b0];
+    /* 0x030C */ int field_0x02b4[3];
+    /* 0x0318 */ CPaneMgr* mCpSelPane_moyo[2];
+    /* 0x0320 */ CPaneMgr* mCpSelPane_gold[2];
+    /* 0x0328 */ CPaneMgr* mCpSelPane_gold2[2];
+    /* 0x0330 */ CPaneMgr* mCpSelPane_book[2];
+    /* 0x0338 */ u8 field_0x02e0[2];
+    /* 0x033A */ u8 field_0x02e2[2];
+    /* 0x033C */ u8 field_0x02e4[2];
+    /* 0x033E */ u8 field_0x02e6[0x2e8-0x2e6];
+    /* 0x0340 */ J2DAnmColor* mCpSelBpk;
+    /* 0x0344 */ s32 mCpSelBpkFrame;
+    /* 0x0348 */ J2DAnmTextureSRTKey* mCpSel03Btk;
+    /* 0x034C */ s32 mCpSel03BtkFrame;
+    /* 0x0350 */ J2DAnmColor* mCpSelBookBpk;
+    /* 0x0354 */ s32 mCpSelBookBpkFrame;
+    /* 0x0358 */ J2DAnmTextureSRTKey* mCpSelBookBtk;
+    /* 0x035C */ s32 mCpSelBookBtkFrame;
+    /* 0x0360 */ J2DAnmTevRegKey* mCpSelBookBrk;
+    /* 0x0364 */ s32 mCpSelBookBrkFrame;
+    /* 0x0368 */ J2DAnmTransform* mYnSelBck;
+    /* 0x036C */ J2DAnmTransform* mYnSelBck2;
+    /* 0x0370 */ J2DAnmColor* mYnSelBpk;
+    /* 0x0374 */ s32 mYnSelBpkFrame;
+    /* 0x0378 */ J2DAnmTextureSRTKey* mYnSelBtk;
+    /* 0x037C */ s32 mYnSelBtkFrame;
+    /* 0x0380 */ J2DAnmTransform* m3mBck;
+    /* 0x0384 */ J2DAnmTransform* m3mBck2;
+    /* 0x0388 */ J2DAnmTransform* m3mBck3;  // HD: new
+    /* 0x038C */ J2DAnmColor* m3mBpk;
+    /* 0x0390 */ s32 m3mBpkFrame;
+    /* 0x0394 */ J2DAnmTextureSRTKey* m3mBtk;
+    /* 0x0398 */ s32 m3mBtkFrame;
+    /* 0x039C */ CPaneMgr* m3mSelPane[3];
+    /* 0x03A8 */ s32 field_0x034c[3];
+    /* 0x03B4 */ int field_0x0358;
+    /* 0x03B8 */ int field_0x035c;
+    /* 0x03BC */ bool field_0x0360;
+    /* 0x03BD */ u8 field_0x0361[3];
+    /* 0x03C0 */ CPaneMgr* m3mSelPane_mo[3];
+    /* 0x03CC */ CPaneMgr* m3mSelPane_g[3];
+    /* 0x03D8 */ CPaneMgr* m3mSelPane_gr[3];
+    /* 0x03E4 */ u8 field_0x0388[3];
+    /* 0x03E7 */ u8 field_0x038b[3];
+    /* 0x03EA */ u8 field_0x038e[3];
+    /* 0x03ED */ u8 field_0x0391[3];
+    /* 0x03F0 */ CPaneMgr* m3mSelTextPane[3];
+    /* 0x03FC */ J2DAnmTextureSRTKey* mSelDtBtk;
+    /* 0x0400 */ s32 mSelDtBtkFrame;
+    /* 0x0404 */ CPaneMgr* mSelDtPane_mset;
+    // HD: new, the texts and pictures of the buttons
+    /* 0x0408 */ J2DTextBox* mAcceptTxt[5];
+    /* 0x041C */ J2DTextBox* mBackTxt[5];
+    /* 0x0430 */ J2DPane* mAcceptBtn;
+    /* 0x0434 */ J2DPane* mBackBtn;
+    /* 0x0438 */ CPaneMgr* mGuideAbtnPane;
+    /* 0x043C */ CPaneMgr* mGuideBbtnPane;
+    /* 0x0440 */ CPaneMgr* mGuideAtxtPane;
+    /* 0x0444 */ CPaneMgr* mGuideBtxtPane;
+    // HD: new, the message window
+    /* 0x0448 */ J2DAnmTransform* mMsgBck;
+    /* 0x044C */ int mMsgBckFrame;
+    /* 0x0450 */ int mMsgBckFrameMax;
+    /* 0x0454 */ J2DTextBox* mMsgTxt;
+    // HD: new, the two buttons to touch
+    /* 0x0458 */ J2DAnmTransform* mContBck;
+    /* 0x045C */ int mContBckFrame;
+    /* 0x0460 */ int mContBckFrameMax;
+    /* 0x0464 */ J2DPane* mContPane;
+    /* 0x0468 */ CPaneMgr* mContSelPane[2];
+    /* 0x0470 */ CPaneMgr* mContBgPane[2];
+    /* 0x0478 */ u8 mLastContNum;
+    /* 0x0479 */ u8 mContNum;
+    /* 0x047A */ u8 field_hd_0x47a;
+    /* 0x047C */ s16 mWaitTimer;
+    /* 0x047E */ u8 field_0x03AE[0x03B0 - 0x03AE];
+    /* 0x0480 */ u8 mUseType;
+    /* 0x0481 */ u8 field_0x03b1;
+    /* 0x0482 */ u16 field_0x03b2;
+    /* 0x0484 */ s32 field_0x03b4;
+    /* 0x0488 */ dFile_saveData_c mSaveData;  // HD: only one, the slots are read one after the other
+    /* 0x1288 */ u8 mFadeFlag;
+    /* 0x1289 */ bool mHasDrawn;
+    /* 0x128A */ u8 mTouchNum;  // HD: new, the entry under the touch
 };
 
-STATIC_ASSERT(sizeof(dFile_select_c) == 0x237C);
+STATIC_ASSERT(sizeof(dFile_select_c) == 0x1290);
 
 #endif /* D_FILE_D_FILE_SELECT_H */

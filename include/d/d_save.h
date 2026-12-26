@@ -141,6 +141,7 @@ public:
     void offMagicFlag(u8 i_magic);
     int isMagicFlag(u8 i_magic) const;
 
+    BOOL isDataValid() const { return field_hd_0x0 == 1; }  // HD: new
     u16 getMaxLife() const { return mMaxLife; }
     void setMaxLife(u16 i_maxLife) { mMaxLife = i_maxLife; }
     u16 getLife() const { return mLife; }
@@ -901,6 +902,7 @@ public:
     dSv_save_c() {}
 
     void init();
+    void initHd();  // HD: new, clears some bytes after loading; the name is ours
     dSv_memory2_c* getSave2(int i_stage2No);
 
     dSv_player_c& getPlayer() { return mPlayer; }
