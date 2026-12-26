@@ -1,10 +1,11 @@
 #ifndef D_D_NAME_H
 #define D_D_NAME_H
 
+#include "d/d_com_inf_game.h"
+#include "d/d_pane_class.h"
 #include "d/d_select_cursor.h"
 #include <cstring>
 
-class CPaneMgr;
 class CPaneMgrAlpha;
 class J2DAnmColorKey;
 class J2DAnmTextureSRTKey;
@@ -47,7 +48,8 @@ public:
 
 // HD: new
 char* copyString(char* o_dst, const char* i_src, int i_size);  // always ends the text
-void dName_getUserName(char* o_name);  // of the console's account
+void dName_getUserName(char* o_name);   // the first suggestion for the player
+void dName_getHorseName(char* o_name);  // the one for the horse
 
 class dName_c {
 public:
@@ -76,6 +78,22 @@ public:
         MENU_END,
     };
 
+    // HD: the characters and menus to choose from
+    enum {
+        LAYOUT_JPN,
+        LAYOUT_US,
+        LAYOUT_PAL,
+    };
+
+    // Shift-JIS
+    enum {
+        SJIS_SPACE = 0x8140,
+        SJIS_DAKUTEN = 0x814A,
+        SJIS_HANDAKUTEN = 0x814B,
+        SJIS_KATA_U = 0x8345,
+        SJIS_KATA_VU = 0x8394,
+    };
+
     dName_c(J2DPane*);
     void _create();
     void init();
@@ -92,12 +110,9 @@ public:
     void MojiSelectAnm();
     void MojiSelectAnm2();
     void MojiSelectAnm3();
-    int mojiChange(u8);
     void selectMojiSet();
-    #if REGION_JPN
     int checkDakuon(int, u8);
     int setDakuon(int, u8);
-    #endif
     int getMoji();
     void setMoji(int);
     void setNameText();
@@ -117,9 +132,17 @@ public:
     void selectCursorPosSet(int);
     void _draw();
     void screenSet();
+    void mojiSetDisp();       // HD: new, inlined
+    void menuLightAnmInit();  // HD: new, inlined
+    void menuToMoji(u8 i_menu, bool i_isAlways);  // HD: new, inlined
     void displayInit();
     void NameStrSet();
     s32 getMenuPosIdx(u8);
+    u64 getTouchTag();             // HD: new
+    BOOL getPointedTag(u64* o_tag);  // HD: new
+    u8 selectTouch(u64 i_tag);     // HD: new
+    void entryCursor();            // HD: new
+    void releaseCursor();          // HD: new
 
     virtual ~dName_c();
 
@@ -130,11 +153,41 @@ public:
     void setNextNameStr(char* i_name) { copyString(mNextNameStr, i_name, 17); }
     void draw() { _draw(); }
 
+    bool isBlank(int i_pos) {
+        return mChrInfo[i_pos].mCharacter == ' ' || mChrInfo[i_pos].mCharacter == SJIS_SPACE;
+    }
+
+    void clearMoji(int i_pos) {
+        mChrInfo[i_pos].mColumn = 7;
+        mChrInfo[i_pos].mRow = 1;
+        mChrInfo[i_pos].mMojiSet = mLayout == LAYOUT_US ? MOJI_EIGO : MOJI_HIRA;
+        mChrInfo[i_pos].field_0x3 = 1;
+        mChrInfo[i_pos].mCharacter = dComIfGp_getLanguage() == 1 ? ' ' : SJIS_SPACE;
+    }
+
+    // the menu below (or above) the character
+    int getMenuOfColumn() {
+        if (mLayout == LAYOUT_US) {
+            return mEndMenu;
+        }
+        if (mCharColumn < 3) {
+            return MENU_HIRA;
+        }
+        if (mCharColumn < 6) {
+            return MENU_KATA;
+        }
+        if (mLayout == LAYOUT_PAL || mCharColumn >= 8) {
+            return mEndMenu;
+        }
+        return MENU_EIGO;
+    }
+
 private:
     /* 0x004 */ STControl* stick;
     /* 0x008 */ JKRArchive* archive;
     /* 0x00C */ dDlst_NameIN_c nameIn;
     /* 0x020 */ dSelect_cursor_c* mSelIcon;
+    u64 mTouchTag;  // HD: new, of a touch that is not handled yet
     /* 0x024 */ J2DAnmColorKey* mCursorColorKey;
     /* 0x028 */ int mCurColAnmF;
     /* 0x02C */ J2DAnmTextureSRTKey* mCursorTexKey;
@@ -145,9 +198,8 @@ private:
     /* 0x178 */ char* mMojiText[65];
     /* 0x27C */ J2DPane* mMojiPane;
     /* 0x280 */ J2DPane* mMenuPane;
-    u32 field_hd_0x280[2];  // HD: new
     /* 0x284 */ CPaneMgr* mMenuIcon[4];
-    CPaneMgrAlpha* mMenuAlpha[4];  // HD: new
+    CPaneMgr* mMenuLight[4];  // HD: new
     /* 0x294 */ J2DTextBox* mMenuText[4];
     /* 0x2A4 */ u8 mCursorDelay;
     /* 0x2A5 */ u8 mCharColumn;
@@ -166,13 +218,13 @@ private:
     /* 0x2B2 */ u8 mLastCurPos;
     /* 0x2B3 */ u8 field_0x2b3;
     /* 0x2B4 */ u8 mIsInputEnd;
-    u8 field_hd_0x2c9;  // HD: new
+    u8 mEndMenu;  // HD: new, the number of the last menu
     /* 0x2B5 */ char mInputStr[22];
     /* 0x2CC */ ChrInfo_c mChrInfo[8];
     /* 0x30C */ u8 field_0x30c[4][4];  // ?
     /* 0x31C */ char mNextNameStr[24];
-    u8 field_hd_0x348;  // HD: new
-    int field_hd_0x34c;  // HD: new
+    u8 mTouchNum;  // HD: new
+    int mLayout;  // HD: new
 };  // Size: 0x334
 
 #endif /* D_D_NAME_H */

@@ -2131,12 +2131,17 @@ void dMenu_Collect2D_c::setAButtonString(u16 i_stringID) {
                     static_cast<J2DTextBox*>(mpScreenIcon->search(text_a_tag[i]))->getStringPtr();
                 strcpy(stringPtr, "");
             }
+            // HD: the button is grey without a text
+            ((J2DPicture*)mpScreenIcon->search(MULTI_CHAR('a_btn_cp')))
+                ->setBlackWhite(JUtility::TColor(0, 0, 0, 0), JUtility::TColor(0x80, 0x80, 0x80, 0xFF));
         } else {
             for (int i = 0; i < 2; i++) {
                 char* stringPtr =
                     static_cast<J2DTextBox*>(mpScreenIcon->search(text_a_tag[i]))->getStringPtr();
                 dMeter2Info_getStringKanji(i_stringID, stringPtr, NULL);
             }
+            ((J2DPicture*)mpScreenIcon->search(MULTI_CHAR('a_btn_cp')))
+                ->setBlackWhite(JUtility::TColor(0, 0, 0, 0), JUtility::TColor(0xFF, 0xFF, 0xFF, 0xFF));
         }
     }
 }
@@ -2153,12 +2158,17 @@ void dMenu_Collect2D_c::setBButtonString(u16 i_stringID) {
                     static_cast<J2DTextBox*>(mpScreenIcon->search(text_b_tag[i]))->getStringPtr();
                 strcpy(stringPtr, "");
             }
+            // HD: the button is grey without a text
+            ((J2DPicture*)mpScreenIcon->search(MULTI_CHAR('b_btn_cp')))
+                ->setBlackWhite(JUtility::TColor(0, 0, 0, 0), JUtility::TColor(0x80, 0x80, 0x80, 0xFF));
         } else {
             for (int i = 0; i < 2; i++) {
                 char* stringPtr =
                     static_cast<J2DTextBox*>(mpScreenIcon->search(text_b_tag[i]))->getStringPtr();
                 dMeter2Info_getStringKanji(i_stringID, stringPtr, NULL);
             }
+            ((J2DPicture*)mpScreenIcon->search(MULTI_CHAR('b_btn_cp')))
+                ->setBlackWhite(JUtility::TColor(0, 0, 0, 0), JUtility::TColor(0xFF, 0xFF, 0xFF, 0xFF));
         }
     }
 }
