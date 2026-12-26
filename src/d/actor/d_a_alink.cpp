@@ -9426,7 +9426,7 @@ BOOL daAlink_c::spActionButton() {
 }
 
 BOOL daAlink_c::spActionTrigger() {
-    return mShieldBashTrigger;
+    return mHdTrigger & BTN_A;
 }
 
 BOOL daAlink_c::midnaTalkTrigger() {
@@ -11279,6 +11279,7 @@ int daAlink_c::cancelUpperItemReadyAnime(BOOL param_0) {
             )
         )
     {
+        mDoTriggerTimer = -1;
         seStartSystem(Z2SE_SY_ITEM_USE_CANCEL);
 
         if (mEquipItem == dItemNo_IRONBALL_e) {
@@ -11531,9 +11532,9 @@ int daAlink_c::orderTalk(int i_checkZTalk) {
     }
 
     if (!checkWolf() && checkRequestTalkActor(mAttList2, field_0x27f8)) {
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < MAX_SELECT_ITEM; i++) {
             // check if pressed X or Y and if item on button is a trade item
-            if (checkTradeItem(dComIfGp_getSelectItem(i)) && itemTriggerCheck(1 << i)) {
+            if (checkTradeItem(dComIfGp_getSelectItem(i)) && itemSlotTrigger(i)) {
                 fopAcM_orderTalkItemBtnEvent(itemTalkType[i], this, field_0x27f8, 0, 0);
                 return 1;
             }
@@ -12170,7 +12171,7 @@ void daAlink_c::allUnequip(BOOL param_0) {
     if (checkNoResetFlg2(FLG2_UNK_1) && param_0 && !checkCanoeRide() &&
         mEquipItem != dItemNo_KANTERA_e)
     {
-        for (u8 i = 0; i < 2; i++) {
+        for (u8 i = 0; i < MAX_SELECT_ITEM; i++) {
             if (dComIfGp_getSelectItem(i) == dItemNo_KANTERA_e) {
                 mSelectItemId = i;
             }
@@ -12206,7 +12207,9 @@ BOOL daAlink_c::checkItemChangeFromButton() {
             && !checkCanoeRide()
             && (!checkModeFlg(0x40000) || checkEquipHeavyBoots())
             && mEquipItem != 0x103
-            && swordTrigger())
+            && (!checkUpperReadyThrowAnime() || !itemButton())
+            && !checkUpperAnime(0x202)
+            && (swordSwingTrigger() || (mHdTrigger & BTN_B) || checkSpinStick()))
         {
             if (checkEndResetFlg1(ERFLG1_SWORD_TRIGGER_NON)) {
                 return 0;
@@ -12221,16 +12224,22 @@ BOOL daAlink_c::checkItemChangeFromButton() {
         {
             itemEquip(0x105);
         } else {
+            if (mItemChangeType != 0) {
+                int type = mItemChangeType;
+                mItemChangeType = 0;
+                return changeItemTriggerKeepProc(0, type);
+            }
+
             u8 i;
-            for (i = 0; i < 2; i++) {
+            for (i = 0; i < MAX_SELECT_ITEM; i++) {
                 int proc_type = checkNewItemChange(i);
-                if (proc_type != 0 && itemTriggerCheck(1 << i)) {
+                if (proc_type != 0 && itemSlotTrigger(i)) {
                     BOOL var_r27 = changeItemTriggerKeepProc(i, proc_type);
                     return var_r27;
                 }
             }
 
-            if (doTrigger() && dComIfGp_getDoStatus() == BUTTON_STATUS_PUT_AWAY) {
+            if (dComIfGp_getDoStatus() == BUTTON_STATUS_PUT_AWAY && doTriggerKeep()) {
                 if (mEquipItem != dItemNo_KANTERA_e && checkNoResetFlg2(FLG2_UNK_1)) {
                     offKandelaarModel();
                 } else if (mSwordFlourishTimer != 0 && mEquipItem == 0x103 &&
@@ -12243,7 +12252,7 @@ BOOL daAlink_c::checkItemChangeFromButton() {
             } else if (mEquipItem == dItemNo_NONE_e && mThrowBoomerangAcKeep.getActor() == NULL &&
                        !checkCanoeRide() && checkNoUpperAnime() && checkNoResetFlg2(FLG2_UNK_1))
             {
-                for (i = 0; i < 2; i++) {
+                for (i = 0; i < MAX_SELECT_ITEM; i++) {
                     if (dComIfGp_getSelectItem(i) == dItemNo_KANTERA_e) {
                         mSelectItemId = i;
                     }
@@ -12255,7 +12264,7 @@ BOOL daAlink_c::checkItemChangeFromButton() {
                        mEquipItem != 0x102 && (!checkCanoeRide() || !checkFisingRodLure()))
             {
                 if (!checkEventRun() || strcmp(dComIfGp_getEventManager().getRunEventName(), "ANGER") != 0) {
-                    if (strcmp(dComIfGp_getEventManager().getRunEventName(), "ANGER2") != 0 && checkItemSetButton(mEquipItem) == 2) {
+                    if (strcmp(dComIfGp_getEventManager().getRunEventName(), "ANGER2") != 0 && checkItemSetButton(mEquipItem) == MAX_SELECT_ITEM) {
                         allUnequip(1);
                     }
                 }
@@ -14445,7 +14454,7 @@ BOOL daAlink_c::checkGroupItem(int i_itemNo, int i_selItem) const {
 }
 
 int daAlink_c::checkSetItemTrigger(int i_itemNo) {
-    for (u8 i = 0; i < 2; i++) {
+    for (u8 i = 0; i < MAX_SELECT_ITEM; i++) {
         if (checkGroupItem(i_itemNo, dComIfGp_getSelectItem(i)) && itemSlotTrigger(i)) {
             if (i_itemNo != dItemNo_HVY_BOOTS_e) {
                 mSelectItemId = i;
@@ -14458,13 +14467,13 @@ int daAlink_c::checkSetItemTrigger(int i_itemNo) {
 }
 
 int daAlink_c::checkItemSetButton(int i_itemNo) {
-    for (u8 i = 0; i < 2; i++) {
+    for (u8 i = 0; i < MAX_SELECT_ITEM; i++) {
         if (checkGroupItem(i_itemNo, dComIfGp_getSelectItem(i))) {
             return i;
         }
     }
 
-    return 2;
+    return MAX_SELECT_ITEM;
 }
 
 bool daAlink_c::checkField() {
@@ -14664,7 +14673,7 @@ int daAlink_c::checkNewItemChange(u8 i_selItemIdx) {
                 return ITEM_PROC_BOTTLE_DRINK;
             }
 
-            if (checkOilBottleItem(sel_item) && checkItemSetButton(dItemNo_KANTERA_e) != 2) {
+            if (checkOilBottleItem(sel_item) && checkItemSetButton(dItemNo_KANTERA_e) != MAX_SELECT_ITEM) {
                 return ITEM_PROC_KANDELAAR_POUR;
             }
         } else if (sel_item == dItemNo_HVY_BOOTS_e) {
@@ -14709,7 +14718,7 @@ int daAlink_c::checkNewItemChange(u8 i_selItemIdx) {
                     return ITEM_PROC_SPINNER_READY;
                 } else if (checkDungeonWarpItem(sel_item)) {
                     return ITEM_PROC_DUNGEON_WARP_READY;
-                } else if (checkItemSetButton(0x108) != 2 &&
+                } else if (checkItemSetButton(0x108) != MAX_SELECT_ITEM &&
                            (sel_item == dItemNo_WORM_e || sel_item == dItemNo_BEE_CHILD_e))
                 {
                     int itemNo = dComIfGp_getSelectItem(checkItemSetButton(0x108));
@@ -14733,7 +14742,7 @@ int daAlink_c::checkNewItemChange(u8 i_selItemIdx) {
                     return ITEM_PROC_NOT_USE_ITEM;
                 } else if (sel_item == dItemNo_HORSE_FLUTE_e) {
                     return ITEM_PROC_GRASS_WHISTLE;
-                } else if (checkOilBottleItem(sel_item) && checkItemSetButton(0x48) != 2) {
+                } else if (checkOilBottleItem(sel_item) && checkItemSetButton(0x48) != MAX_SELECT_ITEM) {
                     return ITEM_PROC_KANDELAAR_POUR;
                 } else if (sel_item == dItemNo_HAWK_EYE_e) {
                     if (acceptSubjectModeChange()) {
@@ -17842,7 +17851,7 @@ int daAlink_c::execute() {
 
     if (checkNoResetFlg2(FLG2_UNK_1) != FALSE &&
         mEquipItem != dItemNo_KANTERA_e &&
-        checkItemSetButton(dItemNo_KANTERA_e) == 2) {
+        checkItemSetButton(dItemNo_KANTERA_e) == MAX_SELECT_ITEM) {
         offKandelaarModel();
     }
 

@@ -167,7 +167,7 @@ bool daAlink_c::checkCutTurnInput() const {
 }
 
 int daAlink_c::getCutTurnDirection() const {
-    if (field_0x3180 < 0) {
+    if (field_0x3180 < 0 || mSpinDirection == 1) {
         return 1;
     } else {
         return 0;
@@ -1773,6 +1773,7 @@ int daAlink_c::procCutTurnInit(int param_0, int param_1) {
     mProcVar0.field_0x3008 = cutData->mStopTime;
     current.angle.y = shape_angle.y;
     field_0x3180 = 0;
+    mCutTurnWaitTimer = 30;
     dComIfGp_setPlayerStatus0(0, 0x8000);
     mNormalSpeed = 0.0f;
     mProcVar5.field_0x3012 = 0;

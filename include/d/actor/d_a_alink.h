@@ -4130,7 +4130,7 @@ public:
     /* 0x02D78 */ u8* field_0x2d78;
     /* 0x02D7C */ daPy_frameCtrl_c* m_basFrameCtrl;
     /* 0x02D80 */ void* field_0x2d80;
-    /* 0x02DB8 */ u8 field_hd_0x2db8[0x20];  // new in HD, maybe a part of mZ2Link
+    /* 0x02DB8 */ u8 field_hd_0x2db8[0x20];  // new in HD, part of mZ2Link before mLinkState
     /* 0x02D84 */ Z2WolfHowlMgr mZ2WolfHowlMgr;
     /* 0x02E98 */ u32 field_hd_0x2e98;  // new in HD
     /* 0x02E44 */ dJntCol_c field_0x2e44;
@@ -4223,7 +4223,7 @@ public:
     /* 0x02FD8 */ u8 field_0x2fd8;
     /* 0x03049 */ u8 field_hd_0x3049;  // new in HD: item buttons are ignored
     /* 0x0304A */ u8 field_hd_0x304a;  // new in HD: guarding, the interact button is another one
-    /* 0x0304B */ u8 field_hd_0x304b;  // new in HD
+    /* 0x0304B */ s8 mItemChangeType;  // new in HD: the change is done at the next check
     /* 0x02FDC */ u16 mEquipItem;
     /* 0x02FDE */ u16 field_0x2fde;
     /* 0x02FE0 */ s16 mStickAngle;
@@ -4457,8 +4457,8 @@ public:
     /* 0x03430 */ u16 mCutTurnWaitTimer;
     /* 0x03432 */ s16 field_hd_0x3432;
     /* 0x03434 */ u32 field_hd_0x3434;
-    /* 0x03438 */ BOOL mShieldBashTrigger;
-    /* 0x0343C */ BOOL field_hd_0x343c;
+    /* 0x03438 */ u32 mHdTrigger;  // BTN_A for the shield bash
+    /* 0x0343C */ u32 mHdButton;
     /* 0x03440 */ BOOL mSwordTrigger;
     /* 0x03444 */ int field_hd_0x3444;
     /* 0x03448 */ f32 field_hd_0x3448;

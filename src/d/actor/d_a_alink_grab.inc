@@ -539,6 +539,7 @@ BOOL daAlink_c::checkNextActionGrab() {
 
     daNbomb_c* var_r28 = (daNbomb_c*)grabActor;
     if (doTrigger()
+        || l_throwAction.get()->checkTrig()
         || (fopAcM_GetName(grabActor) == fpcNm_NBOMB_e
             && var_r28->checkPlayerMake()
             && (checkSetItemTrigger(0x50) || (var_r28->checkWaterBomb() && checkSetItemTrigger(0x71)) || (!var_r28->checkWaterBomb() && checkSetItemTrigger(0x70)))
