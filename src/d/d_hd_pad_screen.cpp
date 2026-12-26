@@ -53,7 +53,7 @@ dHdPadScreen_c::dHdPadScreen_c() {
     mBlackLock = 0;
     mFadeWait = 0;
     mIsTransformTouch = false;
-    field_0x5f = 0;
+    mIsSaveDemo = 0;
     mpDmap = NULL;
     mpFmap = NULL;
 
@@ -460,4 +460,16 @@ bool dHdPadScreen_c::checkMetamorphoseTouch() {
         return true;
     }
     return false;
+}
+
+void dHdPadScreen_c::setDemoName(const char* i_name) {
+    if (i_name != NULL && (strcmp(i_name, "SAVEREQ") == 0 || strcmp(i_name, "SAVEGID") == 0)) {
+        if (!mIsSaveDemo) {
+            mIsSaveDemo = true;
+            mBlackLock++;
+        }
+    } else if (mIsSaveDemo) {
+        mIsSaveDemo = false;
+        mBlackLock--;
+    }
 }

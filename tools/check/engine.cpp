@@ -82,6 +82,7 @@ struct Origin { u8 kind = 0, size = 4, rot = 0, conv = 0; bool sx = false, wrap 
     bool plain() const { return kind && kind != 8 && !conv && !flt && !masked && !zero && !clz && !flip && mul == 1 && !k && !k2; }
     bool whole() const { return kind && kind != 8 && !zero && !clz && !flip && (conv == 2 || !flt) && conv != 1; }  // an integer
     bool number() const { return kind && kind != 8 && (conv == 1 || (flt && !conv)); } };  // a float
+std::unordered_map<u32, int> slots;  // arguments of small types that lie on the stack: the caller extended them
 struct Page { u8 d[4096]; u8 dirty[4096]; u64 ready; };  // ready: which lines of 64 bytes are filled
 vector<std::unique_ptr<Page>> spare;  // used pages, for the next machine
 struct Cmp { u8 type = 0; u8 mean[4] = {8, 4, 2, 1}; Origin l, r; double fl = 0, fr = 0; s64 il = 0, ir = 0; };  // 1 integer, 2 float
@@ -106,6 +107,7 @@ struct Machine {
     bool retry = false;  // the input has to change: see "bools"
     bool startup = false;  // the program is starting: untouched memory is zero, and every call is really made
     u32 initial(u32 a) {  // aligned word
+        if (a >= STACK_TOP && !slots.empty()) if (auto s = slots.find(a); s != slots.end()) { auto q = in.set.find({1, a}); return narrow(q != in.set.end() ? q->second : plausible(mix(in.seed ^ (u64)a << 20)), s->second); }
         auto s = in.set.find({1, a}); if (s != in.set.end()) return with_bools(a, s->second);
         if (auto* i = image_at(a)) { u32 v = 0; for (int k = 0; k < 4; k++) { u32 o = a + k - i->addr; v = v << 8 | (o < i->data.size() ? i->data[o] : 0); }
             return v; }
@@ -400,14 +402,14 @@ std::unordered_map<u32, u32> locals;
 void start(Machine& m, const Fn& fn) {
     const Input& in = m.in; for (int k = 0; k < 32; k++) m.r[k] = 0xBAD00000 + k; m.r[1] = STACK_TOP; m.r[2] = 0x70000000; m.r[13] = 0x70008000; for (int k = 0; k < 32; k++) m.f[k] = {-5555.5 - k, -5555.5 - k};
     bool dtor = fn.name.find("D0Ev") != std::string::npos || fn.name.find("D1Ev") != std::string::npos || fn.name.find("D2Ev") != std::string::npos || fn.name.find("C1E") != std::string::npos || fn.name.find("C2E") != std::string::npos;  // never called for null
-    int g = 3, f = 1; auto put = [&](u32 v) { if (g > 10) return; auto q = in.set.find({2, (u32)g}); m.r[g] = q == in.set.end() ? v : q->second; m.og[g].kind = 2; m.og[g].a = g; m.og[g].raw = m.r[g]; g++; };
-    auto keep = [&](int less, u32 v) { int at = g; put(v); if (at <= 10) m.r[at] = less == 1 ? m.r[at] != 0 : Machine::narrow(m.r[at], less); };  // small types stay small when steered
+    int g = 3, f = 1, at_stack = 0; slots.clear(); auto put = [&](u32 v) { if (g > 10) { at_stack += 4; return; } auto q = in.set.find({2, (u32)g}); m.r[g] = q == in.set.end() ? v : q->second; m.og[g].kind = 2; m.og[g].a = g; m.og[g].raw = m.r[g]; g++; };
+    auto keep = [&](int less, u32 v) { int at = g; put(v); if (at > 10) slots[STACK_TOP + 4 + at_stack] = less; if (at <= 10) m.r[at] = less == 1 ? m.r[at] != 0 : Machine::narrow(m.r[at], less); };  // small types stay small when steered
     for (size_t i = 0; i < fn.args.size(); i++) { u64 h = mix(in.seed * 77 + i); switch (fn.args[i]) {
         case 'r': m.r[g++] = HEAP + 0x800000 + (u32)i * 0x10000; break;  // where a returned object goes: never null
         case 't': put(HEAP + 0x800000); if (m.r[3] < 0x1000 && !dtor) m.null_write = true; if (dtor) m.r[3] = HEAP + 0x800000; break;  // this: no real caller has null there
         case 'p': if (i == 0 && dtor) { m.r[g] = HEAP + 0x800000; g++; break; } put(i == 0 || h % 12 ? HEAP + 0x800000 + (u32)i * 0x10000 : 0); break; case 'f': case 'd': if (f <= 8) { auto q = in.set.find({4, (u32)f}); double v = q == in.set.end() ? nice(h) : u2f(q->second); m.f[f] = {v, v}; m.of[f].kind = 4; m.of[f].flt = true; m.of[f].a = f; f++; } break;
         case 'b': keep(1, h & 1); break; case 'c': keep(2, (u32)(int8_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'C': keep(3, h % 5 ? h >> 8 & 15 : h >> 8 & 255); break; case 's': keep(4, (u32)(int16_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'S': keep(5, h % 5 ? h >> 8 & 15 : h >> 8 & 65535); break;
-        case 'l': if (!(g & 1)) g++; put(0); put(h >> 8 & 0xFFFF); break; default: put(h % 4 ? (u32)(h >> 8) % 20 : plausible(h >> 3)); } }
+        case 'l': if (!(g & 1)) g++; if (g > 10) at_stack = (at_stack + 7) & ~7; put(0); put(h >> 8 & 0xFFFF); break; default: put(h % 4 ? (u32)(h >> 8) % 20 : plausible(h >> 3)); } }
     // destructors have a hidden argument in the original: 3 to free the object too, 2 not to
     if (fn.name.ends_with("D0Ev")) m.r[4] = 3; else if (fn.name.ends_with("D1Ev") || fn.name.ends_with("D2Ev")) m.r[4] = 2;
     m.wrote = 0xFF; }

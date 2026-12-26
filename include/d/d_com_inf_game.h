@@ -1246,7 +1246,7 @@ u8 dComIfGp_SelectWarpPt_get();
 BOOL dComIfGp_TransportWarp_check();
 
 void dComIfG_get_timelayer(int* o_layer);
-int dComIfG_changeOpeningScene(scene_class* i_scene, s16 i_procName);
+int dComIfG_changeOpeningScene(scene_class* i_scene, s16 i_procName, u16 i_peekTime);
 BOOL dComIfG_resetToOpening(scene_class* i_scene);
 int dComIfG_resLoad(request_of_phase_process_class* i_phase, char const* i_arcName);
 int dComIfG_resLoad(request_of_phase_process_class* i_phase, char const* i_resName, JKRHeap* i_heap);

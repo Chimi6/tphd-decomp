@@ -1,8 +1,13 @@
+#include "d/d_hd_screen.h"
+#include "d/d_input_action.h"
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/d_event.h"
 #include "d/actor/d_a_alink.h"
 #include "d/d_demo.h"
+#include "d/d_com_inf_game.h"
+#include "d/d_meter2.h"
+#include "d/d_meter2_info.h"
 #include "d/d_msg_object.h"
 #include "m_Do/m_Do_controller_pad.h"
 #include "m_Do/m_Do_graphic.h"
@@ -12,6 +17,8 @@
 #include "d/d_event_debug.h"
 #include "SSystem/SComponent/c_counter.h"
 #include <cstring>
+
+void func_0291AF90();  // HD: empty
 
 namespace {
 static u8 event_debug_evnt() {
@@ -254,7 +261,7 @@ int dEvt_control_c::talkCheck(dEvt_order_c* order) {
         mMode = dEvt_mode_TALK_e;
 
         if (mEventId == -1) {
-            if (actor != NULL && actor->eventInfo.getEventName() != NULL) {
+            if (actor->eventInfo.getEventName() != NULL) {
                 mEventId = actor->eventInfo.getEventId();
             } else {
                 mEventId = dComIfGp_getEventManager().getEventIdx(eventname, 0xFF, -1);
@@ -661,6 +668,8 @@ int dEvt_control_c::entry() {
                 break;
             case dEvt_type_SHOWITEM_X_e:
             case dEvt_type_SHOWITEM_Y_e:
+            case 8:  // HD: four buttons have items
+            case 9:
                 if (dComIfGs_getLife() != 0 && talkXyCheck(order)) {
                     return 1;
                 }
@@ -877,8 +886,9 @@ bool dEvt_control_c::skipper() {
             canSkip = true;
         }
 
-        bool is_trig_skipbtn = mDoCPd_c::getTrigStart(PAD_1);
-        if (is_trig_skipbtn) {
+        // HD: the button is the one of the action "Skip"
+        static dInputAction_c l_skip("Skip");
+        if (l_skip.get()->checkTrig()) {
             if (mSkipTimer > 0) {
                 mSkipTimer = -1;
 
@@ -1105,9 +1115,23 @@ int dEvt_control_c::Step() {
 
     if (chkEventFlag(0x200)) {
        Z2GetAudioMgr()->setDemoName(NULL);
+       g_padScreen->setDemoName(NULL);
     }
 
     if (mEventStatus != 0) {
+        // HD: the screen stays bright while a scene runs, except where it may well stand still
+        dMeter2_c* meter = g_meter2_info.getMeterClass();
+        if (dMsgObject_getMsgObjectClass() != NULL && meter != NULL && !dMsgObject_c::isButtonWait() &&
+            !meter->isEmpButtonShown() && dComIfGp_isHeapLockFlag() != 6 &&
+            daAlink_getAlinkActorClass()->mProcID != daAlink_c::PROC_HAWK_CATCH &&
+            !daAlink_getAlinkActorClass()->checkGoatThrow() &&
+            daPy_getPlayerActorClass()->mMode != daPy_py_c::SMODE_CARGO_CARRY && !dComIfGp_isPauseFlag() &&
+            !dMeter2Info_isShopTalkFlag())
+        {
+            func_0291AF90();
+            mDoGph_gInf_c::resetDimming();
+        }
+
         evtMng->Experts();
 
         #if PLATFORM_WII || PLATFORM_SHIELD

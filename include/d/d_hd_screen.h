@@ -208,6 +208,7 @@ public:
     void move();
     void draw();
     void drawLogo();
+    void setDemoName(const char* i_name);
     bool checkMetamorphoseTouch();  // "Z" on the touch screen
 
     /* 0x00 */ int mMode;
@@ -239,7 +240,7 @@ public:
     /* 0x5C */ s8 mBlackLock;
     /* 0x5D */ s8 mFadeWait;
     /* 0x5E */ bool mIsTransformTouch;
-    /* 0x5F */ u8 field_0x5f;
+    /* 0x5F */ bool mIsSaveDemo;  // the scene in which the game is saved: the screen is locked
     /* 0x60 */ dGamepad_Dmap_c* mpDmap;
     /* 0x64 */ dGamepad_Fmap_c* mpFmap;
 };

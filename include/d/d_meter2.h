@@ -29,6 +29,8 @@ public:
 
 class dMeter2_c : public msg_class {
 public:
+    u8 isEmpButtonShown() { return field_0x201; }
+
     enum {
         /* 0x0 */ X_ITEM,
         /* 0x1 */ X_STATUS,

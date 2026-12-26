@@ -3,6 +3,7 @@
  * Game Information
  */
 
+#include "d/d_hd_los.h"
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "JSystem/JKernel/JKRAramArchive.h"
@@ -1226,7 +1227,7 @@ GXColor g_clearColor = {0, 0, 0, 0};
 
 GXColor g_blackColor = {0, 0, 0, 255};
 
-int dComIfG_changeOpeningScene(scene_class* i_scene, s16 i_procName) {
+int dComIfG_changeOpeningScene(scene_class* i_scene, s16 i_procName, u16 i_peekTime) {
     dComIfGp_offEnableNextStage();
     dComIfGp_setNextStage("F_SP102", 100, 0, 10);
     mDoAud_setSceneName(dComIfGp_getNextStageName(), dComIfGp_getNextStageRoomNo(),
@@ -1237,7 +1238,7 @@ int dComIfG_changeOpeningScene(scene_class* i_scene, s16 i_procName) {
         mDoGph_gInf_c::setFadeColor(*(JUtility::TColor*)&g_blackColor);
     }
 
-    fopScnM_ChangeReq(i_scene, i_procName, 0, 30);
+    fopScnM_ChangeReq(i_scene, i_procName, 0, i_peekTime);
     fopScnM_ReRequest(i_procName, 0);
 
     return 1;
@@ -1256,7 +1257,7 @@ BOOL dComIfG_resetToOpening(scene_class* i_scene) {
     }
     #endif
 
-    dComIfG_changeOpeningScene(i_scene, fpcNm_OPENING_SCENE_e);
+    dComIfG_changeOpeningScene(i_scene, fpcNm_OPENING_SCENE_e, 30);
     mDoAud_bgmStop(30);
     mDoAud_resetProcess();
     #if PLATFORM_WII || VERSION == VERSION_SHIELD_DEBUG
@@ -1970,7 +1971,7 @@ u8 dComIfGs_getMixItemIndex(int i_no) {
 }
 
 void dComIfGp_setSelectItem(int i_selItemIdx) {
-    #if VERSION != VERSION_SHIELD_DEBUG
+    #if VERSION != VERSION_SHIELD_DEBUG && !TPHD
     if (i_selItemIdx == SELECT_ITEM_DOWN) {
         if (dComIfGs_getSelectItemIndex(i_selItemIdx) != 0xFF) {
             u8 selItem_slotNo = dComIfGs_getSelectItemIndex(i_selItemIdx);
@@ -2001,7 +2002,7 @@ u8 dComIfGp_getSelectItem(int i_selItemIdx) {
 
     if ((i_selItemIdx == SELECT_ITEM_X
         || i_selItemIdx == SELECT_ITEM_Y
-        #if VERSION == VERSION_SHIELD_DEBUG
+        #if VERSION == VERSION_SHIELD_DEBUG || TPHD
         || i_selItemIdx == 2
         || i_selItemIdx == 3
         #endif
@@ -2591,7 +2592,7 @@ u8 dComIfG_getNowCalcRegion() {
 
 bool dComIfGp_isLightDropMapVisible() {
     for (int i = 0; i < 3; i++) {
-        if (dComIfGs_isLightDropGetFlag(i) != FALSE && dComIfGs_getLightDropNum(i) < 16) {
+        if (dComIfGs_isLightDropGetFlag(i) != FALSE && dComIfGs_getLightDropNum(i) < 12) {  // HD: 12 tears of light instead of 16
             return true;
         }
     }
@@ -2856,8 +2857,12 @@ int dComIfG_TimerDeleteRequest(int i_mode) {
 BOOL dComIfGs_Wolf_Change_Check() {
     BOOL is_wolf = false;
 
+    // HD: always the wolf in the Cave of Shadows
+    if (g_hdLosActive != 0) {
+        is_wolf = true;
+    }
     // Transforming Unlocked
-    if (dComIfGs_isEventBit(0x0D04)) {
+    else if (dComIfGs_isEventBit(0x0D04)) {
         is_wolf = dComIfGs_getTransformStatus();
     } else if (dComIfGs_isTransformLV(0) && !dComIfGs_isDarkClearLV(0)) {
         is_wolf = true;
@@ -2868,8 +2873,6 @@ BOOL dComIfGs_Wolf_Change_Check() {
     } else if (dComIfGs_isTransformLV(3) && !dComIfGs_isDarkClearLV(3)) {
         is_wolf = true;
     }
-
-    OS_REPORT("dComIfGs_isSaveSwitch 12[%x] 13[%x]\n", dComIfGs_isSaveSwitch(12), dComIfGs_isSaveSwitch(13));
 
     // Stage is Hyrule Field and Room is Eldin Gorge Entrance
     if (!strcmp(dComIfGp_getStartStageName(), "F_SP121") && dComIfGp_getStartStageRoomNo() == 2 &&

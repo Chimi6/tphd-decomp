@@ -5364,3 +5364,13 @@ address,file,name
 10167230,,_ZZN19dMenu_ItemExplain_c9move_procEvE10infoAction
 1016722C,,_ZGVZN19dMenu_ItemExplain_c9move_procEvE11touchAction
 1016723C,,_ZZN19dMenu_ItemExplain_c9move_procEvE11touchAction
+02AD5B3C,,_Z17fopScnM_ChangeReqP11scene_classsst
+0297B8C0,,_Z25dKy_darkworld_stage_checkPKci
+0297B760,,_Z16dKy_F_SP121CheckPKciPhi
+02917114,,_ZN11dDlst_blo_c6setPosEyff
+02AFB1A0,,_ZN14dHdPadScreen_c11setDemoNameEPKc
+02924568,,_ZN16dEvent_manager_c7ExpertsEv
+0291AF90,,_Z13func_0291AF90v
+02AECEC8,,_ZN13mDoGph_gInf_c7fadeOutEfR8_GXColor
+02AECF0C,,_ZN13mDoGph_gInf_c9fadeOut_fEfR8_GXColor
+02AECF50,,_ZN13mDoGph_gInf_c7fadeOutEf

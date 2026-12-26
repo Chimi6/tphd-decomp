@@ -5,8 +5,6 @@
 #include "d/d_hd_los.h"
 #include "m_Do/m_Do_hd_fs.h"
 
-extern int g_hdLosActive;  // the Cave of Shadows is being played, it seems
-
 static dHdLos_table_c* l_table;
 
 int dHdLos_getNextRoomNo(int i_roomNo) {

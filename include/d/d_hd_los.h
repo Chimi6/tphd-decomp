@@ -22,6 +22,8 @@ struct dHdLos_table_c {
     /* 0x0C */ dHdLos_room_c mRooms[1];
 };
 
+extern int g_hdLosActive;  // the Cave of Shadows is being played
+
 void dHdLos_load(const char* i_path);
 int dHdLos_getNextRoomNo(int i_roomNo);
 int dHdLos_getPrevRoomNo(int i_roomNo);
