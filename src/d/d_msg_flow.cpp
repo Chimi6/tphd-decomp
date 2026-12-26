@@ -179,18 +179,18 @@ int dMsgFlow_c::doFlow(fopAc_ac_c* i_speaker_p, fopAc_ac_c** i_talkPartners, int
 
     if (dMsgObject_isKillMessageFlag()) {
         field_0x27 = 1;
-        field_0x26 = 1;
+        mEndFlow = 1;
         flowID = 0;
     }
 
-    if (field_0x26 != 0 && flowID != 0) {
+    if (mEndFlow != 0 && flowID != 0) {
         setInitValue(0);
         mFlow = flowID;
         setNodeIndex(getInitNodeIndex(mFlow), i_talkPartners);
         check = true;
     }
 
-    if (field_0x26 != 0 || field_0x27 != 0) {
+    if (mEndFlow != 0 || field_0x27 != 0) {
         msg_class* aMsg_p = fopMsgM_SearchByID(mMsg);
         if (aMsg_p != NULL) {
             if (aMsg_p->mode != 18) {
@@ -204,7 +204,7 @@ int dMsgFlow_c::doFlow(fopAc_ac_c* i_speaker_p, fopAc_ac_c** i_talkPartners, int
         field_0x27 = 0;
     }
 
-    if (field_0x26 != 0) {
+    if (mEndFlow != 0) {
         daPy_py_c::setMidnaMotionNum(0);
         daPy_py_c::setMidnaFaceNum(0);
         return 1;
@@ -238,7 +238,7 @@ int dMsgFlow_c::checkEventRender(int* param_0, int* param_1, int* param_2, int* 
 
 void dMsgFlow_c::remove() {
     field_0x27 = 0;
-    field_0x26 = 1;
+    mEndFlow = 1;
 
     msg_class* aMsg_p = fopMsgM_SearchByID(mMsg);
     if (aMsg_p != NULL) {
@@ -289,7 +289,7 @@ void dMsgFlow_c::setInitValue(int param_0) {
     mSelType = SELTYPE_NONE_e;
     mSelectMessage = 0;
     field_0x25 = 0;
-    field_0x26 = 0;
+    mEndFlow = 0;
     field_0x27 = 0;
     field_0x30 = 0;
     mEventId = 0;
@@ -385,7 +385,7 @@ void dMsgFlow_c::setNodeIndex(u16 i_nodeIdx, fopAc_ac_c** i_talkPartners) {
         }
 
         dMsgObject_endFlowGroup();
-        field_0x26 = 1;
+        mEndFlow = 1;
     } else {
         switch (mFlowNodeTBL[i_nodeIdx].message.type) {
         case 0:
@@ -641,7 +641,7 @@ int dMsgFlow_c::eventNodeProc(fopAc_ac_c* i_speaker_p, fopAc_ac_c** i_talkPartne
         getParam(&mEventId, &field_0x30, node->params);
         setNodeIndex(mFlowIdxTBL[node->next_node_idx], i_talkPartners);
 
-        if (field_0x26 != 0) {
+        if (mEndFlow != 0) {
             break;
         }
 
@@ -700,7 +700,7 @@ int dMsgFlow_c::nodeProc(fopAc_ac_c* i_speaker_p, fopAc_ac_c** i_talkPartners) {
     field_0x44 = -1;
     field_0x45 = -1;
 
-    while (proc_status != 0 && field_0x26 == 0) {
+    while (proc_status != 0 && mEndFlow == 0) {
         if (i_talkPartners != NULL) {
             aSpeaker_p = i_talkPartners[field_0x38];
         }
