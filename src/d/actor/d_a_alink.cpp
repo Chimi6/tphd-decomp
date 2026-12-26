@@ -6,6 +6,7 @@
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/actor/d_a_alink.h"
+#include "d/d_menu_window.h"
 #include "d/d_map_gx.h"
 #include "d/d_hd_trial.h"
 #include "JSystem/J2DGraph/J2DAnmLoader.h"
