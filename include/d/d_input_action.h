@@ -10,6 +10,8 @@ struct dInputStick_c {
     f32 x, y;
 };
 
+extern f32 g_inputTime;  // seconds since the start
+
 struct dInputState_c {
     enum {
         HOLD_e = 0x1,
@@ -21,7 +23,11 @@ struct dInputState_c {
 
     const dInputStick_c& getStick();
 
-    /* 0x00 */ u8 field_0x0[8];
+    // seconds since the button was let go
+    f32 getReleaseTime() const { return checkHold() ? 0.0f : g_inputTime - mReleaseTime; }
+
+    /* 0x00 */ f32 mReleaseTime;
+    /* 0x04 */ f32 mPressTime;
     /* 0x08 */ u8 mButton;
     /* 0x09 */ u8 field_0x9;
     /* 0x0A */ u8 field_0xa;

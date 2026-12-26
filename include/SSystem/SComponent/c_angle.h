@@ -26,7 +26,7 @@ public:
     const static cSAngle _180;
     const static cSAngle _270;
     cSAngle() {}
-    ~cSAngle() {}
+    // HD: no destructor (static angles register none)
     cSAngle(const cSAngle&);
     cSAngle(s16);
     cSAngle(float);

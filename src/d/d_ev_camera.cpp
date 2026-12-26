@@ -5,6 +5,7 @@
 #include "d/d_demo.h"
 #include "m_Do/m_Do_controller_pad.h"
 #include "d/d_camera.h"
+#include "d/d_input_action.h"
 #include "d/actor/d_a_midna.h"
 #include "d/actor/d_a_player.h"
 #include "f_op/f_op_camera_mng.h"
@@ -1912,7 +1913,8 @@ bool dCamera_c::maptoolIdEvCamera() {
 
     if (var_r31) {
         if (mEventData.field_0xec->type == dStage_MapEvent_dt_TYPE_MAPTOOLCAMERA && (mEventData.field_0xec->field_0xC & 0x20)) {
-            return mDoCPd_c::getHoldA(mPadID) || mDoCPd_c::getHoldB(mPadID);
+            static dInputAction_c cutsceneAny("CutsceneAny");
+            return cutsceneAny.get()->checkHold();
         }
         return true;
     }
