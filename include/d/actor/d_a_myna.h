@@ -7,6 +7,8 @@
 #include "f_op/f_op_actor_mng.h"
 #include "m_Do/m_Do_ext.h"
 
+class daTag_MynaLight_c;
+
 // This struct may end up belonging elsewhere
 struct ShopItem {
     /* 0x0 */ u32 mTargetActorID;
@@ -142,7 +144,13 @@ public:
     /* 0x66C */ cBgS_GndChk mGndChk;
     /* 0x6A8 */ dCcD_Stts mStatus;
     /* 0x6E4 */ dCcD_Sph mSph;
-    u8 field_hd_0x81c[0x60];  // HD: not named yet, the place is only known roughly
+    // HD: these were static variables of the file
+    fopAc_ac_c* mTargetActors[10];
+    fopAc_ac_c* mSubActors[10];
+    daTag_MynaLight_c* mpLightActor;
+    int mActorCount;
+    fopAc_ac_c* mpEvtTagActor0;
+    fopAc_ac_c* mpEvtTagActor1;
     /* 0x81C */ s32 field_0x81C;
     /* 0x820 */ s32 field_0x820;
     /* 0x824 */ u32 field_0x824;
