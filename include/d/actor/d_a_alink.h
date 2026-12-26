@@ -4434,6 +4434,7 @@ public:
     /* 0x031BC */ u32 field_0x31bc;
     /* 0x031C0 */ u32 field_0x31c0;
     /* 0x031C4 */ u32 field_0x31c4;
+    /* 0x03240 */ u32 mGhostLanternFlame;  // new in HD
     /* 0x031C8 */ u32 field_0x31c8;
     /* 0x031CC */ u32 field_0x31cc;
     /* 0x031D0 */ u32 field_0x31d0;
@@ -4466,7 +4467,8 @@ public:
     /* 0x032C0 */ s16 field_0x32c0[2];
     /* 0x032C4 */ u16 field_0x32c4[2];
     /* 0x032C8 */ u32 field_0x32c8;
-    /* 0x03344 */ u32 field_hd_0x3344[3];  // new in HD
+    /* 0x03348 */ int mGhostLanternAlpha;  // new in HD
+    /* 0x0334C */ u8 mGhostLanternLit;  // new in HD
     /* 0x032CC */ uintptr_t field_0x32cc;
     /* 0x032D0 */ u32 field_0x32d0;
     /* 0x032D4 */ u32 field_0x32d4;
@@ -4537,6 +4539,8 @@ public:
     /* 0x03444 */ f32 field_0x3444;
     /* 0x03448 */ f32 field_0x3448;
     /* 0x0344C */ f32 field_0x344c;
+    /* 0x03510 */ f32 mGhostLanternGlow;  // new in HD
+    /* 0x03514 */ f32 mGhostLanternDepth;  // new in HD
     /* 0x03450 */ u8 field_0x3450[4];
     /* 0x03454 */ f32 field_0x3454;
     /* 0x03458 */ f32 field_0x3458;
@@ -4547,7 +4551,6 @@ public:
     /* 0x0346C */ f32 field_0x346c;
     /* 0x03470 */ f32 field_0x3470;
     /* 0x03474 */ f32 mSwordUpColorIntensity;
-    /* 0x03538 */ f32 field_hd_0x3538[2];  // new in HD
     /* 0x03478 */ f32 field_0x3478;
     /* 0x0347C */ f32 field_0x347c;
     /* 0x03480 */ f32 field_0x3480;
