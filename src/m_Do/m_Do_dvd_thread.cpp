@@ -291,6 +291,7 @@ s32 mDoDvdThd_mountArchive_c::execute() {
         }
         if (memArchive != NULL && memArchive->isMounted()) {
             mArchive = memArchive;
+            mArchive->mountGtx();
 #if DEBUG
             OSTime time2 = OSGetTime();
             u32 msec = OS_TICKS_TO_MSEC(time2 - time1);
@@ -390,6 +391,7 @@ s32 mDoDvdThd_mountAramArchive_c::execute() {
         OSTime time1 = OSGetTime();
 #endif
         result = mArchive->mountFixed(mEntryNum, mountDirection);
+        mArchive->mountGtx();
 #if DEBUG
         OSTime time2 = OSGetTime();
         u32 msec = OS_TICKS_TO_MSEC(time2 - time1);
@@ -448,6 +450,9 @@ s32 mDoDvdThd_mountXArchive_c::execute() {
     s32 result = 0;
     mArchive = JKRArchive::mount(mEntryNum, mMountMode, heap, mountDirection);
     result = mArchive != NULL;
+    if (result) {
+        mArchive->mountGtx();
+    }
 #if DEBUG
     if (result) {
         OSTime time2 = OSGetTime();

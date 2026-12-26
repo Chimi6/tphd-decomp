@@ -360,7 +360,7 @@ void daAlink_c::setGhostLanternModel() {
     updateGhostLanternLit();
 
     mpGhostLanternGlowModel->setBaseScale(cXyz::Zero);
-    mZ2Link.setKanteraState(1);
+    mZ2Link.setGhostLanternState(1);
 }
 
 void daAlink_c::resetOilBottleModel() {

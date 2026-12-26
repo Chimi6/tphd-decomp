@@ -137,6 +137,7 @@ public:
     u32 readResource(void*, u32, u16);
     u32 countResource(void) const;
     u8 getFileAttribute(u32) const;
+    void mountGtx();  // HD
 
     SDIFileEntry* findNameResource(const char*) const;
     bool isSameName(CArcName&, u32, u16) const;
@@ -190,8 +191,17 @@ public:
 protected:
     /* 0x58 */ u32 field_0x58;
     /* 0x5C */ JKRCompression mCompression;
-    /* 0x60 */ EMountDirection mMountDirection;
-    u8 field_hd_0x64[0x24];  // HD: new
+    // HD: the textures (.gtx) that replace the ones in the archive
+    /* 0x60 */ void** mGtxPacks;
+    /* 0x64 */ u32 mGtxPackNum;
+    /* 0x68 */ void** mGtxFiles;
+    /* 0x6C */ u32 mGtxFileNum;
+    /* 0x70 */ void** field_0x70;
+    /* 0x74 */ u32 field_0x74;
+    /* 0x78 */ void** field_0x78;
+    /* 0x7C */ u32 field_0x7c;
+    /* 0x80 */ u16 (*mGtxTable)[3];
+    /* 0x84 */ EMountDirection mMountDirection;
 
 public:
     static JKRArchive* check_mount_already(s32, JKRHeap*);

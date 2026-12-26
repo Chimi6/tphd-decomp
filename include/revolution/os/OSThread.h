@@ -92,9 +92,11 @@ void OSClearStack(u8 val);
 BOOL OSIsThreadSuspended(OSThread* thread);
 BOOL OSIsThreadTerminated(OSThread* thread);
 void OSYieldThread(void);
-int OSCreateThread(OSThread* thread, void* (*func)(void*), void* param, void* stack, u32 stackSize, OSPriority priority, u16 attr);
+int RVL_OSCreateThread(OSThread* thread, void* (*func)(void*), void* param, void* stack, u32 stackSize, OSPriority priority, u16 attr);
+#define OSCreateThread RVL_OSCreateThread
 void OSExitThread(void* val);
-int OSJoinThread(OSThread* thread, void* val);
+int RVL_OSJoinThread(OSThread* thread, void* val);  // HD: the one of the Wii U wants another type for val
+#define OSJoinThread RVL_OSJoinThread
 void OSDetachThread(OSThread* thread);
 int OSSetThreadPriority(OSThread* thread, OSPriority priority);
 s32 OSGetThreadPriority(OSThread* thread);

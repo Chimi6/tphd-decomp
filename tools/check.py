@@ -578,7 +578,7 @@ class Unit:
         lines += IMAGES() + [f"begun {0x100D3B00 + 375456:X} {os.path.join(WORK, 'bss.bin')} {os.path.join(WORK, 'mask.bin')}"]
         if "_Z24fopAcM_getProcNameStringPK10fopAc_ac_c" in self.code:  # only makes text for messages
             lines.append(f"builtin {self.code['_Z24fopAcM_getProcNameStringPK10fopAc_ac_c']:X} OSReport")
-        lines += [f"builtin {x} OSReport" for x in ("2B9DB5C", "2BEA8D0", "2C3F2FC", "2AF437C", "2AF4460")]  # JUTReport, what turns its text into Unicode, printf, OSReport_Error, OSReport_Warning
+        lines += [f"builtin {x} OSReport" for x in ("2B9DB5C", "2BEA8D0", "2C3F2FC", "2AF437C", "2AF4460", "2AF42A8")]  # JUTReport, what turns its text into Unicode, printf, OSReport_Error, _Warning, _FatalError
         lines.append("alias 2C36860 2C36F1C")  # PSMTXConcat: the library has a second one
         own = {self.address(n) for n in self.mine}
         jumps = {a: b for a, b in JUMPS.items() if a not in own and b not in own}
@@ -897,7 +897,7 @@ class Unit:
             todo = self.job(size, only, min(runs, 12) if quick else runs, verbose, builtins)
             while True:
                 try:
-                    r = subprocess.run([ENGINE, self.out + ".job"], capture_output=True, text=True, timeout=200)
+                    r = subprocess.run([ENGINE, self.out + ".job"], capture_output=True, text=True, timeout=1800)
                     break
                 except subprocess.TimeoutExpired:  # long loops: fewer runs are better than no result
                     if runs <= 5:
@@ -961,6 +961,7 @@ class Unit:
                 if not learned:
                     break
             self.bind.update(learned)
+            quick = True  # the long runs only once everything is in place
         rev = {a: n for n, a in self.where.items() if a > 0xFFFF}
         for k, v in results.items():
             v[1] = re.sub(r"\b([0-9A-F]{8})\b", lambda q: f"{q[1]}<{rev[int(q[1], 16)]}>" if int(q[1], 16) in rev else q[1], v[1])

@@ -2391,7 +2391,6 @@ address,file,name
 0206BC48,,_ZN9daAlink_c13setDashDamageEv
 0206BCF0,,_ZN9daAlink_c17checkDamageActionEv
 0206D59C,,_ZN9daAlink_c25checkBoomerangCatchActionEv
-0206D670,,_ZN9daAlink_c13checkComboCntEv
 0206F0B0,,_ZN9daAlink_c13checkComboCntEv
 0206F1F8,,_ZN9daAlink_c14setShieldGuardEv
 0206F300,,_ZN9daAlink_c17checkCutFastReadyEv
@@ -2939,8 +2938,6 @@ address,file,name
 0208158C,,_ZN9daAlink_c23setWolfJumpAttackEffectEv
 02081A98,,_ZN9daAlink_c15setEmitterColorEPmtPK4cXyzPK5csXyz
 02082CC0,,_ZN9daAlink_c24setFirePointDamageEffectEv
-1009F01C,,_ZN8dPaPoF_c14m_typeFourDataE
-1009F044,,_ZN8dPaPoF_c17m_emitterFourDataE
 0227D69C,,_Z13dHdPoe_isLeftPKc
 0227D7D8,,_Z13dHdPoe_isLeftPKcii
 0201BAA8,,_ZN9daAlink_c21updateGhostLanternLitEv
@@ -2949,7 +2946,7 @@ address,file,name
 02015FB0,,_ZL34daAlink_ghostLanternModelCallBackP8J3DJointi
 02088FC0,,_ZN9daAlink_c19preGhostLanternDrawEv
 100D5E38,,_ZZN9daAlink_c8setLightEvE12isGhostLight
-028D7500,,_Z23dCam_getControledAngleYP12camera_class
+028D7500,,_Z14dCam_getAngleYP12camera_class
 02091BC0,,_ZN9daAlink_c15checkBodyAngleXEs
 02AF4A94,,_Z17mDoLib_cursorTo2DPfS_
 02015500,src/d/actor/d_a_alink.cpp,_ZN13dInputState_c8getStickEv

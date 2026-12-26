@@ -1,3 +1,4 @@
+extern "C" void* __memcpy(void*, const void*, int);
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/d_resorce.h"
@@ -262,6 +263,12 @@ static void setAlphaTest(J3DMaterial* i_material) {
     }
 }
 
+static void setPolygonOffset(J3DMaterial* i_material, f32 i_offset, f32 i_scale) {
+    i_material->getPEBlock()->getPolygonOffset()->field_0x00 = i_offset;
+    i_material->getPEBlock()->getPolygonOffset()->field_0x04 = i_offset;
+    i_material->getPEBlock()->getPolygonOffset()->field_0x10 = i_scale;
+}
+
 J3DModelData* dRes_info_c::loaderBasicBmd(u32 i_tag, void* i_data, const char* i_arcName) {
     u32 flags = 0x59020010;
     u16 i;
@@ -328,6 +335,20 @@ J3DModelData* dRes_info_c::loaderBasicBmd(u32 i_tag, void* i_data, const char* i
             isFrameBufferTex(modelData->getTextureName(), material))
         {
             setAlphaTest(material);
+        }
+
+        // HD: moves eyes in front of or behind the face
+        if (strstr(name, "eyeball") != NULL) {
+            J3DPolygonOffset* offset = material->getPEBlock()->getPolygonOffset();
+            if ((offset->field_0x00 == 0.0f || offset->field_0x04 == 0.0f) &&
+                material->getPEBlock()->getPolygonOffset()->field_0x10 == 0.0f)
+            {
+                setPolygonOffset(material, 2.0f, 5.0f);
+            }
+        } else if (strcmp(name, "eye_m") == 0 && i_arcName != NULL && strncmp(i_arcName, "E_", 2) != 0) {
+            setPolygonOffset(material, -2.0f, -5.0f);
+        } else if (strcmp(name, "SC_eye_m") == 0 && i_arcName != NULL && strncmp(i_arcName, "E_", 2) != 0) {
+            setPolygonOffset(material, -4.0f, -7.0f);
         }
     }
 

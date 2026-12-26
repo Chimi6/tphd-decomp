@@ -30,6 +30,7 @@ public:
     void initKantera(Vec* posPtr);
     void deleteKantera();
     void setKanteraState(u8 state);
+    void setGhostLanternState(u8 state) { mGhostLanternState = state; }  // new in HD
     virtual void framework(u32 mapinfo, s8 reverb);
     void setSinkDepth(s8 sinkDepth);
     void setRiding(bool isRiding);
@@ -74,12 +75,12 @@ private:
     /* 0xC3 */ u8 mLinkHp;
     /* 0xC4 */ u8 mLinkBootsType;
     /* 0xC5 */ u8 mKanteraState;
+    /* 0xE6 (HD) */ u8 mGhostLanternState;  // new in HD
     /* 0xC6 */ u8 mLinkSwordType;
     /* 0xC7 */ u8 mLinkShieldType;
     /* 0xC8 */ u8 mMoveSpeed;
     /* 0xC9 */ u8 mMovingTime;
     /* 0xCA */ s8 mSinkDepth;
-    /* 0xEB */ u8 field_hd_0xeb;  // new in HD
     /* 0xCB */ u32 mWolfEyeOpen : 1;
     /* 0xCB */ u32 mInWater : 1;
     /* 0xCB */ u32 mResumeAttack : 1;

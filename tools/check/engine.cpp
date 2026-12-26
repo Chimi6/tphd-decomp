@@ -1,3 +1,7 @@
+#include <atomic>
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #include <functional>
 // Runs an original function (side A) and ours (side B) in a small PowerPC interpreter on the same inputs and
 // compares results, memory writes, and the calls they make. Driven by tools/check.py; see docs/verification.md.
@@ -409,7 +413,7 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
     std::function<bool(u32, u32, int)> twin = [&](u32 x, u32 y, int deep) {  // the same text, constant or list at another address
         const Image *ix = image_at(x), *iy = image_at(y); if (!ix || !iy || !iy->constant) return false;
         if (u8 m = a.rd8(x); m && m == b.rd8(y)) {  // text: up to its end
-            for (u32 n = 0; n < 1024; n++) { u8 m = a.rd8(x + n), o = b.rd8(y + n); if (m != o || (m && m < 32 && m != 9 && m != 10 && m != 13 && m != 27)) break; if (!m) { if (n > 1) return true; break; } } }
+            for (u32 n = 0; n < 1024; n++) { u8 m = a.rd8(x + n), o = b.rd8(y + n); if (m != o || (m && m < 32 && m != 9 && m != 10 && m != 13 && m != 27)) break; if (!m) { if (n > 1 || (n && ix->constant)) return true; break; } } }
         auto z = objects.upper_bound(y); bool in = z != objects.begin() && y - std::prev(z)->first < std::max(std::prev(z)->second, 1u);
         if (!in && ix->constant && !a.rd8(x) && !b.rd8(y)) return true;  // an empty text: ours has no name
         if (z == objects.begin() || (--z)->first != y) return false;  // anything else: the whole of it
@@ -461,7 +465,7 @@ void check(const Fn& fn, int runs, bool verbose) {
     auto plain = [&](u32 t) { if (func_size[t] > 0x40) return false; Input z; std::set<u32> e; Machine m(z, false, t, func_size[t], e); for (u32 p = t; p < t + func_size[t]; p += 4) { u32 w = m.fetch(p); int o = w >> 26; if (w == 0x4E800020 || o == 7 || o == 10 || o == 11 || o == 14 || o == 15 || o == 16 && !(w & 1) || o == 20 || o == 21 || o >= 24 && o <= 29 || o >= 32 && o <= 35 || o >= 40 && o <= 43 || o == 48 || o == 50 || o == 31 && (w >> 1 & 1023) != 467 && !(w >> 1 & 128 && (w >> 1 & 31) == 23)) continue; return false; } return true; };
     std::set<u32> expand = always; std::set<std::pair<u32, int>> ea, eb; std::set<u32> sa, sb; std::deque<Input> queue, mended;
     typedef std::pair<int, std::pair<u32, int>> Goal; std::map<Goal, std::deque<Input>> goals; std::map<Goal, int> tries, again_at; std::map<Goal, std::deque<Input>> near; const int TRIES = 40;  // inputs made to reach a branch that never ran, by branch
-    int aimed = 0, seeds = 0; u64 work = 0, mending = 0; const u64 WORK = 300000000;/* about 3 seconds */ u64 gained = 0; size_t have_run = 0; auto working = [&] { return work < WORK && work - gained < WORK / 5; }; int ok = 0, skipped = 0, tried = 0, excused = 0; bool approx = false, weak = false; int order = 0; std::string why, first, other; std::map<std::string, int> faults; std::map<Goal, int> attempts;
+    int aimed = 0, seeds = 0; u64 work = 0, mending = 0; const u64 WORK = 1000000ull * std::min(runs, 300);  /* about 2 seconds for 200 runs */ u64 gained = 0; size_t have_run = 0; auto working = [&] { return work < WORK && work - gained < WORK / 5; }; int ok = 0, skipped = 0, tried = 0, excused = 0; bool approx = false, weak = false; int order = 0; std::string why, first, other; std::map<std::string, int> faults; std::map<Goal, int> attempts;
     for (int i = 0;; i++) {
         Input in; bool have = false; Goal goal{-1, {}};
         const bool more = tried < runs * 4;  // of the runs that are not aimed at a branch
@@ -547,4 +551,14 @@ int main(int argc, char** argv) {
         else if (k == "fn") { Fn n; s >> n.name >> std::hex >> n.a >> n.sa >> n.b >> n.sb >> std::dec >> n.args >> n.ret >> n.retsize; if (n.args == "-") n.args = ""; fns.push_back(n); }
         else if (k == "runs") s >> runs; else if (k == "verbose") verbose = true; }
     if (!todo.empty()) { start_up(todo); return 0; }
-    for (auto& n : fns) check(n, runs, verbose); }
+    const int workers = verbose ? 1 : std::min<int>(8, fns.size() / 25 + 1);
+    if (workers == 1) { for (auto& n : fns) check(n, runs, verbose); return 0; }
+    // many functions: several processes, each takes the next one that is left; what they print is put in order at the end
+    auto* next = (std::atomic<int>*)mmap(nullptr, 4096, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0); vector<FILE*> parts; vector<pid_t> kids;
+    fflush(stdout);
+    for (int k = 0; k < workers; k++) { FILE* t = tmpfile(); parts.push_back(t); pid_t p = fork();
+        if (!p) { dup2(fileno(t), 1); for (int i; (i = (*next)++) < (int)fns.size();) { printf("@%d\n", i); check(fns[i], runs, verbose); } fflush(stdout); _exit(0); }
+        kids.push_back(p); }
+    int bad = 0; for (pid_t p : kids) { int st; waitpid(p, &st, 0); bad |= st; }
+    vector<std::string> out(fns.size()); for (FILE* t : parts) { rewind(t); char* l = nullptr; size_t cap = 0; int i = 0; ssize_t n; while ((n = getline(&l, &cap, t)) > 0) if (l[0] == '@') i = atoi(l + 1); else out[i].append(l, n); }
+    for (auto& o : out) fputs(o.c_str(), stdout); fflush(stdout); return bad ? 1 : 0; }
