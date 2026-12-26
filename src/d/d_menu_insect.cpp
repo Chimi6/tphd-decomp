@@ -107,11 +107,12 @@ dMenu_Insect_c::~dMenu_Insect_c() {
 
     for (int i = 0; i < MAX_INSECT_NUM; i++) {
         for (int j = 0; j < 2; j++) {
+            // the game clears the wrong entries here, which does no harm
             delete mpINSParent[i][j];
-            mpINSParent[i][j] = NULL;
+            mpINSParent[j][0] = NULL;
 
             delete mpFrameParent[i][j];
-            mpFrameParent[i][j] = NULL;
+            mpFrameParent[j][0] = NULL;
         }
     }
 
