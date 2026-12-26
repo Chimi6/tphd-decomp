@@ -848,6 +848,8 @@ BOOL daAlink_c::checkUpperItemActionIronBall() {
     if (checkIronBallPreSwingAnime()) {
         daPy_frameCtrl_c* frameCtrl = mUnderFrameCtrl;
         if (field_0x3020 != 0 && frameCtrl->checkPass(19.0f)) {
+            shape_angle.y += mBodyAngle.y;
+            mBodyAngle.y = 0;
             return procIronBallThrowInit();
         }
 
@@ -870,6 +872,8 @@ BOOL daAlink_c::checkUpperItemActionIronBall() {
         daPy_frameCtrl_c* frameCtrl = &mUpperFrameCtrl[2];
 
         if (field_0x3020 != 0 && frameCtrl->checkPass(18.0f)) {
+            shape_angle.y += mBodyAngle.y;
+            mBodyAngle.y = 0;
             return procIronBallThrowInit();
         } else if (frameCtrl->checkPass(0.0f)) {
             seStartOnlyReverb(Z2SE_AL_IB_SWING);

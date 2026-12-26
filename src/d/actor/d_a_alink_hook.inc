@@ -1731,6 +1731,7 @@ int daAlink_c::procHookshotRoofWaitInit(BOOL param_0, fopAc_ac_c* param_1, int p
 int daAlink_c::procHookshotRoofWait() {
     if (dComIfGp_checkCameraAttentionStatus(field_0x317c, 0x80)) {
         if (checkSubjectEnd(TRUE)) {
+            mSight.enableStickAim(FALSE);
             dComIfGp_clearPlayerStatus0(0, 0x2000);
             mBodyAngle.y = 0;
             mBodyAngle.x = 0;
@@ -1756,7 +1757,7 @@ int daAlink_c::procHookshotRoofWait() {
     if (!checkHookshotRoofLv7Boss() || !checkBootsOrArmorHeavy()) {
         setDoStatusEmphasys(BUTTON_STATUS_LET_GO);
 
-        if (doTrigger()) {
+        if (doTriggerKeep()) {
             return procFallInit(1, 5.0f);
         }
     }
@@ -1842,12 +1843,21 @@ int daAlink_c::procHookshotRoofShoot() {
 
         if (!checkAttentionLock() && mFastShotTime == 0) {
             if (checkHookshotWait()) {
+                if (lockonButton()) {
+                    hookshotRoofTurn();
+                } else {
+                    cancelItemUseQuake(0);
+                }
+
                 mUnderFrameCtrl[0].setRate(0.0f);
                 mUnderFrameCtrl[0].setFrame(0.0f);
                 getNowAnmPackUnder(UNDER_0)->setFrame(0.0f);
+                mSight.setDraw(true, 1);
 
                 if (mProcVar2.field_0x300c != 0 && setBodyAngleToCamera()) {
                     setHookshotSight();
+                } else {
+                    mSight.offDrawFlg();
                 }
             } else {
                 dComIfGp_setPlayerStatus0(0, 0x40000);
@@ -1914,7 +1924,7 @@ int daAlink_c::procHookshotRoofBoots() {
     if (!checkHookshotRoofLv7Boss() || !checkBootsOrArmorHeavy()) {
         setDoStatusEmphasys(BUTTON_STATUS_LET_GO);
 
-        if (doTrigger()) {
+        if (doTriggerKeep()) {
             return procFallInit(1, 5.0f);
         }
     }
@@ -1987,6 +1997,7 @@ int daAlink_c::procHookshotWallWaitInit(int param_0, s16 param_1, int param_2) {
 int daAlink_c::procHookshotWallWait() {
     if (dComIfGp_checkCameraAttentionStatus(field_0x317c, 0x80)) {
         if (checkSubjectEnd(TRUE)) {
+            mSight.enableStickAim(FALSE);
             dComIfGp_clearPlayerStatus0(0, 0x2000);
             mBodyAngle.x = 0;
             offModeFlg(0x60000000);
@@ -2020,7 +2031,7 @@ int daAlink_c::procHookshotWallWait() {
 
     setDoStatusEmphasys(BUTTON_STATUS_LET_GO);
 
-    if (doTrigger()) {
+    if (doTriggerKeep()) {
         return procFallInit(1, 5.0f);
     }
 
@@ -2101,9 +2112,12 @@ int daAlink_c::procHookshotWallShoot() {
                 mUnderFrameCtrl[0].setRate(0.0f);
                 mUnderFrameCtrl[0].setFrame(0.0f);
                 getNowAnmPackUnder(UNDER_0)->setFrame(0.0f);
+                mSight.setDraw(true, 1);
 
                 if (mProcVar2.field_0x300c != 0 && setBodyAngleToCamera()) {
                     var_r31 = true;
+                } else {
+                    mSight.offDrawFlg();
                 }
             } else {
                 dComIfGp_setPlayerStatus0(0, 0x40000);
@@ -2144,7 +2158,23 @@ int daAlink_c::procHookshotWallShoot() {
 
         mProcVar3.field_0x300e = mBodyAngle.x;
         mBodyAngle.x = 0;
-        mCameraAngleY = shape_angle.y;
+
+        // HD: the camera may turn 90 degrees from the wall, with the lock-on button half as far as it has already turned
+        bool is_lockon = l_lockonAction.get()->checkHold();
+        s16 camera_angle = mCameraAngleY - old_angle;
+        s16 max_angle = 0x4000;
+        if (is_lockon) {
+            max_angle = abs(camera_angle);
+            max_angle = (max_angle < 0x4000 ? max_angle : 0x4000) / 2;
+        }
+        if (!is_lockon || camera_angle != 0) {
+            if (camera_angle > max_angle) {
+                mCameraAngleY = old_angle + max_angle;
+            } else if (camera_angle < -max_angle) {
+                mCameraAngleY = old_angle - max_angle;
+            }
+        }
+
         mProcVar4.field_0x3010 = shape_angle.y;
         shape_angle.y = old_angle;
     }

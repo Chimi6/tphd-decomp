@@ -84,6 +84,7 @@ public:
         /* 0x080 */ RFLG0_UNK_80 = 0x80,
         /* 0x100 */ RFLG0_UNK_100 = 0x100,
         /* 0x200 */ RFLG0_UNK_200 = 0x200,
+        RFLG0_UNK_80000000 = 0x80000000,  // HD: new
     };
 
     enum daHorse_FLG0 {

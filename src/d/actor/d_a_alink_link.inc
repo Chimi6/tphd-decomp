@@ -514,7 +514,7 @@ int daAlink_c::procCoPeepSubjectivityInit() {
 }
 
 int daAlink_c::procCoPeepSubjectivity() {
-    if (doTrigger() || peepSubjectCancelTrigger()) {
+    if (doTriggerKeep() || itemTrigger()) {
         kytag05_class* peep = NULL;
         fopAcIt_Executor((fopAcIt_ExecutorFunc)daAlink_searchPeepObj, &peep);
 

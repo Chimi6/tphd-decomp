@@ -229,7 +229,8 @@ void daAlink_c::checkUpperItemActionCopyRodFly() {
 }
 
 int daAlink_c::checkNextActionCopyRod() {
-    if ((checkBoomerangCatchAnime() &&
+    if (!checkCopyRodTopUse() ||
+        (checkBoomerangCatchAnime() &&
          mUpperFrameCtrl[2].getFrame() <= mpHIO->mItem.mBoomerang.m.mCatchAnm.mCancelFrame) ||
         checkNoResetFlg1(FLG1_UNK_10000))
     {
@@ -237,6 +238,7 @@ int daAlink_c::checkNextActionCopyRod() {
     }
 
     if (mFastShotTime != 0) {
+        mItemMode = 2;
         mFastShotTime--;
     }
 

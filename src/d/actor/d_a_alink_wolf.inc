@@ -3347,8 +3347,62 @@ int daAlink_c::procWolfFall() {
     return 1;
 }
 
+// HD: in the Cave of Shadows trial the most enemies that one attack of the wolf hits are counted
+static bool l_wolfLockHitCount;
+static int l_wolfLockHitNum;
+static fopAc_ac_c* l_wolfLockHitActor[0x80];
+
+static void daAlink_wolfLockHitCallback(fopAc_ac_c* i_atActor, dCcD_GObjInf* i_atObjInf, fopAc_ac_c* i_tgActor,
+                                        dCcD_GObjInf* i_tgObjInf) {
+    if (g_hdLosActive == 0 || fopAcM_GetGroup(i_tgActor) != fopAc_ENEMY_e) {
+        return;
+    }
+
+    for (int i = 0; i < l_wolfLockHitNum; i++) {
+        if (l_wolfLockHitActor[i] == i_tgActor) {
+            return;
+        }
+    }
+
+    if (l_wolfLockHitNum < 0x80) {
+        l_wolfLockHitActor[l_wolfLockHitNum] = i_tgActor;
+        l_wolfLockHitNum++;
+    }
+}
+
+void daAlink_c::startWolfLockHitCount() {
+    if (g_hdLosActive != 0) {
+        l_wolfLockHitCount = true;
+        l_wolfLockHitNum = 0;
+
+        for (int i = 0; i < 3; i++) {
+            mTgCyls[i].SetAtHitCallback(daAlink_wolfLockHitCallback);
+        }
+        mAtCyl.SetAtHitCallback(daAlink_wolfLockHitCallback);
+    }
+}
+
+int daAlink_c::endWolfLockHitCount() {
+    if (g_hdLosActive != 0 && l_wolfLockHitCount) {
+        l_wolfLockHitCount = false;
+
+        for (int i = 0; i < 3; i++) {
+            mTgCyls[i].SetAtHitCallback(NULL);
+        }
+        mAtCyl.SetAtHitCallback(NULL);
+        return l_wolfLockHitNum;
+    }
+
+    return 0;
+}
+
 int daAlink_c::procWolfLandInit() {
     commonProcInit(PROC_WOLF_LAND);
+
+    if (dComIfG_getHdTrial() != NULL) {
+        dComIfG_getHdTrial()->setWolfLockHitNum(endWolfLockHitCount());
+    }
+
     mNormalSpeed = 0.0f;
     field_0x2f99 = 12;
 
@@ -3409,7 +3463,7 @@ int daAlink_c::procWolfSit() {
                 checkWolfDashMode() ? mpHIO->mWolf.mWlMove.m.mDeceleration :
                                       mpHIO->mWolf.mWlMoveNoP.m.mDeceleration);
 
-    if (!spActionButton() && mDemo.getDemoMode() != daPy_demo_c::DEMO_UNK_15_e) {
+    if (mDemo.getDemoMode() != daPy_demo_c::DEMO_UNK_15_e) {
         checkNextActionWolfFromLie();
     } else if (checkAnmEnd(frameCtrl)) {
         setSingleAnimeWolfBaseSpeed(WANM_WAIT_SIT, mpHIO->mWolf.mWlLie.m.mSittingIdleAnmSpeed,
@@ -7052,7 +7106,7 @@ void daAlink_c::setWolfBiteDamage(fopEn_enemy_c* i_enemy) {
 
 BOOL daAlink_c::checkWolfLockAttackChargeState() {
     return checkMidnaRide() && checkMidnaChargeAttack() && !daMidna_c::checkMidnaTired() &&
-           daMidna_c::checkMidnaRealBody();
+           (daMidna_c::checkMidnaRealBody() || dComIfG_getHdTrial() != NULL);
 }
 
 int daAlink_c::procWolfRollAttackChargeInit() {
@@ -7121,6 +7175,9 @@ int daAlink_c::procWolfRollAttackMove() {
         if (mProcVar0.field_0x3008 == 0) {
             if (mWolfLockNum != 0) {
                 resetCombo(TRUE);
+                if (g_hdLosActive != 0) {
+                    startWolfLockHitCount();
+                }
                 return procWolfLockAttackInit(0);
             } else {
                 return procWolfRollAttackInit(1, 0);
@@ -8040,6 +8097,10 @@ int daAlink_c::procWolfLockAttack() {
     if (isAtShieldHit || (checkAtShieldHit(mAtCyl) && (mAtCyl.GetAtHitAc() == NULL ||
                                                  fopAcM_GetName(mAtCyl.GetAtHitAc()) != fpcNm_E_FB_e)))
     {
+        if (dComIfG_getHdTrial() != NULL) {
+            dComIfG_getHdTrial()->setWolfLockHitNum(endWolfLockHitCount());
+        }
+
         return procCoLargeDamageInit(-4, TRUE, 0, 0, NULL, 2);
     }
 
@@ -8075,6 +8136,10 @@ int daAlink_c::procWolfLockAttack() {
             }
 
             procWolfJumpAttackSlideLandInit(0, 0, 0);
+
+            if (dComIfG_getHdTrial() != NULL) {
+                dComIfG_getHdTrial()->setWolfLockHitNum(endWolfLockHitCount());
+            }
         }
     } else {
         mZ2Link.startLinkSoundLevel(Z2SE_WOLFATTACK_WIND_RUSH, mComboCutCount,
@@ -8294,7 +8359,7 @@ int daAlink_c::procWolfEnemyHangBite() {
     current.angle.y = shape_angle.y;
     setDoStatusContinuation(3);
 
-    if (doTrigger()) {
+    if (doTrigger() || mSwordTrigger) {
         mProcVar3.field_0x300e = 1;
         mProcVar0.field_0x3008 = mpHIO->mWolf.mWlAttack.mWlAtBite.m.mBiteAttachTime;
     } else if (mProcVar0.field_0x3008 != 0) {
@@ -8316,7 +8381,7 @@ int daAlink_c::procWolfEnemyHangBite() {
             return procWolfJumpAttackKickInit();
         }
 
-        if (doTrigger()) {
+        if (doTrigger() || mSwordTrigger) {
             cLib_chaseF(&field_0x3478, mpHIO->mWolf.mWlAttack.mWlAtBite.m.mHangingBiteMidAnmSpeedMax,
                         mpHIO->mWolf.mWlAttack.mWlAtBite.m.mHangingBiteMidAnmSpeedAcceleration);
         } else {

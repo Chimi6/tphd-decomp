@@ -1020,6 +1020,7 @@ void daAlink_c::setGetItemFace(u16 i_itemNo) {
         || i_itemNo == dItemNo_UTAWA_HEART_e
         || i_itemNo == dItemNo_WEAR_ZORA_e
         || i_itemNo == dItemNo_WALLET_LV3_e
+        || i_itemNo == dItemNo_NOENTRY_218_e  // HD: new
         || (i_itemNo >= dItemNo_BOOMERANG_e && i_itemNo <= dItemNo_W_HOOKSHOT_e)
         || i_itemNo == dItemNo_FISHING_ROD_1_e
         || i_itemNo == dItemNo_ARROW_LV3_e
@@ -1087,7 +1088,7 @@ void daAlink_c::setShapeAngleToTalkActor() {
             (partner_name != fpcNm_Tag_Mwait_e || !static_cast<daTagMwait_c*>(partner_p)->checkEndMessage()) &&
             (partner_name != fpcNm_Tag_Mhint_e || !static_cast<daTagMhint_c*>(partner_p)->checkNoAttention()) &&
             (partner_name != fpcNm_Tag_Mstop_e || !static_cast<daTagMstop_c*>(partner_p)->checkNoAttention()) &&
-            partner_name != fpcNm_MIDNA_e)
+            partner_name != fpcNm_Obj_WindStone_e && partner_name != fpcNm_MIDNA_e)
         {
             s16 target;
             if (partner_name == fpcNm_Tag_Mhint_e || partner_name == fpcNm_Tag_Mstop_e) {
@@ -1248,7 +1249,7 @@ BOOL daAlink_c::checkRestartDead(int i_dmgAmount, BOOL i_checkZoraMag) {
     i_dmgAmount *= (int)damageMagnification(i_checkZoraMag, 1);
 
     if (mProcID != PROC_DEAD && i_dmgAmount >= dComIfGs_getLife() && !checkMagicArmorNoDamage() &&
-        !dComIfGs_checkBottle(dItemNo_FAIRY_e))
+        (!dComIfGs_checkBottle(dItemNo_FAIRY_e) || dComIfG_getHdTrial() != NULL))
     {
         onNoResetFlg2(FLG2_FORCE_GAMEOVER);
         procCoDeadInit(0);
@@ -1306,7 +1307,9 @@ BOOL daAlink_c::checkDeadAction(int param_0) {
 
                 return commonFallInit(1);
             }
-        } else if (dComIfGs_getLife() == 0 && !checkResetFlg0(RFLG0_UNK_400) && dComIfGs_checkBottle(dItemNo_FAIRY_e)) {
+        } else if (dComIfGs_getLife() == 0 && !checkResetFlg0(RFLG0_UNK_400) && dComIfGs_checkBottle(dItemNo_FAIRY_e) &&
+                   dComIfG_getHdTrial() == NULL)
+        {
             makeFairy(&current.pos, 0);
             dComIfGs_setBottleItemIn(dItemNo_FAIRY_e, dItemNo_EMPTY_BOTTLE_e);
         }
@@ -4096,7 +4099,7 @@ BOOL daAlink_c::checkLv7DungeonShop() {
     return checkStageName("D_MN07") && dComIfGp_roomControl_getStayNo() == 16;
 }
 
-int daAlink_c::procDungeonWarpReadyInit() {
+int daAlink_c::procDungeonWarpReadyInit(int i_type) {
     if (!dComIfGp_event_compulsory(this, NULL, -1)) {
         return 0;
     }
@@ -4106,7 +4109,7 @@ int daAlink_c::procDungeonWarpReadyInit() {
         id = fopAcM_create(fpcNm_OBJ_TKS_e, 0, &current.pos, fopAcM_GetRoomNo(this), &shape_angle,
                            NULL, -1);
     } else {
-        id = fopAcM_create(fpcNm_NPC_TKC_e, 2, &current.pos, fopAcM_GetRoomNo(this), &shape_angle,
+        id = fopAcM_create(fpcNm_NPC_TKC_e, i_type, &current.pos, fopAcM_GetRoomNo(this), &shape_angle,
                            NULL, -1);
     }
 
@@ -4116,12 +4119,23 @@ int daAlink_c::procDungeonWarpReadyInit() {
 
     mDemo.setSpecialDemoType();
     commonProcInit(PROC_DUNGEON_WARP_READY);
-    setSingleAnimeBase(ANM_TRADE_ITEM_PULL_OUT);
+
+    if (i_type == 5) {
+        // HD: without an item in the hand, also as a wolf
+        if (checkWolf()) {
+            setSingleAnimeWolfBaseSpeed(WANM_WAIT, 1.6f, 3.0f);
+        } else {
+            setSingleAnimeBaseSpeed(ANM_WAIT, 1.0f, 4.0f);
+        }
+    } else {
+        setSingleAnimeBase(ANM_TRADE_ITEM_PULL_OUT);
+        keepItemData();
+    }
+
     mNormalSpeed = 0.0f;
     current.angle.y = shape_angle.y;
     field_0x32cc = id;
     mProcVar2.field_0x300c = 0;
-    keepItemData();
 
     return 1;
 }

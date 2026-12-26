@@ -2870,7 +2870,7 @@ public:
     int procMasterSwordPullInit();
     int procMasterSwordPull();
     static BOOL checkLv7DungeonShop();
-    int procDungeonWarpReadyInit();
+    int procDungeonWarpReadyInit(int i_type);
     int procDungeonWarpReady();
     int procDungeonWarpInit();
     int procDungeonWarp();
@@ -3019,6 +3019,8 @@ public:
     int procWolfAutoJump();
     int procWolfFallInit(int, f32 i_morf);
     int procWolfFall();
+    void startWolfLockHitCount();
+    int endWolfLockHitCount();
     int procWolfLandInit();
     int procWolfLand();
     int procWolfSitInit(int);
@@ -3586,7 +3588,7 @@ public:
         return mEquipItem == dItemNo_COPY_ROD_e && checkUpperAnime(dRes_ID_ALANM_BCK_BOOMWAIT_e);
     }
     BOOL checkCanoeFishingWaitAnime() const {
-        return checkUpperAnime(dRes_ID_ALANM_BCK_CANOEREELINGR_e) || checkUpperAnime(dRes_ID_ALANM_BCK_WAITFISHR_e);
+        return checkUpperAnime(dRes_ID_ALANM_BCK_CANOEREELING_e) || checkUpperAnime(dRes_ID_ALANM_BCK_WAITFISH_e);
     }
     BOOL checkCopyRodControllAnime() const { return checkUpperAnime(dRes_ID_ALANM_BCK_RODD_e); }
     BOOL checkWolfHeadDamageAnime() const { return checkUpperAnime(dRes_ID_ALANM_BCK_WL_DAM_e); }

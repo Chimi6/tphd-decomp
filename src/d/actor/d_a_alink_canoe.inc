@@ -1154,15 +1154,13 @@ int daAlink_c::procCanoeFishingWait() {
     daPy_frameCtrl_c* framectrl0 = &mUnderFrameCtrl[0];
 
     if (mProcVar2.field_0x300c != 0) {
+        // HD: the rod is not exchanged first
         if (checkNoResetFlg1(FLG1_FISHING_ROD_CASTING_END)) {
             mProcVar2.field_0x300c = 0;
-            setUpperAnimeBase(dRes_ID_ALANM_BCK_CHANGEROD_e);
-        }
-    } else if (checkExchangeRodAnime()) {
-        if (checkAnmEnd(framectrl2)) {
-            procCanoeFishingReelInit();
-        } else if (framectrl2->getFrame() >= 8.0f) {
-            mItemVar0.field_0x3018 = 0;
+
+            if (!checkEndResetFlg0(ERFLG0_FISHING_ROD_REEL_END)) {
+                procCanoeFishingReelInit();
+            }
         }
     } else if (!checkNextActionCanoe() && checkCanoeFishingWaitAnime()) {
         if (mProcVar0.field_0x3008 == 0) {
@@ -1268,10 +1266,6 @@ int daAlink_c::procCanoeFishingGet() {
     if (checkUnderMove0BckNoArc(ANM_CANOE_RELEASE)) {
         if (checkAnmEnd(framectrl)) {
             procCanoeFishingWaitInit();
-        } else if (framectrl->getFrame() >= 65.0f) {
-            mItemVar0.field_0x3018 = 1;
-            mLeftHandIndex = 4;
-            mRightHandIndex = 5;
         } else if (framectrl->getFrame() >= 29.0f) {
             mRightHandIndex = 0xFE;
         }
@@ -1658,6 +1652,8 @@ int daAlink_c::procFishingCast() {
         mFishGetFace = 0;
     }
 
+    mUseButtonFlags |= (u8)(1 << 3);
+
     if (checkEndResetFlg0(ERFLG0_FISHING_HIT) && mItemMode != 0xFF) {
         mItemMode = 0xFF;
         dComIfGs_setBaitItem(0xFF);
@@ -1669,9 +1665,15 @@ int daAlink_c::procFishingCast() {
         }
     }
 
+    // HD: the cast ends when the rod is no longer on a button
+    if (checkItemSetButton(0x108) == MAX_SELECT_ITEM) {
+        offNoResetFlg2(FLG2_FISHING_CAST_WAIT);
+    }
+
     if (!checkNoResetFlg2(FLG2_FISHING_CAST_WAIT)) {
         resetUpperAnime(UPPER_2, -1.0f);
         onEndResetFlg0(ERFLG0_UNK_1000);
+        doTriggerKeep();
         return checkWaitAction();
     }
 

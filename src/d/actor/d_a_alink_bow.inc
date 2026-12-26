@@ -199,7 +199,8 @@ void daAlink_c::changeArrowType() {
 }
 
 BOOL daAlink_c::cancelBowMoveRideNotAtn() {
-    return checkModeFlg(0x400) && checkAttentionLock() && mTargetedActor == NULL;
+    // HD: never
+    return FALSE;
 }
 
 BOOL daAlink_c::cancelBowMove() {
@@ -267,12 +268,21 @@ BOOL daAlink_c::checkUpperItemActionBow() {
     daPy_frameCtrl_c* frameCtrl_p = &mUpperFrameCtrl[2];
 
     if (mEquipItem == dItemNo_PACHINKO_e) {
-        static const Vec slingLocalPos = {10.0f, 10.0f, 0.0f};
-        mDoMtx_multVec(getLeftItemMatrix(), &slingLocalPos, &mHeldItemRootPos);
+        mDoMtx_multVecZero(getLeftItemMatrix(), &mHeldItemRootPos);
     }
 
     if (checkBowChargeWaitAnime()) {
         daArrow_c* arrow_p = (daArrow_c*)mItemAcKeep.getActor();
+
+        // HD: a touch next to the item buttons puts the arrow back
+        if (mItemVar0.field_0x3018 == 0 && mSight.checkTouchAim()) {
+            if (mEquipItem != dItemNo_PACHINKO_e) {
+                deleteArrow();
+                cancelItemUseQuake(0);
+            }
+            setBowReadyAnime();
+            return 1;
+        }
 
         if (mEquipItem != dItemNo_PACHINKO_e) {
             if (field_0x301c > 0) {
@@ -322,6 +332,11 @@ BOOL daAlink_c::checkUpperItemActionBow() {
                 if (arrow_p != NULL) {
                     u32 sound;
                     int vibmode;
+
+                    // HD: the arrow flies to what the sight points at
+                    if (mSight.getDrawFlg() && mSight.field_0x81 != 0 && !dComIfGp_checkPlayerStatus0(0, 0x200000)) {
+                        arrow_p->setAimPos(*mSight.getPosP());
+                    }
 
                     if (field_0x301c != 0) {
                         arrow_p->setShoot();
@@ -390,6 +405,8 @@ BOOL daAlink_c::checkUpperItemActionBow() {
             dComIfGp_clearPlayerStatus0(0, 0x1040);
             return 1;
         }
+
+        mSight.checkTouchAim();
 
         if (mItemMode == 0 && (itemButton() || mItemVar0.field_0x3018 != 0) && checkReadyItem() &&
             (field_0x30a4 == 0 || field_0x301e != 1))
