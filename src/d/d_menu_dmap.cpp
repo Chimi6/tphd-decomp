@@ -181,7 +181,7 @@ void dMenu_DmapBg_c::mapScreenInit() {
     mpBlack = NULL;
     #endif
     
-    mMapScreen[1]->search(MULTI_CHAR('poecnt_n'))->hide();
+    mMapScreen[0]->search(MULTI_CHAR('poecnt_n'))->hide();
     mMapScreen[0]->search(MULTI_CHAR('map_icon'))->hide();
     mMapScreen[0]->search(MULTI_CHAR('map_aria'))->hide();
     mMapScreen[0]->search(MULTI_CHAR('n_all'))->hide();
@@ -366,10 +366,10 @@ void dMenu_DmapBg_c::buttonIconScreenInit() {
 
     mpButtonAB[0]->paneTrans(-22.3f, 15.6f);
     mpButtonAB[0]->getPanePtr()->scale(1.3f, 1.3f);
-    mpButtonText[0]->paneTrans(-22.3f, 19.1f);
-    mpButtonText[0]->getPanePtr()->scale(1.3f, 1.3f);
-    mpButtonAB[1]->paneTrans(-24.9f, 12.3f);
-    mpButtonAB[1]->getPanePtr()->scale(1.1f, 1.1f);
+    mpButtonAB[1]->paneTrans(-22.3f, 19.1f);
+    mpButtonAB[1]->getPanePtr()->scale(1.3f, 1.3f);
+    mpButtonText[0]->paneTrans(-24.9f, 12.3f);
+    mpButtonText[0]->getPanePtr()->scale(1.1f, 1.1f);
     mpButtonText[1]->paneTrans(-27.5f, 19.1f);
     mpButtonText[1]->getPanePtr()->scale(1.1f, 1.1f);
 
@@ -494,10 +494,10 @@ void dMenu_DmapBg_c::deleteExplain() {
         delete mpItemExplain;
         mpItemExplain = NULL;
         mDoExt_setCurrentHeap(prevHeap);
-
-        field_hd_0xd3c[0]->show();
-        field_hd_0xd3c[1]->show();
     }
+
+    field_hd_0xd3c[0]->show();
+    field_hd_0xd3c[1]->show();
 }
 
 void dMenu_DmapBg_c::baseScreenInit() {
@@ -1704,7 +1704,9 @@ void dMenu_Dmap_c::iconMoveCalc() {
         Vec local_54 = field_0x14c[1];
         Vec local_78 = mIconBossPos[iVar7]->getGlobalVtxCenter(true, 0);
         mStayIcon[1]->paneTrans(local_78.x - local_54.x, local_78.y - local_54.y);
-        mStayIcon[1]->scale(xscale, yscale);
+        // HD: in the size of the floor the boss is on
+        f32 boss_scale = mSelFloor[iVar7]->getPanePtr()->getScaleX();
+        mStayIcon[1]->scale(boss_scale, boss_scale);
     }
 }
 
@@ -2173,14 +2175,6 @@ bool dMenu_Dmap_c::isOpen() {
     }
     
     field_0x10c = temp_f31;
-
-    if (m_process == 0) {
-        Vec sp2C = field_0x7c[field_0x177]->getGlobalVtxCenter(true, 0);
-        mpDrawBg->mpDrawCursor->setPos(sp2C.x + field_0x104, sp2C.y, field_0x7c[field_0x177]->getPanePtr(), 0);
-    } else {
-        Vec sp20 = mSelFloor[getDefaultCurFloorPos()]->getGlobalVtxCenter(true, 0);
-        mpDrawBg->mpDrawCursor->setPos(sp20.x + field_0x104, sp20.y, mSelFloor[getDefaultCurFloorPos()]->getPanePtr(), 1);
-    }
 
     if (field_0x164 >= display_frame_num) {
         field_0x164 = undisplay_frame_num;
