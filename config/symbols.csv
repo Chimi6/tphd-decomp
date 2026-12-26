@@ -3844,8 +3844,6 @@ address,file,name
 02B65A44,,_Z19J3DGDSetFogRangeAdjhtP14_GXFogAdjTable
 02B5D198,,_ZN12J3DModelDataC2Ev
 02B5D644,,_ZN12J3DModelData10indexToPtrEv
-02B5D238,,_ZNK12J3DModelData18syncJ3DSysPointersEv
-02B5D264,,_ZNK12J3DModelData15syncJ3DSysFlagsEv
 02B5D320,,_ZN12J3DModelData18simpleCalcMaterialEtPA4_f
 02B5DC18,,_ZN12J3DMtxBuffer12createAnmMtxEP12J3DModelData
 02B5DC78,,_ZN12J3DMtxBuffer23createWeightEnvelopeMtxEP12J3DModelData
@@ -4088,3 +4086,6 @@ address,file,name
 02BCEC74,,_ZNK22J3DMaterialFactory_v2111newTexCoordEii
 02BCEF68,,_ZNK22J3DMaterialFactory_v2112newAlphaCompEi
 02BCF3F4,,_ZNK22J3DMaterialFactory_v2111newTevColorEii
+02B98F64,,_Z16JMAMTXApplyScalePA4_KfPA4_ffff
+02B5D238,,_ZNK12J3DModelData15syncJ3DSysFlagsEv
+02B5D264,,_ZNK12J3DModelData18syncJ3DSysPointersEv
