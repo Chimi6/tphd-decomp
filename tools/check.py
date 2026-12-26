@@ -25,7 +25,7 @@ from rpx import R_REL24, ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 48  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 49  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport", "_Z9JUTReportiiPKcz", "printf",
             "__cxa_atexit"}  # debug messages, and destructors the game never gets to: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen", "strchr", "strncmp", "strncpy", "memcmp"}  # done by the engine itself: often built into the caller
@@ -140,7 +140,7 @@ def compile_unit(path, extra=()):
         pass
     first = [os.path.join(ROOT, i) for i in ("include", "src", "include/revolution", "libs/JSystem/include")]
     src = os.path.join(ROOT if mine else refbuild.TP, path)
-    r = subprocess.run([*refbuild.CLANG, *refbuild.arguments(path, refbuild.VERSION, first), "-g", "-DTPHD=1", *extra,
+    r = subprocess.run([*refbuild.CLANG, *refbuild.arguments(path, refbuild.VERSION, first), "-g", "-DTPHD=1", "-fwrapv-pointer", *extra,
                         "-MD", "-MF", out + ".d", "-S", "-emit-llvm", src, "-o", out + ".ll"], cwd=refbuild.TP, capture_output=True, text=True, errors="replace")
     if r.returncode:
         raise SystemExit("does not compile: " + path + "\n" + "\n".join(
@@ -626,13 +626,15 @@ class Unit:
                 lines.append(f"builtin {self.where[n]:X} {n}")
         for n, (kinds, ret, size_, g, f, outs, less) in self.sigs.items():
             if n in self.where and n not in RUNTIME:
-                back = 5 if ret == "v" and (re.search(r"C[12]E", n) or jumps.get(self.where[n], self.where[n]) in KEEPS) else 1 if ret == "v" else 2 if ret == "f" else 4 if size_ == 8 or size_ > 104 else 3
+                back = 5 if ret == "v" and re.search(r"C[12]E", n) else 6 if ret == "v" and jumps.get(self.where[n], self.where[n]) in KEEPS else 1 if ret == "v" else 2 if ret == "f" else 4 if size_ == 8 or size_ > 104 else 3
                 at = jumps.get(self.where[n], self.where[n])
                 uses, slot = USES.get(at, 0xFFFF), 0
                 for x in kinds:  # a 64-bit argument starts at an odd register: the one before it holds nothing
                     if x == "l" and slot & 1:
                         uses, slot = uses & ~(1 << slot), slot + 1
                     slot += {"l": 2, "f": 0, "d": 0}.get(x, 1)
+                if "panic" in n:  # its texts name the source file, with the path of whoever built it
+                    g = f = uses = 0
                 lines.append(f"sig {at:X} {g} {f} {less} {back} {uses} " + " ".join(f"{r} {z}" for r, z in outs if z))
         lines += [f"gap {x:X} {y:X}" for x, y in self.gaps]
         lines += [f"object {self.base[q] + v:X} {z:X}" for n, q, v, z, kind, _ in self.obj.symbols if kind == 1 and z and q in self.base]
