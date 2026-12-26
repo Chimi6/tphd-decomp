@@ -5370,7 +5370,7 @@ bool dCamera_c::lockonCamera(s32 param_0) {
     f32 sp160;
     cSAngle ang6 = ang3 - ang2;
     curveWeight = mCamSetup.CurveWeight();
-    f32 sp15C;
+    f32 sp15C = 0.0f;
     f32 sp158 = mPadInfo.mCStick.mLastPosX;
     if (mCamParam.Flag(param_0, 0x40)) {
         sp158 = 0.0f;
@@ -5930,7 +5930,8 @@ bool dCamera_c::talktoCamera(s32 param_0) {
             talk->field_0x4 = attentionPos(speaker);
             talk->field_0x4.y -= 35.0f;
             f32 fVar36 = talk->field_0x30.U() - talk->field_0x28.U() > cSAngle::_0 ? -40.0f : 40.0f;
-            talk->field_0x28.U(cSAngle(fVar36) + directionOf(listener));
+            cSAngle listener_dir = directionOf(listener);
+            talk->field_0x28.U(cSAngle(fVar36) + listener_dir);
             talk->field_0x28.V(cSAngle(10.0f));
             talk->field_0x28.R(200.0f);
             talk->field_0x10 = talk->field_0x4 + talk->field_0x28.Xyz();
@@ -6037,11 +6038,13 @@ bool dCamera_c::talktoCamera(s32 param_0) {
 
         if (mCurCamStyleTimer == 0) {
             if (!sp59) {
-                talk->field_0x28.U(cSAngle(15.0f) + directionOf(listener));
+                cSAngle listener_dir = directionOf(listener);
+                talk->field_0x28.U(cSAngle(15.0f) + listener_dir);
                 talk->field_0x28.V(cSAngle(5.0f));
                 talk->field_0x28.R(140.0f);
             } else {
-                talk->field_0x28.U(cSAngle(30.0f) + directionOf(listener));
+                cSAngle listener_dir = directionOf(listener);
+                talk->field_0x28.U(cSAngle(30.0f) + listener_dir);
                 talk->field_0x28.V(cSAngle(25.0f));
                 talk->field_0x28.R(180.0f);
             }
@@ -7014,7 +7017,8 @@ bool dCamera_c::talktoCamera(s32 param_0) {
         cSGlobe sp4C8 = sp1340;
         sp4C8.U(sp4C8.U() + directionOf(actor1_sp374));
         mViewCache.mCenter = attentionPos(actor1_sp374) + sp4C8.Xyz();
-        mViewCache.mDirection.Val(140.0f, cSAngle(-20.0f), cSAngle(-40.0f) + directionOf(actor1_sp374));
+        cSAngle actor_dir = directionOf(actor1_sp374);
+        mViewCache.mDirection.Val(140.0f, cSAngle(-20.0f), cSAngle(-40.0f) + actor_dir);
         mStyleSettle.mFinished = true;
         mViewCache.mEye = mViewCache.mCenter + mViewCache.mDirection.Xyz();
         mViewCache.mFovy = 58.0f;
