@@ -11,7 +11,7 @@ mkdir -p "$out"
 cd "$out"
 if [ ! -d llvm ]; then
     git clone -q --depth 1 --branch "llvmorg-$version" --filter=blob:none --sparse https://github.com/llvm/llvm-project.git llvm
-    git -C llvm sparse-checkout set clang/lib/AST clang/lib/CodeGen clang/tools/driver
+    git -C llvm sparse-checkout set clang/lib/AST clang/lib/CodeGen clang/lib/Sema clang/tools/driver
 fi
 git -C llvm checkout -q .
 rm -f llvm/clang/lib/CodeGen/GhsLayout.h
@@ -26,7 +26,7 @@ int main(int argc, char **argv) {
 }
 X
 flags="-O2 -DNDEBUG -fno-exceptions -w $("$LLVM/bin/llvm-config" --cppflags) -std=c++17 -Illvm/clang/lib/CodeGen -Illvm/clang/lib/AST"
-src="main.cpp $(ls llvm/clang/tools/driver/*.cpp) llvm/clang/lib/AST/RecordLayoutBuilder.cpp llvm/clang/lib/AST/VTableBuilder.cpp"
+src="main.cpp $(ls llvm/clang/tools/driver/*.cpp) llvm/clang/lib/AST/RecordLayoutBuilder.cpp llvm/clang/lib/AST/VTableBuilder.cpp llvm/clang/lib/Sema/JumpDiagnostics.cpp"
 for f in $(git -C llvm diff --name-only -- clang/lib/CodeGen | sed -n "s,.*/\([A-Za-z]*\)\.cpp,\1,p"); do src="$src llvm/clang/lib/CodeGen/$f.cpp"; done
 echo "$src" | tr ' ' '\n' | xargs -P 6 -I{} sh -c 'c++ '"$flags"' -c {} -o $(basename {} .cpp).o'
 libs=$(ls "$LLVM"/lib/libclang[A-Z]*.a)
