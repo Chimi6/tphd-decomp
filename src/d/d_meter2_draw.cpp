@@ -3445,7 +3445,7 @@ void dMeter2Draw_c::setButtonIconMidonaAlpha(u32 param_0) {
             var_f29 = 0.0f;
         } else if (!dMeter2Info_isUseButton(0x800)) {
             var_f29 = g_drawHIO.mButtonXYItemDimAlpha / 255.0f;
-        } else if (isEmphasisZ() && !(param_0 & 0x40000000) && temp_f31 > 0.0f) {
+        } else if (isEmphasisZ() && !(param_0 & 0x40000000)) {
             if (field_0x854 == 0.0f) {
                 field_0x854 = 18.0f;
             }
