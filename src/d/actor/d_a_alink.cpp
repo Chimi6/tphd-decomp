@@ -96,6 +96,8 @@ static const f32 l_boardSlopeRowAngleMin = 2000.0f;
 
 static const char l_arcName[] = "Alink";
 
+void mDoLib_cursorTo2D(f32* io_x, f32* io_y);  // new in HD
+
 // HD: the actions of the input map that the player asks for
 static dInputAction_c l_playerMovementAction;
 static dInputAction_c l_swordAction;

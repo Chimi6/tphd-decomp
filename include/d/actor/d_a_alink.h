@@ -251,6 +251,7 @@ const int dItemNo_GHOST_LANTERN_e = dItemNo_NOENTRY_232_e;  // new in HD
 
 class daAlink_c : public daPy_py_c {
 public:
+
     enum daAlink_ANM {
         /* 0x000 */ ANM_ATN_RETURN_FROM_WALK,
         /* 0x001 */ ANM_ATN_RETURN_FROM_RUN,
@@ -4484,7 +4485,7 @@ public:
     /* 0x032D0 */ u32 field_0x32d0;
     /* 0x032D4 */ u32 field_0x32d4;
     /* 0x032D8 */ firePointEff_c field_0x32d8[4];
-    /* 0x0341C */ u8 field_hd_0x341c;  // from here to 0x3457: new in HD
+    /* 0x0341C */ u8 mAimStartTimer;  // from here to 0x3457: new in HD
     /* 0x0341D */ u8 mSpinDirection;  // of the turned stick: 2 is none
     /* 0x0341E */ u8 field_hd_0x341e;
     /* 0x0341F */ u8 field_hd_0x341f;
@@ -4497,12 +4498,12 @@ public:
     /* 0x0342E */ s16 field_hd_0x342e;
     /* 0x03430 */ u16 mCutTurnWaitTimer;
     /* 0x03432 */ s16 field_hd_0x3432;
-    /* 0x03434 */ u32 field_hd_0x3434;
+    /* 0x03434 */ u32 mSightDepth;
     /* 0x03438 */ u32 mHdTrigger;  // BTN_A for the shield bash
     /* 0x0343C */ u32 mHdButton;
     /* 0x03440 */ BOOL mSwordTrigger;
     /* 0x03444 */ int field_hd_0x3444;
-    /* 0x03448 */ f32 field_hd_0x3448;
+    /* 0x03448 */ f32 mSightDistance;
     /* 0x0344C */ cXyz field_hd_0x344c;
     /* 0x03398 */ f32 mNormalSpeed;
     /* 0x0339C */ f32 mSpeedModifier;

@@ -2760,3 +2760,8 @@ address,file,name
 02015FB0,,_ZL34daAlink_ghostLanternModelCallBackP8J3DJointi
 02088FC0,,_ZN9daAlink_c19preGhostLanternDrawEv
 100D5E38,,_ZZN9daAlink_c8setLightEvE12isGhostLight
+028D7500,,_Z23dCam_getControledAngleYP12camera_class
+02091BC0,,_ZN9daAlink_c15checkBodyAngleXEs
+02AF4A94,,_Z17mDoLib_cursorTo2DPfS_
+02015500,src/d/actor/d_a_alink.cpp,_ZN13dInputState_c8getStickEv
+02AEDD94,,_Z13mDoLib_2Dto3DfffP3Vec
