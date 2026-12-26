@@ -30,11 +30,6 @@ public:
 class dMeter2_c : public msg_class {
 public:
     enum {
-        /* 0x2 */ ARROW_MAX = 2,
-        /* 0x3 */ PACHINKO_MAX,
-    };
-
-    enum {
         /* 0x0 */ X_ITEM,
         /* 0x1 */ X_STATUS,
         /* 0x2 */ R_ITEM,  // HD: new
@@ -48,6 +43,8 @@ public:
     int _draw();
     int _delete();
     int emphasisButtonDelete();
+    void changeItemButtons();  // HD: new
+    void setEmphasisButton(int, u8, u8, bool);  // HD: new
     void setLifeZero();
     void checkStatus();
     void moveLife();
@@ -58,6 +55,7 @@ public:
     void moveKey();
     void moveButtonA();
     void moveButtonB();
+    void moveButtonTouch();  // HD: new
     void moveButtonR();
     void moveButtonZ();
     void moveButton3D();
@@ -66,6 +64,7 @@ public:
     void moveButtonXY();
     void moveButtonCross();
     void moveTouchSubMenu();
+    void alphaAnimeTouchSubMenu();  // HD: new
     void moveSubContents();
     void move2DContents();
     void checkSubContents();
@@ -150,7 +149,7 @@ private:
     /* 0x1BA */ s16 mKeyNum;
     /* 0x1BC */ s16 field_0x1b4;
     /* 0x1BE */ u16 mSubContentsStringType;
-    /* 0x1C0 */ u16 field_0x1b8[5];
+    /* 0x1C0 */ u16 mTouchString[5];
     /* 0x1CA */ u8 mLightDropNum;
     /* 0x1CB */ u8 mNeedLightDropNum;
     /* 0x1CC */ u8 mDoStatus;
@@ -248,7 +247,9 @@ private:
     /* 0x2E4 */ f32 field_0x2cc;
     /* 0x2E8 */ f32 mButtonBPosX;
     /* 0x2EC */ f32 mButtonBPosY;
-    /* 0x2F0 */ u8 field_0x2d8[0xC];
+    /* 0x2F0 */ f32 field_0x2d8;
+    /* 0x2F4 */ f32 field_0x2dc;
+    /* 0x2F8 */ f32 field_0x2e0;
     /* 0x2FC */ f32 mButtonATalkScale[2];
     /* 0x304 */ f32 field_0x2ec[2];
     /* 0x30C */ f32 mItemBBaseScale[2];
@@ -257,7 +258,9 @@ private:
     /* 0x324 */ f32 mButtonBFontScale;
     /* 0x328 */ f32 mButtonBFontPosX;
     /* 0x32C */ f32 mButtonBFontPosY;
-    /* 0x330 */ u8 field_0x318[0xC];
+    /* 0x330 */ f32 field_0x318;
+    /* 0x334 */ f32 field_0x31c;
+    /* 0x338 */ f32 field_0x320;
     /* 0x33C */ f32 field_0x324;
     /* 0x340 */ f32 field_0x328;
     /* 0x344 */ f32 field_0x32c;
@@ -322,7 +325,11 @@ private:
     /* 0x46C */ f32 mButtonCrossONPosX;
     /* 0x470 */ f32 mButtonCrossONPosY;
     /* 0x474 */ f32 mButtonCrossTextScale;
-    /* 0x478 */ u8 field_0x460[0x5C];
+    /* 0x478 */ u8 field_0x460[0x14];
+    /* 0x48C */ f32 mTouchAreaAlpha[5];
+    /* 0x4A0 */ f32 mTouchAreaPosX[5];
+    /* 0x4B4 */ f32 mTouchAreaPosY[5];
+    /* 0x4C8 */ u8 field_0x4b0[0xC];
     /* 0x4D4 */ u8 field_0x4bc;
     /* 0x4D5 */ u8 field_0x4bd;
 };

@@ -74,3 +74,13 @@ address,file,name
 02A1E304,,_ZN9dMeter2_c21alphaAnimeButtonCrossEv
 02A211D4,,_ZN9dMeter2_c16moveTouchSubMenuEv
 02A225E4,,_ZN9dMeter2_c12isArrowEquipEv
+02A207EC,,_ZN9dMeter2_c15moveButtonTouchEv
+02A243C0,,_ZN9dMeter2_c17changeItemButtonsEv
+02A25C88,,_ZN13dMeter2Draw_c8drawLifeEssff
+02A2A828,,_ZN13dMeter2Draw_c11drawButtonREhhbb
+02A36024,,_ZN13dMeter2Draw_c11drawItemNumEhf
+02A3621C,,_ZN13dMeter2Draw_c16drawKanteraMeterEhf
+02AC89E8,,_Z23dTimer_createStockTimerv
+02A210DC,,_ZN9dMeter2_c22alphaAnimeTouchSubMenuEv
+02A4B26C,,_ZN14dMeterHaihai_cC1Eh
+02A38044,,_Z31dMeter2Info_is2DActiveTouchAreav
