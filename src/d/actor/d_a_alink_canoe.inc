@@ -1131,7 +1131,6 @@ int daAlink_c::procCanoeFishingWaitInit() {
     mUpperFrameCtrl[2].setFrame(frame);
     getNowAnmPackUpper(UPPER_2)->setFrame(frame);
 
-    mItemVar0.field_0x3018 = 1;
     setSyncCanoePos();
 
     mProcVar2.field_0x300c = 0;
@@ -1635,13 +1634,12 @@ int daAlink_c::procFishingCastInit() {
 
     setSingleAnimeBaseSpeed(ANM_WAIT, mpHIO->mMove.m.mWaitAnmSpeed, 3.0f);
     setUpperAnimeBase(dRes_ID_ALANM_BCK_WAITFISH_e);
-    field_0x2f96 = 0xFE;
-    field_0x2f97 = 8;
+    field_0x2f96 = 2;
+    field_0x2f97 = 0xFE;
     mNormalSpeed = 0.0f;
 
     mProcVar2.field_0x300c = 0;
     mProcVar3.field_0x300e = 0;
-    mItemVar0.field_0x3018 = 1;
 
     if (checkFishingRodItem(mEquipItem)) {
         onNoResetFlg2(FLG2_FISHING_CAST_WAIT);

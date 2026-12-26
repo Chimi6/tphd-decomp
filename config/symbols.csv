@@ -2391,7 +2391,7 @@ address,file,name
 0206BC48,,_ZN9daAlink_c13setDashDamageEv
 0206BCF0,,_ZN9daAlink_c17checkDamageActionEv
 0206D59C,,_ZN9daAlink_c25checkBoomerangCatchActionEv
-0206D670,,_ZN9daAlink_c21checkItemButtonChangeEv
+0206D670,,_ZN9daAlink_c13checkComboCntEv
 0206F0B0,,_ZN9daAlink_c13checkComboCntEv
 0206F1F8,,_ZN9daAlink_c14setShieldGuardEv
 0206F300,,_ZN9daAlink_c17checkCutFastReadyEv

@@ -505,16 +505,16 @@ BOOL daAlink_c::checkHookshotReadyMaterialOffMode() const {
 
 void daAlink_c::setHookshotReadyMaterial() {
     if (checkNoResetFlg2(FLG2_UNK_80000) || checkCasualWearFlg()) {
-        mFallVoiceInit = 0;
+        mProcVar5.field_0x3012 = 0;
     } else if (checkZoraWearFlg()) {
         field_0x32cc = 0x37B;
-        mFallVoiceInit = 14;
+        mProcVar5.field_0x3012 = 14;
     } else if (checkMagicArmorWearFlg()) {
         field_0x32cc = 0xC80;
-        mFallVoiceInit = 13;
+        mProcVar5.field_0x3012 = 13;
     } else {
         field_0x32cc = 0x11C47;
-        mFallVoiceInit = 18;
+        mProcVar5.field_0x3012 = 18;
     }
 }
 

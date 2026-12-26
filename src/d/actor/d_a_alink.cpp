@@ -12056,31 +12056,30 @@ BOOL daAlink_c::checkRAction() {
 }
 
 BOOL daAlink_c::checkMoveDoAction() {
-    if (doTriggerLate()) {
-        if (dComIfGp_getDoStatus() == BUTTON_STATUS_JUMP) {
-            if (checkWolf()) {
-                return procWolfSideStepInit(0);
-            }
-
-            int direction = getDirectionFromShapeAngle();
-            if (field_0x2fb0 != 0 && direction != DIR_BACKWARD && checkSideRollAction(direction)) {
-                return true;
-            }
-
-            return procSideStepInit(direction);
+    if (getDoAction()->get()->checkTrig() && dComIfGp_getDoStatus() == BUTTON_STATUS_JUMP) {
+        if (checkWolf()) {
+            return procWolfSideStepInit(0);
         }
 
-        if (dComIfGp_getDoStatus() == BUTTON_STATUS_UNK_121) {
-            if (!checkAttentionLock() && checkInputOnR()) {
-                shape_angle.y = mMoveAngle;
-            }
-
-            return procFrontRollInit();
+        int direction = getDirectionFromShapeAngle();
+        if (field_0x2fb0 != 0 && direction != DIR_BACKWARD && checkSideRollAction(direction)) {
+            return true;
         }
 
-        if (dComIfGp_getDoStatus() == BUTTON_STATUS_DASH) {
-            return procWolfDashInit();
+        return procSideStepInit(direction);
+    }
+
+    // HD: the roll and the dash also take a button that was pressed a moment ago
+    if (dComIfGp_getDoStatus() == BUTTON_STATUS_UNK_121 && doTriggerLate()) {
+        if (!checkAttentionLock() && checkInputOnR()) {
+            shape_angle.y = mMoveAngle;
         }
+
+        return procFrontRollInit();
+    }
+
+    if (dComIfGp_getDoStatus() == BUTTON_STATUS_DASH && doTriggerLate()) {
+        return procWolfDashInit();
     }
 
     return false;
@@ -19746,7 +19745,7 @@ int daAlink_c::draw() {
 #else
             if (checkHookshotReadyMaterialOffMode()) {
 #endif
-                for (u16 i = 0; i < mFallVoiceInit; i++) {
+                for (u16 i = 0; i < mProcVar5.field_0x3012; i++) {
                     if (!(field_0x32cc & (1 << i))) {
                         field_0x064C->getMaterialNodePointer(i)->getShape()->hide();
                     }
@@ -19762,7 +19761,7 @@ int daAlink_c::draw() {
 #else
             if (checkHookshotReadyMaterialOffMode()) {
 #endif
-                for (u16 i = 0; i < mFallVoiceInit; i++) {
+                for (u16 i = 0; i < mProcVar5.field_0x3012; i++) {
                     if (!(field_0x32cc & (1 << i))) {
                         field_0x064C->getMaterialNodePointer(i)->getShape()->show();
                     }

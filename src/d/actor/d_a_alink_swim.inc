@@ -954,6 +954,7 @@ int daAlink_c::procSwimWaitInit(int param_0) {
     }
 
     commonProcInit(PROC_SWIM_WAIT);
+    field_0x32d0 = 0;
 
     if (param_0) {
         seStartMapInfo(Z2SE_AL_INTO_WATER);
