@@ -542,3 +542,4 @@ address,file,name
 101640AC,src/d/d_ev_camera.cpp,_ZZN9dCamera_c21fixedPositionEvCameraEvE10DefaultGap
 101640F8,src/d/d_ev_camera.cpp,_ZGVZN9dCamera_c18watchActorEvCameraEvE10DefaultGap
 101640B8,src/d/d_ev_camera.cpp,_ZZN9dCamera_c18watchActorEvCameraEvE10DefaultGap
+0264BD78,,_ZN15daNpcTksTsubo_cC1Ev
