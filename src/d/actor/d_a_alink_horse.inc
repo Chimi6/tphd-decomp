@@ -1512,8 +1512,8 @@ int daAlink_c::procHorseRide() {
 }
 
 int daAlink_c::procHorseGetOffInit(int param_0) {
-    static const Vec leftOffset = {75.0f, 102.0f, 6.224f};
-    static const Vec rightOffset = {-75.0f, 102.0f, 6.221f};
+    static cXyz const leftOffset(75.0f, 102.0f, 6.224f);
+    static cXyz const rightOffset(-75.0f, 102.0f, 6.221f);
 
     cXyz spC;
     commonProcInit(PROC_HORSE_GETOFF);

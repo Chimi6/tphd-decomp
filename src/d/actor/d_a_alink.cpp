@@ -5578,8 +5578,8 @@ void daAlink_c::setWindSpeed() {
 }
 
 void daAlink_c::setBodyPartPos() {
-    static Vec const localHeadCenter = {0.0f, -8.0f, 0.0f};
-    static Vec const localEye = {12.0f, -8.0f, 0.0f};
+    static cXyz const localHeadCenter(0.0f, -8.0f, 0.0f);
+    static cXyz const localEye(12.0f, -8.0f, 0.0f);
     static Vec const localHeadTop = {0.0f, -28.0f, 0.0f};
     static Vec const wlLocalHeadCenter = {0.0f, -5.0f, 0.0f};
     static Vec const wlLocalEye = {30.0f, -5.0f, 0.0f};
@@ -5666,10 +5666,8 @@ int daAlink_c::setRollJump(f32 i_speedH, f32 i_speedV, s16 i_angle) {
 }
 
 void daAlink_c::setAttentionPos() {
-    static Vec const normalOffset = {0.0f, 150.0f, 0.0f};
+    static cXyz const normalOffset(0.0f, 150.0f, 0.0f);
     static Vec const crawlOffset = {0.0f, 40.0f, 30.0f};
-    static Vec const crouchOffset = {0.0f, 95.0f, 0.0f};
-    static Vec const swimOffset = {0.0f, 14.0f, 0.0f};
 
     if (mProcID == PROC_METAMORPHOSE) {
         attention_info.position = field_0x34e0;
@@ -5716,49 +5714,54 @@ void daAlink_c::setAttentionPos() {
                 attention_info.position.y = current.pos.y + sp8.y;
             }
         }
-    } else if (mProcID == PROC_HOOKSHOT_FLY) {
-        attention_info.position = eyePos;
-    } else if (dComIfGp_checkPlayerStatus1(0, 0x02000000)) {
-        attention_info.position.set(current.pos.x + (100.0f * cM_ssin(shape_angle.y)), -50.0f + current.pos.y, current.pos.z + (100.0f * cM_scos(shape_angle.y)));
-    } else if (dComIfGp_checkPlayerStatus1(0, 0x10000)) {
-        attention_info.position.set(current.pos.x, -100.0f + current.pos.y, current.pos.z);
-    } else if (checkModeFlg(0x800)) {
-        attention_info.position = current.pos;
-    } else if (checkModeFlg(0x40) || mProcID == PROC_BOSS_BODY_HANG) {
-        mDoMtx_multVecZero(mpLinkHatModel->getBaseTRMtx(), &attention_info.position);
-    } else if (mProcID == PROC_ROLL_JUMP) {
-        mDoMtx_multVecZero(mpLinkModel->getBaseTRMtx(), &attention_info.position);
-        attention_info.position.y += 150.0f;
     } else {
-        const Vec* offset;
-        f32 pos_y;
-        if (checkModeFlg(0x800000)) {
-            offset = &crouchOffset;
-            pos_y = current.pos.y;
-        } else if (checkModeFlg(0x40000)) {
-            offset = &swimOffset;
-            pos_y = current.pos.y;
+        static cXyz const crouchOffset(0.0f, 95.0f, 0.0f);
+        static cXyz const swimOffset(0.0f, 14.0f, 0.0f);
+
+        if (mProcID == PROC_HOOKSHOT_FLY) {
+            attention_info.position = eyePos;
+        } else if (dComIfGp_checkPlayerStatus1(0, 0x02000000)) {
+            attention_info.position.set(current.pos.x + (100.0f * cM_ssin(shape_angle.y)), -50.0f + current.pos.y, current.pos.z + (100.0f * cM_scos(shape_angle.y)));
+        } else if (dComIfGp_checkPlayerStatus1(0, 0x10000)) {
+            attention_info.position.set(current.pos.x, -100.0f + current.pos.y, current.pos.z);
+        } else if (checkModeFlg(0x800)) {
+            attention_info.position = current.pos;
+        } else if (checkModeFlg(0x40) || mProcID == PROC_BOSS_BODY_HANG) {
+            mDoMtx_multVecZero(mpLinkHatModel->getBaseTRMtx(), &attention_info.position);
+        } else if (mProcID == PROC_ROLL_JUMP) {
+            mDoMtx_multVecZero(mpLinkModel->getBaseTRMtx(), &attention_info.position);
+            attention_info.position.y += 150.0f;
         } else {
-            if (mProcID == PROC_LAVA_RETURN) {
+            const Vec* offset;
+            f32 pos_y;
+            if (checkModeFlg(0x800000)) {
+                offset = &crouchOffset;
+                pos_y = current.pos.y;
+            } else if (checkModeFlg(0x40000)) {
                 offset = &swimOffset;
-            } else if (checkModeFlg(0x01000000)) {
-                offset = &crawlOffset;
+                pos_y = current.pos.y;
             } else {
-                offset = &normalOffset;
+                if (mProcID == PROC_LAVA_RETURN) {
+                    offset = &swimOffset;
+                } else if (checkModeFlg(0x01000000)) {
+                    offset = &crawlOffset;
+                } else {
+                    offset = &normalOffset;
+                }
+
+                pos_y = mpLinkModel->getBaseTRMtx()[1][3];
             }
 
-            pos_y = mpLinkModel->getBaseTRMtx()[1][3];
-        }
+            cMtx_multVecSR(mpLinkModel->getBaseTRMtx(), offset, &attention_info.position);
+            attention_info.position.x += current.pos.x;
+            attention_info.position.y += pos_y;
+            attention_info.position.z += current.pos.z;
 
-        cMtx_multVecSR(mpLinkModel->getBaseTRMtx(), offset, &attention_info.position);
-        attention_info.position.x += current.pos.x;
-        attention_info.position.y += pos_y;
-        attention_info.position.z += current.pos.z;
-
-        if (mProcID == PROC_CLIMB_MOVE_SIDE) {
-            attention_info.position.y = field_0x347c;
-        } else if (mProcID == PROC_SWIM_DIVE) {
-            attention_info.position.y = (field_0x3478 * attention_info.position.y) + (eyePos.y * (1.0f - field_0x3478));
+            if (mProcID == PROC_CLIMB_MOVE_SIDE) {
+                attention_info.position.y = field_0x347c;
+            } else if (mProcID == PROC_SWIM_DIVE) {
+                attention_info.position.y = (field_0x3478 * attention_info.position.y) + (eyePos.y * (1.0f - field_0x3478));
+            }
         }
     }
 
@@ -11704,27 +11707,8 @@ int daAlink_c::orderZTalk() {
     return 0;
 }
 
-int daAlink_c::checkNormalAction() {
-    int wall_grab_status = getWallGrabStatus();
-
-    if (wallGrabTrigger()) {
-        if (wall_grab_status == BUTTON_STATUS_GRAB) {
-            return procCoPushPullWaitInit(1);
-        }
-
-        if (wall_grab_status == BUTTON_STATUS_UNK_150 && searchFmChainPos()) {
-            if (checkWolf()) {
-                return procWolfChainUpInit();
-            } else {
-                return procFmChainUpInit();
-            }
-        }
-    }
-
-    if (orderTalk(TRUE)) {
-        return 1;
-    }
-
+// HD: what the action button does, apart from talking, walls and chains
+int daAlink_c::checkDoButtonAction() {
     if (mDoTriggerTimer >= 0) {
         if (dComIfGp_getDoStatus() == BUTTON_STATUS_UNK_137) {
             orderPeep();
@@ -11865,6 +11849,11 @@ int daAlink_c::checkNormalAction() {
         } else if (dComIfGp_getDoStatus() == BUTTON_STATUS_UNK_134) {
             return checkDoCutAction();
         } else if (dComIfGp_getDoStatus() == BUTTON_STATUS_HOWL) {
+            if (mPriActorOwn != NULL && fopAcM_GetName(mPriActorOwn) == fpcNm_Obj_WindStone_e) {
+                if (!static_cast<daWindStone_c*>(mPriActorOwn)->startHowl()) {
+                    return 0;
+                }
+            }
             return procWolfHowlDemoInit();
         } else if (dComIfGp_getDoStatus() == BUTTON_STATUS_SNIFF) {
             return procWolfGetSmellInit();
@@ -11882,6 +11871,30 @@ int daAlink_c::checkNormalAction() {
     }
 
     return 0;
+}
+
+int daAlink_c::checkNormalAction() {
+    if (getWallGrabStatus() == BUTTON_STATUS_GRAB && wallGrabTrigger()) {
+        return procCoPushPullWaitInit(1);
+    }
+
+    if (dComIfGp_getDoStatus() == BUTTON_STATUS_UNK_150 && doTriggerKeep()) {
+        if (checkWolf()) {
+            return procWolfChainUpInit();
+        } else {
+            return procFmChainUpInit();
+        }
+    }
+
+    if (orderTalk(TRUE)) {
+        return 1;
+    }
+
+    int result = checkDoButtonAction();
+    if (result) {
+        doTriggerKeep();
+    }
+    return result;
 }
 
 bool daAlink_c::checkReadyItem() {
@@ -14419,12 +14432,19 @@ BOOL daAlink_c::setItemActor() {
             fopAc_ac_c* actor;
             if (mEquipItem == dItemNo_NORMAL_BOMB_e) {
                 actor = dBomb_c::createNormalBombPlayer(&create_pos);
+            } else if (mEquipItem == dItemNo_POKE_BOMB_e && checkEndResetFlg2(ERFLG2_UNK_200)) {
+                // HD: a bombling is thrown at what Link aims at
+                actor = (fopAc_ac_c*)fopAcM_fastCreate(fpcNm_NBOMB_e, 19, &create_pos, -1, NULL, NULL, -1, NULL, NULL);
             } else {
                 actor = dBomb_c::createWaterBombPlayer(&create_pos);
             }
 
             if (actor != NULL) {
-                mActiveBombNum++;
+                if (mEquipItem == dItemNo_POKE_BOMB_e) {
+                    field_0x2fcf++;
+                } else {
+                    mActiveBombNum++;
+                }
                 setGrabItemActor(actor);
                 dComIfGp_addSelectItemNum(mSelectItemId, -1);
                 field_0x33e4 = 38.0f;
@@ -14976,6 +14996,8 @@ void daAlink_c::deleteEquipItem(BOOL i_isPlaySound, BOOL i_isDeleteKantera) {
         mpHookSound->deleteObject();
         mpHookSound = NULL;
     }
+
+    mCutTurnWaitTimer = 0;
 }
 
 void daAlink_c::setLight() {

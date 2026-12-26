@@ -463,6 +463,8 @@ BOOL daAlink_c::checkIronBallReturnChange() {
 }
 
 void daAlink_c::setIronBallPos() {
+    static cXyz const ironBallPosVec(0.0f, 0.0f, -42.0f);
+
     cXyz sp10C;
     cXyz sp100;
     cXyz spF4;
@@ -526,7 +528,7 @@ void daAlink_c::setIronBallPos() {
             sp10C.set(0.0f, 0.0f, 10.0f * mItemMode);
 
             mDoMtx_stack_c::transS(mHookshotTopPos);
-            mDoMtx_stack_c::ZXYrotM(mBodyAngle.x, shape_angle.y, 0);
+            mDoMtx_stack_c::ZXYrotM(mBodyAngle.x, shape_angle.y + mBodyAngle.y, 0);
             mDoMtx_stack_c::YrotM(sp10);
             mDoMtx_stack_c::multVec(&sp10C, mIronBallChainPos);
             mDoMtx_MtxToRot(mDoMtx_stack_c::get(), mIronBallChainAngle);
@@ -732,7 +734,6 @@ void daAlink_c::setIronBallPos() {
                     mItemVar0.field_0x3018 = 8;
                 }
             } else if (mItemVar0.field_0x3018 == 8) {
-                static Vec const ironBallPosVec = {0.0f, 0.0f, -42.0f};
                 static Vec const handCenterOffsetVec = {2.0f, -25.0f, 12.5f};
 
                 mSearchBallScale = 0.0f;

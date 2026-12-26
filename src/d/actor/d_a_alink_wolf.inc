@@ -2198,12 +2198,13 @@ void daAlink_c::setWolfChainPos() {
     static const int dummy1 = 0;
     static const int dummy2 = 0;
     static Vec const wolfChainBaseOffset = {22.0f, 0.0f, -12.0f};
-    static Vec const wolfChainVec = {0.0f, 0.0f, -9.0f};
 
     f32 temp_f31;
     f32 temp_f30;
     int i;
     if (mClothesChangeWaitTimer == 0) {
+        static cXyz const wolfChainVec(0.0f, 0.0f, -9.0f);
+
         cXyz* var_r29 = field_0x363c;
         cXyz* var_r26 = field_0x366c;
         csXyz* var_r30 = field_0x3142;
@@ -3855,7 +3856,7 @@ static void* daAlink_searchWolfHowl(fopAc_ac_c* i_actor, void* i_data) {
 void daAlink_c::setWolfHowlNotHappen(int param_0) {
     mMsgClassID = fpcM_ERROR_PROCESS_ID_e;
 
-    if (field_0x3198 == 0xEE) {
+    if (field_0x3198 == fpcNm_HORSE_e) {
         field_0x32cc = 0x532;
     } else {
         field_0x32cc = 0x535;

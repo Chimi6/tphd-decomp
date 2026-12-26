@@ -1687,6 +1687,7 @@ public:
     void orderPeep();
     int orderTalk(int);
     int orderZTalk();
+    int checkDoButtonAction();
     int checkNormalAction();
     bool checkReadyItem();
     BOOL checkItemAction();
