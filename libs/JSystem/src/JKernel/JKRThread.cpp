@@ -21,23 +21,23 @@ JKRThreadSwitch_PreCallback JKRThreadSwitch::mUserPreCallback;
 
 JKRThreadSwitch_PostCallback JKRThreadSwitch::mUserPostCallback;
 
-JKRThread::JKRThread(u32 stack_size, int message_count, int param_3) : mThreadListLink(this) {
+JKRThread::JKRThread(u32 stack_size, int message_count, int param_3, int attr) : mThreadListLink(this) {
     JKRHeap* heap = JKRHeap::findFromRoot(this);
     if (heap == NULL) {
         heap = JKRGetSystemHeap();
     }
 
-    setCommon_heapSpecified(heap, stack_size, param_3);
+    setCommon_heapSpecified(heap, stack_size, param_3, attr);
     setCommon_mesgQueue(mHeap, message_count);
 }
 
-JKRThread::JKRThread(JKRHeap* heap, u32 stack_size, int message_count, int param_4)
+JKRThread::JKRThread(JKRHeap* heap, u32 stack_size, int message_count, int param_4, int attr)
     : mThreadListLink(this) {
     if (heap == NULL) {
         heap = JKRGetCurrentHeap();
     }
 
-    setCommon_heapSpecified(heap, stack_size, param_4);
+    setCommon_heapSpecified(heap, stack_size, param_4, attr);
     setCommon_mesgQueue(mHeap, message_count);
 }
 
@@ -54,10 +54,7 @@ JKRThread::~JKRThread() {
     sThreadList.remove(&mThreadListLink);
 
     if (mHeap) {
-        if (OSIsThreadTerminated(mThreadRecord) == FALSE) {
-            OSDetachThread(mThreadRecord);
-            OSCancelThread(mThreadRecord);
-        }
+        OSJoinThread(mThreadRecord, NULL);  // HD: waits for the end of the thread
         JKRFreeToHeap(mHeap, mStackMemory);
         JKRFreeToHeap(mHeap, mThreadRecord);
     }
@@ -77,7 +74,7 @@ void JKRThread::setCommon_mesgQueue(JKRHeap* heap, int message_count) {
     mCurrentHeapError = 0;
 }
 
-void JKRThread::setCommon_heapSpecified(JKRHeap* heap, u32 stack_size, int param_3) {
+void JKRThread::setCommon_heapSpecified(JKRHeap* heap, u32 stack_size, int param_3, int attr) {
     mHeap = heap;
     mStackSize = stack_size & 0xffffffe0;
     mStackMemory = JKRAllocFromHeap(mHeap, mStackSize, 0x20);
@@ -85,7 +82,7 @@ void JKRThread::setCommon_heapSpecified(JKRHeap* heap, u32 stack_size, int param
     mThreadRecord = (OSThread*)JKRAllocFromHeap(mHeap, sizeof(OSThread), 0x20);
     JUT_ASSERT(168, mThreadRecord);
 
-    OSCreateThread(mThreadRecord, start, this, (u8*)mStackMemory + mStackSize, mStackSize, param_3, 1);
+    OSCreateThread(mThreadRecord, start, this, (u8*)mStackMemory + mStackSize, mStackSize, param_3, attr | 8);  // HD: 8 instead of 1 (detached)
 }
 
 void* JKRThread::start(void* thread) {
@@ -110,7 +107,6 @@ static void dummy1(JKRThread* thread, JKRThread::TLoad* load) {
 
 JKRThreadSwitch::JKRThreadSwitch(JKRHeap* param_0) {
     mHeap = param_0;
-    OSSetSwitchThreadCallback(JKRThreadSwitch::callback);
     this->field_0xC = 0;
     this->field_0x10 = 1;
     this->field_0x18 = 0;

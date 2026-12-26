@@ -4,6 +4,7 @@
 #include "JSystem/JKernel/JKRAram.h"
 #include "JSystem/JKernel/JKRDecomp.h"
 #include "JSystem/JUtility/JUTException.h"
+#include <cstring>
 #include <os.h>
 
 JKRAMCommand* JKRAramPiece::prepareCommand(int direction, u32 src, u32 dst, u32 length,
@@ -35,10 +36,10 @@ JKRAMCommand* JKRAramPiece::orderAsync(int direction, u32 source, u32 destinatio
         OSReport("source = %x\n", source);
         OSReport("destination = %x\n", destination);
         OSReport("length = %x\n", length);
-        JUTException::panic(__FILE__, 108, "illegal address. abort.");
+        JUTException::panic(__FILE__, 106, "illegal address. abort.");
     }
 
-    JKRAramCommand* message = new (JKRGetSystemHeap(), -4) JKRAramCommand();
+    JKRAramCommand* message = new (JKRGetSystemHeap(), -4) JKRAramCommand;
     JKRAMCommand* command =
         JKRAramPiece::prepareCommand(direction, source, destination, length, block, callback);
     message->setting(1, command);
@@ -87,14 +88,10 @@ BOOL JKRAramPiece::orderSync(int direction, u32 source, u32 destination, u32 len
 }
 
 void JKRAramPiece::startDMA(JKRAMCommand* command) {
-    if (command->mTransferDirection == 1) {
-        DCInvalidateRange((void*)command->mDst, command->mDataLength);
-    } else {
-        DCStoreRange((void*)command->mSrc, command->mDataLength);
-    }
-
-    ARQPostRequest(&command->mRequest, 0, command->mTransferDirection, 0, command->mSrc,
-                   command->mDst, command->mDataLength, JKRAramPiece::doneDMA);
+    // HD: there is no ARAM, a copy is enough
+    memcpy((void*)command->mDst, (void*)command->mSrc, command->mDataLength);
+    DCFlushRange((void*)command->mDst, command->mDataLength);
+    doneDMA((uintptr_t)command);
 }
 
 void JKRAramPiece::doneDMA(u32 requestAddress) {

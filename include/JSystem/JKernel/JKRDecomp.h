@@ -40,7 +40,7 @@ public:
  * 
  */
 class JKRDecomp : public JKRThread {
-private:
+public:
     JKRDecomp(s32);
     virtual ~JKRDecomp();
 
@@ -58,6 +58,7 @@ public:
     static void decodeSZS(u8*, u8*, u32, u32);
     static JKRCompression checkCompressed(u8*);
 
+public:  // HD: the ARAM object deletes it
     static JKRDecomp* sDecompObject;
     static OSMessageSlot sMessageBuffer[8];
     static OSMessageQueue sMessageQueue;

@@ -25,25 +25,25 @@ public:
     ~JKRAMCommand();
 
 public:
-    /* 0x00 */ ARQRequest mRequest;
-    /* 0x20 */ JSULink<JKRAMCommand> mPieceLink;
-    /* 0x30 */ JSULink<JKRAMCommand> field_0x30;
+    /* 0x00 */ u32 mRequest;  // HD: nothing of the ARAM queue is left
+    /* 0x04 */ JSULink<JKRAMCommand> mPieceLink;
+    /* 0x14 */ JSULink<JKRAMCommand> field_0x30;
 
-    /* 0x40 */ s32 mTransferDirection;
-    /* 0x44 */ u32 mDataLength;
-    /* 0x48 */ u32 mSrc;
-    /* 0x4C */ u32 mDst;
-    /* 0x50 */ JKRAramBlock* mAramBlock;
-    /* 0x54 */ u32 field_0x54;
-    /* 0x58 */ AsyncCallback mCallback;
-    /* 0x5C */ OSMessageQueue* field_0x5C;
-    /* 0x60 */ s32 field_0x60;
-    /* 0x64 */ JKRDecompCommand* mDecompCommand;
-    /* 0x68 */ OSMessageQueue mMessageQueue;
+    /* 0x24 */ s32 mTransferDirection;
+    /* 0x28 */ u32 mDataLength;
+    /* 0x2C */ u32 mSrc;
+    /* 0x30 */ u32 mDst;
+    /* 0x34 */ JKRAramBlock* mAramBlock;
+    /* 0x38 */ u32 field_0x54;
+    /* 0x3C */ AsyncCallback mCallback;
+    /* 0x40 */ OSMessageQueue* field_0x5C;
+    /* 0x44 */ s32 field_0x60;
+    /* 0x48 */ JKRDecompCommand* mDecompCommand;
+    /* 0x4C */ OSMessageQueue mMessageQueue;
     /* 0x88 */ OSMessageSlot mMessage;
-    /* 0x8C */ void* field_0x8C;
-    /* 0x90 */ void* field_0x90;
-    /* 0x94 */ void* field_0x94;
+    /* 0x98 */ void* field_0x8C;
+    /* 0x9C */ void* field_0x90;
+    /* 0xA0 */ void* field_0x94;
 };
 
 struct JKRAramCommand {

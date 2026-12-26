@@ -44,7 +44,7 @@ public:
  * 
  */
 class JKRAramStream : public JKRThread {
-private:
+public:
     JKRAramStream(s32);
     virtual ~JKRAramStream();
 
@@ -59,7 +59,7 @@ public:
     static JKRAramStreamCommand* sync(JKRAramStreamCommand*, BOOL);
     static void setTransBuffer(u8*, u32, JKRHeap*);
 
-private:
+public:  // HD: the ARAM object deletes it
     static JKRAramStream* sAramStreamObject;
     static OSMessageSlot sMessageBuffer[4];
     static OSMessageQueue sMessageQueue;

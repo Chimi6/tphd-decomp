@@ -21,6 +21,11 @@ const u32 stack_size = 0xc00;
 const u32 stack_size = 0x4000;
 #endif
 
+extern "C" {
+void OSSetThreadName(OSThread* thread, const char* name);
+extern void* (*MEMAllocFromDefaultHeap)(u32 size);
+}
+
 static u8* firstSrcData();
 static u8* nextSrcData(u8* param_0);
 static int JKRDecompressFromAramToMainRam(u32 src, void* dst, u32 srcLength, u32 dstLength,
@@ -46,28 +51,27 @@ OSMessageSlot JKRAram::sMessageBuffer[4] = {};
 
 OSMessageQueue JKRAram::sMessageQueue = {0};
 
+static const u32 aram_size = 0x2C40000;
+
 JKRAram::JKRAram(u32 audio_buffer_size, u32 audio_graph_size, s32 priority)
     : JKRThread(stack_size, 0x10, priority) {
-    u32 aramBase = ARInit(mStackArray, ARRAY_SIZEU(mStackArray));
-    ARQInit();
+    OSSetThreadName(getThreadRecord(), "JKRAram");
 
-    u32 aramSize = ARGetSize();
-    OS_REPORT("ARAM size = %08x\n", aramSize);
-
+    // HD: there is no ARAM, the areas come from the console's default heap
     mAudioMemorySize = audio_buffer_size;
     if (audio_graph_size == 0xFFFFFFFF) {
-        mGraphMemorySize = (aramSize - audio_buffer_size) - aramBase;
+        mGraphMemorySize = aram_size - audio_buffer_size;
         mAramMemorySize = 0;
     } else {
         mGraphMemorySize = audio_graph_size;
-        mAramMemorySize = (aramSize - (audio_buffer_size + audio_graph_size)) - aramBase;
+        mAramMemorySize = aram_size - (audio_buffer_size + audio_graph_size);
     }
 
-    mAudioMemoryPtr = ARAlloc(mAudioMemorySize);
-    mGraphMemoryPtr = ARAlloc(mGraphMemorySize);
+    mAudioMemoryPtr = (uintptr_t)MEMAllocFromDefaultHeap(mAudioMemorySize);
+    mGraphMemoryPtr = (uintptr_t)MEMAllocFromDefaultHeap(mGraphMemorySize);
 
     if (mAramMemorySize) {
-        mAramMemoryPtr = ARAlloc(mAramMemorySize);
+        mAramMemoryPtr = (uintptr_t)MEMAllocFromDefaultHeap(mAramMemorySize);
     } else {
         mAramMemoryPtr = 0;
     }
@@ -80,7 +84,21 @@ JKRAram::JKRAram(u32 audio_buffer_size, u32 audio_graph_size, s32 priority)
 }
 
 JKRAram::~JKRAram() {
+    // HD: ends the threads
+    if (JKRDecomp::sDecompObject) {
+        delete JKRDecomp::sDecompObject;
+    }
+    JKRDecomp::sDecompObject = NULL;
+
+    if (JKRAramStream::sAramStreamObject) {
+        delete JKRAramStream::sAramStreamObject;
+    }
+    JKRAramStream::sAramStreamObject = NULL;
+
+    OSSendMessage(&sMessageQueue, (OSMessage)-1, OS_MESSAGE_BLOCK);
+    OSJoinThread(getThreadRecord(), NULL);
     sAramObject = NULL;
+
     if (mAramHeap)
         delete mAramHeap;
 }
@@ -90,6 +108,11 @@ void* JKRAram::run(void) {
     do {
         OSMessage msg;
         OSReceiveMessage(&sMessageQueue, &msg, OS_MESSAGE_BLOCK);
+        // HD: this message ends the thread
+        if (msg == (OSMessage)-1) {
+            return NULL;
+        }
+
         JKRAramCommand* message = (JKRAramCommand*)msg;
         int result = message->field_0x00;
         JKRAMCommand* command = (JKRAMCommand*)message->command;
@@ -105,11 +128,11 @@ void* JKRAram::run(void) {
 
 void JKRAram::checkOkAddress(u8* addr, u32 size, JKRAramBlock* block, u32 param_4) {
     if (!IS_ALIGNED((uintptr_t)addr, 0x20) && !IS_ALIGNED(size, 0x20)) {
-        JUTException::panic(__FILE__, 219, ":::address not 32Byte aligned.");
+        JUTException::panic(__FILE__, 260, ":::address not 32Byte aligned.");
     }
 
     if (block && !IS_ALIGNED((uintptr_t)block->getAddress() + param_4, 0x20)) {
-        JUTException::panic(__FILE__, 227, ":::address not 32Byte aligned.");
+        JUTException::panic(__FILE__, 268, ":::address not 32Byte aligned.");
     }
 }
 
@@ -351,8 +374,8 @@ int decompSZS_subroutine(u8* src, u8* dest) {
     }
 
     SYaz0Header* header = (SYaz0Header*)src;
-    endPtr = dest + (header->length - fileOffset);
-    if (endPtr > dest + maxDest) {
+    endPtr = (u8*)((uintptr_t)dest + (header->length - fileOffset));
+    if ((uintptr_t)endPtr > (uintptr_t)dest + maxDest) {
         endPtr = dest + maxDest;
     }
 

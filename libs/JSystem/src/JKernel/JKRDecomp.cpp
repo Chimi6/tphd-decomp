@@ -10,6 +10,8 @@ const u32 stack_size = 0x800;
 const u32 stack_size = 0x4000;
 #endif
 
+extern "C" void OSSetThreadName(OSThread* thread, const char* name);
+
 JKRDecomp* JKRDecomp::sDecompObject;
 
 JKRDecomp* JKRDecomp::create(s32 priority) {
@@ -25,16 +27,26 @@ OSMessageSlot JKRDecomp::sMessageBuffer[8] = {};
 OSMessageQueue JKRDecomp::sMessageQueue = {0};
 
 JKRDecomp::JKRDecomp(s32 priority) : JKRThread(stack_size, 0x10, priority) {
+    OSSetThreadName(getThreadRecord(), "JKRDecomp");
     resume();
 }
 
-JKRDecomp::~JKRDecomp() {}
+JKRDecomp::~JKRDecomp() {
+    // HD: ends the thread
+    OSSendMessage(&sMessageQueue, (OSMessage)-1, OS_MESSAGE_NOBLOCK);
+    OSJoinThread(getThreadRecord(), NULL);
+}
 
 void* JKRDecomp::run() {
     OSInitMessageQueue(&sMessageQueue, sMessageBuffer, 8);
     for (;;) {
         OSMessage message;
         OSReceiveMessage(&sMessageQueue, &message, OS_MESSAGE_BLOCK);
+
+        // HD: this message ends the thread
+        if (message == (OSMessage)-1) {
+            return NULL;
+        }
 
         JKRDecompCommand* command = (JKRDecompCommand*)message;
         decode(command->mSrcBuffer, command->mDstBuffer, command->mSrcLength, command->mDstLength);
