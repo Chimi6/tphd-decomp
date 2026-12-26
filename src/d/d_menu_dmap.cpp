@@ -14,8 +14,11 @@
 #include "d/d_item.h"
 #include "d/d_menu_item_explain.h"
 #include "d/d_msg_object.h"
+#include "d/d_msg_scrn_base.h"
 #include "d/d_meter_HIO.h"
+#include "d/d_meter2_draw.h"
 #include "d/d_meter2_info.h"
+#include "d/d_input_action.h"
 #include "d/d_lib.h"
 #include "d/d_menu_dmap_map.h"
 #include "d/d_map_gx.h"
@@ -44,11 +47,29 @@ dCsr_mng_c::bloObj_c* l_bloObj[2];
 #define POINTER_OPT 0
 #endif
 
+// HD: the inputs of this menu
+static dHdUiHandle_c l_dmapUi;
+static dInputAction_c l_dmapCursor;
+static dInputAction_c l_dmapScroll;
+static dInputAction_c l_dmapUp;
+static dInputAction_c l_dmapDown;
+static dInputAction_c l_dmapLeft;
+static dInputAction_c l_dmapRight;
+
 // HD: 0 while the TV picture is drawn, 1 for the GamePad
 int dHd_getDrawScreen();
 
 // HD: how many souls of a stage are found
 void dHd_getStagePoeCount(const char* i_stage, int* o_found, int* o_all);
+
+// HD: whether two stages are on one map: the same one, or both of one dungeon (the boss has its own)
+static bool isSameMap(const char* i_stage0, const char* i_stage1) {
+    if (i_stage0[0] == 'D' && i_stage0[1] == '_' && i_stage0[2] == 'M' && i_stage0[3] == 'N') {
+        return !strncmp(i_stage0, i_stage1, 6) && (i_stage0[6] == '\0' || i_stage0[6] >= 'A') &&
+               (i_stage1[6] == '\0' || i_stage1[6] >= 'A');
+    }
+    return strcmp(i_stage0, i_stage1) == 0;
+}
 
 typedef void (dMenu_Dmap_c::*ProcFunc)();
 
@@ -1154,6 +1175,22 @@ dMenu_Dmap_c::dMenu_Dmap_c(JKRExpHeap* param_1, STControl* param_2, CSTControl* 
                            u8 param_4, u8 param_5) {
     dMeter2Info_setMapDrugFlag(0);
     dMenu_Dmap_c::myclass = this;
+    dMw_openMenuUi();
+    if (l_dmapUi.mpEntry == NULL) {
+        dHdUiHandle_c handle;
+        handle.mpName = "Map";
+        handle.field_0x08 = 0;
+        g_dHdUiMgr->find(&handle, "Map");
+        l_dmapUi = handle;
+        l_dmapCursor = dInputAction_c("MapCursor");
+        l_dmapScroll = dInputAction_c("MapScroll");
+        l_dmapUp = dInputAction_c("MapMenuUp");
+        l_dmapDown = dInputAction_c("MapMenuDown");
+        l_dmapLeft = dInputAction_c("MapMenuLeft");
+        l_dmapRight = dInputAction_c("MapMenuRight");
+    }
+    g_dHdUiMgr->regist(&l_dmapUi);
+
     field_0xe8 = param_1;
     mpStick = param_2;
     mpCStick = param_3;
@@ -1486,6 +1523,30 @@ void dMenu_Dmap_c::getIconPos(s8 i_floorNo, f32 param_2) {
         mpDrawBg->setIconInfo(ICON_LV8_WARP_e, pos_x, pos_y, param_2, 0.0f, 1.0f, 1);
     }
 
+    // HD: grass, the place of the last save and the games
+    mMapCtrl[0]->initGetTreasureList(17, i_floorNo);
+    while (mMapCtrl[0]->getTreasureList(&pos_x, &pos_y, &cStack_45, NULL, NULL)) {
+        mpDrawBg->setIconInfo(ICON_GRASS_e, pos_x, pos_y, param_2, 0.0f, 1.0f, 1);
+    }
+
+    dSv_savePoint_c& save_point = dComIfGs_getSaveData()->getSavePoint();
+    const char* save_stage = save_point.mStageName;
+    if ((save_stage[0] == 'F' || save_stage[0] == 'D' || save_stage[0] == 'R') && save_stage[1] == '_' &&
+        isSameMap(dComIfGp_getStartStageName(), save_stage) && i_floorNo == save_point.mFloorNo)
+    {
+        Vec pos = {save_point.mPosX, 0.0f, save_point.mPosZ};
+        const dStage_FileList2_dt_c* file_list = dStage_roomControl_c::getFileList2(0);
+        dMapInfo_n::rotAngle(file_list, &pos);
+        dMapInfo_n::offsetPlus(file_list, &pos);
+        mMapCtrl[0]->cnvPosTo2Dpos(pos.x, pos.z, &pos.x, &pos.z);
+        mpDrawBg->setIconInfo(ICON_SAVE_e, pos.x, pos.z, param_2, 0.0f, 1.0f, 1);
+    }
+
+    mMapCtrl[0]->initGetTreasureList(18, i_floorNo);
+    while (mMapCtrl[0]->getTreasureList(&pos_x, &pos_y, &cStack_45, NULL, NULL)) {
+        mpDrawBg->setIconInfo(ICON_GAME_e, pos_x, pos_y, param_2, 0.0f, 1.0f, 1);
+    }
+
     mMapCtrl[0]->initGetTreasureList(3, i_floorNo);
     if (mMapCtrl[0]->getTreasureList(&pos_x, &pos_y, NULL, NULL, NULL) == 1) {
         mpDrawBg->setIconInfo(ICON_BOSS_e, pos_x, pos_y, param_2, 0.0f, 1.0f, 1);
@@ -1504,6 +1565,11 @@ void dMenu_Dmap_c::getIconPos(s8 i_floorNo, f32 param_2) {
         if (!mMapCtrl[0]->getTreasureList(&pos_x, &pos_y, NULL, NULL, NULL)) {
             break;
         }
+        mpDrawBg->setIconInfo(ICON_DESTINATION_e, pos_x, pos_y, param_2, 0.0f, 1.0f, 1);
+    }
+
+    mMapCtrl[0]->initGetTreasureList(19, i_floorNo);
+    while (mMapCtrl[0]->getTreasureList(&pos_x, &pos_y, &cStack_45, NULL, NULL)) {
         mpDrawBg->setIconInfo(ICON_DESTINATION_e, pos_x, pos_y, param_2, 0.0f, 1.0f, 1);
     }
 
@@ -1582,6 +1648,9 @@ void dMenu_Dmap_c::getIconPos(s8 i_floorNo, f32 param_2) {
 
 dMenu_Dmap_c::~dMenu_Dmap_c() {
     s32 iVar2 = field_0xe8->getTotalFreeSize();
+    field_0xe8->getFreeSize();
+    dMw_closeMenuUi();
+    g_dHdUiMgr->release(&l_dmapUi);
     s32 iVar4 = field_0xe8->getTotalFreeSize();
 
     if (mpDrawBg != NULL) {
@@ -1589,7 +1658,7 @@ dMenu_Dmap_c::~dMenu_Dmap_c() {
         mpDrawBg = NULL;
     }
 
-    if (mDmapHeap != NULL) {
+    if (mDmapHeap != NULL && mItemTexBuf != NULL) {
         mDmapHeap->free(mItemTexBuf);
         mItemTexBuf = NULL;
     }
@@ -1646,9 +1715,12 @@ dMenu_Dmap_c::~dMenu_Dmap_c() {
         delete field_0x98;
     }
 
-    if (mMapCtrl[0] != NULL) {
-        mMapCtrl[0]->_delete();
-        delete mMapCtrl[0];
+    for (int i = 0; i < 2; i++) {
+        if (mMapCtrl[i] != NULL) {
+            mMapCtrl[i]->_delete();
+            delete mMapCtrl[i];
+            mMapCtrl[i] = NULL;
+        }
     }
 
     if (mpDresArchiveMount != NULL) {
@@ -1671,6 +1743,7 @@ dMenu_Dmap_c::~dMenu_Dmap_c() {
     OS_REPORT("MenuDmap free ==================> %d bytes use,  %d bytes remain\n",
               field_0xe8->getTotalFreeSize() - iVar2, field_0xe8->getTotalFreeSize());
 
+    field_0xe8->getFreeSize();
     dMenu_Dmap_c::myclass = NULL;
 }
 
@@ -2288,6 +2361,43 @@ void dMenu_Dmap_c::_draw() {
     }
 }
 
+// HD: the same map on the GamePad, called by its screen
+void dMenu_Dmap_c::drawGamepad() {
+    f32 trans_x = field_0x104;
+    f32 trans_y = field_0x108;
+    if (dHd_getDrawScreen() == 1) {
+        field_0x108 = 0.0f;
+        field_0x104 = 0.0f;
+    }
+
+    if (mMapCtrl[1] != NULL) {
+        mMapCtrl[1]->draw(true);
+        dComIfGp_getCurrentGrafPort()->setPort();
+
+        if (mpDrawBg != NULL) {
+            if (m_process == 0) {
+                Vec pos = field_0x7c[field_0x177]->getGlobalVtxCenter(true, 0);
+                mpDrawBg->mpDrawCursor->setPos(pos.x + field_0x104, pos.y,
+                                               field_0x7c[field_0x177]->getPanePtr(), false);
+            } else {
+                Vec pos = mSelFloor[getDefaultCurFloorPos()]->getGlobalVtxCenter(true, 0);
+                mpDrawBg->mpDrawCursor->setPos(pos.x + field_0x104, pos.y,
+                                               mSelFloor[getDefaultCurFloorPos()]->getPanePtr(), true);
+            }
+            mpDrawBg->setAllTrans(field_0x104, field_0x108);
+            mpDrawBg->setIconSizeRate(1.8f);
+            mpDrawBg->draw();
+            mpDrawBg->setIconSizeRate(1.0f);
+        }
+    }
+
+    if (dMsgObject_c::getScrnDrawPtr() != NULL) {
+        dMsgObject_c::getScrnDrawPtr()->draw();
+    }
+    field_0x104 = trans_x;
+    field_0x108 = trans_y;
+}
+
 void dMenu_Dmap_c::itemInfo_init_proc() {
     m_itemSubProcess = 0;
     field_0x185 = 0;
@@ -2479,6 +2589,7 @@ void dMenu_Dmap_c::itemInfoCloseAnm() {
         field_0x185 = 0;
         field_0x183 = 1;
         m_itemSubProcess = 0;
+        l_bloCsr[0]->m_touch_pane = NULL;
 
         if (POINTER_OPT == 0) {
             mpDrawBg->setBButtonString(0x3F9);
@@ -2702,10 +2813,11 @@ void dMenu_Dmap_c::floorChange_init_proc() {
 }
 
 void dMenu_Dmap_c::floorChange_proc() {
-    bool temp_r29 = mSelFloor[getCurFloorPos()]->scaleAnime(field_0x179, 0.9f, 1.0f, 0);
-    bool temp_r28 = mSelFloor[getFloorPos(field_0x16e)]->scaleAnime(field_0x179, 1.0f, 0.9f, 0);
-    bool temp_r27 = mSelFloor[getCurFloorPos()]->alphaAnime(field_0x179, 0x80, 0xFF, 0);
-    bool temp_r26 = mSelFloor[getFloorPos(field_0x16e)]->alphaAnime(field_0x179, 0xFF, 0x80, 0);
+    u8 wait = m_process == 1 ? field_0x179 : 0;
+    bool temp_r29 = mSelFloor[getCurFloorPos()]->scaleAnime(wait, 0.9f, 1.0f, 0);
+    bool temp_r28 = mSelFloor[getFloorPos(field_0x16e)]->scaleAnime(wait, 1.0f, 0.9f, 0);
+    bool temp_r27 = mSelFloor[getCurFloorPos()]->alphaAnime(wait, 0x80, 0xFF, 0);
+    bool temp_r26 = mSelFloor[getFloorPos(field_0x16e)]->alphaAnime(wait, 0xFF, 0x80, 0);
 
     if (temp_r29 == true && temp_r28 == true && temp_r27 == true && temp_r26 == true) {
         field_0x10->show();
@@ -2724,13 +2836,16 @@ void dMenu_Dmap_c::zoomWait_init_proc() {}
 
 void dMenu_Dmap_c::zoomWait_proc() {
     if (m_process == 1) {
-        if (mDoCPd_c::getTrigA(PAD_1) && (((POINTER_OPT == 1 && mpDrawBg->field_0xdd3 != 0xFF) || POINTER_OPT == 0) && !dMeter2Info_isTouchKeyCheck(0xC))) {
+        if (dMw_A_TRIGGER() && dMeter2Info_getMeterClass()->getMeterDrawPtr()->getTouchStatus() != 1 && 
+            !dMeter2Info_isTouchKeyCheck(0xC)) {
             if (!mZoomState && mMapCtrl[0]->isEnableZoomIn()) {
                 field_0x17e = 1;
                 field_0x181 = 0;
-                return;
             }
-        } else if (mDoCPd_c::getTrigB(PAD_1) && (POINTER_OPT == 1 || POINTER_OPT == 0) && !dMeter2Info_isTouchKeyCheck(0xC)) {
+        } else if (dMw_B_TRIGGER() && (POINTER_OPT == 1 || POINTER_OPT == 0) &&
+                   dMeter2Info_getMeterClass()->getMeterDrawPtr()->getTouchStatus() != 1 && 
+                   !dMeter2Info_isTouchKeyCheck(0xC))
+        {
             if (mZoomState && mMapCtrl[0]->isEnableZoomOut()) {
                 field_0x17e = 2;
                 return;

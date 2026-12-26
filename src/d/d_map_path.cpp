@@ -930,6 +930,38 @@ static f32 getDistance(const cXy& a, const cXy& b) {
     return sqrtf(square);
 }
 
+#define DOT_ROUTE_REGION_MAX 16
+
+// HD: the whole way, then one for each region
+static dMpath_dotRoute_s* l_dotRoute[1 + DOT_ROUTE_REGION_MAX];
+
+static inline int getDotRouteIndex(s16 i_regionNo) {
+    return i_regionNo < 0 ? 0 : i_regionNo + 1;
+}
+
+void dMpath_setDotRoute(dMpath_dotRoute_s* i_route) {
+    if (i_route != NULL && i_route->mRegionNo < DOT_ROUTE_REGION_MAX &&
+        l_dotRoute[getDotRouteIndex(i_route->mRegionNo)] == NULL)
+    {
+        l_dotRoute[getDotRouteIndex(i_route->mRegionNo)] = i_route;
+    }
+}
+
+void dMpath_clearDotRoute(dMpath_dotRoute_s* i_route) {
+    if (i_route != NULL && i_route->mRegionNo < DOT_ROUTE_REGION_MAX &&
+        l_dotRoute[getDotRouteIndex(i_route->mRegionNo)] == i_route)
+    {
+        l_dotRoute[getDotRouteIndex(i_route->mRegionNo)] = NULL;
+    }
+}
+
+dMpath_dotRoute_s* dMpath_getDotRoute(s16 i_regionNo) {
+    if (i_regionNo >= DOT_ROUTE_REGION_MAX) {
+        return NULL;
+    }
+    return l_dotRoute[getDotRouteIndex(i_regionNo)];
+}
+
 void dRenderingFDAmap_c::renderingDotRoute(int i_no) {
     static const u8 l_dotTex0[8] = {0x00, 0x01, 0x01, 0x01, 0x01, 0x00, 0x00, 0x00};
     static f32 length[64];

@@ -201,6 +201,7 @@ public:
     bool isOpen();
     bool isClose();
     void _draw();
+    void drawGamepad();
     void itemInfo_init_proc();
     void itemInfo_proc();
     void itemSelect();

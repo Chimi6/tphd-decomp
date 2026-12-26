@@ -150,12 +150,14 @@ struct cXy {
 
 /* HD: a dotted route over the map */
 struct dMpath_dotRoute_s {
-    /* 0x0 */ u16 field_0x0;
+    /* 0x0 */ s16 mRegionNo;  // -1: the whole way, for the small map
     /* 0x2 */ u16 mPointNum;
     /* 0x4 */ cXy* mpPoint;
 };
 
-dMpath_dotRoute_s* dMpath_getDotRoute(s16);
+void dMpath_setDotRoute(dMpath_dotRoute_s* i_route);
+void dMpath_clearDotRoute(dMpath_dotRoute_s* i_route);
+dMpath_dotRoute_s* dMpath_getDotRoute(s16 i_regionNo);
 
 class dDrawPath_c : public dDlst_base_c {
 public:

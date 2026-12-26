@@ -30,6 +30,8 @@ public:
     /* 0x08 */ u32 mRegionDataOffset;
     /* 0x0C */ u32 mVirtualStageOffset;
     /* 0x10 */ u32 mRoomDataOffset;
+    /* 0x14 */ u16 field_0x14;
+    /* 0x16 */ u16 mWorldNameNo;  // HD: read for the map on the GamePad
 };
 
 // Unknown name
@@ -111,6 +113,7 @@ public:
     void _delete();
     void _move();
     void _draw();
+    void drawGamepad();
     u8 getNextStatus(u8*);
     bool isSync();
     void all_map_init();
