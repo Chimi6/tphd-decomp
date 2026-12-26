@@ -69,7 +69,9 @@ def one(path):
         u.image = bytes(image)
         u.job(size, set(kinds), 200, False, builtins)
         r = subprocess.run([check.ENGINE, u.out + ".job"], capture_output=True, text=True, timeout=300)
-        for state, n in re.findall(r"^(SAME|DIFF|NORUN) (\S+)", r.stdout, re.M):
+        for state, n, text in re.findall(r"^(SAME|DIFF|NORUN) (\S+)(.*)", r.stdout, re.M):
+            if state == "SAME" and (" weak" in text or " order=" in text):  # would not be recorded as verified
+                state = "DIFF"
             out.append((state, *kinds[n], path, n))
     for e in (".job", ".img"):
         os.remove(u.out + e)
@@ -83,7 +85,8 @@ def main():
     passed = collections.defaultdict(set)
     for r in csv.DictReader(open(os.path.join(ROOT, "build", "results.csv"))):
         m = re.search(r"original=(\d+)/(\d+) ours=(\d+)/(\d+)", r["text"])
-        if r["state"] == "SAME" and m[1] == m[2] and m[3] == m[4] and int(m[4]) >= 6 and re.search(pattern, r["file"]):
+        if r["state"] == "SAME" and m[1] == m[2] and m[3] == m[4] and int(m[4]) >= 6 and re.search(pattern, r["file"]) \
+                and " weak" not in r["text"] and " order=" not in r["text"]:  # only what counts as verified
             passed[r["file"]].add(r["name"])
     files = random.Random(1).sample(sorted(passed), min(count, len(passed)))
     SHARED = check.names(), size, builtins, passed

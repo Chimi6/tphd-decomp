@@ -25,7 +25,7 @@ from rpx import ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 37  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 42  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport"}  # debug messages: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen"}  # done by the engine itself: often built into the caller
 
@@ -361,7 +361,7 @@ def touched(code, how=None):
     reg, out = {}, set()
     for (w,) in struct.iter_unpack(">I", code):
         op, d, a, v = w >> 26, w >> 21 & 31, w >> 16 & 31, (w & 0xFFFF) - ((w & 0x8000) << 1)
-        if op == 15 and (a == 0 or a in reg):
+        if op == 15 and (a == 0 or a in reg or 0x1000 <= v < 0x1020):  # the last: a table's address plus an index
             reg[d] = (reg.get(a, 0) if a else 0) + (v << 16) & 0xFFFFFFFF
             continue
         if a in reg and (a or op == 12) and (op in (12, 14) or 32 <= op <= 55):  # addic really adds r0
@@ -405,6 +405,20 @@ class Unit:
         self.copies = {x[0] for x in self.obj.symbols if x[0].startswith("_ZTV") and 0 < x[1] < 0xFF00 and x[5] == 2}
         self.copies |= {x[0] for x in self.obj.symbols if x[0] in TWINS and 0 < x[1] < 0xFF00}  # each file has a different one by this name
         self.shared = {x[0] for x in self.obj.symbols if x[5] != 0 and x[4] in (0, 1)} - self.copies  # variables other files see too
+
+    def built_in(self, results):
+        """ours calls itself by another name: the callee is what is there, and ours is built into its callers"""
+        found = False
+        for n, (state, text, _) in list(results.items()):
+            m = re.search(r"ours to ([0-9A-F]{8})", text) if state == "DIFF" and re.search("[CD][12]E", n) else None
+            at = int(m[1], 16) if m else 0
+            if at and at == self.address(n) and any(x == at and q not in (n, pair(n)) for q, x in self.where.items()):
+                for x in (n, pair(n)):
+                    self.wrong.add(x)
+                    self.bind.pop(x, None)
+                    results.pop(x, None)
+                found = True
+        return found
 
     def really_derived(self, results):
         """a constructor that sets the table of a class derived from ours is that class's, with ours built in"""
@@ -555,6 +569,8 @@ class Unit:
     def job(self, size, only, runs, verbose, builtins):
         lines = [f"runs {runs}", "helper %X %X" % HELPERS] + (["verbose"] if verbose else [])
         lines += IMAGES() + [f"begun {0x100D3B00 + 375456:X} {os.path.join(WORK, 'bss.bin')} {os.path.join(WORK, 'mask.bin')}"]
+        if "_Z24fopAcM_getProcNameStringPK10fopAc_ac_c" in self.code:  # only makes text for messages
+            lines.append(f"builtin {self.code['_Z24fopAcM_getProcNameStringPK10fopAc_ac_c']:X} OSReport")
         lines.append("alias 2C36860 2C36F1C")  # PSMTXConcat: the library has a second one
         open(self.out + ".img", "wb").write(self.image)
         ro = 1
@@ -776,6 +792,7 @@ class Unit:
         raw, own, k = DATA.get(a, z), self.image[b - OURS:b - OURS + z], 0
         if raw is None:
             return 0
+        functions = {self.address(n): at for n, (at, _) in self.mine.items() if self.address(n)}
         for i in range(0, z - 3, 4):
             x, y = int.from_bytes(raw[i:i + 4], "big"), int.from_bytes(own[i:i + 4], "big")
             if x == y:
@@ -784,6 +801,8 @@ class Unit:
                 p, q = DATA.get(x, 64), self.image[y - OURS:y - OURS + 64]
                 if p and len(p.split(b"\0")[0]) > 1 and p.split(b"\0")[0] == q.split(b"\0")[0]:
                     k += 1
+            if x in functions:
+                k += functions[x] == y
         return k
 
     def learn(self, text, size, taken):
@@ -888,6 +907,8 @@ class Unit:
                     done, last = True, None
                 elif text is not None:
                     text.append(x)
+            if self.built_in(results):
+                continue
             moved = self.really_derived(results)
             if moved:
                 learned.update(moved)

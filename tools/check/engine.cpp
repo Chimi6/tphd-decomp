@@ -384,8 +384,8 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
 
 void check(const Fn& fn, int runs, bool verbose) {
     bools.clear(); bool_pages.reset(); dictionary.clear(); { Input z; std::set<u32> e; Machine m(z, false, fn.a, fn.sa, e); for (u32 p = fn.a; p < fn.a + fn.sa; p += 4) { u32 w = m.fetch(p); int o = w >> 26; if (o == 10 || o == 11 || o == 14) { u32 v = o == 10 ? w & 0xFFFF : (u32)(s32)(int16_t)w; dictionary.push_back(v); } } }
-    std::set<u32> expand = always; std::set<std::pair<u32, int>> ea, eb, asked; std::set<u32> sa, sb; std::deque<Input> queue; int ok = 0, skipped = 0, tried = 0; bool approx = false, weak = false; int order = 0; std::string why, first, other; std::map<std::string, int> faults; std::map<std::pair<u32, int>, int> attempts;
-    for (int i = 0; tried < runs * 4 && ok + skipped < runs * 3; i++) {
+    std::set<u32> expand = always; std::set<std::pair<u32, int>> ea, eb, asked; std::set<u32> sa, sb; std::deque<Input> queue; int ok = 0, skipped = 0, tried = 0, excused = 0; bool approx = false, weak = false; int order = 0; std::string why, first, other; std::map<std::string, int> faults; std::map<std::pair<u32, int>, int> attempts;
+    for (int i = 0; tried < runs * 4 && ok + skipped + excused < runs * 3; i++) {
         Input in; if (!queue.empty()) { in = queue.front(); queue.pop_front(); } else { if (i >= runs) break; in.seed = i + 1; in.mutate = i % 3 == 2; } tried++;
         for (int again = 0;; again++) {
             Machine a(in, false, fn.a, fn.sa, expand), b(in, true, fn.b, fn.sb, expand); b.local = locals; b.local.erase(fn.b); std::set<u32> s1, s2; a.edges = &ea; b.edges = &eb; a.seen = &s1; b.seen = &s2; start(a, fn); start(b, fn); b.run(fn.b); if (b.retry && bools.size() < 20000) { again--; continue; } a.ours = &b.calls; a.run(fn.a);
@@ -404,10 +404,13 @@ void check(const Fn& fn, int runs, bool verbose) {
                 if (in.mutate) { if (!order++) other = d.text; break; }
                 why = d.text + " (seed " + std::to_string(in.seed) + ")"; if (verbose) { printf("  forced:"); for (auto& [k, v] : in.set) printf(" %d:%08X=%08X", k.kind, k.a, v); printf("\n  calls of the original:"); for (auto& c : a.calls) printf(" %08X", c.target); printf("\n  calls of ours:        "); for (auto& c : b.calls) printf(" %08X", c.target); printf("\n"); }
                 goto fail; }
+            else if (b.loose || a.null_write || a.nan || b.nan) {  // a difference would not have counted either
+                excused++; faults["equal, but excused"]++; if (!in.solid && a.null_write) { Input n = in; n.solid = true; n.mutate = false; queue.push_front(n); } break; }
             else { ok++; }
             sa.insert(s1.begin(), s1.end()); sb.insert(s2.begin(), s2.end());
             for (auto* m : {&a, &b}) for (auto& w : m->wants) { auto& e = m == &a ? ea : eb; if (e.count(w.edge) || attempts[w.edge]++ > 24 || queue.size() > 2000) continue; Input n = in; n.mutate = false; n.set[w.key] = w.value; queue.push_back(n); }
             break; } }
+    if (!ok && excused) { ok = excused; weak = true; }
     {   auto cover = [&](std::set<u32>& s, u32 lo, u32 n) { int c = 0; for (u32 p : s) c += p >= lo && p < lo + n; return c; };
         int ca = cover(sa, fn.a, fn.sa), cb = cover(sb, fn.b, fn.sb); printf("%s %s runs=%d skipped=%d original=%d/%u ours=%d/%u%s%s", ok ? "SAME" : "NORUN", fn.name.c_str(), ok, skipped, ca, fn.sa / 4, cb, fn.sb / 4, approx ? " approx" : "", weak ? " weak" : ""); if (order) printf(" order=%d {%s}", order, other.c_str());
         if (!expand.empty()) { printf(" builtin="); for (u32 x : expand) printf("%08X,", x); } for (auto& [k, v] : faults) printf(" [%s x%d]", k.c_str(), v); printf("\n");
