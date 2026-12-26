@@ -77,7 +77,9 @@
 #ifdef __MWERKS__
 extern int __cntlzw(unsigned int);
 #else
-#define __cntlzw(x) __builtin_clz(x)
+static inline int __cntlzw(unsigned int x) {
+    return x == 0 ? 32 : __builtin_clz(x);  // the instruction gives 32 for 0
+}
 #endif
 extern int __rlwimi(int, int, int, int, int);
 extern void __dcbf(void*, int);
