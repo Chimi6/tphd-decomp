@@ -964,8 +964,9 @@ void dSv_player_info_c::init() {
     mDeathCount = 0;
     mClearCount = 0;
 
-    for (int i = 0; i < 5; i++) {
-        unk55[i] = 0;
+    mHeroMode = 0;
+    for (int i = 0; i < 4; i++) {
+        unk56[i] = 0;
     }
 }
 
