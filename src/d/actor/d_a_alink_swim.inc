@@ -33,7 +33,7 @@ f32 daAlink_c::getSwimFrontMaxSpeed() const {
     if (checkBootsOrArmorHeavy()) {
         return mpHIO->mSwim.m.mUnderwaterFallMaxSpeed;
     } else if (checkZoraWearAbility()) {
-        return 14.0f;
+        return 8.0f;  // HD: was 14.0f
     } else if (checkSwimDashMode()) {
         return mpHIO->mSwim.m.mDashMaxSpeed;
     } else {
@@ -328,7 +328,7 @@ int daAlink_c::checkNextActionSwim() {
     {
         setDoStatus(BUTTON_STATUS_GET_ON);
 
-        if (l_diveControlAction.get()->checkTrig()) {
+        if (doTrigger()) {
             return procCanoeRideInit();
         }
     } else if (checkSwimButtonMove() && !checkZoraSwimMove()) {
@@ -662,7 +662,7 @@ void daAlink_c::setSwimMoveAnime() {
 
         if (mMaxSpeed < mpHIO->mSwim.m.mUnderwaterMaxSpeed) {
             mMaxSpeed = mpHIO->mSwim.m.mUnderwaterMaxSpeed;
-        } else if (l_diveControlAction.get()->checkTrig()) {
+        } else if (doTrigger()) {
             mMaxSpeed += 0.75f;
             if (mMaxSpeed > temp_f29) {
                 mMaxSpeed = temp_f29;
@@ -1031,12 +1031,12 @@ int daAlink_c::procSwimWait() {
         return 1;
     }
 
-    if (checkSwimButtonAccept() && l_diveControlAction.get()->checkTrig()) {
+    if (checkSwimButtonAccept() && doTrigger()) {
         procSwimDiveInit();
     } else if ((checkInputOnR() && mNormalSpeed >= mpHIO->mSwim.m.mForwardMinSpeed) ||
-               (checkUpSwimButtonAccept() && l_diveControlAction.get()->checkHold()))
+               (checkUpSwimButtonAccept() && doButton()))
     {
-        if (checkUpSwimButtonAccept() && l_diveControlAction.get()->checkHold()) {
+        if (checkUpSwimButtonAccept() && doButton()) {
             field_0x3000 = 30;
         }
 
@@ -1094,7 +1094,7 @@ int daAlink_c::procSwimMove() {
 
     daPy_frameCtrl_c* framectrl = mUnderFrameCtrl;
 
-    if (checkUpSwimButtonAccept() && l_diveControlAction.get()->checkHold()) {
+    if (checkUpSwimButtonAccept() && doButton()) {
         field_0x3000 = 30;
     }
 
@@ -1113,14 +1113,14 @@ int daAlink_c::procSwimMove() {
         return 1;
     }
 
-    if (checkSwimButtonAccept() && l_diveControlAction.get()->checkTrig() && !getZoraSwim()) {
+    if (checkSwimButtonAccept() && doTrigger() && !getZoraSwim()) {
         procSwimDiveInit();
-    } else if (dComIfGp_getDoStatus() == BUTTON_STATUS_DASH && l_diveControlAction.get()->checkTrig()) {
+    } else if (dComIfGp_getDoStatus() == BUTTON_STATUS_DASH && doTrigger()) {
         onNoResetFlg1(FLG1_DASH_MODE);
         field_0x30d0 = mpHIO->mSwim.m.field_0x5c;
         setSingleAnimeParam(ANM_SWIM_DASH, &mpHIO->mSwim.m.mDashAnm);
         field_0x3198 = ANM_SWIM_DASH;
-    } else if (!checkZoraSwimMove() && (!checkUpSwimButtonAccept() || !l_diveControlAction.get()->checkHold()) &&
+    } else if (!checkZoraSwimMove() && (!checkUpSwimButtonAccept() || !doButton()) &&
                mNormalSpeed < mpHIO->mSwim.m.mForwardMinSpeed)
     {
         procSwimWaitInit(0);
@@ -1331,11 +1331,11 @@ int daAlink_c::procSwimHookshotMove() {
         return 1;
     }
 
-    if (checkSwimButtonAccept() && l_diveControlAction.get()->checkTrig()) {
+    if (checkSwimButtonAccept() && doTrigger()) {
         return procSwimDiveInit();
     }
 
-    if (checkUpSwimButtonAccept() && l_diveControlAction.get()->checkTrig()) {
+    if (checkUpSwimButtonAccept() && doTrigger()) {
         field_0x3000 = 30;
         return procSwimMoveInit();
     }

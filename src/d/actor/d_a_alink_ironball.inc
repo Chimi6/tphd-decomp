@@ -865,6 +865,7 @@ BOOL daAlink_c::checkUpperItemActionIronBall() {
             mItemVar0.field_0x3018 = 1;
         }
     } else {
+        mSight.checkTouchAim();
         daPy_frameCtrl_c* frameCtrl = &mUpperFrameCtrl[2];
 
         if (field_0x3020 != 0 && frameCtrl->checkPass(18.0f)) {

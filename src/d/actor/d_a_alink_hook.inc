@@ -556,7 +556,9 @@ void daAlink_c::setHookshotReadyAnime() {
 
         setUpperAnimeBaseSpeed(dRes_ID_ALANM_BCK_HSWAIT_e, speed, 3.0f);
         field_0x3020 = 0;
-        initHookshotReady();
+        if (!mSight.getDrawFlg() || !mSight.checkTouchAim()) {
+            initHookshotReady();
+        }
     }
 }
 
@@ -566,6 +568,12 @@ int daAlink_c::checkUpperItemActionHookshot() {
     }
 
     if (mItemMode == HS_MODE_READY_e) {
+        // HD: aiming on the GamePad ends when it is not touched any more
+        if (mSight.getDrawFlg() && mSight.checkTouchAim()) {
+            resetHookshotMode();
+            return 1;
+        }
+
         if (!itemButton() && mItemVar0.field_0x3018 == 0 && checkReadyItem()) {
             mItemMode = 2;
             field_0x3026 = 0;
@@ -624,7 +632,7 @@ int daAlink_c::checkUpperItemActionHookshot() {
         }
         #endif
 
-        if (checkReadyItem() && itemButton()) {
+        if (!(mSight.getDrawFlg() && mSight.checkTouchAim()) && checkReadyItem() && itemButton()) {
             initHookshotReady();
         }
     } else if (mItemMode == HS_MODE_SHOOT_e) {

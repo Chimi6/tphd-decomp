@@ -265,7 +265,12 @@ int daAlink_c::returnBoomerang(int param_0) {
 }
 
 int daAlink_c::checkUpperItemActionBoomerang() {
-    if (mItemVar0.field_0x3018 != 0) {
+    // HD: it is thrown when the button is let go after it was held (mItemMode 2)
+    if (mSight.getDrawFlg() && mSight.checkTouchAim()) {
+        cancelItemUseQuake(0);
+        mItemMode = 0;
+        mItemVar0.field_0x3018 = 40;
+    } else if (mItemVar0.field_0x3018 != 0 && mItemMode == 2) {
         mItemVar0.field_0x3018--;
 
         if (mItemVar0.field_0x3018 == 0) {
@@ -273,8 +278,14 @@ int daAlink_c::checkUpperItemActionBoomerang() {
         }
     }
 
-    if (checkReadyItem() && !itemButton() && checkBoomerangReadyAnime()) {
+    if (!checkReadyItem() || itemButton()) {
+        mItemMode = 2;
+        return cancelUpperItemReadyAnime(0);
+    }
+
+    if (!itemButton() && mItemMode == 2 && checkBoomerangReadyAnime()) {
         setThrowBoomerangAnime();
+        mItemMode = 0;
         return 1;
     }
 
@@ -357,9 +368,14 @@ void daAlink_c::setBoomerangSight() {
         mSight.setDraw(true, 2);
 
         daBoomerang_c* boomerang = (daBoomerang_c*)mItemAcKeep.getActor();
-        if (boomerang->getLockReserve() || (check_line && !boomerang->getLockCntMax())) {
-            setItemActionButtonStatus(BUTTON_STATUS_LOCK);
-            itemActionTrigger();
+        if (mItemMode != 0 && !checkBoomerangCatchAnime() &&
+            (boomerang->getLockReserve() || (check_line && !boomerang->getLockCntMax())))
+        {
+            setRStatus(BUTTON_STATUS_LOCK);
+            boomerangLockTrigger();
+            if (boomerang->getLockReserve()) {
+                mSight.mHideFlag = true;
+            }
         }
     }
 }

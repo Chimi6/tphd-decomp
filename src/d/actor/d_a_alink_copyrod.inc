@@ -197,7 +197,13 @@ BOOL daAlink_c::checkUpperItemActionCopyRod() {
         mItemVar0.field_0x3018--;
     }
 
-    if (checkReadyItem() && !itemButton() && checkCopyRodReadyAnime()) {
+    // HD: the ball flies when the button is let go after it was held (mItemMode 2)
+    if (!checkReadyItem() || itemButton()) {
+        mItemMode = 2;
+        return cancelUpperItemReadyAnime(0);
+    }
+
+    if (!itemButton() && mItemMode == 2 && checkCopyRodReadyAnime()) {
         setUpperAnimeParam(0x53, UPPER_2, &mpHIO->mItem.mBoomerang.m.mThrowAnm);
         mSearchBallScale = getCopyRodBallDisMax();
 
@@ -205,6 +211,7 @@ BOOL daAlink_c::checkUpperItemActionCopyRod() {
             mSearchBallScale -= 500.0f;
         }
 
+        mItemMode = 0;
         return true;
     }
 

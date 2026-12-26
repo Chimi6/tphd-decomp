@@ -2264,3 +2264,10 @@ address,file,name
 020A139C,,_ZN9daAlink_c20changeCutReverseProcENS_11daAlink_ANME
 020A1190,,_ZN9daAlink_c17checkCutReverseAtEP12dCcD_GObjInf
 100D5954,,_ZL16l_daAlink_Method
+0202A70C,,_ZN9daAlink_c17changeBoarRunRideEv
+02064D74,,_ZN9daAlink_c16procWolfHowlInitEi
+02064E70,,_ZN9daAlink_c23procWolfServiceWaitInitEi
+02073878,,_ZN9daAlink_c11swimBgCheckEf
+0208C56C,,_ZN9daAlink_c17checkCutJumpInFlyEv
+020AE690,,_ZN9daAlink_c16hookshotRoofTurnEv
+02091D68,,_ZN9daAlink_c20setBodyAngleToCameraEv

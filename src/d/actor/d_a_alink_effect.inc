@@ -2128,10 +2128,10 @@ BOOL daAlink_lockCursor_c::create() {
         return false;
     }
 
-    field_0xc = mScrn->search('n_all');
-    mCursor0 = mScrn->search('cursor0');
-    mCursor1 = mScrn->search('cursor1');
-    mCursor2 = mScrn->search('cursor2');
+    field_0xc = mScrn->search(MULTI_CHAR('n_all'));
+    mCursor0 = mScrn->search(MULTI_CHAR('cursor0'));
+    mCursor1 = mScrn->search(MULTI_CHAR('cursor1'));
+    mCursor2 = mScrn->search(MULTI_CHAR('cursor2'));
 
     field_0x28->searchUpdateMaterialID(mScrn);
     field_0xc->setAnimation(field_0x28);
@@ -2144,7 +2144,7 @@ BOOL daAlink_lockCursor_c::create() {
     mCursor0->setAnimation(field_0x24);
     mCursor1->setAnimation(field_0x24);
     mCursor2->setAnimation(field_0x24);
-    J2DPane* sp8 = mScrn->search('flash');
+    J2DPane* sp8 = mScrn->search(MULTI_CHAR('flash'));
     sp8->setAnimation(field_0x24);
     field_0x24->setFrame(0.0f);
 
@@ -2283,9 +2283,9 @@ BOOL daAlink_sight_c::checkTouchAim() {
 // HD: shows one of the pictures in the layout file
 void daAlink_sight_c::setCursor(int i_no) {
     int tens = i_no / 10;
-    u64 tag = 'lock_00' + (tens << 8) + (i_no - tens * 10);
+    u64 tag = MULTI_CHAR('lock_00') + (tens << 8) + (i_no - tens * 10);
 
-    for (J2DPane* pane = mpBlo->getPane('lock_n')->getFirstChildPane(); pane != NULL; pane = pane->getNextChildPane()) {
+    for (J2DPane* pane = mpBlo->getPane(MULTI_CHAR('lock_n'))->getFirstChildPane(); pane != NULL; pane = pane->getNextChildPane()) {
         if (pane->mInfoTag == tag) {
             pane->show();
         } else {
@@ -2345,7 +2345,7 @@ void daAlink_sight_c::draw(f32 i_posX, f32 i_posY) {
         mLockCursor.setPos(i_posX, i_posY);
         dComIfGd_set2DOpa(&mLockCursor);
     } else {
-        J2DPane* pane = mpBlo->getPane('lock_n');
+        J2DPane* pane = mpBlo->getPane(MULTI_CHAR('lock_n'));
         pane->translate(i_posX, i_posY);
         pane->rotate(mAngleZ * (360.0f / 65536.0f));
         dComIfGd_set2DOpa(mpBlo);

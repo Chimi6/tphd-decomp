@@ -1261,7 +1261,9 @@ void daAlink_c::setDeadRideSyncPos() {
 }
 
 BOOL daAlink_c::checkDeadHP() {
-    return ((dComIfGs_getLife() == 0 && !checkResetFlg0(RFLG0_UNK_400)) && !dComIfGs_checkBottle(dItemNo_FAIRY_e)) ||
+    return ((dComIfGs_getLife() == 0 && !checkResetFlg0(RFLG0_UNK_400)) &&
+            // HD: no fairy helps in the Cave of Shadows trial
+            (!dComIfGs_checkBottle(dItemNo_FAIRY_e) || dComIfG_getHdTrial() != NULL)) ||
            checkNoResetFlg2(FLG2_FORCE_GAMEOVER) ||
            (dComIfGp_getOxygenShowFlag() && dComIfGp_getNowOxygen() == 0);
 }
