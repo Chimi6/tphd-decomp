@@ -1,3 +1,4 @@
+#include "d/d_input_action.h"
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/d_menu_fmap2D.h"
@@ -28,7 +29,7 @@ dComIfG_inf_c::baseCsr_c* l_anmCsr;
 #endif
 
 // HD: the interface entry whose textures follow the touch cursor of the maps
-static dHdUiHandle_c l_mapCursor;
+static dInputAction_c l_mapCursor;
 
 // HD: what the handle leads to: the state of the touch cursor and its place on the screen
 struct dHdUiEntry_c {
@@ -68,7 +69,7 @@ const f32* dHdUiEntry_c::getValue() const {
 }
 
 static dHdUiEntry_c* getMapCursor() {
-    return static_cast<dHdUiEntry_c*>(l_mapCursor.mpEntry);
+    return reinterpret_cast<dHdUiEntry_c*>(l_mapCursor.get());
 }
 
 static bool isMapCursorActive() {
@@ -76,6 +77,10 @@ static bool isMapCursorActive() {
 }
 
 dMenu_Fmap2DBack_c::dMenu_Fmap2DBack_c() {
+    if (l_mapCursor.mState == NULL) {
+        l_mapCursor = dInputAction_c("MapCursor");
+    }
+
     dMeter2Info_setMapDrugFlag(0);
 
     for (int i = 0; i < 8; i++) {

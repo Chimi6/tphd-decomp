@@ -504,6 +504,8 @@ public:
     void setFmapResArchive(JKRArchive* arc) { mFmapResArchive = arc; }
     JKRArchive* getDmapResArchive() { return mDmapResArchive; }
     void setDmapResArchive(JKRArchive* arc) { mDmapResArchive = arc; }
+    JKRArchive* getPadFmapResArchive() { return mPadFmapResArchive; }
+    JKRArchive* getPadDmapResArchive() { return mPadDmapResArchive; }
     JKRArchive* getOptionResArchive() { return mOptionResArchive; }
     void setOptionResArchive(JKRArchive* arc) { mOptionResArchive = arc; }
     JKRArchive* getItemIconArchive() { return mItemIconArchive; }
@@ -946,8 +948,9 @@ public:
     /* 0x04D78 */ void* field_0x4d78[2];
     /* 0x04D80 */ JKRArchive* mCollectResArchive;
     /* 0x04D84 */ JKRArchive* mFmapResArchive;
-    void* field_hd_0x4cc0[2];  // HD: new; somewhere between mCollectResArchive and mDmapResArchive
     /* 0x04D88 */ JKRArchive* mDmapResArchive;
+    JKRArchive* mPadFmapResArchive;  // HD: the field map on the GamePad
+    JKRArchive* mPadDmapResArchive;  // HD: the dungeon map on the GamePad
     /* 0x04D8C */ JKRArchive* mOptionResArchive;
     /* 0x04D90 */ void* field_0x4d90[2];
     /* 0x04D98 */ JKRArchive* mItemIconArchive;
@@ -2943,6 +2946,14 @@ inline void dComIfGp_setFmapResArchive(JKRArchive* arc) {
 
 inline JKRArchive* dComIfGp_getDmapResArchive() {
     return g_dComIfG_gameInfo.play.getDmapResArchive();
+}
+
+inline JKRArchive* dComIfGp_getPadFmapResArchive() {
+    return g_dComIfG_gameInfo.play.getPadFmapResArchive();
+}
+
+inline JKRArchive* dComIfGp_getPadDmapResArchive() {
+    return g_dComIfG_gameInfo.play.getPadDmapResArchive();
 }
 
 inline void dComIfGp_setDmapResArchive(JKRArchive* arc) {

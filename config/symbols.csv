@@ -505,7 +505,6 @@ address,file,name
 029E23E4,,_ZN18dMenu_Fmap2DBack_c12stageMapMoveEP9STControlhb
 029E16AC,,_ZNK12dHdUiEntry_c8getValueEv
 02BFD26C,,_Z16dHd_getNullValuev
-02BFE600,,_ZN10dHdUiMgr_c9findValueEP13dHdUiHandle_cPKc
 100CC374,,dHd_zeroValue
 02BFE600,,_ZN11dInputMap_c4findEP14dInputAction_cPKc
 02BFE860,,_ZN11dInputMap_c7findSetEP14dInputSetRef_cPKc

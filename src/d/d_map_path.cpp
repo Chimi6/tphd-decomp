@@ -54,7 +54,7 @@ void dMpath_n::dTexObjAggregate_c::create() {
         "tt_map_icon_enter_s_ci8_24_00.bti",
     };
 
-    JKRArchive* archive = (JKRArchive*)g_dComIfG_gameInfo.play.field_hd_0x4cc0[0];
+    JKRArchive* archive = dComIfGp_getDmapResArchive();
     for (int lp1 = 0; lp1 < TEX_OBJ_NUMBER; lp1++) {
         mp_texObj[lp1] = new GXTexObj();
         if (lp1 < ALWAYS_NUMBER) {

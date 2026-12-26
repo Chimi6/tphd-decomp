@@ -318,7 +318,7 @@ void dMenuMapCommon_c::initiate(JKRArchive* i_archive) {
 
     // HD: the field map on the GamePad has an archive of its own
     if (i_archive == dComIfGp_getFmapResArchive() ||
-        i_archive == (JKRArchive*)g_dComIfG_gameInfo.play.field_hd_0x4cc0[1])
+        i_archive == dComIfGp_getPadFmapResArchive())
     {
         mpPortalIcon = new dSelect_cursor_c(5, 1.0f, i_archive);
         JUT_ASSERT(0, mpPortalIcon != NULL);

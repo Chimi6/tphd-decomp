@@ -87,11 +87,6 @@ static ProcFunc map_move_process[3] = {
     &dMenu_Dmap_c::zoomOut_proc,
 };
 
-// HD: the archive of the dungeon map is the first of the two behind the one of the field map
-static JKRArchive* getDmapArchive() {
-    return (JKRArchive*)g_dComIfG_gameInfo.play.field_hd_0x4cc0[0];
-}
-
 dMenu_DmapBg_c::dMenu_DmapBg_c(JKRExpHeap* i_heap, STControl* i_stick) {
     mpHeap = i_heap;
     mpStick = i_stick;
@@ -153,7 +148,7 @@ void dMenu_DmapBg_c::mapScreenInit() {
         mMapScreen[i] = new J2DScreen();
         JUT_ASSERT(689, mMapScreen[i] != NULL);
 
-        bool fg = mMapScreen[i]->setPriority("zelda_dungeon_map_map.blo", 0x20000, getDmapArchive());
+        bool fg = mMapScreen[i]->setPriority("zelda_dungeon_map_map.blo", 0x20000, dComIfGp_getDmapResArchive());
         JUT_ASSERT(693, fg != false);
 
         #if !PLATFORM_WII
@@ -199,7 +194,7 @@ void dMenu_DmapBg_c::mapScreenInit() {
         JUT_ASSERT(751, mpMapRoot[i] != NULL);
     }
 
-    void* btk0 = JKRGetNameResource("zelda_dungeon_map_map.btk", getDmapArchive());
+    void* btk0 = JKRGetNameResource("zelda_dungeon_map_map.btk", dComIfGp_getDmapResArchive());
     JUT_ASSERT(766, btk0 != NULL);
 
     field_0xd28[0] = (J2DAnmTextureSRTKey*)J2DAnmLoaderDataBase::load(btk0);
@@ -226,7 +221,7 @@ void dMenu_DmapBg_c::mapScreenInit() {
     map_icon_pic->setCornerColor(JUtility::TColor(0xFF, 0xFF, 0xFF, 0xFF));
     map_icon_pic->setAlpha(0);
 
-    initiate(getDmapArchive());
+    initiate(dComIfGp_getDmapResArchive());
 
     for (int i = 0; i < 2; i++) {
         mpMapSpace[i] = new CPaneMgr(mMapScreen[i], MULTI_CHAR('mapspace'), 0, NULL);
@@ -314,7 +309,7 @@ void dMenu_DmapBg_c::buttonIconScreenInit() {
     mButtonScreen = new J2DScreen();
     JUT_ASSERT(916, mButtonScreen != NULL);
 
-    bool fg = mButtonScreen->setPriority("zelda_dungeon_map_spot_button.blo", 0x20000, getDmapArchive());
+    bool fg = mButtonScreen->setPriority("zelda_dungeon_map_spot_button.blo", 0x20000, dComIfGp_getDmapResArchive());
     JUT_ASSERT(922, fg != false);
     dPaneClass_showNullPane(mButtonScreen);
 
@@ -322,7 +317,7 @@ void dMenu_DmapBg_c::buttonIconScreenInit() {
     mDecorateScreen = new J2DScreen();
     JUT_ASSERT(926, mDecorateScreen != NULL);
 
-    fg = mDecorateScreen->setPriority("zelda_dungeon_map_decoration_revo.blo", 0x20000, getDmapArchive());
+    fg = mDecorateScreen->setPriority("zelda_dungeon_map_decoration_revo.blo", 0x20000, dComIfGp_getDmapResArchive());
     JUT_ASSERT(930, fg != false);
     dPaneClass_showNullPane(mDecorateScreen);
 
@@ -504,7 +499,7 @@ void dMenu_DmapBg_c::setJButtonString(u32 i_msgNo) {
 void dMenu_DmapBg_c::createExplain() {
     if (mpItemExplain == NULL) {
         JKRHeap* prevHeap = mDoExt_setCurrentHeap(mpTalkHeap);
-        mpItemExplain = new dMenu_ItemExplain_c(mpTalkHeap, getDmapArchive(), mpStick, true);
+        mpItemExplain = new dMenu_ItemExplain_c(mpTalkHeap, dComIfGp_getDmapResArchive(), mpStick, true);
         JUT_ASSERT(1308, mpItemExplain != NULL);
 
         mDoExt_setCurrentHeap(prevHeap);
@@ -524,7 +519,7 @@ void dMenu_DmapBg_c::baseScreenInit() {
     mBaseScreen = new J2DScreen();
     JUT_ASSERT(1336, mBaseScreen != NULL);
 
-    bool fg = mBaseScreen->setPriority("zelda_dungeon_map_base.blo", 0x20000, getDmapArchive());
+    bool fg = mBaseScreen->setPriority("zelda_dungeon_map_base.blo", 0x20000, dComIfGp_getDmapResArchive());
     JUT_ASSERT(1347, fg != false);
     dPaneClass_showNullPane(mBaseScreen);
 
@@ -532,7 +527,7 @@ void dMenu_DmapBg_c::baseScreenInit() {
     JUT_ASSERT(1351, mFloorScreen != NULL);
 
     fg = mFloorScreen->setPriority("zelda_dungeon_map_floor_parts.blo", 0x20000,
-                                   getDmapArchive());
+                                   dComIfGp_getDmapResArchive());
     JUT_ASSERT(1362, fg != false);
     dPaneClass_showNullPane(mFloorScreen);
 
@@ -770,7 +765,7 @@ bool dMenu_DmapBg_c::dpdMove(s8 param_0, s8 param_1, s8 param_2, u8* param_3, u8
 }
 
 dMenu_DmapBg_c::~dMenu_DmapBg_c() {
-    getDmapArchive()->removeResourceAll();
+    dComIfGp_getDmapResArchive()->removeResourceAll();
     delete mString;
 
     if (mpMeterHaihai != NULL) {
