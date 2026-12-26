@@ -186,3 +186,7 @@ address,file,name
 028FC430,,_ZN9dCamera_c13oneSideCameraEl
 028FDAD4,,_ZN9dCamera_c11test1CameraEl
 028FDADC,,_ZN9dCamera_c11test2CameraEl
+101640F4,src/d/d_ev_camera.cpp,_ZGVZN9dCamera_c21fixedPositionEvCameraEvE10DefaultGap
+101640AC,src/d/d_ev_camera.cpp,_ZZN9dCamera_c21fixedPositionEvCameraEvE10DefaultGap
+101640F8,src/d/d_ev_camera.cpp,_ZGVZN9dCamera_c18watchActorEvCameraEvE10DefaultGap
+101640B8,src/d/d_ev_camera.cpp,_ZZN9dCamera_c18watchActorEvCameraEvE10DefaultGap
