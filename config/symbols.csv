@@ -2362,8 +2362,8 @@ address,file,name
 1012667C,,g_mapMirrorOn
 02905130,,_Z22dComIfGp_magnifyDamagef
 0201B24C,,_ZN9daAlink_c22checkCastleTownUseItemEt
-02043D44,,_ZN9daAlink_c25checkShieldAttackEmphasysEv
-02043DB4,,_ZN9daAlink_c18checkChainEmphasysEv
+02043D44,,_ZN9daAlink_c18checkChainEmphasysEv
+02043DB4,,_ZN9daAlink_c16setDoStatusChainEh
 020540D8,,_ZN9daAlink_cC1Ev
 020549B4,,_ZN9daAlink_c10setArcNameEi
 020557B0,,_ZN9daAlink_c16setMagicArmorBrkEi
@@ -2371,7 +2371,7 @@ address,file,name
 020615FC,,_ZN9daAlink_c18setWolfSenceStatusEh
 02061614,,_ZN9daAlink_c17checkWolfLockDataEv
 02061724,,_ZN9daAlink_c10setAtnListEv
-02062020,,_ZN9daAlink_c15setDemoMoveDataEPmPK4cXyz
+02062020,,_ZN9daAlink_c20setNoDrawSwordShieldEit
 02062404,,_ZN9daAlink_c11setDemoDataEv
 02062FB8,,_ZN9daAlink_c21getSceneExitMoveAngleEv
 020632B0,,_ZN9daAlink_c22checkWaterPolygonUnderEv
@@ -2475,7 +2475,6 @@ address,file,name
 020965C8,,_ZN9daAlink_c19setGoatStopGameFailEP10fopAc_ac_c
 020CBF34,,_ZN9daAlink_cD1Ev
 028C2FC4,,_ZN4dBgS13GetGrpSoundIdERK13cBgS_PolyInfo
-0290F920,,_ZN9daAlink_c20setNoDrawSwordShieldEit
 02C1498C,,_ZN14Z2CreatureLink16setLinkGroupInfoEh
 020A139C,,_ZN9daAlink_c20changeCutReverseProcENS_11daAlink_ANME
 020A1190,,_ZN9daAlink_c17checkCutReverseAtEP12dCcD_GObjInf
@@ -2765,3 +2764,6 @@ address,file,name
 02AF4A94,,_Z17mDoLib_cursorTo2DPfS_
 02015500,src/d/actor/d_a_alink.cpp,_ZN13dInputState_c8getStickEv
 02AEDD94,,_Z13mDoLib_2Dto3DfffP3Vec
+020621AC,,_ZN9daAlink_c15setDemoMoveDataEPmPK4cXyz
+0204A610,,_ZN9daAlink_c30checkWolfLockAttackChargeStateEv
+020C7008,,_ZN9daAlink_c20setWolfLockDomeModelEv

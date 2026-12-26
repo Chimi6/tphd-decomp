@@ -201,7 +201,7 @@ int daAlink_c::setDamagePoint(int i_dmgAmount, BOOL i_checkZoraMag, BOOL i_setDm
     mSwordUpTimer = 0;
 
     if (i_setDmgTimer) {
-        mDamageTimer = mpHIO->mDamage.m.mInvincibleTime;
+        mDamageTimer = 48;  // HD: longer than the table's time
         setDamageColorTime();
     }
 

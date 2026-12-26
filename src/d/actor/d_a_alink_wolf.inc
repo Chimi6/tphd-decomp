@@ -7068,12 +7068,10 @@ int daAlink_c::procWolfRollAttackCharge() {
         return 1;
     }
 
-    #if PLATFORM_GCN
-    if (!itemButtonCheck(BTN_B)) {
+    // HD: the attack has an action of its own
+    if (!l_midnaAttackAction.get()->checkHold()) {
         checkWolfAttackAction();
-    } else
-    #endif
-    if (m_oldFrameCalc->getOldFrameRate() < 0.1f) {
+    } else if (m_oldFrameCalc->getOldFrameRate() < 0.1f) {
         procWolfRollAttackMoveInit();
     } else {
         cLib_chaseF(&mNormalSpeed, 0.0f, mpHIO->mWolf.mWlMoveNoP.m.mDeceleration);
@@ -7097,6 +7095,7 @@ int daAlink_c::procWolfRollAttackMoveInit() {
     field_0x3198 = 0;
     field_0x2fe4 = shape_angle.y;
     voiceStartLevel(Z2SE_WL_V_ROAR);
+    mProcVar2.field_0x300c = 1;
     dComIfGp_setPlayerStatus0(0, 0x40000000);
     return 1;
 }
@@ -7104,11 +7103,16 @@ int daAlink_c::procWolfRollAttackMoveInit() {
 int daAlink_c::procWolfRollAttackMove() {
     daPy_frameCtrl_c* frameCtrl_p = mUnderFrameCtrl;
 
-    if (checkWolfGroundSpecialMode()) {
+    if (checkWolfLockAttackChargeState() && checkWolfGroundSpecialMode()) {
         return 1;
     }
 
-    if (!swordButton() || mProcVar1.field_0x300a == 0) {
+    if (!l_midnaAttackAction.get()->checkHold()) {
+        mProcVar2.field_0x300c = 0;
+    }
+
+    // HD: a short press ends the attack only when most of the charge is over
+    if ((!l_midnaAttackAction.get()->checkHold() && mProcVar0.field_0x3008 < 5) || mProcVar1.field_0x300a == 0) {
         if (mTargetedActor != NULL) {
             shape_angle.y = cLib_targetAngleY(&current.pos, &mTargetedActor->eyePos);
             current.angle.y = shape_angle.y;
@@ -7123,14 +7127,13 @@ int daAlink_c::procWolfRollAttackMove() {
             }
         }
 
-        return checkWolfAttackAction();
-    }
-
-    if (mProcVar0.field_0x3008 != 0) {
+        checkWolfAttackAction();
+    } else if (mProcVar0.field_0x3008 != 0) {
         mProcVar0.field_0x3008--;
 
         if (mProcVar0.field_0x3008 == 0 && checkWolfLockAttackChargeState()) {
             setWolfLockDomeModel();
+            mProcVar2.field_0x300c = 1;
         }
     } else {
         onResetFlg0(RFLG0_UNK_10);
