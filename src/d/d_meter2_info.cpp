@@ -1561,6 +1561,11 @@ u8 dMeter2Info_is2DActiveTouchArea() {
 }
 
 bool dMeter2Info_isMapOpenCheck() {
+    return dMeter2Info_getMeterMapClass()->isMapOpenCheck();
+}
+
+// HD: new, the name is ours
+bool dMeter2Info_isDispMapInside() {
     return dMeter2Info_getMeterMapClass()->isDispMapInside();
 }
 

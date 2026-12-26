@@ -321,6 +321,7 @@ u8 dMeter2Info_getNewLetterNum();
 int dMeter2Info_setNewLetterSender();
 bool dMeter2Info_isItemOpenCheck();
 bool dMeter2Info_isMapOpenCheck();
+bool dMeter2Info_isDispMapInside();  // HD: new
 s16 dMeter2Info_getNowLifeGauge();
 bool dMeter2Info_isNextStage(const char*, s16, s16, s16);
 

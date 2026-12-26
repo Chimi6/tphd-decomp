@@ -1932,7 +1932,8 @@ address,file,name
 02A37E60,,_Z20dMeter2Info_setSwordhb
 02A37F84,,_Z21dMeter2Info_setShieldhb
 02A38038,,_Z31dMeter2Info_is2DActiveTouchAreav
-02A380CC,,_Z26dMeter2Info_isMapOpenCheckv
+02A380C8,,_Z26dMeter2Info_isMapOpenCheckv
+02A380CC,,_Z27dMeter2Info_isDispMapInsidev
 02A38120,,_Z31dMeter2Info_getRecieveLetterNumv
 02A3825C,,_Z27dMeter2Info_getNewLetterNumv
 02A383C8,,_Z30dMeter2Info_setNewLetterSenderv
@@ -1954,3 +1955,14 @@ address,file,name
 02A38E44,,_ZN13dMeter2Info_c17getShownMessageIDEmPh
 02A38C98,,_ZN13dMeter2Info_cD0Ev
 02A3D84C,,_GLOBAL__sub_I_d_meter2_info.cpp
+02A255F0,,_ZN13dMeter2Draw_cD0Ev
+02A266E4,,_ZN13dMeter2Draw_c18setAlphaLifeChangeEb
+02A322BC,,_ZN13dMeter2Draw_c16setAlphaAnimeMinEP13CPaneMgrAlphas
+02A323AC,,_ZN13dMeter2Draw_c20setAlphaLifeAnimeMinEv
+02A32494,,_ZN13dMeter2Draw_c23setAlphaKanteraAnimeMinEv
+02A32518,,_ZN13dMeter2Draw_c10drawOxygenEllff
+02A3268C,,_ZN13dMeter2Draw_c22setAlphaOxygenAnimeMinEv
+02A32BB4,,_ZN13dMeter2Draw_c25setAlphaLightDropAnimeMinEv
+02A32DAC,,_ZN13dMeter2Draw_c23getNowLightDropRateCalcEv
+02A34174,,_ZN13dMeter2Draw_c14getFishingTypeEv
+02A35B88,,_ZN13dMeter2Draw_c17drawPikariHakushaEffffN8JUtility6TColorES1_S1_S1_
