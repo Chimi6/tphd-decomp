@@ -33,6 +33,7 @@
 // HD: the menus' own entry of the interface manager, in d_menu_window
 void dMw_openMenuUi();
 void dMw_closeMenuUi();
+BOOL dMw_MAP_TRIGGER();
 
 static dMf_HIO_c g_fmHIO;
 
@@ -602,91 +603,36 @@ void dMenu_Fmap_c::_draw() {
 }
 
 u8 dMenu_Fmap_c::getNextStatus(u8* param_0) {
-    u8 ret = 8;
+    // HD: always leaves to the same side
+    u8 ret = 10;
     *param_0 = 0;
 
     if (mProcess == PROC_ALL_MAP && dMw_B_TRIGGER()) {
-        #if PLATFORM_WII
-            mPanDirection = 1;
-            dMeter2Info_setMapStatus(0);
-            dMeter2Info_setMapKeyDirection(0x400);
-        #else
-            if (mPanDirection == 3) {
-                mPanDirection = 1;
-                dMeter2Info_setMapStatus(0);
-                dMeter2Info_setMapKeyDirection(0x400);
-            } else {
-                mPanDirection = 3;
-                if (dMeterMap_c::isEnableDispMapAndMapDispSizeTypeNo()) {
-                    dMeter2Info_setMapStatus(1);
-                } else {
-                    dMeter2Info_setMapStatus(0);
-                }
-                dMeter2Info_setMapKeyDirection(0x200);
-            }
-        #endif
-
-        ret = 9;
+        mPanDirection = 1;
+        dMeter2Info_setMapStatus(0);
+        dMeter2Info_setMapKeyDirection(0x400);
+        ret = 11;
         Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_CLOSE_L, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
         dMeter2Info_set2DVibrationM();
     }
 
     if (mProcess == PROC_PORTAL_WARP_MAP && dMeter2Info_getWarpStatus() == 3) {
-        #if PLATFORM_WII
-            mPanDirection = 1;
-            dMeter2Info_setMapStatus(0);
-            dMeter2Info_setMapKeyDirection(0x400);
-        #else
-            if (mPanDirection == 3) {
-                mPanDirection = 1;
-                dMeter2Info_setMapStatus(0);
-                dMeter2Info_setMapKeyDirection(0x400);
-            } else {
-                mPanDirection = 3;
-                if (dMeterMap_c::isEnableDispMapAndMapDispSizeTypeNo()) {
-                    dMeter2Info_setMapStatus(1);
-                } else {
-                    dMeter2Info_setMapStatus(0);
-                }
-                dMeter2Info_setMapKeyDirection(0x200);
-            }
-        #endif
-
+        mPanDirection = 1;
+        dMeter2Info_setMapStatus(0);
+        dMeter2Info_setMapKeyDirection(0x400);
+        ret = 11;
         Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_CLOSE_L, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
         dMeter2Info_set2DVibrationM();
-        return 9;
     } else if ((mProcess == PROC_ALL_MAP || mProcess == PROC_REGION_MAP
-                || mProcess == PROC_PORTAL_WARP_MAP || mProcess == PROC_SPOT_MAP) && isSync()) {
-        #if PLATFORM_WII
-        if (dMw_LEFT_TRIGGER()) {
-            dMeter2Info_setMapStatus(0);
-            mPanDirection = 1;
-            dMeter2Info_setMapKeyDirection(0x400);
-            Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_CLOSE_L, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
-            dMeter2Info_set2DVibrationM();
-            return 9;
-        }
-        #else
-        if (dMw_LEFT_TRIGGER()) {
-            if (dMeterMap_c::isEnableDispMapAndMapDispSizeTypeNo()) {
-                dMeter2Info_setMapStatus(1);
-            } else {
-                dMeter2Info_setMapStatus(0);
-            }
-            mPanDirection = 3;
-            dMeter2Info_setMapKeyDirection(0x200);
-            Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_CLOSE_L, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
-            dMeter2Info_set2DVibrationM();
-            return 9;
-        } else if (dMw_RIGHT_TRIGGER()) {
-            dMeter2Info_setMapStatus(0);
-            mPanDirection = 1;
-            dMeter2Info_setMapKeyDirection(0x400);
-            Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_CLOSE_L, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
-            dMeter2Info_set2DVibrationM();
-            return 9;
-        }
-        #endif
+                || mProcess == PROC_PORTAL_WARP_MAP || mProcess == PROC_SPOT_MAP) && isSync()
+               && dMw_MAP_TRIGGER())
+    {
+        dMeter2Info_setMapStatus(0);
+        mPanDirection = 1;
+        dMeter2Info_setMapKeyDirection(0x400);
+        ret = 11;
+        Z2GetAudioMgr()->seStart(Z2SE_SY_MAP_CLOSE_L, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+        dMeter2Info_set2DVibrationM();
     }
 
     return ret;
@@ -2351,6 +2297,12 @@ bool dMenu_Fmap_c::readAreaData(u8 i_regionNo, bool i_isSelectedRegion) {
         }
     }
 
+    if (g_fmapHIO.mTerminalOutput) {
+        OSReport("fmap: rooms %u, free %d, J2D %d (%d over)\n", field_0x200, mpHeap->getTotalFreeSize(),
+                 mDoExt_getJ2dHeap()->getTotalFreeSize(),
+                 mDoExt_getJ2dHeap()->getTotalFreeSize() - 0x1d5c0);
+    }
+
     if (mpStageData[i_regionNo - 1] == NULL) {
         return false;
     }
@@ -2883,28 +2835,25 @@ bool dMenu_Fmap_c::checkDrawPortalIcon(int i_stageNo, int i_switchNo) {
     return dComIfGs_isStageSwitch(i_stageNo, i_switchNo);
 }
 
-bool dMenu_Fmap_c::searchIcon(u8 i_typeGroupNo, int i_swBit, f32* o_posX, f32* o_posZ) {
+bool dMenu_Fmap_c::searchIcon(u8 i_typeGroupNo, int i_no, f32* o_posX, f32* o_posZ) {
     dMenuFmapIconDisp_c icon;
-    dMenu_Fmap_stage_data_c* stage_data;
-    int tmp_r26;
-    s32 stay_no;
-    bool ret = false;
-    stay_no = dComIfGp_roomControl_getStayNo();
-    tmp_r26 = mStayStageNo;
-    stage_data = getNowFmapStageData();
-    dMenu_Fmap_region_data_c* region_data = getNowFmapRegionData();
-    icon.init(region_data, stage_data, i_typeGroupNo, tmp_r26, stay_no);
-    // icon.init(getNowFmapRegionData(), getNowFmapStageData(), i_typeGroupNo,
-    //           mStayStageNo, dComIfGp_roomControl_getStayNo());
-    
+    icon.init(getNowFmapRegionData(), getNowFmapStageData(), i_typeGroupNo, mStayStageNo,
+              dComIfGp_roomControl_getStayNo());
+
     while (!icon.getValidData()) {
-        if (icon.isDrawDisp()) {
+        // HD: this group is found by number, whether it is shown or not
+        if (icon.isDrawDisp() || i_typeGroupNo == 0x13) {
             int stage_no, room_no;
             const dTres_c::data_s* tres_data;
             icon.getPosition(&stage_no, &room_no, o_posX, o_posZ, &tres_data);
-            if (isRoomCheck(stage_no, room_no) && tres_data->mSwBit == i_swBit) {
-                ret = true;
-                break;
+            if (isRoomCheck(stage_no, room_no)) {
+                if (i_typeGroupNo == 0x13) {
+                    if (tres_data->mArg1 == i_no) {
+                        return true;
+                    }
+                } else if (tres_data->mSwBit == i_no) {
+                    return true;
+                }
             }
         }
 
@@ -2913,21 +2862,14 @@ bool dMenu_Fmap_c::searchIcon(u8 i_typeGroupNo, int i_swBit, f32* o_posX, f32* o
         }
     }
 
-    return ret;
+    return false;
 }
 
 void dMenu_Fmap_c::drawIcon(u8 i_typeGroupNo, int param_1) {
     dMenuFmapIconDisp_c icon;
-    dMenu_Fmap_stage_data_c* stage_data;
-    int tmp_r30;
-    s32 stay_no = dComIfGp_roomControl_getStayNo();
-    tmp_r30 = mStayStageNo;
-    stage_data = getNowFmapStageData();
-    dMenu_Fmap_region_data_c* region_data = getNowFmapRegionData();
-    icon.init(region_data, stage_data, i_typeGroupNo, tmp_r30, stay_no);
-    // icon.init(getNowFmapRegionData(), getNowFmapStageData(), i_typeGroupNo,
-    //           mStayStageNo, dComIfGp_roomControl_getStayNo());
-    
+    icon.init(getNowFmapRegionData(), getNowFmapStageData(), i_typeGroupNo, mStayStageNo,
+              dComIfGp_roomControl_getStayNo());
+
     while (!icon.getValidData()) {
         if (icon.isDrawDisp()) {
             f32 pos_x, pos_z;
