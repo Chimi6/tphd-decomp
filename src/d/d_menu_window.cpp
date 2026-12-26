@@ -33,6 +33,7 @@
 #include "m_Do/m_Do_controller_pad.h"
 #include "m_Do/m_Do_Reset.h"
 
+int func_02BEBC88(int);   // HD: the pad's "up"
 bool func_02BEBC40(int);  // HD: tells a touch from a button, it seems
 
 // HD: starts the game of a slot from the pause menu; the name is ours
@@ -145,7 +146,7 @@ public:
         mScreen.draw(0.0f, 0.0f, graf);
     }
 
-    virtual ~dDlst_MenuPause_c() { delete mpString; }
+    ~dDlst_MenuPause_c() { delete mpString; }
 
 private:
     /* 0x4 */ dMsgString_c* mpString;
@@ -153,27 +154,22 @@ private:
 };
 
 BOOL dMw_UP_TRIGGER() {
-    return mDoCPd_c::getTrigUp(PAD_1) != 0;
+    return func_02BEBC88(0) != 0;
 }
 
 BOOL dMw_DOWN_TRIGGER() {
-    return mDoCPd_c::getTrigDown(PAD_1) != 0;
+    return FALSE;  // HD: not used any more
 }
 
 BOOL dMw_LEFT_TRIGGER() {
-    if (mDoCPd_c::getTrigLeft(PAD_1) && !dMw_UP_TRIGGER()) {
-        return true;
-    } else {
-        return false;
-    }
+    // HD: LEFT and RIGHT became one named action
+    static dInputAction_c l_map("Map screen");
+    return l_map.get()->checkTrig();
 }
 
 BOOL dMw_RIGHT_TRIGGER() {
-    if (mDoCPd_c::getTrigRight(PAD_1) && !dMw_UP_TRIGGER()) {
-        return true;
-    } else {
-        return false;
-    }
+    static dInputAction_c l_map("Map screen");
+    return l_map.get()->checkTrig();
 }
 
 BOOL dMw_A_TRIGGER() {
@@ -2016,7 +2012,7 @@ void dMw_c::checkMemSize() {
 // HD: new
 static void dMw_controllerCallback(void*) {
     dHdController_c::setRequest(0);
-    if (dHdController_c::getInstance()->isConnected(dHdController_c::TYPE4_e)) {
+    if (!dHdController_c::getInstance()->isConnected(dHdController_c::TYPE4_e)) {
         mDoRst::onReset();
     } else {
         dHdController_c::getInstance()->select(dHdController_c::TYPE6_e);

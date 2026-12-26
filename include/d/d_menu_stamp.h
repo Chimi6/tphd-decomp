@@ -20,10 +20,11 @@ public:
     void _open();
     void _move();
     bool isSync();
-    u8 getStatus() { return mStatus; }
+    u32 getStatus() { return mStatus; }
 
     /* 0x004 */ u8 field_0x4[0x440];
-    /* 0x444 */ u8 mStatus;
+    /* 0x444 */ u32 mStatus;
+    /* 0x448 */ u8 field_0x448[8];
 };
 
 #endif /* D_MENU_D_MENU_STAMP_H */
