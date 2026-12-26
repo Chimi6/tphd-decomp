@@ -41,7 +41,6 @@ public:
     bool isInGame() { return inGame; }
     void setInGame(bool isInGame) { inGame = isInGame; }
     bool isInDarkness() { return inDarkness_; }
-    u8 field_hd_0x20[0xC];  // HD: new; the place is only known roughly
     s8 getRoomReverb() { return dComIfGp_getReverb(roomNum); }
     bool isMovieDemo() { return sceneNum == 2 || sceneNum == 8 || sceneNum == 9; }
     s32 getSeLoadStatus(u32 wave) { return getWaveLoadStatus(wave, 0); }
@@ -71,7 +70,10 @@ private:
     /* 0x1C */ bool inGame;
     /* 0x1D */ bool sceneExist;
     /* 0x1E */ bool inDarkness_;
-};  // Size = 0x20
+    /* 0x20 */ f32 outputVolume_;  // HD: new, volume of everything that is mixed
+    /* 0x24 */ f32 outputVolumeStep_;  // HD: new, added every frame
+    /* 0x28 */ bool fadeOutputVolume_;  // HD: new, the next fade also fades the mixed sound
+};  // Size = 0x2C
 
 inline Z2SceneMgr* Z2GetSceneMgr() {
     return JASGlobalInstance<Z2SceneMgr>::getInstance();
@@ -159,6 +161,7 @@ enum Z2Scene {
     /* 0x4E */ Z2SCENE_GROTTO_ROCK_2,
     /* 0x4F */ Z2SCENE_GROTTO_POND,
     /* 0x50 */ Z2SCENE_FARON_WOODS_CAVE,
+    /* 0x51 */ Z2SCENE_CAVE_OF_SHADOWS,  // HD: new
 };
 
 #endif /* Z2SCENEMGR_H */
