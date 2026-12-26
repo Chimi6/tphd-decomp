@@ -5722,3 +5722,11 @@ address,file,name
 0203B928,,_ZN9daAlink_c23cancelBowMoveRideNotAtnEv
 100D5700,src/d/actor/d_a_alink.cpp,_ZL19l_goatCatchDistance
 02046AD4,,_ZN9daAlink_c24procDungeonWarpReadyInitEi
+10134084,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c16setCutTurnEffectEvE13leftRotNormal
+10134348,src/d/actor/d_a_alink.cpp,_ZGVZN9daAlink_c16setCutTurnEffectEvE13leftRotNormal
+10133E5C,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c16setCutTurnEffectEvE12leftRotLight
+1013434C,src/d/actor/d_a_alink.cpp,_ZGVZN9daAlink_c16setCutTurnEffectEvE12leftRotLight
+100D5AB0,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c15hangMoveBgCheckEsP4cXyzE12underOffsetY
+10134340,src/d/actor/d_a_alink.cpp,_ZGVZN9daAlink_c15hangMoveBgCheckEsP4cXyzE12underOffsetY
+10134090,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c16setCutTurnEffectEvE12leftRotLarge
+10134350,src/d/actor/d_a_alink.cpp,_ZGVZN9daAlink_c16setCutTurnEffectEvE12leftRotLarge
