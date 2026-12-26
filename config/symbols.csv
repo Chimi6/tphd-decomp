@@ -93,3 +93,17 @@ address,file,name
 1012B3A8,,_ZN13mDoGph_gInf_c8m_widthFE
 02A93B28,src/d/d_pane_class.cpp,_ZN10JASMemPoolI17Z2SoundHandlePoolED1Ev
 02A95FF8,src/d/d_pane_class_alpha.cpp,_ZN10JASMemPoolI17Z2SoundHandlePoolED1Ev
+02BFE600,,_ZN11dInputMap_c4findEP14dInputAction_cPKc
+02BFE860,,_ZN11dInputMap_c7findSetEP14dInputSetRef_cPKc
+02C01DD8,,_ZN11dInputSet_c6enableEb
+028D8C48,,_ZN13dInputState_c8getStickEv
+1012D554,,g_inputMaps
+028D9EB8,src/d/d_camera.cpp,_ZL12checkFreeAimv
+028E1F08,,_ZN9dCamera_c10initializeEP12camera_classP10fopAc_ac_cjj
+028E19E0,,_ZN9dCamera_c7initPadEv
+028E1924,,_ZN9dCamera_c11initMonitorEv
+028E1D7C,,_ZN9dCamera_c19setStageMapToolDataEv
+028E1CE4,,_ZN14dCamForcusLine4InitEv
+028E3184,,_ZN9dCamera_cC1EP12camera_class
+10145274,src/d/d_camera.cpp,_ZGVZN9dCamera_c8nextModeElE6lockon
+10145278,src/d/d_camera.cpp,_ZZN9dCamera_c8nextModeElE6lockon
