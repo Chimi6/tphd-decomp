@@ -407,7 +407,9 @@ public:
     /* 0x04F5B */ u8 field_0x4f5b[2];
     /* 0x04F5D */ u8 mWolfAbility[12];
     /* 0x04F69 */ u8 mNeedLightDropNum;
-    /* 0x04F6A */ u8 field_0x4f6a[18 + 4];  // HD: 4 more, somewhere between mBaseAnimeID and mShow2D
+    /* 0x04F6A */ u8 field_0x4f6a[1];
+                  u8 mLanguage;  // HD: new, 0 is Japanese
+                  u8 field_0x4f6c[16 + 4];  // HD: 4 more (with mLanguage), somewhere between mBaseAnimeID and mShow2D
     /* 0x04F7C */ u8 mMesgBgm;
     /* 0x04F7D */ u8 mPauseFlag;
     /* 0x04F7E */ u8 mItemLifeCountType;
@@ -875,6 +877,7 @@ public:
     bool show2dCheck() { return mItemInfo.mShow2D; }
     void show2dOn() { mItemInfo.mShow2D = 1; }
     void show2dOff() { mItemInfo.mShow2D = 0; }
+    u8 getLanguage() { return mItemInfo.mLanguage; }  // HD
     JKRExpHeap* getExpHeap2D() { return mItemInfo.mExpHeap2D; }
     void setExpHeap2D(void* heap) { mItemInfo.mExpHeap2D = (JKRExpHeap*)heap; }
     JKRExpHeap* getSubExpHeap2D(int idx) { return mItemInfo.mSubExpHeap2D[idx]; }
@@ -4213,6 +4216,11 @@ inline void dComIfGp_2dShowOn() {
 
 inline void dComIfGp_2dShowOff() {
     g_dComIfG_gameInfo.play.show2dOff();
+}
+
+// HD: new; 0 is Japanese
+inline u8 dComIfGp_getLanguage() {
+    return g_dComIfG_gameInfo.play.getLanguage();
 }
 
 inline JKRExpHeap* dComIfGp_getExpHeap2D() {

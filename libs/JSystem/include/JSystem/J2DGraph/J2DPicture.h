@@ -115,7 +115,8 @@ public:
         }
     }
     virtual void draw(f32, f32, f32, f32, bool, bool, bool);
-    virtual void drawOut(f32 param_0, f32 param_1, f32 param_2, f32 param_3,
+    // HD: drawOut is not virtual, load and setBlendRatio are
+    void drawOut(f32 param_0, f32 param_1, f32 param_2, f32 param_3,
                                         f32 param_4, f32 param_5) {
         if (mTexture[0] != NULL) {
             drawOut(JGeometry::TBox2<f32>(param_0, param_1, param_0 + param_2, param_1 + param_3),
@@ -123,19 +124,19 @@ public:
                                         param_5 + mTexture[0]->getHeight()));
         }
     }
-    virtual void drawOut(f32 param_0, f32 param_1, f32 param_2, f32 param_3,
+    void drawOut(f32 param_0, f32 param_1, f32 param_2, f32 param_3,
                                         f32 param_4, f32 param_5, f32 param_6, f32 param_7) {
         drawOut(JGeometry::TBox2<f32>(param_0, param_1, param_0 + param_2, param_1 + param_3),
                 JGeometry::TBox2<f32>(param_4, param_5, param_4 + param_6, param_5 + param_7));
     }
-    virtual void drawOut(JGeometry::TBox2<f32> const&, JGeometry::TBox2<f32> const&);
-    void load(_GXTexMapID param_0, u8 param_1) {
+    void drawOut(JGeometry::TBox2<f32> const&, JGeometry::TBox2<f32> const&);
+    virtual void load(_GXTexMapID param_0, u8 param_1) {
         if (param_1 < mTextureNum && param_1 < 2 && mTexture[param_1] != NULL) {
             mTexture[param_1]->load(param_0);
         }
     }
-    void load(u8 param_0) { load((_GXTexMapID)param_0, param_0); }
-    void setBlendRatio(f32 param_0, f32 param_1) {
+    virtual void load(u8 param_0) { load((_GXTexMapID)param_0, param_0); }
+    virtual void setBlendRatio(f32 param_0, f32 param_1) {
         setBlendColorRatio(param_0, param_1);
         setBlendAlphaRatio(param_0, param_1);
     }
