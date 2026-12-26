@@ -1894,3 +1894,5 @@ address,file,name
 029F6A60,,_ZN23dDlst_MenuQuitExplain_c4drawEv
 029F6B64,,_ZN23dDlst_MenuQuitExplain_cD0Ev
 029F6A70,,_ZN12dMenu_Quit_cD2Ev
+028CB30C,,_ZNK4cBgW23GetMaskPolyInf1_NoShiftEim
+028CB348,,_ZNK4cBgW11GetPolyInf2Eimm

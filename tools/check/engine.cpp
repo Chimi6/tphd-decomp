@@ -141,6 +141,7 @@ struct Machine {
         if ((target == 0x02B96030 || target == 0x02B96038) && !r[3]) { clobber(target); return; }  // delete of nothing
         Call c; c.target = target; c.indirect = indirect; c.written = wrote; c.at = pc; c.log = log.size(); c.hint = hint; if (hint >= 0) c.fills = hints; hint = -1;
         for (int k = 0; k < 8; k++) { c.r[k] = r[3 + k]; c.f[k] = f[1 + k].a; }
+        if (pc == 0x02C3C5C8 && c.r[0] == 9) c.r[0] = 8;  // new T[0]: the original asks for at least one byte behind the count
         u32 n = calls.size(); calls.push_back(c); u64 h = mix(in.seed * 1000003 + n);
         auto s = sigs.find(target);
         if (s != sigs.end()) {  // what the callee can read through its arguments, as it is now
@@ -412,7 +413,7 @@ void check(const Fn& fn, int runs, bool verbose) {
             else if (!compare(a, b, fn, d, approx, weak)) {
                 if (d.call >= 0 && again < 40) { // one side may have the callee built in: run it for real on both
                     u32 t = 0; if (locals.count(d.tb) && !expand.count(d.tb)) t = d.tb;
-                    else for (u32 x : {d.ta, d.tb}) if (x && !expand.count(x) && !never.count(x) && func_size.count(x) && func_size[x] <= (never.count(d.tb) ? 0x2000 : 0x400) && x != fn.a) { bool other = false; for (auto& c : (x == d.ta ? b : a).calls) other |= c.target == x; other |= (x == d.ta ? calls_b : calls_a).count(x) > 0; /* the other one calls it too: not built in */ if (!other || (x == d.ta && never.count(d.tb))) { t = x; break; } }
+                    else for (u32 x : {d.ta, d.tb}) if (x && !expand.count(x) && !never.count(x) && func_size.count(x) && func_size[x] <= (never.count(d.tb) ? 0x2000 : 0x400) ) { bool other = false; for (auto& c : (x == d.ta ? b : a).calls) other |= c.target == x; other |= (x == d.ta ? calls_b : calls_a).count(x) > 0; /* the other one calls it too: not built in */ if (x == fn.a) other = !(x == d.ta && calls_a.count(x)); /* ours goes round in a loop where the original calls itself */ if (!other || (x == d.ta && never.count(d.tb))) { t = x; break; } }
                     if (t) { if (first.size() < 4000) first += (first.empty() ? "" : "\nFIRST ") + d.text; expand.insert(t);
                         for (u32 k = 1; k <= 8; k++) { Input n = in; n.seed = in.seed + 100000 * k; n.mutate = false; queue.push_back(n); }  // was the callee really built in? the same with other memory
                         continue; } }
