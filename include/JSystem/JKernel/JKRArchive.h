@@ -138,6 +138,8 @@ public:
     u32 countResource(void) const;
     u8 getFileAttribute(u32) const;
     void mountGtx();  // HD
+    void removeGtx(SDIFileEntry* entry);
+    void setGtx(SDIFileEntry* entry, void* data);  // HD: puts the .gtx textures into a file (NULL: the loaded one)
 
     SDIFileEntry* findNameResource(const char*) const;
     bool isSameName(CArcName&, u32, u16) const;

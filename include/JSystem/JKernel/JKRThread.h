@@ -60,15 +60,15 @@ public:
         /* 0x10 */ s32 mThreadId;
     };
 
-    JKRThread(u32 stack_size, int message_count, int param_3);
-    JKRThread(JKRHeap* heap, u32 stack_size, int message_count, int param_4);
+    JKRThread(u32 stack_size, int message_count, int param_3, int attr = 0);
+    JKRThread(JKRHeap* heap, u32 stack_size, int message_count, int param_4, int attr = 0);
     JKRThread(OSThread* thread, int message_count);
     virtual ~JKRThread();
 
     /* vt[03] */ virtual void* run() { return NULL; }
 
     void setCommon_mesgQueue(JKRHeap* heap, int message_count);
-    void setCommon_heapSpecified(JKRHeap* heap, u32 stack_size, int param_3);
+    void setCommon_heapSpecified(JKRHeap* heap, u32 stack_size, int param_3, int attr);
 
     OSThread* getThreadRecord() const { return mThreadRecord; }
     void* getStack() const { return mStackMemory; }
@@ -173,16 +173,14 @@ private:
     static JKRThreadSwitch_PostCallback mUserPostCallback;
 
 private:
-    /* 0x00 */  // vtable
-    /* 0x04 */ JKRHeap* mHeap;
-    /* 0x08 */ bool mSetNextHeap;
-    /* 0x09 */ u8 field_0x9[3];
-    /* 0x0C */ u32 field_0xC;
-    /* 0x10 */ u32 field_0x10;
-    /* 0x14 */ u8 field_0x14[4];
-    /* 0x18 */ s64 field_0x18;
-    /* 0x20 */ u32 field_0x20;
-    /* 0x24 */ u32 field_0x24;
+    /* 0x00 */ JKRHeap* mHeap;
+    /* 0x04 */ bool mSetNextHeap;
+    /* 0x08 */ u32 field_0xC;
+    /* 0x0C */ u32 field_0x10;
+    /* 0x10 */ s64 field_0x18;
+    /* 0x18 */ u32 field_0x20;
+    /* 0x1C */ u32 field_0x24;
+    /* 0x20 */  // vtable
 };
 
 class JKRTask : public JKRThread {

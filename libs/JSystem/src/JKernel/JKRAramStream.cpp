@@ -12,6 +12,8 @@ const u32 stack_size = 0xc00;
 const u32 stack_size = 0x4000;
 #endif
 
+extern "C" void OSSetThreadName(OSThread* thread, const char* name);
+
 JKRAramStream* JKRAramStream::sAramStreamObject;
 
 JKRAramStream* JKRAramStream::create(s32 priority) {
@@ -28,10 +30,15 @@ OSMessageSlot JKRAramStream::sMessageBuffer[4] = {};
 OSMessageQueue JKRAramStream::sMessageQueue = {0};
 
 JKRAramStream::JKRAramStream(s32 priority) : JKRThread(stack_size, 0x10, priority) {
+    OSSetThreadName(getThreadRecord(), "JKRAramStream");
     resume();
 }
 
-JKRAramStream::~JKRAramStream() {}
+JKRAramStream::~JKRAramStream() {
+    // HD: ends the thread
+    OSSendMessage(&sMessageQueue, (OSMessage)-1, OS_MESSAGE_NOBLOCK);
+    OSJoinThread(getThreadRecord(), NULL);
+}
 
 void* JKRAramStream::run() {
     OSInitMessageQueue(&sMessageQueue, sMessageBuffer, ARRAY_SIZEU(sMessageBuffer));
@@ -39,6 +46,11 @@ void* JKRAramStream::run() {
     for (;;) {
         OSMessage message;
         OSReceiveMessage(&sMessageQueue, &message, OS_MESSAGE_BLOCK);
+        // HD: this message ends the thread
+        if (message == (OSMessage)-1) {
+            return NULL;
+        }
+
         JKRAramStreamCommand* command = (JKRAramStreamCommand*)message;
 
         switch (command->mType) {
@@ -92,7 +104,7 @@ s32 JKRAramStream::writeToAram(JKRAramStreamCommand* command) {
             heap->dump();
         }
 
-        JUTException::panic(__FILE__, 172, ":::Cannot alloc memory\n");
+        JUTException::panic(__FILE__, 182, ":::Cannot alloc memory\n");
     }
 
     if (buffer) {
