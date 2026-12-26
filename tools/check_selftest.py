@@ -70,7 +70,7 @@ def one(path):
         u.job(size, set(kinds), 200, False, builtins)
         r = subprocess.run([check.ENGINE, u.out + ".job"], capture_output=True, text=True, timeout=300)
         for state, n, text in re.findall(r"^(SAME|DIFF|NORUN) (\S+)(.*)", r.stdout, re.M):
-            if state == "SAME" and (" weak" in text or " order=" in text):  # would not be recorded as verified
+            if state == "NORUN" or state == "SAME" and (" weak" in text or " order=" in text):  # would not be recorded as verified
                 state = "DIFF"
             out.append((state, *kinds[n], path, n))
     for e in (".job", ".img"):

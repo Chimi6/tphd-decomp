@@ -25,7 +25,7 @@ from rpx import ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 43  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 44  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport"}  # debug messages: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen"}  # done by the engine itself: often built into the caller
 
@@ -34,6 +34,7 @@ ENGINE = None
 SIZE, BUILTINS = {}, {}  # the original's functions; its memcpy and the like
 HOMES = {}  # function -> the object file of the reference that has it
 SIZES = {}  # function -> how long the reference is, over all files
+JUMPS = {}  # function of the original that is nothing but a jump -> where to
 USES = {}  # function of the original -> the argument registers it reads (r3-r10: bits 0-7, f1-f8: bits 8-15)
 TWINS = set()  # names several files give to different things
 IMPORTS = {}  # the system's functions -> the stubs the original calls them through
@@ -572,6 +573,9 @@ class Unit:
         if "_Z24fopAcM_getProcNameStringPK10fopAc_ac_c" in self.code:  # only makes text for messages
             lines.append(f"builtin {self.code['_Z24fopAcM_getProcNameStringPK10fopAc_ac_c']:X} OSReport")
         lines.append("alias 2C36860 2C36F1C")  # PSMTXConcat: the library has a second one
+        own = {self.address(n) for n in self.mine}
+        jumps = {a: b for a, b in JUMPS.items() if a not in own and b not in own}
+        lines += [f"alias {a:X} {b:X}" for a, b in jumps.items()]
         open(self.out + ".img", "wb").write(self.image)
         ro = 1
         lines.append(f"image {OURS:X} {ro} {self.out}.img")
@@ -588,7 +592,8 @@ class Unit:
         for n, (kinds, ret, size_, g, f, outs, less) in self.sigs.items():
             if n in self.where and n not in RUNTIME:
                 back = 1 if ret == "v" else 2 if ret == "f" else 4 if size_ == 8 or size_ > 104 else 3
-                lines.append(f"sig {self.where[n]:X} {g} {f} {less} {back} {USES.get(self.where[n], 0xFFFF)} " + " ".join(f"{r} {z}" for r, z in outs if z))
+                at = jumps.get(self.where[n], self.where[n])
+                lines.append(f"sig {at:X} {g} {f} {less} {back} {USES.get(at, 0xFFFF)} " + " ".join(f"{r} {z}" for r, z in outs if z))
         lines += [f"gap {x:X} {y:X}" for x, y in self.gaps]
         lines += [f"object {self.base[q] + v:X} {z:X}" for n, q, v, z, kind, _ in self.obj.symbols if kind == 1 and z and q in self.base]
         todo = []
@@ -1025,6 +1030,11 @@ def prepare():
         r = subprocess.run([out, os.path.join(WORK, "text.bin"), f"{rpx.by_name['.text'].addr:X}", out + ".in"],
                            capture_output=True, text=True, check=True)
         open(out + ".txt", "w").write(r.stdout)
+    text = rpx.by_name[".text"]
+    for a, z in size.items():
+        w = struct.unpack_from(">I", text.data, a - text.addr)[0] if z == 4 and 0 <= a - text.addr < len(text.data) else 0
+        if w >> 26 == 18 and not w & 3 and a + (w & 0x3FFFFFC) - ((w & 0x2000000) << 1) in size:
+            JUMPS[a] = a + (w & 0x3FFFFFC) - ((w & 0x2000000) << 1)
     USES.update((int(a, 16), int(m)) for a, m in map(str.split, open(out + ".txt")))
     IMPORTS.update(rpx.imports())
     builtins = {n: v for n, v in IMPORTS.items() if n in RUNTIME}
