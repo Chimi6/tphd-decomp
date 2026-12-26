@@ -25,7 +25,7 @@ from rpx import ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 32  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 37  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport"}  # debug messages: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen"}  # done by the engine itself: often built into the caller
 
@@ -353,7 +353,7 @@ def is_table(a, z, size):
     if raw is None or len(raw) < 16:
         return False
     slots = list(struct.iter_unpack(">hhI", raw[:len(raw) & ~7]))
-    return slots[0][:2] == (0, 0) and all(to == 0 or to in size or to >= 0x10000000 for _, _, to in slots) and any(to in size for _, _, to in slots)
+    return slots[0][:2] == (0, 0) and slots[0][2] not in size and slots[1][2] in size and all(to == 0 or to in size or to >= 0x10000000 for _, _, to in slots) and any(to in size for _, _, to in slots)
 
 
 def touched(code, how=None):
@@ -640,7 +640,7 @@ class Unit:
                     taken.add(sure[0])
                     continue
             if n.startswith("_ZTV"):
-                v = {q: w for q, w in v.items() if is_table(q, z, size)}
+                v = {q: w for q, w in v.items() if is_table(q, z, size) and self.shape(q, n)}
             top = sorted(((len(w), a) for a, w in v.items()), reverse=True)
             if not top or top[0][0] < 2 or len(top) > 1 and top[1][0] * 1.5 > top[0][0] or top[0][1] in taken:
                 continue
@@ -663,7 +663,7 @@ class Unit:
                     continue
                 to = int.from_bytes(DATA.get(at + off - v, 4), "big")
                 if m in sizes and sizes[m][3] == 1:
-                    ok = 0x10000000 <= to < 0x10300000 and (m.startswith("_ZTV") and is_table(to, sizes[m][2], size) or self.like(to, self.base[sizes[m][0]] + sizes[m][1], sizes[m][2]))
+                    ok = 0x10000000 <= to < 0x10300000 and (m.startswith("_ZTV") and is_table(to, sizes[m][2], size) and self.shape(to, m) or self.like(to, self.base[sizes[m][0]] + sizes[m][1], sizes[m][2]))
                 elif m in self.sigs or m in self.mine:
                     y = self.mine[m][1] if m in self.mine else SIZES.get(m, size.get(to, 0))
                     ok = to in size and self.named.get(to, m) == m and \
@@ -748,6 +748,16 @@ class Unit:
             taken.add(a)
         return out
 
+    def shape(self, a, n):
+        """does the table at a have functions where ours has, each adding the same to "this"? (ours has thunks for that)"""
+        s, v, z = next((s, v, z) for m, s, v, z, *_ in self.obj.symbols if m == n)
+        raw, ours = DATA.get(a, z), {}
+        for off, t, sym, _ in self.obj.relocs.get(s, ()):
+            k = re.match(r"_ZThn(\d+)_", self.obj.symbols[sym][0])
+            if t == 1 and v <= off < v + z:
+                ours[(off - v) // 8] = -int(k[1]) if k else 0
+        return raw is not None and all(struct.unpack_from(">h", raw, 8 * i)[0] == k for i, k in ours.items())
+
     def like(self, a, b, z):
         """is our initialised data the same as the original's, apart from addresses?"""
         raw, own = DATA.get(a, z), self.image[b - OURS:b - OURS + z]
@@ -817,7 +827,7 @@ class Unit:
                 return None
             name, z, kind = found[0]
             if name.startswith("_ZTV"):
-                return (name, a) if 0x10000000 <= a < 0x10300000 and a not in taken and a not in self.known and is_table(a, z, size) else None
+                return (name, a) if 0x10000000 <= a < 0x10300000 and a not in taken and a not in self.known and is_table(a, z, size) and self.shape(a, name) else None
             if kind == 1:  # data: ours must hold the same, apart from addresses
                 if not 1 <= z <= 0x4000 or not self.like(a, b, z):
                     return None

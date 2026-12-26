@@ -340,6 +340,12 @@ std::unordered_map<u32, u8> state;  // memory as the original has it, while comp
 struct Diff { std::string text; int call = -1; u32 ta = 0, tb = 0; };
 bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& weak) {
     char t[400]; size_t la = 0, lb = 0;
+    auto twin = [&](u32 x, u32 y, bool known) {  // the same text, constant or list at another address
+        const Image *ix = image_at(x), *iy = image_at(y); if (!ix || !iy || !iy->constant) return false;
+        auto z = objects.upper_bound(y); u32 size = z != objects.begin() && y < (--z)->first + z->second ? z->first + z->second - y : 0;
+        if (!ix->constant) { if (!size || z->first != y || size < 2 || size > 4096) return false; for (u32 n = 0; n < size; n++) if (a.rd8(x + n) != b.rd8(y + n)) return false; return true; }
+        u32 end = size ? std::min(256u, size) : 256; for (u32 n = 0; n < end; n++) { u8 m = a.rd8(x + n), o = b.rd8(y + n); if (m != o) return n >= 12 && known; if (!m) break; }
+        return true; };
     // nobody sees a returned object before the function returns: it is compared at the end only
     size_t ret = fn.args.find('r'); auto unseen = [&](u32 x) { return ret != std::string::npos && x - (HEAP + 0x800000 + (u32)ret * 0x10000) < 0x1000; };
     auto segment = [&](size_t ea, size_t eb, const char* when, int n) { bool end = when[4] == 'h'; if (end && ret != std::string::npos) { auto keep = [&](Machine& m, size_t& l) { vector<std::pair<u32, u8>> all; for (size_t i = 0; i < l; i++) if (unseen(m.log[i].first)) all.push_back(m.log[i]); m.log.insert(m.log.begin() + l, all.begin(), all.end()); return all.size(); }; ea += keep(a, la); eb += keep(b, lb); }
@@ -347,7 +353,7 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
         // the values at the segment's end, from the writes up to there
         std::unordered_map<u32, u8> va, vb; for (size_t i = la; i < ea; i++) va[a.log[i].first] = a.log[i].second; for (size_t i = lb; i < eb; i++) vb[b.log[i].first] = b.log[i].second;
         for (u32 x : words) { if (!end && unseen(x)) continue; u32 p = 0, q = 0; for (int k = 0; k < 4; k++) { auto i = va.find(x + k), j = vb.find(x + k); int m = i != va.end() ? i->second : -1, o = j != vb.end() ? j->second : -1; u8 base = 0; if (m < 0 || o < 0) { auto& st = state; auto s = st.find(x + k); base = s != st.end() ? s->second : a.initial(x) >> (24 - 8 * k); } p = p << 8 | (u8)(m < 0 ? base : m); q = q << 8 | (u8)(o < 0 ? base : o); }
-            if (!same(p, q, approx)) { if (a.in.mutate && (va.count(x) == 0 || vb.count(x) == 0)) continue; snprintf(t, 400, "memory %08X is %08X, ours %08X, %s %d", x, p, q, when, n); d.text = t;
+            if (!same(p, q, approx) && !(p >= 0x10000000 && p < 0x10300000 && a.rd8(p) && twin(p, q, false))) { if (a.in.mutate && (va.count(x) == 0 || vb.count(x) == 0)) continue; snprintf(t, 400, "memory %08X is %08X, ours %08X, %s %d", x, p, q, when, n); d.text = t;
                 if (!va.count(x)) for (u32 y : words) if (y >= 0x100D3B00 && y < 0x10300000 && va.count(y) && !vb.count(y)) { u32 z = 0; for (int k = 0; k < 4; k++) { auto i = va.find(y + k); z = z << 8 | (i != va.end() ? i->second : 0); } if (z == q) { snprintf(t, 400, "; written at %08X", y); d.text += t; break; } }
                 return false; } }
         for (auto& [k, v] : va) if (end || !unseen(k)) state[k] = v; la = ea; lb = eb; return true; };
@@ -358,11 +364,10 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
         if (s != sigs.end() && s->second.g >= 0) g = s->second.g, f = s->second.f; else if (q.hint >= 0) g = q.hint & 15, f = q.hint >> 4 & 15; else { g = 1; f = 0; weak = true; }
         for (size_t k = 0; k < std::min(p.stack.size(), q.stack.size()); k++) if (p.stack[k] != q.stack[k] && !(in_stack(p.stack[k]) && in_stack(q.stack[k]))) { snprintf(t, 400, "call %zu to %08X (from %08X): argument %zu on the stack is %08X, ours %08X", i, p.target, p.at, k + 8, p.stack[k], q.stack[k]); d.text = t; return false; }
         for (size_t k = 0; k < p.seen.size(); k += 4) { u32 x = 0, y = 0; for (size_t j = k; j < k + 4; j++) { x = x << 8 | (j < p.seen.size() ? p.seen[j] : 0); y = y << 8 | (j < q.seen.size() ? q.seen[j] : 0); }
-            if (!same(x, y, approx)) { snprintf(t, 400, "call %zu to %08X (from %08X): passes a struct with %08X at byte %zu, ours %08X", i, p.target, p.at, x, k, y); d.text = t; return false; } }
+            if (!same(x, y, approx) && !(x >= 0x10000000 && x < 0x10300000 && a.rd8(x) && twin(x, y, false))) { snprintf(t, 400, "call %zu to %08X (from %08X): passes a struct with %08X at byte %zu, ours %08X", i, p.target, p.at, x, k, y); d.text = t; return false; } }
         for (int k = 0; k < std::min(g, 8); k++) if (uses >> k & 1 && !(s == sigs.end() && q.hint >= 0 && k & 1 && q.hint >> (12 + k / 2) & 1) && p.r[k] != q.r[k] && !(in_stack(p.r[k]) && in_stack(q.r[k]))) {
             u32 x = p.r[k], y = q.r[k]; const Image *ix = image_at(x), *iy = image_at(y); bool eq = false;
-            if (ix && iy && ix->constant && iy->constant) { size_t n = 0, end = 256; auto z = objects.upper_bound(y); if (z != objects.begin() && y < (--z)->first + z->second) end = std::min<size_t>(end, z->first + z->second - y); for (eq = true; n < end; n++) { u8 m = a.rd8(x + n), o = b.rd8(y + n); if (m != o) { eq = n >= 12 && s != sigs.end(); break; } if (!m) break; } }  // the same text or constant at another address
-            if (ix && iy && !ix->constant && iy->constant) if (auto z = objects.upper_bound(y); z != objects.begin() && (--z)->first == y && z->second >= 2 && z->second <= 4096) { eq = true; for (u32 n = 0; n < z->second && eq; n++) eq = a.rd8(x + n) == b.rd8(y + n); }  // the same list, though not a constant
+            if (ix && iy) eq = twin(x, y, s != sigs.end());
             if (!eq) { snprintf(t, 400, "call %zu to %08X (from %08X): argument r%d is %08X, ours %08X", i, p.target, p.at, 3 + k, x, y); d.text = t; return false; } }
         for (int k = 0; k < std::min(f, 8); k++) if (uses >> (8 + k) & 1 && !close(p.f[k], q.f[k])) { snprintf(t, 400, "call %zu to %08X (from %08X): argument f%d is %g, ours %g", i, p.target, p.at, 1 + k, p.f[k], q.f[k]); d.text = t; return false; } else if (p.f[k] != q.f[k]) approx = true;
         if (!segment(p.log, q.log, "at call", i)) return false; }
@@ -372,7 +377,7 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
         int n = fn.retsize - 100; u32 m = n < 4 ? ~0u << (32 - 8 * n) : ~0u, l = n > 4 ? ~0u << (32 - 8 * (n - 4)) : 0; if (n == 8) l = ~0u;
         if (!same(a.r[3] & m, b.r[3] & m, approx) || (l && !same(a.r[4] & l, b.r[4] & l, approx))) { snprintf(t, 400, "returns a struct %08X %08X, ours %08X %08X", a.r[3], a.r[4], b.r[3], b.r[4]); d.text = t; return false; }
         return true; }
-    if (fn.ret == 'i' && !same(low(a.r[3]), low(b.r[3]), approx)) { snprintf(t, 400, "returns %08X, ours %08X", a.r[3], b.r[3]); d.text = t; return false; }
+    if (fn.ret == 'i' && !same(low(a.r[3]), low(b.r[3]), approx) && !(fn.retsize == 4 && twin(a.r[3], b.r[3], false))) { snprintf(t, 400, "returns %08X, ours %08X", a.r[3], b.r[3]); d.text = t; return false; }
     if (fn.ret == 'i' && fn.retsize == 8 && a.r[4] != b.r[4]) { d.text = "returns another low half"; return false; }
     if (fn.ret == 'f' && !close(a.f[1].a, b.f[1].a)) { snprintf(t, 400, "returns %.9g, ours %.9g", a.f[1].a, b.f[1].a); d.text = t; return false; }
     return true; }

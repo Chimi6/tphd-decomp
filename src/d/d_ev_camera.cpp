@@ -3614,13 +3614,13 @@ bool dCamera_c::twoActor0EvCamera() {
         }
 
         cSAngle acStack_e4 = cStack_d8.U() - acStack_e0;
-        if (acStack_e4.Abs() < cSAngle(twoact0_p->mLongitudeMin)) {
+        if (cSAngle(twoact0_p->mLongitudeMin).Val() > acStack_e4.Abs()) {
             if (acStack_e4 < cSAngle::_0) {
                 twoact0_p->field_0x5a = cStack_d8.U() + cSAngle(twoact0_p->mLongitudeMin);
             } else {
                 twoact0_p->field_0x5a = cStack_d8.U() - cSAngle(twoact0_p->mLongitudeMin);
             }
-        } else if (acStack_e4.Abs() > cSAngle(twoact0_p->mLongitudeMax)) {
+        } else if (cSAngle(twoact0_p->mLongitudeMax).Val() < acStack_e4.Abs()) {
             if (acStack_e4 < cSAngle::_0) {
                 twoact0_p->field_0x5a = cStack_d8.U() + cSAngle(twoact0_p->mLongitudeMax);
             } else {
