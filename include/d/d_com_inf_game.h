@@ -1122,6 +1122,8 @@ u32 dComIfG_getTrigL(u32 i_padNo);
 
 // HD: twice the damage in the Hero mode, once more while the hearts have another colour
 f32 dComIfGp_magnifyDamage(f32 i_rate);
+// HD: the Hero mode and the trial in the Cave of Shadows have no hearts
+bool dComIfGp_isNoHeart();
 extern GXColor g_blackColor;
 extern GXColor g_clearColor;
 extern GXColor g_whiteColor;
@@ -1852,6 +1854,10 @@ inline char* dComIfGs_getHorseName() {
 
 inline void dComIfGs_setHorseName(const char* i_name) {
     g_dComIfG_gameInfo.info.getPlayer().getPlayerInfo().setHorseName(i_name);
+}
+
+inline u8 dComIfGs_getHeroMode() {
+    return g_dComIfG_gameInfo.info.getPlayer().getPlayerInfo().getHeroMode();
 }
 
 inline u8 dComIfGs_getClearCount() {

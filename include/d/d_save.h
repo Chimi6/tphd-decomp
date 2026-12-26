@@ -485,6 +485,8 @@ public:
     char* getHorseName() const { return const_cast<char*>(mHorseName); }
     void setHorseName(const char* i_name) { strcpy(mHorseName, i_name); }
     u8 getClearCount() const { return mClearCount; }
+    u8 getHeroMode() const { return mHeroMode; }  // HD: new
+    void setHeroMode(u8 i_on) { mHeroMode = i_on; }
 
 private:
     /* 0x00 */ u64 unk0;
@@ -496,7 +498,8 @@ private:
     /* 0x25 */ char mHorseName[16];
     /* 0x35 */ u8 unk53;
     /* 0x36 */ u8 mClearCount;
-    /* 0x37 */ u8 unk55[5];
+    /* 0x37 */ u8 mHeroMode;  // HD: new
+    /* 0x38 */ u8 unk56[4];
 };  // Size: 0x40
 
 class dSv_player_config_c {

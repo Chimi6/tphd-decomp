@@ -1,6 +1,7 @@
 #ifndef D_D_ITEM_H
 #define D_D_ITEM_H
 
+#include "d/d_item_data.h"
 #include <types.h>
 
 #if PLATFORM_WII
@@ -407,6 +408,65 @@ int item_getcheck_func_noentry();
 
 int checkItemGet(u8, int);
 BOOL isHeart(u8 item_no);
+
+// HD: new, the numbers without an item
+inline bool isNoEntryItem(int i_itemNo) {
+    switch (i_itemNo) {
+    case dItemNo_NOENTRY_19_e:
+    case dItemNo_NOENTRY_20_e:
+    case dItemNo_NOENTRY_21_e:
+    case dItemNo_NOENTRY_59_e:
+    case dItemNo_NOENTRY_60_e:
+    case dItemNo_NOENTRY_77_e:
+    case dItemNo_NOENTRY_78_e:
+    case dItemNo_NOENTRY_82_e:
+    case dItemNo_NOENTRY_87_e:
+    case dItemNo_NOENTRY_133_e:
+    case dItemNo_NOENTRY_134_e:
+    case dItemNo_NOENTRY_135_e:
+    case dItemNo_NOENTRY_136_e:
+    case dItemNo_NOENTRY_137_e:
+    case dItemNo_NOENTRY_138_e:
+    case dItemNo_NOENTRY_139_e:
+    case dItemNo_NOENTRY_140_e:
+    case dItemNo_NOENTRY_141_e:
+    case dItemNo_NOENTRY_142_e:
+    case dItemNo_NOENTRY_143_e:
+    case dItemNo_NOENTRY_146_e:
+    case dItemNo_NOENTRY_147_e:
+    case dItemNo_NOENTRY_148_e:
+    case dItemNo_NOENTRY_149_e:
+    case dItemNo_NOENTRY_150_e:
+    case dItemNo_NOENTRY_151_e:
+    case dItemNo_NOENTRY_152_e:
+    case dItemNo_NOENTRY_153_e:
+    case dItemNo_NOENTRY_154_e:
+    case dItemNo_NOENTRY_155_e:
+    case dItemNo_NOENTRY_168_e:
+    case dItemNo_NOENTRY_169_e:
+    case dItemNo_NOENTRY_170_e:
+    case dItemNo_NOENTRY_171_e:
+    case dItemNo_NOENTRY_172_e:
+    case dItemNo_NOENTRY_173_e:
+    case dItemNo_NOENTRY_174_e:
+    case dItemNo_NOENTRY_175_e:
+    case dItemNo_NOENTRY_182_e:
+    case dItemNo_NOENTRY_183_e:
+    case dItemNo_NOENTRY_184_e:
+    case dItemNo_NOENTRY_185_e:
+    case dItemNo_NOENTRY_186_e:
+    case dItemNo_NOENTRY_187_e:
+    case dItemNo_NOENTRY_188_e:
+    case dItemNo_NOENTRY_189_e:
+    case dItemNo_NOENTRY_190_e:
+    case dItemNo_NOENTRY_191_e:
+    case dItemNo_NOENTRY_216_e:
+    case dItemNo_NOENTRY_217_e:
+        return true;
+    default:
+        return false;
+    }
+}
 int isBomb(u8);
 int isArrow(u8);
 BOOL isStamp(u8);  // HD: new; one of the 50 stamps

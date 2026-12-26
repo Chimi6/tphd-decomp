@@ -3004,3 +3004,17 @@ u8 dComIfGs_staffroll_next_go_check() {
 GXColor g_whiteColor = {255, 255, 255, 255};
 
 GXColor g_saftyWhiteColor = {160, 160, 160, 255};
+
+f32 dComIfGp_magnifyDamage(f32 i_rate) {
+    if (dComIfGs_getHeroMode()) {
+        i_rate += i_rate;
+    }
+    if (dComIfGp_isHeartColorChange()) {
+        i_rate += i_rate;
+    }
+    return i_rate;
+}
+
+bool dComIfGp_isNoHeart() {
+    return dComIfGs_getHeroMode() || dComIfG_getHdTrial() != NULL;
+}
