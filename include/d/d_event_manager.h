@@ -124,7 +124,7 @@ private:
     /* 0x1B8 */ s32 unk_0x1b8;
     /* 0x1BC */ dEvDtFlag_c mFlags;
     /* 0x6BC */ bool mDataLoaded;
-    /* 0x6C0 */ u32 field_hd_0x6c0;  // HD: new; its place inside this class is not known yet
+    /* 0x6C0 */ const char* mCutName;  // HD: new; given as the name of the current cut if it is set
 };
 
 #endif /* D_EVENT_D_EVENT_MANAGER_H */
