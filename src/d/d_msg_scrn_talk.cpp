@@ -519,9 +519,9 @@ void dMsgScrnTalk_c::fukiPosCalc(u8 param_1) {
         mTextBoxPosX = mpTm_c[0]->getGlobalPosX();
         mTextBoxPosY = mpTm_c[0]->getGlobalPosY();
     } else {
-        Vec local_ac = mpArw_c->getGlobalVtxCenter(false, 0);
+        Vec local_ac = mpArw_c->getGlobalVtxCenter(true, 0);
         mpArrow_c->setPos(local_ac.x, local_ac.y);
-        Vec local_b8 = mpMg_c[0]->getGlobalVtxCenter(false, 0);
+        Vec local_b8 = mpMg_c[0]->getGlobalVtxCenter(true, 0);
         mpMg_c[1]->translate(local_b8.x + field_0xf4, local_b8.y);
     }
 }

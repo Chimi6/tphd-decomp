@@ -384,15 +384,13 @@ void dMsgScrnItem_c::drawSelf() {
 
     f32 globalPosX = mpTm_c[0]->getGlobalPosX();
     
-    #if WIDESCREEN_SUPPORT
+    // HD: the text is placed differently for the two screen widths
     if (mDoGph_gInf_c::isWide()) {
-        drawOutFont(g_MsgObject_HIO_c.mBoxItemTextPosX + 7.0f + YREG_F(2),
-                    g_MsgObject_HIO_c.mBoxItemTextPosY, 1.0f);
-    } else
-    #endif
-    {
-        drawOutFont(g_MsgObject_HIO_c.mBoxItemTextPosX - 2.0f + YREG_F(2),
-                    g_MsgObject_HIO_c.mBoxItemTextPosY, 1.0f);
+        drawOutFont(g_MsgObject_HIO_c.mBoxItemTextPosX + 2.0f, g_MsgObject_HIO_c.mBoxItemTextPosY + 1.0f,
+                    1.0f);
+    } else {
+        drawOutFont(g_MsgObject_HIO_c.mBoxItemTextPosX - 2.0f, g_MsgObject_HIO_c.mBoxItemTextPosY + 1.0f,
+                    1.0f);
     }
 
     mpTxScreen->draw(0.0f, 0.0f, grafContext);
@@ -443,8 +441,12 @@ void dMsgScrnItem_c::drawSelf() {
             f32 texScale;
             if (g_drawHIO.mItemScaleAdjustON == true) {
                 texScale = (g_drawHIO.mItemScalePercent / 100.0f);
+            } else if (mItemIndex - 0xc0u < 0x18) {
+                texScale = 0.5f;  // HD: these have larger pictures
             } else if (mItemIndex >= 0 && mItemIndex <= 0xff) {
                 texScale = dItem_data::getTexScale(mItemIndex) / 100.0f;
+            } else if (isOugiID()) {
+                texScale = 0.375f;
             } else {
                 texScale = 1.0f;
             };
@@ -489,6 +491,20 @@ bool dMsgScrnItem_c::isSelect() {
     return mpSelect_c->isSelect();
 }
 
+bool dMsgScrnItem_c::isPointSelect() {
+    if (mpSelect_c != NULL) {
+        return mpSelect_c->isPointSelect();
+    }
+    return false;
+}
+
+bool dMsgScrnItem_c::isTouchSelect(int i_no) {
+    if (mpSelect_c != NULL) {
+        return mpSelect_c->isTouchSelect(i_no);
+    }
+    return false;
+}
+
 void dMsgScrnItem_c::selectAnimeInit(u8 param_0, u8 param_1, f32 param_2, u8 param_3) {
     mpSelect_c->selAnimeInit(param_0, param_1, field_0x19c, param_2, param_3);
 }
@@ -512,7 +528,7 @@ void dMsgScrnItem_c::fukiAlpha(f32 param_1) {
     field_0x13c = param_1;
     field_0x194 = param_1;
     mpPmP_c->setAlphaRate(param_1 * g_MsgObject_HIO_c.mBoxItemAlphaP);
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
         mpTm_c[i]->setAlphaRate(param_1 * mCharAlphaRate);
         if (mpTmr_c[i] != NULL) {
             mpTmr_c[i]->setAlphaRate(param_1 * mCharAlphaRate);
@@ -606,9 +622,9 @@ void dMsgScrnItem_c::fukiPosCalc(u8 param_1) {
         field_0x168 = mpMg_c[0]->getGlobalPosX() + 0.5f * mpMg_c[0]->getSizeX();
         field_0x16c = (mpMg_c[0]->getGlobalPosY() + 0.5f * mpMg_c[0]->getSizeY());
     } else {
-        Vec arwCenter = mpArw_c->getGlobalVtxCenter(false, 0);
+        Vec arwCenter = mpArw_c->getGlobalVtxCenter(true, 0);
         mpArrow_c->setPos(arwCenter.x, arwCenter.y);
-        Vec local_b8 = mpMg_c[0]->getGlobalVtxCenter(false, 0);
+        Vec local_b8 = mpMg_c[0]->getGlobalVtxCenter(true, 0);
         field_0x168 = local_b8.x;
         field_0x16c = local_b8.y;
         mpMg_c[1]->translate(field_0x168, field_0x16c);

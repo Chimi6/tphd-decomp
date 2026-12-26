@@ -91,3 +91,5 @@ address,file,name
 10124EE0,,g_dHdTouchMgr
 02A8784C,,_ZN14dMsgScrnTalk_c13isPointSelectEv
 02A87878,,_ZN14dMsgScrnTalk_c13isTouchSelectEi
+02A80DDC,,_ZN14dMsgScrnItem_c13isPointSelectEv
+02A80E08,,_ZN14dMsgScrnItem_c13isTouchSelectEi
