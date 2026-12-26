@@ -1024,17 +1024,17 @@ public:
         };
 
         virtual ~baseCsr_c() {}
-        baseCsr_c(u8);
+        baseCsr_c(u8, const char* i_action);  // HD: the name of the action that moves it
         void draw(f32, f32);
         void create();
         static void particleExecute();
         static navi_c* getNavi() { return m_navi; }
 
-        dDlst_blo_c* getCsr() { return &field_0x8; }
+        dDlst_blo_c* getCsr() { return &mBlo; }
         void offNavi() { field_0x13d = 0; }
         void onNavi() { field_0x13d = 1; }
 
-        /* 0x008 */ dDlst_blo_c field_0x8;
+        /* 0x010 */ dDlst_blo_c mBlo;
         /* 0x130 */ dDlst_blo_c::anm_c anm;
         /* 0x13C */ u8 field_0x13c;
         /* 0x13D */ u8 field_0x13d;
@@ -1047,6 +1047,7 @@ public:
 
     class anmCsr_c : public mDoGph_gInf_c::csr_c {
     public:
+        anmCsr_c(const char* i_action) : csr_c(i_action) {}
         virtual ~anmCsr_c() {}
         void draw(f32, f32);
 
