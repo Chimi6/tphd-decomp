@@ -16,6 +16,7 @@ int dTimer_getRestTimeMs();
 bool dTimer_isStart();
 void dTimer_show();
 void dTimer_hide();
+u8 dTimer_isVisible();
 u8 dTimer_isReadyFlag();
 
 class dDlst_TimerScrnDraw_c : public dDlst_base_c {
@@ -40,26 +41,26 @@ public:
     void setScreenBase();
     void setScreenBoatRace();
     void setScreenRider();
+    void setScreenLair();
     void hideDenominator();
     void deleteScreen();
     void changeNumberTexture(J2DPane*, int);
     const char* getNumber(int);
-    void setTimer(int);
+    void setTimer(int, bool);
     void setCounter(u8, u8);
     void setParentPos(f32, f32);
     void setTimerPos(f32, f32);
     void setCounterPos(f32, f32);
     void setImagePos(f32, f32);
     void setShowType(u8);
-    void anime();
+    void anime(f32);
     BOOL closeAnime();
     int createGetIn(cXyz);
     s32 createStart(u16);
     bool checkStartAnimeEnd();
     void playBckAnimation(f32);
-#if VERSION == VERSION_GCN_JPN
+    void setTimerColor(JUtility::TColor);
     bool isLeadByte(int);
-#endif
     void drawPikari(int);
 
     virtual void draw();
@@ -71,7 +72,7 @@ public:
     u8 getHIOType() { return field_0x3e2; }
     f32 getTimerTransY() { return mTimerTransY; }
     void resetCowID() { mCowID = 0; }
-    bool isVisible() { return mTimerVisible; }
+    u8 isVisible() { return mTimerVisible; }
 
     f32 acc(s16 param_0, s16 param_1, s16 param_2) {
         return ((f32)(param_1 - param_2) * (f32)(param_1 - param_2)) / ((f32)(param_0 - param_2) * (f32)(param_0 - param_2));
@@ -93,11 +94,9 @@ private:
     /* 0x020 */ CPaneMgr* mpGetInParent;
     /* 0x024 */ CPaneMgr* mpGetInRoot;
     /* 0x028 */ CPaneMgr* mpGetInText;
-    /* 0x02C */ J2DPane* mTimerText[6][2];
-    u8 field_hd_0x5c[0x4];  // HD: not named yet, the place is only known roughly
+    /* 0x02C */ J2DPane* mTimerText[7][2];  // HD: 7 instead of 6
     /* 0x05C */ J2DPane* field_0x5c[2][2];
     /* 0x06C */ J2DPicture* field_0x6c[2];
-    u8 field_hd_0x78[0x4];  // HD: not named yet, the place is only known roughly
     /* 0x074 */ J2DPicture* field_0x74[2];
     /* 0x07C */ JKRArchive* mpArchive;
     /* 0x080 */ getin_info m_getin_info[51];
@@ -145,6 +144,7 @@ public:
     s32 createStart(u16 i_msgID) { return mp_tm_scrn->createStart(i_msgID); }
     void show() { mp_tm_scrn->show(); }
     void hide() { mp_tm_scrn->hide(); }
+    u8 isVisible() { return mp_tm_scrn->isVisible(); }
     void setShowType(u8 i_type) { mp_tm_scrn->setShowType(i_type); }
     void setCounterPos(f32 param_0, f32 param_1) { mp_tm_scrn->setCounterPos(param_0, param_1); }
     void setImagePos(f32 param_0, f32 param_1) { mp_tm_scrn->setImagePos(param_0, param_1); }
