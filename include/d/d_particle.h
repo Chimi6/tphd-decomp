@@ -341,10 +341,11 @@ public:
 
     dPa_control_c();
     static u8 getRM_ID(u16 i_id);
-    void createCommon(void const* i_res);
+    // HD: i_gtx is the file with the HD textures of the particles
+    void createCommon(void const* i_res, void const* i_gtx);
     void createRoomScene();
     bool readScene(u8 i_sceneNo, mDoDvdThd_toMainRam_c** i_ppCommand);
-    void createScene(void const* i_res);
+    void createScene(void const* i_res, void const* i_gtx);
     bool removeRoomScene(bool);
     void removeScene(bool);
     void cleanup();
@@ -512,16 +513,16 @@ private:
     /* 0x008 */ JKRExpHeap* m_resHeap;
     /* 0x00C */ JKRSolidHeap* mSceneHeap;
     /* 0x010 */ void* m_sceneRes;
-    /* 0x014 */ JPAResourceManager* mSceneResMng;
-    /* 0x018 */ u8 mSceneNo;
-    /* 0x019 */ u8 mSimpleNum;
-    /* 0x01A */ u8 field_0x1a;
+    /* 0x014 */ void* m_sceneGtx;  // HD: new
+    /* 0x018 */ JPAResourceManager* mSceneResMng;
+    /* 0x01C */ u8 mSceneNo;
+    /* 0x01D */ u8 mSimpleNum;
+    /* 0x01E */ u8 field_0x1a;
 #if DEBUG
-    /* 0x01C */ dPa_simpleEcallBack mSimple[48];
+    /* 0x020 */ dPa_simpleEcallBack mSimple[48];
 #else
-    /* 0x01C */ dPa_simpleEcallBack mSimple[25];
+    /* 0x020 */ dPa_simpleEcallBack mSimple[25];
 #endif
-    /* 0x210 */ u32 field_hd_0x210;  // HD: new; somewhere between mSimpleNum and mLevel
     /* 0x214 */ level_c mLevel;
 #if DEBUG
     u8 mSceneCount;
