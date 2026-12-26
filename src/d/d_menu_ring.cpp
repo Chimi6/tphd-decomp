@@ -374,8 +374,8 @@ dMenu_Ring_c::dMenu_Ring_c(JKRExpHeap* i_heap, STControl* i_stick, CSTControl* i
         textBox[i]->setString(0x40, "");
     }
     textCentering();
-    mpPadItems = (dHdPadRing_c*)g_padScreen->mpItems;
-    mpPadItems->selectSlot(mCurrentSlot);
+    mpPadItems = g_padScreen->mpItems;
+    mpPadItems->selectPane(mCurrentSlot);
     mpDrawCursor = new dSelect_cursor_c(2, g_ringHIO.mCursorScale, dComIfGp_getMain2DArchive());
     mpDrawCursor->setAlphaRate(1.0f);
     l_anmCsr = new dComIfG_inf_c::baseCsr_c(0, "LEGACY_cursor");
@@ -734,9 +734,9 @@ u8 dMenu_Ring_c::getStickInfo(STControl* i_stick) {
     field_0x6f2 = 0xff;
     f32 value = i_stick->getValueStick();
     // HD: a slot was touched on the GamePad
-    if (mpPadItems->getPointedSlot() < mTotalItemTexToAlloc && mpPadItems->getPointedSlot() != mCurrentSlot) {
+    if (mpPadItems->getPane() < mTotalItemTexToAlloc && mpPadItems->getPane() != mCurrentSlot) {
         field_0x6d9 = mCurrentSlot;
-        field_0x6f3 = field_0x6f2 = mCurrentSlot = mpPadItems->getPointedSlot();
+        field_0x6f3 = field_0x6f2 = mCurrentSlot = mpPadItems->getPane();
         dMeter2Info_set2DVibrationT();
         setCursorToSlot();
         return 0;
@@ -1313,7 +1313,7 @@ void dMenu_Ring_c::stick_wait_init() {
     field_0x66a = 0;
     mDirectSelectActive = false;
     if (mCurrentSlot != field_0x6d9) {
-        mpPadItems->selectSlot(mCurrentSlot);
+        mpPadItems->selectPane(mCurrentSlot);
         field_0x6d9 = mCurrentSlot;
     }
 }
@@ -1549,9 +1549,9 @@ void dMenu_Ring_c::setSelectItemForce(int i_idx) {
         for (int i = 0; i < MAX_SELECT_ITEM; i++) {
             dComIfGs_setMixItemIndex(i, field_0x6e8[i]);
             dComIfGs_setSelectItemIndex(i, field_0x6e4[i]);
-            mpPadItems->setItem(dHdPadRing_c::ITEM_PANE_e + i, dComIfGs_getItem(dComIfGs_getSelectItemIndex(i), true));
+            mpPadItems->setItem(ZeldaItemScreen::BUTTON_e + i, dComIfGs_getItem(dComIfGs_getSelectItemIndex(i), true));
         }
-        mpPadItems->updateNumbers();
+        mpPadItems->updateFrames();
         field_0x6a4[i_idx] = 0;
     }
 }
@@ -2074,7 +2074,7 @@ bool dMenu_Ring_c::dpdMove() {
                 mCurrentSlot = nearest;
                 dMeter2Info_set2DVibrationT();
                 setCursorToSlot();
-                mpPadItems->selectSlot(mCurrentSlot);
+                mpPadItems->selectPane(mCurrentSlot);
             }
         } else {
             field_0x6f3 = 0xff;

@@ -2,31 +2,140 @@
 #define D_D_HD_SCREEN_H
 
 #include "SSystem/SComponent/c_xyz.h"
+#include "d/d_drawlist.h"
 
-// HD: the GamePad's screen, the controllers and the system messages. All names here are ours.
+// HD: the GamePad's screen, the controllers and the system messages. Names are ours if not said otherwise.
 
+class J2DOrthoGraph;
+class J2DPane;
 class J2DPicture;
+class J2DScreen;
+class J2DTextBox;
+class JKRExpHeap;
+class dKantera_icon_c;
+class dMenu_ItemExplain_c;
+class dMsgString_c;
+class dSelect_cursor_c;
+struct ResTIMG;
 
-// the item page of the GamePad ("zelda_items_procon.blo" while the item ring is open on the TV)
-class dHdPadItems_c {
+// The items as a grid on the GamePad. The class names are the original's, the members ours.
+class ZeldaItemScreen : public dDlst_base_c {
 public:
-    virtual void _dummy();
-    void update();
-    void show(int i_type, dHdPadItems_c* i_other);
-    void select(int i_slot);
+    enum {
+        SLOT_MAX_e = 21,
+        BUTTON_e = SLOT_MAX_e,  // first of the three panes with the items of the buttons
+        BUTTON_MAX_e = 3,
+        ITEM_MAX_e = BUTTON_e + BUTTON_MAX_e,
+        COMBO_e = ITEM_MAX_e,
+        INFO_e,
+        PANE_MAX_e,
+        LAYER_MAX_e = 3,
+    };
 
-    /* 0x004 */ u8 field_0x4[0x39c - 4];
-    /* 0x39C */ u8 field_0x39c;  // the page is hidden
-    /* 0x39D */ u8 field_0x39d[3];
+    enum State_e {
+        STATE_HIDE_e,
+        STATE_SHOW_e,
+        STATE_SHOW_ALONE_e,  // shown and used with the buttons, not only by touch
+    };
+
+    enum Action_e {
+        ACTION_NONE_e,
+        ACTION_EXPLAIN_e,  // the text about an item is open
+        ACTION_TOUCH_e,    // 2 and up: an item is touched or dragged
+    };
+
+    enum Use_e {
+        USE_NONE_e,
+        USE_COMBINE_e,
+        USE_SEPARATE_e,
+        USE_ITEM_e,
+    };
+
+    ZeldaItemScreen(const char* i_layout);
+    ~ZeldaItemScreen();
+
+    int checkUse(int* o_button);
+    void setButtonColor(J2DPane* i_button, J2DTextBox* i_text, bool i_enable);
+    void updateUseText();
+    void setState(u8 i_state);
+    void close();
+    bool setSlots(const u8* i_slots, int i_slotNum, const u8* i_panes, int i_paneNum);
+    void setItem(u8 i_pane, u8 i_item);
+    void updateFrames();
+    bool update();
+    void openExplain(u8 i_slot);
+    void move();
+    void drawNumber(int i_num, int i_max, f32 i_x, f32 i_y, f32 i_size);
+    void drawItemInfo(J2DOrthoGraph* i_graf, u8 i_pane, u8 i_slot, u8 i_mixSlot, f32 i_scale);
+    void drawSelf(J2DOrthoGraph* i_graf);
+    void updateName();
+    bool select(int i_pane);
+    void show(int i_state, ZeldaItemScreen* i_other);
+
+    virtual void draw();
+    virtual void selectPane(int i_pane);
+    virtual void setButtonItem(u8 i_button, u8 i_slot, u8 i_mixSlot);
+
+    u8 getPane() const { return mPane; }
+    bool isTouched() const { return mAction >= ACTION_TOUCH_e; }
+
+    /* 0x004 */ JKRExpHeap* mpHeap;
+    /* 0x008 */ ZeldaItemScreen* mpOther;  // the one on the other screen that shows the same
+    /* 0x00C */ dMsgString_c* mpString;
+    /* 0x010 */ dMenu_ItemExplain_c* mpExplain;
+    /* 0x014 */ u8 mSlotNo[SLOT_MAX_e];
+    /* 0x029 */ u8 mItemNo[SLOT_MAX_e];
+    /* 0x040 */ void* mpTexBuf[ITEM_MAX_e][LAYER_MAX_e];
+    /* 0x160 */ J2DScreen* mpScreen;
+    /* 0x164 */ J2DPane* mpItemPane[PANE_MAX_e];
+    /* 0x1CC */ J2DPane* mpFramePane[PANE_MAX_e];
+    /* 0x234 */ J2DPicture* mpPicture[ITEM_MAX_e][LAYER_MAX_e];
+    /* 0x354 */ dSelect_cursor_c* mpCursor;
+    /* 0x358 */ J2DPane* mpInvalidButton;  // its colours are those of a button that does nothing
+    /* 0x35C */ const ResTIMG* mpFrameSelect;
+    /* 0x360 */ const ResTIMG* mpFrame;
+    /* 0x364 */ const ResTIMG* mpFrameSelectLast;
+    /* 0x368 */ const ResTIMG* mpFrameLast;
+    /* 0x36C */ J2DTextBox* mpNameTop;
+    /* 0x370 */ J2DTextBox* mpNameBottom;
+    /* 0x374 */ J2DPane* mpComboButton;
+    /* 0x378 */ J2DTextBox* mpComboText;
+    /* 0x37C */ J2DPane* mpInfoButton;
+    /* 0x380 */ J2DTextBox* mpInfoText;
+    /* 0x384 */ dKantera_icon_c* mpKantera;
+    /* 0x388 */ J2DPicture* mpNumber[3];
+    /* 0x394 */ f32 mPikari;
+    /* 0x398 */ u8 mPane;      // the chosen one, 0xFF for none
+    /* 0x399 */ u8 mPrevPane;
+    /* 0x39A */ u8 mSlot;      // the item slots behind it
+    /* 0x39B */ u8 mMixSlot;
+    /* 0x39C */ u8 mState;
+    /* 0x39D */ u8 mAction;
+    /* 0x39E */ bool mHasOil;
+    /* 0x39F */ bool mCopyRodTop;
 };
 
-class dHdPadRingItems_c : public dHdPadItems_c {
+// the one beside the item ring, where an item flies to its button
+class ZeldaProItems : public ZeldaItemScreen {
 public:
-    dHdPadRingItems_c();
-    ~dHdPadRingItems_c();
-    void move();
+    ZeldaProItems();
+    ~ZeldaProItems();
 
-    /* 0x3A0 */ u8 field_0x3a0[0x3b4 - 0x3a0];
+    void endFly();
+    void move();
+    void startFly(u8 i_button, u8 i_slot, u8 i_mixSlot, u8 i_fromPane);
+    void drawFly(J2DOrthoGraph* i_graf);
+
+    virtual void draw();
+    virtual void setButtonItem(u8 i_button, u8 i_slot, u8 i_mixSlot);
+
+    /* 0x3A0 */ u8 mFlyPane;  // 0xFF for none
+    /* 0x3A1 */ u8 mFlySlot;
+    /* 0x3A2 */ u8 mFlyMixSlot;
+    /* 0x3A4 */ f32 mFlyX;
+    /* 0x3A8 */ f32 mFlyY;
+    /* 0x3AC */ f32 mFlyScaleX;
+    /* 0x3B0 */ f32 mFlyScaleY;
 };
 
 class dHdPadScreen_c {
@@ -44,7 +153,7 @@ public:
     void updateItems();
 
     /* 0x00 */ int mMode;
-    /* 0x04 */ dHdPadItems_c* mpItems;
+    /* 0x04 */ ZeldaItemScreen* mpItems;
     /* 0x08 */ u8 field_0x8[9];
     /* 0x11 */ u8 field_0x11;
     /* 0x12 */ u8 field_0x12[0x5b - 0x12];

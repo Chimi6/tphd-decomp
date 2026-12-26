@@ -893,7 +893,7 @@ void dMw_c::ring_move_proc() {
         if (mpMenuRing->isMoveEnd()) {
             mMenuProc = dMw_RING_TO_COLLECT_TRIGGER() ? RING_TO_COLLECT : RING_CLOSE;
         }
-    } else if (dMw_RING_TRIGGER() || g_padScreen->mpItems->field_0x39c == 0 ||
+    } else if (dMw_RING_TRIGGER() || g_padScreen->mpItems->mState == 0 ||
                (g_padScreen->mMode == 0 && dMw_B_TRIGGER()))
     {
         mMenuProc = RING_CLOSE;
@@ -1485,7 +1485,7 @@ void dMw_c::dMw_ring_create(u8 i_origin) {
 
     // HD: the reference's ring is not made any more, the items are on the GamePad
     if (mpPadRing == NULL && dHdController_c::getInstance()->getType() != dHdController_c::PRO_e) {
-        mpPadRing = new dHdPadRingItems_c();
+        mpPadRing = new ZeldaProItems();
         mpPadRing->update();
         mpPadRing->show(1, g_padScreen->mpItems);
         mpPadRing->select(0);

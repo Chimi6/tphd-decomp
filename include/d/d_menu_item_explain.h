@@ -42,6 +42,7 @@ public:
     void setScale();
 
     u8 getStatus() { return mStatus; }
+    void setStatus(u8 i_status) { mStatus = i_status; }  // HD: new
     void offForceButton() { mForceButton = 0; }
     u8 getForceButton() { return mForceButton; }
     u8 checkEndButton() { return mEndButton; }
