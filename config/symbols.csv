@@ -1157,3 +1157,10 @@ address,file,name
 02A06344,,_ZN12dMenu_save_c6_closeEv
 02A0635C,,_ZN12dMenu_save_c10initializeEv
 029BA760,,_ZN17dMenu_Collect3D_c11toItem3DposEPK19dMenu_CollectPose_cfffP4cXyz
+101230D4,src/d/d_menu_collect.cpp,_ZL8l_anmCsr
+101230D8,src/d/d_menu_collect.cpp,_ZL5l_csr
+101230DC,src/d/d_menu_collect.cpp,_ZL8l_bloObj
+1016714C,src/d/d_menu_collect.cpp,_ZL10l_wolfPose
+1016715C,src/d/d_menu_collect.cpp,_ZL10l_linkPose
+1016716C,src/d/d_menu_collect.cpp,_ZL10l_maskPose
+1016717C,src/d/d_menu_collect.cpp,_ZL11l_collectUi

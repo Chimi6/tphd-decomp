@@ -23,7 +23,7 @@ class dMenu_Collect2D_c;
 // HD: look of an equipment frame, taken from one pane and given to others
 class dMenu_CollectFrame_c {
 public:
-    dMenu_CollectFrame_c() : mpTimg(NULL), mWidth(0.0f), mHeight(0.0f) {}
+    dMenu_CollectFrame_c() {}
     dMenu_CollectFrame_c(J2DPicture* i_picture);
     void apply(J2DPicture* i_picture);
 

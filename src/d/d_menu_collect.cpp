@@ -799,7 +799,7 @@ bool dMenu_Collect2D_c::touchMove() {
     if (l_bloObj != NULL) {
         l_bloObj->calc();
     }
-    if (l_bloObj->getPane() == NULL) {
+    if (l_bloObj->m_pane_handle == NULL) {
         if (l_csr->m_touch_pane != NULL) {
             return true;
         }
@@ -818,7 +818,7 @@ bool dMenu_Collect2D_c::touchMove() {
 
     u8 x = 0xff;
     u8 y = 0xff;
-    u64 tag = l_bloObj->getPane()->mInfoTag;
+    u64 tag = l_bloObj->m_pane_handle->mInfoTag;
     if (tag == MULTI_CHAR('N_ken_0')) {
         x = 6;
         y = 1;
@@ -1609,7 +1609,7 @@ void dMenu_Collect2D_c::wait_proc() {
     {
         if (mCursorX == 0 && mCursorY == 4) {
             if (l_saveOff) {
-                Z2GetAudioMgr()->seStart(Z2SE_SYS_ERROR, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+                mDoAud_seStart(Z2SE_SYS_ERROR, NULL, 0, 0);
                 dMeter2Info_set2DVibrationM();
             } else if (mDoGph_gInf_c::getFader()->mStatus == 1) {
                 mSubWindowOpenCheck = 1;
@@ -2094,7 +2094,8 @@ void dMenu_Collect2D_c::_draw() {
         if (mItemNameString == 0xaf1) {
             // HD: the number of stamps goes into the text
             char text[256];
-            sprintf(text, textBox0->getStringPtr(), dComIfGs_getStampNum(), 50);
+            int num = dComIfGs_getStampNum();
+            sprintf(text, textBox0->getStringPtr(), num, 50);
             strcpy(textBox1->getStringPtr(), text);
             strcpy(textBox0->getStringPtr(), text);
         }
@@ -2593,7 +2594,7 @@ void dMenu_Collect3D_c::toItem3Dpos(const dMenu_CollectPose_c* i_pose, f32 param
     param_1 = (2.0f * ((param_1 + i_pose->mOffsetY) / 448.0f) - 1.0f);
     calcViewMtx(adStack_98);
     MTXInverse(adStack_98, auStack_c8);
-    f32 tangent = tan(0.39269909262657166);
+    f32 tangent = tanf(0.39269909262657166f);
     f32 dVar12 = -param_2;
     cXyz cStack_d4((param_0 * param_2) * (mDoGph_gInf_c::getAspect() * tangent),
                    (tangent * (param_1 * dVar12)), dVar12);
@@ -2661,6 +2662,10 @@ dMenu_Collect_c::~dMenu_Collect_c() {
 void dMenu_Collect_c::_create() {
     mpCollect2D->_create();
     mpCollect3D->_create();
+    mDialogCheck = true;
+    field_0x10 = 0;
+    field_0x18 = 0;
+    field_0x14 = 0;
 }
 
 void dMenu_Collect_c::_delete() {

@@ -280,8 +280,10 @@ private:
     /* 0x002C */ dSelect_cursor_c* mSelIcon;
     /* 0x0030 */ dFile_warning_c* mWarning;
     /* 0x0034 */ dFile_info_c* mFileInfo[3];
+    u8 field_hd_0x3c[0x14];  // HD: not named yet, the place is only known roughly
     /* 0x0040 */ J2DAnmTransformKey* field_0x40;
     /* 0x0044 */ J2DAnmTransformKey* field_0x44;
+    u8 field_hd_0x58[0x4];  // HD: not named yet, the place is only known roughly
     /* 0x0048 */ J2DAnmTransformKey* field_0x48;
     /* 0x004C */ J2DAnmTransformKey* field_0x4c;
     /* 0x0050 */ s32 field_0x50;
@@ -295,6 +297,7 @@ private:
     /* 0x0068 */ CPaneMgr* mpSelData[3];
     /* 0x0074 */ int field_0x74[3];
     /* 0x0080 */ int field_0x80;
+    u8 field_hd_0x98[0x10];  // HD: not named yet, the place is only known roughly
     /* 0x0084 */ CPaneMgr* mpNoYes[2];
     /* 0x008C */ int field_0x8c[2];
     /* 0x0094 */ int mYesNoMoveAnmFrame;
@@ -307,13 +310,16 @@ private:
     /* 0x00B4 */ J2DPane* field_0xb4;
     /* 0x00B8 */ int field_0xb8;
     /* 0x00BC */ int field_0xbc;
+    u8 field_hd_0xe4[0x10];  // HD: not named yet, the place is only known roughly
     /* 0x00C0 */ CPaneMgrAlpha* mpErrTxtPane[2];
     /* 0x00C8 */ char* mpErrTxt[2];
     /* 0x00D0 */ u8 mErrTxtType;
     /* 0x00D1 */ u8 mErrTxtAnmComplete;
     /* 0x00D2 */ u8 field_0xd2;
     /* 0x00D3 */ u8 field_0xd3;
+    u8 field_hd_0x108[0x14];  // HD: not named yet, the place is only known roughly
     /* 0x00D4 */ CPaneMgr* mpSelWakuMoyo[3];
+    u8 field_hd_0x128[0xC];  // HD: not named yet, the place is only known roughly
     /* 0x00E0 */ CPaneMgr* mpSelWakuGold[3];
     /* 0x00EC */ CPaneMgr* mpSelWakuGold2[3];
     /* 0x00F8 */ CPaneMgr* mpBookWaku[3];
@@ -321,6 +327,7 @@ private:
     /* 0x0107 */ u8 field_0x107[3];
     /* 0x010A */ u8 field_0x10a[3];
     /* 0x010D */ u8 field_0x10d[11];
+    u8 field_hd_0x16c[0x38];  // HD: not named yet, the place is only known roughly
     /* 0x0118 */ CPaneMgr* mNoYesBase[2];
     /* 0x0120 */ CPaneMgr* mNoYesGold[2];
     /* 0x0128 */ CPaneMgr* mNoYesGold2[2];
