@@ -2996,6 +2996,7 @@ address,file,name
 101672B0,,_ZZN12dMenu_Ring_c15setActiveCursorEiE11triggerItem
 029FDEE0,,_ZN12dMenu_Ring_c10getItemNumEhh
 029FDFF0,,_ZN12dMenu_Ring_c13getItemMaxNumEhh
-02A18DF4,,_Z16dMw_RING_TRIGGERv
-02A19520,,_Z27dMw_RING_TO_COLLECT_TRIGGERv
+02A18DF4,src/d/d_menu_ring.cpp,_Z16dMw_RING_TRIGGERv
+02A19520,src/d/d_menu_ring.cpp,_Z27dMw_RING_TO_COLLECT_TRIGGERv
 1012B37C,,_ZN13mDoGph_gInf_c10m_invScaleE
+02A00564,src/d/d_menu_ring.cpp,_ZN13dInputState_c8getStickEv
