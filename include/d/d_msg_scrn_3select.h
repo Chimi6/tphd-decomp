@@ -27,6 +27,7 @@ public:
     virtual ~dMsgScrn3Select_c();
     bool isSelect();
     bool isTouchOn();
+    void updatePoint();  // HD: not written yet
     bool isTouchSelect(int);
     bool isPointSelect() { return mDPDPoint < mSelNum; }
     void setString(char*, char*, char*);
@@ -75,9 +76,9 @@ private:
     /* 0x054 */ CPaneMgr* mpSelCldm_c[3];
     /* 0x060 */ CPaneMgr* mpSelCldw_c[5][3];
     /* 0x09C */ CPaneMgr* mpSelPo_c[3];
-    /* 0x0A8 */ CPaneMgr* mpKahen_c[3];
-    /* 0x0B4 */ CPaneMgr* mpCursor_c[3];
-    /* 0x0C0 */ CPaneMgr* mpBtnOn_c[3];
+    /* 0x0A8 */ CPaneMgr* mpBtnOn_c[3];
+    /* 0x0B4 */ CPaneMgr* mpKahen_c[3];
+    /* 0x0C0 */ CPaneMgr* mpCursor_c[3];
     /* 0x0CC */ CPaneMgr* mpTouchArea[3];
     /* 0x0D8 */ JUtility::TColor mSelMsgCol;
     /* 0x0DC */ JUtility::TColor mSelMsgInactiveCol;

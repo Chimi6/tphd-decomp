@@ -391,6 +391,7 @@ void dMsgScrn3Select_c::selAnimeInit(u8 i_selNum, u8 i_selNo, u8 param_2, f32 i_
 
     for (int i = 0; i < 3; i++) {
         mpKahen_c[i]->paneScale(1.0f, 1.0f);
+        mpTouchArea[i]->paneScale(1.0f, 1.0f);
         mpCursor_c[i]->paneScale(1.0f, 1.0f);
         mpSelCldw_c[2][i]->paneScale(1.0f, 1.0f);
         mpSelCldw_c[3][i]->paneScale(1.0f, 1.0f);
@@ -416,6 +417,9 @@ void dMsgScrn3Select_c::selAnimeInit(u8 i_selNum, u8 i_selNo, u8 param_2, f32 i_
         mpSel_c[0]->hide();
         mpSel_c[1]->show();
         mpSel_c[2]->show();
+        mpTouchArea[0]->hide();
+        mpTouchArea[1]->show();
+        mpTouchArea[2]->show();
 
         if (param_2 == 1) {
             mpParent->paneTrans(0.0f, mpSel_c[0]->getInitPosY() - mpSel_c[1]->getInitPosY());
@@ -427,6 +431,9 @@ void dMsgScrn3Select_c::selAnimeInit(u8 i_selNum, u8 i_selNo, u8 param_2, f32 i_
         mpSel_c[0]->show();
         mpSel_c[1]->show();
         mpSel_c[2]->show();
+        mpTouchArea[0]->show();
+        mpTouchArea[1]->show();
+        mpTouchArea[2]->show();
         mpParent->paneTrans(0.0f, 0.0f);
         break;
     }
@@ -447,16 +454,21 @@ void dMsgScrn3Select_c::selAnimeInit(u8 i_selNum, u8 i_selNo, u8 param_2, f32 i_
             if (mpTmrSel_c[i] != NULL) {
                 ((J2DTextBox*)(mpTmrSel_c[i]->getPanePtr()))->setWhite(mSelMsgCol);
             }
+
+            mpBtnOn_c[i]->setAlpha(0xFF);
         } else {
             ((J2DTextBox*)(mpTmSel_c[i]->getPanePtr()))->setWhite(mSelMsgInactiveCol);
 
             if (mpTmrSel_c[i] != NULL) {
                 ((J2DTextBox*)(mpTmrSel_c[i]->getPanePtr()))->setWhite(mSelMsgInactiveCol);
             }
+
+            mpBtnOn_c[i]->setAlpha(0);
         }
     }
 
     mProcess = PROC_OPEN1_e;
+    updatePoint();
 }
 
 bool dMsgScrn3Select_c::selAnimeMove(u8 i_selNum, u8 param_1, bool param_2) {
@@ -659,6 +671,14 @@ void dMsgScrn3Select_c::selectProc() {
         mLastSelNo = mSelNo;
         mSelNo = field_0x124;
 
+        // HD: the button mark moves along
+        if (mLastSelNo != 0xFF) {
+            mpBtnOn_c[mLastSelNo]->setAlpha(0);
+        }
+        if (mSelNo != 0xFF) {
+            mpBtnOn_c[mSelNo]->setAlpha(0xFF);
+        }
+
         switch (mLastSelNo) {
         case 0:
             if (mSelNo == 1) {
@@ -854,6 +874,7 @@ void dMsgScrn3Select_c::selectScale() {
             f32 y;
 
             mpKahen_c[i]->paneScale(mWidth, 1.0f);
+            mpTouchArea[i]->paneScale(mWidth, 1.0f);
 
             x = (mWidth * mpCursor_c[i]->getSizeX()) / mpCursor_c[i]->getInitSizeX();
             y = mpCursor_c[i]->getSizeY() / mpCursor_c[i]->getInitSizeY();
@@ -931,6 +952,8 @@ void dMsgScrn3Select_c::selectTrans() {
             if (isAnimeUpdate(i)) {
                 f32 temp_f30 = (1.0f - mWidth) * mpKahen_c[i]->getInitSizeX();
                 mpKahen_c[i]->paneTrans(0.5f * temp_f30, 0.0f);
+                mpTouchArea[i]->paneTrans(0.5f * ((1.0f - mWidth) * mpTouchArea[i]->getInitSizeX()),
+                                          0.0f);
 
                 f32 temp_f28 = ((mWidth - 1.0f) * (mpCursor_c[i]->getInitCenterPosX() -
                                                         mpSelCldw_c[1][i]->getInitPosX()));
