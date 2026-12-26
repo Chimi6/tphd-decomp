@@ -600,6 +600,10 @@ void daAlink_c::setDemoData() {
         int* prm0_p = NULL;
         int* prm1_p = NULL;
 
+        if (dComIfGp_checkPlayerStatus0(0, 0x200000)) {
+            daAlink_hideHawkeye();
+        }
+
         dComIfGp_clearPlayerStatus0(0, 0x600000);
         offNoResetFlg3(FLG3_COPY_ROD_THROW_AFTER);
         field_0x30d0 = 0;
@@ -627,6 +631,7 @@ void daAlink_c::setDemoData() {
             mAlinkStaffId = -1;
 
             if (mDemo.getDemoType() != daPy_demo_c::DEMO_TYPE_TOOL_e) {
+                mDoTriggerTimer = -1;
                 mDemo.setToolDemoType();
                 mDemo.setDemoMode(daPy_demo_c::DEMO_UNK_1_e);
                 freeGrabItem();
@@ -728,7 +733,9 @@ void daAlink_c::setDemoData() {
                     if (mDemo.getDemoType() == daPy_demo_c::DEMO_TYPE_SYSTEM_e) {
                         f32* stick_p = dComIfGp_evmng_getMyFloatP(mAlinkStaffId, "stick");
 
-                        if (stick_p != NULL) {
+                        if (dComIfG_getHdTrial() != NULL && field_hd_0x3968 >= 0.0f) {
+                            mDemo.setStick(field_hd_0x3968);
+                        } else if (stick_p != NULL) {
                             mDemo.setStick(*stick_p);
                         } else {
                             mDemo.setStick(1.0f);
@@ -4491,13 +4498,8 @@ int daAlink_c::procCoWarpInit(int param_0, int param_1) {
                 soundId = Z2SE_WOLF_WARP_IN_TATE;
             }
 
-            #if VERSION == VERSION_GCN_JPN || VERSION == VERSION_SHIELD_DEBUG
             if (param_1) {
                 onNoResetFlg0(FLG0_UNK_4000);
-            }
-            #endif
-
-            if (param_1) {
                 if (!checkMidnaRide()) {
                     onPlayerNoDraw();
                 }

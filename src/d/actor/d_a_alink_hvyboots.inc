@@ -60,7 +60,7 @@ int daAlink_c::setHeavyBoots(int param_0) {
             return procSwimWaitInit(0);
         }
 
-        if (checkMagneBootsOn()) {
+        if (checkMagneBootsOn() || mProcID == PROC_MAGNE_BOOTS_FLY) {
             if (cancelMagneBootsOn()) {
                 return procFallInit(1, 5.0f);
             }

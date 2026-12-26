@@ -510,7 +510,7 @@ address,file,name
 02C01DD8,,_ZN11dInputSet_c6enableEb
 028D8C48,src/d/d_camera.cpp,_ZN13dInputState_c8getStickEv
 1012D554,,g_inputMaps
-028D9EB8,src/d/d_camera.cpp,_ZL12checkFreeAimv
+028D9EB8,,_Z12checkFreeAimv
 028E1F08,,_ZN9dCamera_c10initializeEP12camera_classP10fopAc_ac_cmm
 028E19E0,,_ZN9dCamera_c7initPadEv
 028E1924,,_ZN9dCamera_c11initMonitorEv
@@ -4437,3 +4437,8 @@ address,file,name
 020C1614,,_ZN9daAlink_c11procWolfSitEv
 020C7A14,,_ZN9daAlink_c22procWolfRollAttackMoveEv
 020CCE2C,,_ZN9daAlink_c16statusWindowDrawEv
+10133F94,src/d/actor/d_a_alink.cpp,_ZL11l_hawkeyeUi
+10133FA0,src/d/actor/d_a_alink.cpp,_ZL18l_hawkeyeActiveSet
+0201FF84,,_ZNK9daAlink_c20checkSubjectMoveProcEv
+02073E58,,_ZN9daAlink_c19keepSubjectOnGroundEv
+0201FFDC,,_ZN9daAlink_c17checkBoardRestartEv

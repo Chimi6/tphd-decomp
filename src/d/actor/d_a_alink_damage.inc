@@ -195,6 +195,9 @@ int daAlink_c::setDamagePoint(int i_dmgAmount, BOOL i_checkZoraMag, BOOL i_setDm
     #endif
     {
         dComIfGp_setItemLifeCount(-i_dmgAmount, 0);
+        if (dComIfG_getHdTrial() != NULL) {
+            dComIfG_getHdTrial()->mDamage += i_dmgAmount;
+        }
     }
 
     onResetFlg1(RFLG1_DAMAGE_IMPACT);
@@ -1395,7 +1398,7 @@ int daAlink_c::procLargeDamageUp() {
                 checkNextAction(0);
             }
         } else if (framectrl->getFrame() > field_0x3478) {
-            if (!checkEventRun()) {
+            if (!checkEventRun() && !checkBoardRestart()) {
                 onModeFlg(4);
             }
 

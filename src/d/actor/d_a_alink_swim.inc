@@ -33,9 +33,9 @@ f32 daAlink_c::getSwimFrontMaxSpeed() const {
     if (checkBootsOrArmorHeavy() || checkZoraWearAbility()) {
         return 8.0f;  // HD: was 14.0f for the Zora armor
     } else if (checkSwimDashMode()) {
-        return mpHIO->mSwim.m.mDashMaxSpeed;
+        return 11.0f;  // HD: no longer the values of the table
     } else {
-        return mpHIO->mSwim.m.mForwardMaxSpeed;
+        return 6.0f;
     }
 }
 

@@ -1727,6 +1727,8 @@ public:
     void setFootSpeed();
     void posMove();
     void autoGroundHit();
+    bool checkSubjectMoveProc() const;
+    void keepSubjectOnGround();
     bool startPeepChange();
     void setLastSceneDamage(int i_dmgAmount, u32* o_mode);
     void setLastSceneMode(u32*);
