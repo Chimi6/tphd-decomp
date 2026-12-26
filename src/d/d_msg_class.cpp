@@ -16,8 +16,8 @@
 #include "JSystem/JUtility/JUTFont.h"
 
 // HD: the Japanese font has other codes for these
-#define CHAR_CODE_MALE_ICON (dComIfGp_getLanguage() == 0 ? 0x8189 : 0xB2)
-#define CHAR_CODE_FEMALE_ICON (dComIfGp_getLanguage() == 0 ? 0x818A : 0xB3)
+#define CHAR_CODE_MALE_ICON (dComIfGp_getLanguage() == 0 ? 0x8189 : 0xB3)
+#define CHAR_CODE_FEMALE_ICON (dComIfGp_getLanguage() == 0 ? 0x818A : 0xB2)
 #define CHAR_CODE_STAR_ICON (dComIfGp_getLanguage() == 0 ? 0x819A : 0xB1)
 #define CHAR_CODE_REFMARK (dComIfGp_getLanguage() == 0 ? 0x81A6 : 0x89)
 #define CHAR_CODE_THIN_LEFT_ARROW (dComIfGp_getLanguage() == 0 ? 0x81A9 : 0xB9)
@@ -1763,14 +1763,16 @@ void jmessage_tMeasureProcessor::do_pageType(int param_0) {
 }
 
 void jmessage_tMeasureProcessor::do_name1() {
+    if (dComIfGp_getLanguage() != 0) {  // HD: asked when the game runs
+        return;
+    }
+
     const char* name = dComIfGs_getPlayerName();
-#if REGION_JPN
     int c = (((char)name[0] & 0xFF) << 8) | ((char)name[1] & 0xFF);
     // if first character is hiragana or katakana
     if ((c >= 0x829F && c <= 0x82F1) || (c >= 0x8340 && c <= 0x8396)) {
         push_word(changeCodeToChar(c));
     }
-#endif
 }
 
 void jmessage_tMeasureProcessor::do_rubyset(void const* i_data, u32 i_size) {
@@ -2511,14 +2513,16 @@ bool jmessage_tSequenceProcessor::do_jump_isReady() {
 }
 
 void jmessage_tSequenceProcessor::do_name1() {
+    if (dComIfGp_getLanguage() != 0) {  // HD: asked when the game runs
+        return;
+    }
+
     const char* name = dComIfGs_getPlayerName();
-#if REGION_JPN
     int c = (((char)name[0] & 0xFF) << 8) | ((char)name[1] & 0xFF);
     // if first character is hiragana or katakana
     if ((c >= 0x829F && c <= 0x82F1) || (c >= 0x8340 && c <= 0x8396)) {
         push_word();
     }
-#endif
 }
 
 void jmessage_tSequenceProcessor::do_space(u32 i_tag) {
@@ -3224,11 +3228,7 @@ bool jmessage_tRenderingProcessor::do_tag(u32 i_tag, void const* i_data, u32 i_s
             do_outfont(68, 0);
             return 1;
         case MSGTAG_WII_WIIMOTE:
-            if (dComIfGs_getOptPointer() == 0) {
-                do_outfont(9, 0);
-            } else {
-                do_outfont(44, 0);
-            }
+            do_outfont(9, 0);  // HD: no pointer
             return 1;
         case MSGTAG_WII_RETICULE:
             do_outfont(69, 0);
@@ -3771,14 +3771,16 @@ void jmessage_tRenderingProcessor::do_rubystrcat(char* i_src, char* i_dst, f32 i
 }
 
 void jmessage_tRenderingProcessor::do_name1() {
+    if (dComIfGp_getLanguage() != 0) {  // HD: asked when the game runs
+        return;
+    }
+
     const char* name = dComIfGs_getPlayerName();
-#if REGION_JPN
     int c = (((char)name[0] & 0xFF) << 8) | ((char)name[1] & 0xFF);
     // if first character is hiragana or katakana
     if ((c >= 0x829F && c <= 0x82F1) || (c >= 0x8340 && c <= 0x8396)) {
         push_word();
     }
-#endif
 }
 
 void jmessage_tRenderingProcessor::do_numset(s16 i_num) {
@@ -4528,7 +4530,8 @@ void jmessage_string_tRenderingProcessor::do_character(int iCharacter) {
                 f32 fVar3 = fVar2 - field_0x48;
                 char acStack_98[16];
                 if (fVar3 >= 1.0f) {
-                    snprintf(acStack_98, sizeof(acStack_98) - 1, "\x1B" "CR[%d]", (int)fVar3);
+                    // HD: in steps of 1/64
+                    snprintf(acStack_98, sizeof(acStack_98) - 1, "\x1B" "C*[%d]", (int)(fVar3 * 64.0f));
                     do_rubystrcat(acStack_98);
                 } else {
                     if (fVar3 <= -1.0f) {
@@ -4955,11 +4958,7 @@ bool jmessage_string_tRenderingProcessor::do_tag(u32 i_tag, void const* i_data, 
             do_outfont(68);
             break;
         case MSGTAG_WII_WIIMOTE:
-            if (dComIfGs_getOptPointer() == 0) {
-                do_outfont(9);
-            } else {
-                do_outfont(44);
-            }
+            do_outfont(9);  // HD: no pointer
             break;
         case MSGTAG_WII_RETICULE:
             do_outfont(69);
