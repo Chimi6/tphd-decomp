@@ -5715,3 +5715,6 @@ address,file,name
 02ADD580,,_Z32mDoExt_createSolidHeapFromSystemmm
 02A61D10,,_ZN10dMsgFlow_c15getMsgDataBlockEPKc
 02A62668,,_ZN10dMsgFlow_c12setSelectMsgEP14mesg_flow_nodeS1_P10fopAc_ac_c
+028C9D40,,_ZN4cBgWC1Ev
+028CEE30,,_ZN9dBgW_BaseC1Ev
+028CD788,,_ZN4dBgW11SphChkGrpRpEP11dBgS_SphChkPvii
