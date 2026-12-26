@@ -1985,6 +1985,7 @@ void Z2SceneMgr::sceneBgmStart() {
 
 void Z2SceneMgr::loadStaticWaves() {
     OS_REPORT("[Z2SceneMgr::loadStaticWaves] 常駐シーン波形を読み込みます\n");
+    loadWave(0, 2);  // HD: the sounds that are new
     loadSeWave(0);
     loadBgmWave(0);
     loadSeWave(0x58);
@@ -2038,6 +2039,19 @@ s32 Z2SceneMgr::getWaveLoadStatus(u32 wave, u32 bank) {
     return 0;
 }
 
+
+bool Z2SceneMgr::loadWave(u32 wave, u32 bank) {
+    JAUSectionHeap* sectionHeap = JASGlobalInstance<JAUSectionHeap>::getInstance();
+    JASWaveBank* wave_bank = sectionHeap->getWaveBankTable().getWaveBank(bank);
+    if (wave_bank != NULL) {
+        JASWaveArc* wave_arc = wave_bank->getWaveArc(wave);
+        if (wave_arc != NULL) {
+            return wave_arc->load(NULL);
+        }
+    }
+
+    return false;
+}
 
 bool Z2SceneMgr::loadSeWave(u32 wave) {
     JAUSectionHeap* sectionHeap = JASGlobalInstance<JAUSectionHeap>::getInstance();

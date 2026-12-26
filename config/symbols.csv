@@ -3071,3 +3071,17 @@ address,file,name
 02B0AD24,,_ZN14JASAudioThreadC2Eiim
 02B0E230,,_ZN9JASKernel13setupRootHeapEP12JKRSolidHeapm
 02B0E2DC,,_ZN9JASKernel13setupAramHeapEmm
+1012B018,,_ZN17JASGlobalInstanceI11Z2FxLineMgrE9sInstanceE
+101249C0,,_ZN17JASGlobalInstanceI12Z2SpeechMgr2E9sInstanceE
+1012B6C4,,_ZN17JASGlobalInstanceI12JAISoundInfoE9sInstanceE
+1012B714,,_ZN17JASGlobalInstanceI14JASAudioThreadE9sInstanceE
+02C252F0,,_ZN8Z2SeqMgr15setHeightVolModEbm
+02C252E0,,_ZN8Z2SeqMgr17setTimeProcVolModEbm
+02C20298,,_ZN12Z2SoundFader6fadeInEm
+02C2022C,,_ZN12Z2SoundFader7fadeOutEm
+02C15818,,_ZN12Z2SoundFader4moveEfm
+02BA994C,,_ZN9JASDriver12getSubFramesEv
+02B065D0,,_ZN12JAISoundInfoC2Eb
+02C04B30,,_ZN10Z2AudienceC2Ev
+02C03DBC,,_ZN19Z2Audience3DSettingC2Ev
+02C1A320,,_ZN10Z2SceneMgr8loadWaveEmm

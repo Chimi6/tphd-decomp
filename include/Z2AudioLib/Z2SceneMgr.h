@@ -28,6 +28,7 @@ public:
     bool eraseSeWave(u32 wave);
     bool eraseBgmWave(u32 wave);
     s32 getWaveLoadStatus(u32 wave, u32 bank);
+    bool loadWave(u32 wave, u32 bank);  // HD: new
     bool loadSeWave(u32 wave);
     bool loadBgmWave(u32 wave);
 
