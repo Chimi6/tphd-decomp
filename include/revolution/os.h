@@ -336,53 +336,50 @@ extern BOOL __OSInReboot;
 #define ASSERT(cond) ASSERTLINE(__LINE__, cond)
 
 static inline u8 __OSf32tou8(__REGISTER f32 in) {
-#if !defined(__MWERKS__)
-	// the quantised store cuts off and stops at the ends of the range
-	return in <= 0.0f ? 0 : in >= 255.0f ? 255 : (u8)in;
-#else
+#if defined(__MWERKS__)
 	f32 a;
 	__REGISTER f32* ptr = &a;
-	u8 r;
 
 	asm { psq_st in, 0(ptr), 1, 2 };
-
-	r = *(u8 *)ptr;
-
-	return r;
+	return *(u8*)ptr;
+#else
+	// like the quantised store: rounds to zero and stops at the ends of the range
+	if (!(in < 255.0f)) {
+		return 255;
+	}
+	return in > 0.0f ? (u8)in : (u8)0;
 #endif
 }
 
 static inline u16 __OSf32tou16(__REGISTER f32 in) {
-#if !defined(__MWERKS__)
-	// the quantised store cuts off and stops at the ends of the range
-	return in <= 0.0f ? 0 : in >= 65535.0f ? 65535 : (u16)in;
-#else
+#if defined(__MWERKS__)
 	f32 a;
 	__REGISTER f32* ptr = &a;
-	u16 r;
 
 	asm { psq_st in, 0(ptr), 1, 3 };
-
-	r = *(u16 *)ptr;
-
-	return r;
+	return *(u16*)ptr;
+#else
+	// like the quantised store: rounds to zero and stops at the ends of the range
+	if (!(in < 65535.0f)) {
+		return 65535;
+	}
+	return in > 0.0f ? (u16)in : (u16)0;
 #endif
 }
 
 static inline s16 __OSf32tos16(__REGISTER f32 in) {
-#if !defined(__MWERKS__)
-	// the quantised store cuts off and stops at the ends of the range
-	return in <= -32768.0f ? -32768 : in >= 32767.0f ? 32767 : (s16)in;
-#else
+#if defined(__MWERKS__)
 	f32 a;
 	__REGISTER f32* ptr = &a;
-	s16 r;
 
 	asm { psq_st in, 0(ptr), 1, 5 };
-
-	r = *(s16*)ptr;
-
-	return r;
+	return *(s16*)ptr;
+#else
+	// like the quantised store: rounds to zero and stops at the ends of the range
+	if (!(in < 32767.0f)) {
+		return 32767;
+	}
+	return in > -32768.0f ? (s16)in : (s16)-32768;
 #endif
 }
 
@@ -392,8 +389,7 @@ static inline f32 __OSu16tof32(__REGISTER u16 const* arg) {
 #if defined(__MWERKS__)
 	asm { psq_l ret, 0(arg), 1, 3 };
 #else
-# pragma unused(arg)
-	ret = 0;
+	ret = *arg;
 #endif
 
 	return ret;

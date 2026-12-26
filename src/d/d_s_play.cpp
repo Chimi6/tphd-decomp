@@ -1376,10 +1376,10 @@ static int phase_4(dScnPly_c* i_this) {
 
     if (i_this->sceneCommand) {
         JUT_ASSERT(2610, i_this->sceneCommand->getMemAddress() != NULL);
-        dComIfGp_particle_createScene(i_this->sceneCommand->getMemAddress());
+        dComIfGp_particle_createScene(i_this->sceneCommand->getMemAddress(), i_this->sceneCommand->getGtxData());
         delete i_this->sceneCommand;
     } else {
-        dComIfGp_particle_createScene(NULL);
+        dComIfGp_particle_createScene(NULL, NULL);
     }
 
     if (i_this->field_0x1d0 != NULL) {

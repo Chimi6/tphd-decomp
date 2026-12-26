@@ -9,6 +9,12 @@ extern "C" {
 
 typedef void* OSMessage;
 
+// HD: a queue keeps 16 bytes a message, the game only uses the first word of them
+typedef struct {
+    OSMessage message;
+    u32 args[3];
+} OSMessageSlot;
+
 #define OS_MESSAGE_NOBLOCK 0
 #define OS_MESSAGE_BLOCK   1
 

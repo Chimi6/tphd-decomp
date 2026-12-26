@@ -3094,16 +3094,16 @@ inline void dComIfGp_particle_levelExecute(u32 param_0) {
     g_dComIfG_gameInfo.play.getParticle()->levelExecute(param_0);
 }
 
-inline void dComIfGp_particle_createCommon(const void* data) {
-    g_dComIfG_gameInfo.play.getParticle()->createCommon(data);
+inline void dComIfGp_particle_createCommon(const void* data, const void* gtx) {
+    g_dComIfG_gameInfo.play.getParticle()->createCommon(data, gtx);
 }
 
 inline void dComIfGp_particle_readScene(u8 particle_no, mDoDvdThd_toMainRam_c** param_1) {
     g_dComIfG_gameInfo.play.getParticle()->readScene(particle_no, param_1);
 }
 
-inline void dComIfGp_particle_createScene(const void* param_0) {
-    g_dComIfG_gameInfo.play.getParticle()->createScene(param_0);
+inline void dComIfGp_particle_createScene(const void* param_0, const void* i_gtx) {
+    g_dComIfG_gameInfo.play.getParticle()->createScene(param_0, i_gtx);
 }
 
 inline void dComIfGp_particle_removeScene(bool param_0) {
