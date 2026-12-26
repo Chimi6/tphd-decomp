@@ -2782,3 +2782,7 @@ address,file,name
 0290F920,,_ZN13dDemo_actor_c13getDemoIDDataEPiS0_S0_PtPh
 027108E0,,_ZN11FlagCloth_c18calcFlagNormalBackEv
 027109F4,,_ZN11FlagCloth_c11setCcSphereEv
+0247C900,,_ZN16dMirror_packet_c5resetEv
+0247CADC,,_ZN16dMirror_packet_c10calcMinMaxEv
+1008BB7C,,_ZN12daObjMovebox5Act_c10M_dir_baseE
+1012FADC,,_ZGVZN12daObjMovebox5Act_c9mode_walkEvE7dir_vec
