@@ -24,10 +24,10 @@ struct dInputState_c {
     const dInputStick_c& getStick();
 
     // seconds since the button was let go
-    f32 getReleaseTime() const { return checkHold() ? 0.0f : g_inputTime - mHoldTime; }
+    f32 getReleaseTime() const { return checkHold() ? 0.0f : g_inputTime - mReleaseTime; }
 
-    /* 0x00 */ f32 mHoldTime;
-    /* 0x04 */ u8 field_0x4[4];
+    /* 0x00 */ f32 mReleaseTime;
+    /* 0x04 */ f32 mPressTime;
     /* 0x08 */ u8 mButton;
     /* 0x09 */ u8 field_0x9;
     /* 0x0A */ u8 field_0xa;

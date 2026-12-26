@@ -73,8 +73,6 @@ static s16 getPadYaw(int i_pad) {
     return l_fishingRod.get()->getStick().x * 16384.0f;
 }
 
-extern f32 g_inputTime;  // HD: seconds since the start
-
 // HD: the button that sets the hook was pressed within the last 0.3 seconds
 static bool isHookPressed() {
     if (l_setHook.get()->checkHold()) {
@@ -83,9 +81,7 @@ static bool isHookPressed() {
             return true;
         }
 
-        f32 pressTime;
-        memcpy(&pressTime, &state->field_0x0[4], sizeof(f32));
-        if (g_inputTime - pressTime < 0.3f) {
+        if (g_inputTime - state->mPressTime < 0.3f) {
             return true;
         }
     }
