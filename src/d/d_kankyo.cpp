@@ -10974,11 +10974,7 @@ void dKy_depth_dist_set(void* process_p) {
             mDoLib_project(&actor_p->eyePos, &sp30);
 
             if ((sp30.x >= 0.0f && sp30.x < FB_WIDTH) && (sp30.y >= 0.0f &&
-                #if DEBUG
-                sp30.y < FB_WIDTH_BASE
-                #else
-                sp30.y < (FB_WIDTH_BASE - 8)
-                #endif
+                sp30.y < FB_WIDTH_BASE  // HD: 608, the reference stops 8 earlier
             )) {
                 cXyz sp18;
                 cXyz spC;
@@ -11372,8 +11368,11 @@ void dKy_bg_MAxx_proc(void* bg_model_p) {
 
                             Mtx sp1D8;
                             if (mat_name[6] == '2') {
+                                // HD: moved by half of what the indirect texture shifts
+                                J3DIndTexMtx* ind_mtx_p = mat_p->getIndBlock()->getIndTexMtx(0);
                                 C_MTXLightPerspective(sp1D8, dComIfGd_getView()->fovy,
-                                                      camera_p->view.aspect, 1.0f, 1.0f, -0.01f, 0.0f);
+                                                      camera_p->view.aspect, 1.0f, 1.0f,
+                                                      ind_mtx_p->field_0x0[0][0] * -0.5f, 0.0f);
                             } else {
                                 C_MTXLightPerspective(sp1D8, dComIfGd_getView()->fovy,
                                                       camera_p->view.aspect, 0.49f, -0.49f, 0.5f, 0.5f);
