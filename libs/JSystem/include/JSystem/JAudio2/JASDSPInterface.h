@@ -94,8 +94,8 @@ namespace JASDsp {
         /* 0x002 */ u16 mIsFinished;
         /* 0x004 */ u16 mPitch;
         /* 0x006 */ short _unused1;
-        /* 0x008 */ u16 field_0x008;
-        /* 0x00A */ u8 _unused2[0x00C - 0x00A];
+        /* 0x008 */ u16 field_0x008;  // set by playStart, cleared by the mixer after the first part: the channel is new
+        /* 0x00A */ u16 mIsWaveEnd;   // the mixer has read the last sample: loop or finish
         /* 0x00C */ s16 mPauseFlag;
         /* 0x00E */ short _unused3;
         /* 0x010 */ OutputChannelConfig mOutputChannels[DSP_OUTPUT_CHANNELS];
@@ -106,19 +106,21 @@ namespace JASDsp {
         /* 0x056 */ u16 mAutoMixerVolume;
         /* 0x058 */ u16 mAutoMixerBeenSet;
         /* 0x05A */ u8 _unused5[0x060 - 0x05A];
-        /* 0x060 */ short field_0x060; // Only cleared to zero, presumed used by DSP.
-        /* 0x062 */ u8 _unused6[0x064 - 0x062];
+        /* 0x060 */ u16 field_0x060;   // place between two samples (12 bits), or in the wave of an oscillator
+        /* 0x062 */ u16 mBlockOffset;  // next sample to take from field_0x0b0, 0 = none left
         /* 0x064 */ u16 mSamplesPerBlock;
-        /* 0x066 */ short field_0x066; // Only cleared to zero, presumed used by DSP.
+        /* 0x066 */ short field_0x066; // last sample, held during a pause
         /* 0x068 */ int mSamplePosition; // Only ever initialized by code, name is guess.
-        /* 0x06C */ u8 _unused7[0x070 - 0x06C];
+        /* 0x06C */ u32 mSampleBlock;  // mSamplePosition in blocks of 16 samples
         /* 0x070 */ int mAramStreamPosition; // Seems written by DSP, used for audio streaming.
-        /* 0x074 */ int field_0x074;
-        /* 0x078 */ short field_0x078[4];  // Only cleared to zero, presumed used by DSP.
-        /* 0x080 */ short field_0x080[20]; // Only cleared to zero, presumed used by DSP.
-        /* 0x0A8 */ short field_0x0a8[4];  // Only cleared to zero, presumed used by DSP.
-        /* 0x0B0 */ u16 field_0x0b0[16];   // Only cleared to zero, presumed used by DSP.
-        /* 0x0D0 */ u8 _unused8[0x100 - 0x0D0];
+        /* 0x074 */ int field_0x074;   // samples left until mEndSample
+        /* 0x078 */ short field_0x078[4];  // last samples read, for the resampling
+        /* 0x080 */ short field_0x080[20]; // last samples of the FIR filter's input
+        /* 0x0A8 */ short field_0x0a8[4];  // IIR filter: the last two inputs and outputs
+        /* 0x0B0 */ s16 field_0x0b0[16];   // last decoded block; the last two are the history of the ADPCM decoder
+        /* 0x0D0 */ u8 _unused8[0x0F0 - 0x0D0];
+        /* 0x0F0 */ s16 mDistHistory[2];   // last two inputs of the filter of setDistFilter
+        /* 0x0F4 */ u8 _unused11[0x100 - 0x0F4];
         /* 0x100 */ u16 mBytesPerBlock;
         /* 0x102 */ u16 field_0x102;
 
@@ -164,7 +166,7 @@ namespace JASDsp {
     BOOL changeFXLineParam(u8, u8, uintptr_t);
 
     extern u8 const DSPADPCM_FILTER[64];
-    extern u32 const DSPRES_FILTER[320];
+    extern u32 DSPRES_FILTER[320];  // HD: not const, the mixer changes the two noise tables in it
     extern u16 SEND_TABLE[];
     extern TChannel* CH_BUF;
     extern FxBuf* FX_BUF;
