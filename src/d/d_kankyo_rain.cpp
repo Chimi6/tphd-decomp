@@ -4722,7 +4722,7 @@ void drawVrkumo(Mtx drawMtx, GXColor& color, u8** tex) {
 
     f32 rot;
     f32 spCC;
-    int pass = 1;
+    int last_pass = 1;
     f32 spC4 = 0.0f;
 
 #if VERSION == VERSION_GCN_JPN
@@ -4780,7 +4780,6 @@ void drawVrkumo(Mtx drawMtx, GXColor& color, u8** tex) {
     spCC = 100000.0f;
 
     f32 unused;
-    f32 y_pos;
 
     if (dComIfGd_getView() != NULL) {
         f32 sp70 = 0.0f;
@@ -4807,11 +4806,12 @@ void drawVrkumo(Mtx drawMtx, GXColor& color, u8** tex) {
     if (g_env_light.daytime > 105.0f && g_env_light.daytime < 240.0f && !dComIfGp_event_runCheck() && sun_packet != NULL && sun_packet->mSunAlpha > 0.0f) {
         mDoLib_project(&sun_packet->mPos[0], &proj);
         if (proj.x > 0.0f && proj.x < FB_WIDTH && proj.y > spC4 && proj.y < (466.0f - spC4)) {
-            pass = 0;
+            last_pass = 0;
         }
     }
 
-    for (; pass < 2; pass++) {
+    // HD: the clouds first, then once more into the depth buffer for the sun
+    for (int pass = 1; pass >= last_pass; pass--) {
         if (pass == 0) {
             GXSetColorUpdate(GX_DISABLE);
             GXSetClipMode(GX_CLIP_DISABLE);
@@ -4829,16 +4829,19 @@ void drawVrkumo(Mtx drawMtx, GXColor& color, u8** tex) {
             color_reg1.b = 0;
             dKyr_set_btitex(&texobj, (ResTIMG*)tex[j]);
 
-            GXSetNumChans(0);
-            GXSetTevColor(GX_TEVREG0, color);
+            GXLoadTexObj(&texobj, GX_TEXMAP0);
+
+            // HD: the colour is part of each vertex, all quads are drawn with one call
+            GXSetNumChans(1);
+            GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
             GXSetTevColor(GX_TEVREG1, color_reg1);
             GXSetNumTexGens(1);
             GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
             GXSetNumTevStages(1);
-            GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-            GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_C1, GX_CC_C0, GX_CC_TEXC, GX_CC_ZERO);
+            GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+            GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_C1, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
             GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
-            GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_A0, GX_CA_TEXA, GX_CA_ZERO);
+            GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
             GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
             GXSetFog(GX_FOG_NONE, 0.0f, 1.0f, 0.1f, 1.0f, color);
             GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_SET);
@@ -4850,14 +4853,16 @@ void drawVrkumo(Mtx drawMtx, GXColor& color, u8** tex) {
             } else {
                 GXSetAlphaCompare(GX_GREATER, 4, GX_AOP_OR, GX_GREATER, 4);
                 GXSetZCompLoc(GX_TRUE);
-                GXSetZMode(GX_DISABLE, GX_LEQUAL, GX_DISABLE);
+                GXSetZMode(GX_ENABLE, GX_LEQUAL, GX_DISABLE);
             }
 
             GXSetNumIndStages(0);
             GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+            GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
             GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_S16, 8);
             GXClearVtxDesc();
             GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+            GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
             GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
 
             if (pass == 1 && j == 0) {
@@ -4867,6 +4872,10 @@ void drawVrkumo(Mtx drawMtx, GXColor& color, u8** tex) {
 
             GXLoadPosMtxImm(drawMtx, GX_PNMTX0);
             GXSetCurrentMtx(GX_PNMTX0);
+
+            dKyr_vtx_c* vtx =
+                (dKyr_vtx_c*)dKyr_allocVtx(ARRAY_SIZE(vrkumo_packet->mVrkumoEff) * 8, sizeof(dKyr_vtx_c));
+            int vtx_num = 0;
 
             for (k = 0; k < 100; k++) {
                 cXyz pos[4];
@@ -4932,9 +4941,6 @@ void drawVrkumo(Mtx drawMtx, GXColor& color, u8** tex) {
                     }
 
                     if (!(vrkumo_packet->mVrkumoEff[k].mAlpha <= 0.000001f)) {
-                        GXLoadTexObj(&texobj, GX_TEXMAP0);
-                        GXSetTevColor(GX_TEVREG0, color);
-
                         sp60 = sp68 * (0.2f + (0.2f * (k / 100.0f)));
                         sp5C = sp68 * (0.55f + (0.3f * (k / 100.0f)));
                         spFC = vrkumo_packet->mVrkumoEff[k].mPosition;
@@ -5083,16 +5089,11 @@ void drawVrkumo(Mtx drawMtx, GXColor& color, u8** tex) {
                         }
 
                         if (sp84 == 0) {
-                            GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-                            GXPosition3f32(pos[0].x, pos[0].y, pos[0].z);
-                            GXTexCoord2s16(0, 0);
-                            GXPosition3f32(pos[1].x, pos[1].y, pos[1].z);
-                            GXTexCoord2s16(0xFF, 0);
-                            GXPosition3f32(pos[2].x, pos[2].y, pos[2].z);
-                            GXTexCoord2s16(0xFF, 0xFF);
-                            GXPosition3f32(pos[3].x, pos[3].y, pos[3].z);
-                            GXTexCoord2s16(0, 0xFF);
-                            GXEnd();
+                            vtx[vtx_num + 0].set(pos[0], 0.0f, 0.0f, color);
+                            vtx[vtx_num + 1].set(pos[1], 1.0f, 0.0f, color);
+                            vtx[vtx_num + 2].set(pos[2], 1.0f, 1.0f, color);
+                            vtx[vtx_num + 3].set(pos[3], 0.0f, 1.0f, color);
+                            vtx_num += 4;
                         }
 
                         if (strcmp(dComIfGp_getStartStageName(), "F_SP127") == 0 ||
@@ -5133,30 +5134,18 @@ void drawVrkumo(Mtx drawMtx, GXColor& color, u8** tex) {
                             }
 
                             if (sp84 == 0) {
-                                GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-
-                                y_pos = -pos[0].y;
-                                GXPosition3f32(pos[0].x, y_pos, pos[0].z);
-                                GXTexCoord2s16(0, 0);
-
-                                y_pos = -pos[1].y;
-                                GXPosition3f32(pos[1].x, y_pos, pos[1].z);
-                                GXTexCoord2s16(0xFF, 0);
-
-                                y_pos = -pos[2].y;
-                                GXPosition3f32(pos[2].x, y_pos, pos[2].z);
-                                GXTexCoord2s16(0xFF, 0xFF);
-
-                                y_pos = -pos[3].y;
-                                GXPosition3f32(pos[3].x, y_pos, pos[3].z);
-                                GXTexCoord2s16(0, 0xFF);
-                                GXEnd();
+                                vtx[vtx_num + 0].set(cXyz(pos[0].x, -pos[0].y, pos[0].z), 0.0f, 0.0f, color);
+                                vtx[vtx_num + 1].set(cXyz(pos[1].x, -pos[1].y, pos[1].z), 1.0f, 0.0f, color);
+                                vtx[vtx_num + 2].set(cXyz(pos[2].x, -pos[2].y, pos[2].z), 1.0f, 1.0f, color);
+                                vtx[vtx_num + 3].set(cXyz(pos[3].x, -pos[3].y, pos[3].z), 0.0f, 1.0f, color);
+                                vtx_num += 4;
                             }
                         }
                     }
                 }
             }
 
+            dKyr_drawVtx(vtx, vtx_num, sizeof(dKyr_vtx_c), TRUE);
             sp88 = 1;
         }
 
@@ -5611,6 +5600,9 @@ void dKyr_odour_draw(Mtx drawMtx, u8** tex) {
 
     f32 scale = 0.49f;
     C_MTXLightPerspective(sp120, window_cam->view.fovy, window_cam->view.aspect, scale, -scale, 0.5f, 0.5f);
+    #if WIDESCREEN_SUPPORT
+    mDoGph_gInf_c::setWideZoomLightProjection(sp120);
+    #endif
     cMtx_concat(sp120, j3dSys.getViewMtx(), spF0);
 
     rot += 2.0f;
@@ -5621,29 +5613,31 @@ void dKyr_odour_draw(Mtx drawMtx, u8** tex) {
     GXSetCurrentMtx(GX_PNMTX0);
     GXLoadTexMtxImm(spF0, GX_TEXMTX0, GX_MTX3x4);
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_S16, 8);
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX1, GX_TEX_ST, GX_S16, 8);
     GXClearVtxDesc();
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+    GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
     GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
     GXSetVtxDesc(GX_VA_TEX1, GX_DIRECT);
     GXSetNumChans(1);
-    GXSetChanCtrl(GX_COLOR0, GX_DISABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
-    GXSetTevColor(GX_TEVREG0, color_reg0);
+    // HD: the colour is part of each vertex, all quads are drawn with one call
+    GXSetChanCtrl(GX_COLOR0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
     GXSetTevColor(GX_TEVREG1, color_reg1);
     GXSetNumTexGens(2);
     GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX3x4, GX_TG_POS, GX_TEXMTX0);
     GXSetTexCoordGen(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, GX_IDENTITY);
     GXSetNumTevStages(2);
     GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_TEXC, GX_CC_C0, GX_CC_C1);
+    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_TEXC, GX_CC_RASC, GX_CC_C1);
     GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
     GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_TEXA, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
     GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
     GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD1, GX_TEXMAP1, GX_COLOR0A0);
     GXSetTevColorIn(GX_TEVSTAGE1, GX_CC_CPREV, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO);
     GXSetTevColorOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_FALSE, GX_TEVPREV);
-    GXSetTevAlphaIn(GX_TEVSTAGE1, GX_CA_ZERO, GX_CA_A0, GX_CA_TEXA, GX_CA_ZERO);
+    GXSetTevAlphaIn(GX_TEVSTAGE1, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
     GXSetTevAlphaOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_FALSE, GX_TEVPREV);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_COPY);
     GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
@@ -5652,6 +5646,10 @@ void dKyr_odour_draw(Mtx drawMtx, u8** tex) {
     GXSetCullMode(GX_CULL_NONE);
     GXSetClipMode(GX_CLIP_DISABLE);
     GXSetNumIndStages(0);
+
+    dKyr_vtxTwoTex_c* vtx =
+        (dKyr_vtxTwoTex_c*)dKyr_allocVtx(ARRAY_SIZE(odour_packet->mOdourEff) * 4, sizeof(dKyr_vtxTwoTex_c));
+    int vtx_num = 0;
 
     for (int i = 0; i < 2000; i++) {
         EF_ODOUR_EFF* effect = &odour_packet->mOdourEff[i];
@@ -5692,8 +5690,6 @@ void dKyr_odour_draw(Mtx drawMtx, u8** tex) {
                     }
                     #endif
 
-                    GXSetTevColor(GX_TEVREG0, color_reg0);
-
                     sp70 = sp4C;
 
                     sp64.x = -size;
@@ -5728,24 +5724,17 @@ void dKyr_odour_draw(Mtx drawMtx, u8** tex) {
                     pos[3].y = sp70.y + sp58.y;
                     pos[3].z = sp70.z + sp58.z;
 
-                    GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-                    GXPosition3f32(pos[0].x, pos[0].y, pos[0].z);
-                    GXTexCoord2s16(0, 0);
-                    GXTexCoord2s16(0, 0);
-                    GXPosition3f32(pos[1].x, pos[1].y, pos[1].z);
-                    GXTexCoord2s16(0xFF, 0);
-                    GXTexCoord2s16(0xFF, 0);
-                    GXPosition3f32(pos[2].x, pos[2].y, pos[2].z);
-                    GXTexCoord2s16(0xFF, 0xFF);
-                    GXTexCoord2s16(0xFF, 0xFF);
-                    GXPosition3f32(pos[3].x, pos[3].y, pos[3].z);
-                    GXTexCoord2s16(0, 0xFF);
-                    GXTexCoord2s16(0, 0xFF);
-                    GXEnd();
+                    vtx[vtx_num + 0].set(pos[0], 0.0f, 0.0f, color_reg0);
+                    vtx[vtx_num + 1].set(pos[1], 1.0f, 0.0f, color_reg0);
+                    vtx[vtx_num + 2].set(pos[2], 1.0f, 1.0f, color_reg0);
+                    vtx[vtx_num + 3].set(pos[3], 0.0f, 1.0f, color_reg0);
+                    vtx_num += 4;
                 }
             }
         }
     }
+
+    dKyr_drawVtx(vtx, vtx_num, sizeof(dKyr_vtxTwoTex_c), TRUE, 2);
 
     GXSetClipMode(GX_CLIP_ENABLE);
     J3DShape::resetVcdVatCache();
