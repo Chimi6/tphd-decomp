@@ -15932,3 +15932,4 @@ address,file,name
 02AA8A00,,_ZN10dSv_info_c8offActorEii
 0274CD94,,_ZN8daItem_c19procInitBoomHitWaitEv
 0282C840,,_ZN14daObjSwBallC_c6createEv
+028B5DB0,,_ZN8daTbox_c9checkDropEv
