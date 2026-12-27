@@ -15943,3 +15943,5 @@ address,file,name
 02B14D9C,,_ZN8JMessage18TSequenceProcessor16on_jump_registerEPFPKvPKS0_Em
 02B14DB0,,_ZN8JMessage18TSequenceProcessor18on_branch_registerEPFPKvPKS0_mES2_m
 02B99DE4,,_ZN14JSUInputStream4readEPc
+024D8D40,,_ZN11daNpcChin_c17ctrlJointCallBackEP8J3DJointi
+025E47BC,,_ZN13daNpcPasser_c7executeEv
