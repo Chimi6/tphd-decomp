@@ -6,6 +6,7 @@
 
 #include "d/d_hd_pad.h"
 #include "d/d_msg_scrn_howl.h"
+#include "d/d_input_action.h"
 #include "m_Do/m_Do_controller_pad.h"
 #include "m_Do/m_Do_graphic.h"
 #include "d/d_msg_object.h"
@@ -48,6 +49,9 @@ static dMsgScrnHowl_cFunc process[5] = {
     &dMsgScrnHowl_c::guide_off_test_proc,
 };
 
+// HD: the button that howls
+static dInputAction_c l_howling;
+
 dMsgScrnHowl_c::dMsgScrnHowl_c() : dMsgScrnBase_c("Howling") {
     static u64 ylinen_tag[3] = {
         MULTI_CHAR('ylinen00'),
@@ -64,6 +68,10 @@ dMsgScrnHowl_c::dMsgScrnHowl_c() : dMsgScrnBase_c("Howling") {
         MULTI_CHAR('tlines00'), MULTI_CHAR('tlines01'), MULTI_CHAR('tlines02'), MULTI_CHAR('tlines03'), MULTI_CHAR('tlines04'), MULTI_CHAR('tlines05'), MULTI_CHAR('tlines06'),
     };
 
+    if (l_howling.mState == NULL) {
+        l_howling = dInputAction_c("Howling");
+    }
+
     init();
     mpScreen = new J2DScreen();
     JUT_ASSERT(61, mpScreen != NULL);
@@ -76,26 +84,20 @@ dMsgScrnHowl_c::dMsgScrnHowl_c() : dMsgScrnBase_c("Howling") {
     mpScreen->search('ag_n')->hide();
     field_0x1994 = 0.0f;
     field_0x1998 = 0.0f;
-    mpScreen->search(MULTI_CHAR('wi_btn_n'))->hide();
-    mpButtonIcon[0] = new CPaneMgr(mpScreen, MULTI_CHAR('cbtn_n'), 2, NULL);
+    mpScreen->search(MULTI_CHAR('gc_btn_n'))->hide();
+    mpButtonIcon[0] = new CPaneMgr(mpScreen, MULTI_CHAR('cbtn_wn'), 2, NULL);
     JUT_ASSERT(91, mpButtonIcon[0] != NULL);
-    mpButtonText[0] = new CPaneMgr(mpScreen, MULTI_CHAR('g_ltxt_n'), 2, NULL);
+    mpButtonText[0] = new CPaneMgr(mpScreen, MULTI_CHAR('w_ltxt_n'), 2, NULL);
     JUT_ASSERT(93, mpButtonText[0] != NULL);
-    mpButtonIcon[1] = new CPaneMgr(mpScreen, MULTI_CHAR('abt_n'), 2, NULL);
+    mpButtonIcon[1] = new CPaneMgr(mpScreen, MULTI_CHAR('w_abt_n'), 2, NULL);
     JUT_ASSERT(96, mpButtonIcon[1] != NULL);
-    mpButtonText[1] = new CPaneMgr(mpScreen, MULTI_CHAR('gr_txt_n'), 2, NULL);
+    mpButtonText[1] = new CPaneMgr(mpScreen, MULTI_CHAR('wr_txt_n'), 2, NULL);
     JUT_ASSERT(98, mpButtonText[1] != NULL);
-#if VERSION == VERSION_GCN_JPN
-    J2DTextBox* piStack_19c = (J2DTextBox*)mpScreen->search(MULTI_CHAR('g_l_info'));
-    J2DTextBox* piStack_1a0 = (J2DTextBox*)mpScreen->search(MULTI_CHAR('g_r_info'));
-    mpScreen->search(MULTI_CHAR('fgr_info'))->hide();
-    mpScreen->search(MULTI_CHAR('fgl_info'))->hide();
-#else
-    J2DTextBox* piStack_19c = (J2DTextBox*)mpScreen->search(MULTI_CHAR('fgl_info'));
-    J2DTextBox* piStack_1a0 = (J2DTextBox*)mpScreen->search(MULTI_CHAR('fgr_info'));
-    mpScreen->search(MULTI_CHAR('g_l_info'))->hide();
-    mpScreen->search(MULTI_CHAR('g_r_info'))->hide();
-#endif
+    // HD: the texts of the second controller style
+    J2DTextBox* piStack_19c = (J2DTextBox*)mpScreen->search(MULTI_CHAR('f_l_info'));
+    J2DTextBox* piStack_1a0 = (J2DTextBox*)mpScreen->search(MULTI_CHAR('f_r_info'));
+    mpScreen->search(MULTI_CHAR('w_l_info'))->hide();
+    mpScreen->search(MULTI_CHAR('w_r_info'))->hide();
     piStack_19c->setString(0x40, "");
     piStack_19c->setFont(mDoExt_getMesgFont());
     dMeter2Info_getStringKanji(0x4d4, piStack_19c->getStringPtr(), NULL);
@@ -367,7 +369,7 @@ void dMsgScrnHowl_c::guide_stop_init() {
 void dMsgScrnHowl_c::guide_stop_proc() {
     field_0x180[field_0x2124] =
         getNowPlotPitch(-daAlink_getAlinkActorClass()->getWolfHowlMgrP()->getNowInputValue());
-    if (mDoCPd_c::getHoldA(0) != 0) {
+    if (l_howling.get()->checkHold()) {
         resetLine();
         field_0x2798 = 1;
     } else {
@@ -383,7 +385,7 @@ void dMsgScrnHowl_c::guide_demo_play_init() {
 }
 
 void dMsgScrnHowl_c::guide_demo_play_proc() {
-    if (mDoCPd_c::getHoldA(0) != 0) {
+    if (l_howling.get()->checkHold()) {
         if (daAlink_getAlinkActorClass()->getWolfHowlTimer() != 0) {
             resetLine();
             field_0x2798 = 1;
@@ -992,9 +994,9 @@ s16 dMsgScrnHowl_c::addCountGuide(s16 param_0) {
 f32 dMsgScrnHowl_c::getNowPlotPitch(f32 param_0) {
     if (param_0 < 0.0f) {
         param_0 *= -1.0f;
-        return mpLineH[1]->getGlobalCenterPosY() + (param_0 * (mpLineH[0]->getGlobalCenterPosY() - mpLineH[1]->getGlobalCenterPosY()));
+        return (mpLineH[0]->getGlobalCenterPosY() - mpLineH[1]->getGlobalCenterPosY()) * param_0 + mpLineH[1]->getGlobalCenterPosY();
     }
-    return mpLineH[1]->getGlobalCenterPosY() + (param_0 * (mpLineH[2]->getGlobalCenterPosY() -  mpLineH[1]->getGlobalCenterPosY()));
+    return (mpLineH[2]->getGlobalCenterPosY() - mpLineH[1]->getGlobalCenterPosY()) * param_0 + mpLineH[1]->getGlobalCenterPosY();
 }
 
 f32 dMsgScrnHowl_c::getPlotPitch(f32 param_0) {

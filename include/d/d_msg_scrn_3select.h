@@ -60,6 +60,7 @@ public:
     void offAnimeUpdate(int param_0) { field_0x128 &= ~(u8)(1 << param_0); }
     u8 getDPDPoint() { return mDPDPoint; }
     u8 getSelNum() { return mSelNum; }
+    void setTouchAlways(bool i_always) { mTouchAlways = i_always; }
 
 private:
     /* 0x000 */ J2DScreen* mpScreen;
@@ -102,7 +103,7 @@ private:
     /* 0x129 */ u8 mDPDPoint;
     /* 0x12A */ u8 field_0x12a;
     /* 0x12B */ u8 field_0x12b;
-    /* 0x12C */ u8 field_0x12c;
+    /* 0x12C */ bool mTouchAlways;  // HD: new, the choice can be touched on any screen
 };  // Size: 0x134
 
 #endif /* MSG_SCRN_D_MSG_SCRN_3SELECT_H */

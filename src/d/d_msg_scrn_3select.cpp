@@ -75,8 +75,8 @@ dMsgScrn3Select_c::dMsgScrn3Select_c() {
     mpAnmBtk->searchUpdateMaterialID(mpScreen);
     mBtkFrame = 0.0f;
 
-    // HD: another cursor in Europe
-    if (dComIfGp_getRegion() == 4) {
+    // HD: another cursor while a full screen window (status 4) is open
+    if (dMeter2Info_getWindowStatus() == 4) {
         mpSelectCursor = new dSelect_cursor_c(7, 1.0f, NULL);
     } else {
         mpSelectCursor = new dSelect_cursor_c(0, 1.0f, NULL);
@@ -181,11 +181,11 @@ dMsgScrn3Select_c::dMsgScrn3Select_c() {
         mpScreen->search('b_t')->hide();
         mpScreen->search('c_t')->hide();
     } else {
-        mpTmSel_c[0] = new CPaneMgr(mpScreen, 'a_t', 0, NULL);
+        mpTmSel_c[0] = new CPaneMgr(mpScreen, 'a_tf', 0, NULL);
 
-        mpTmSel_c[1] = new CPaneMgr(mpScreen, 'b_t', 0, NULL);
+        mpTmSel_c[1] = new CPaneMgr(mpScreen, 'b_tf', 0, NULL);
 
-        mpTmSel_c[2] = new CPaneMgr(mpScreen, 'c_t', 0, NULL);
+        mpTmSel_c[2] = new CPaneMgr(mpScreen, 'c_tf', 0, NULL);
 
         for (int i = 0; i < 3; i++) {
             ((J2DTextBox*)(mpTmSel_c[i]->getPanePtr()))->setString(64, "");
@@ -196,15 +196,15 @@ dMsgScrn3Select_c::dMsgScrn3Select_c() {
         mpScreen->search(MULTI_CHAR('a_t_e'))->hide();
         mpScreen->search(MULTI_CHAR('b_t_e'))->hide();
         mpScreen->search(MULTI_CHAR('c_t_e'))->hide();
-        mpScreen->search('a_tf')->hide();
-        mpScreen->search('b_tf')->hide();
-        mpScreen->search('c_tf')->hide();
+        mpScreen->search('a_tf')->show();
+        mpScreen->search('b_tf')->show();
+        mpScreen->search('c_tf')->show();
         mpScreen->search(MULTI_CHAR('a_tf_f'))->hide();
         mpScreen->search(MULTI_CHAR('b_tf_f'))->hide();
         mpScreen->search(MULTI_CHAR('c_tf_f'))->hide();
-        mpScreen->search('a_t')->show();
-        mpScreen->search('b_t')->show();
-        mpScreen->search('c_t')->show();
+        mpScreen->search('a_t')->hide();
+        mpScreen->search('b_t')->hide();
+        mpScreen->search('c_t')->hide();
     }
 
     mSelMsgCol = static_cast<J2DTextBox*>(mpTmSel_c[0]->getPanePtr())->getWhite();
@@ -223,7 +223,7 @@ dMsgScrn3Select_c::dMsgScrn3Select_c() {
     mDPDPoint = 0xFF;
     field_0x12a = 0xFF;
     field_0x12b = 0;
-    field_0x12c = 0;
+    mTouchAlways = false;
 
     mSelMsgInactiveCol.set(0xFF, 0xFF, 0xFF, 0xFF);
 }
@@ -289,7 +289,7 @@ bool dMsgScrn3Select_c::isSelect() {
 }
 
 bool dMsgScrn3Select_c::isTouchOn() {
-    return field_0x12c != 0 || func_02BDE9B0() || func_02BDE9F8();
+    return mTouchAlways || func_02BDE9B0() || func_02BDE9F8();
 }
 
 bool dMsgScrn3Select_c::isTouchSelect(int i_no) {

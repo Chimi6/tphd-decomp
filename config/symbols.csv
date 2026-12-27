@@ -6897,3 +6897,7 @@ address,file,name
 0294F27C,,_ZL16dGameover_CreateP9msg_class
 02A4B0AC,src/d/d_meter_haihai.cpp,_ZN14mDoHIO_entry_cD0Ev
 10167F78,,g_menuHIO
+10169948,src/d/d_msg_scrn_howl.cpp,_ZL9l_howling
+02A32F38,,_ZN13dMeter2Draw_c21setAlphaRupeeAnimeMinEv
+02A330CC,,_ZN13dMeter2Draw_c19setAlphaKeyAnimeMinEv
+02C32254,,_ZN13Z2WolfHowlMgr16startGuideMelodyEb
