@@ -2896,6 +2896,7 @@ void mDoExt_3DlineMat1_c::update(int param_0, f32 param_1, _GXColor& param_2, u1
     }
 }
 #include "assets/l_mat2DL__d_a_grass.h"
+l_mat2DL__d_a_grass(NULL)
 
 void mDoExt_3DlineMat2_c::setMaterial() {
     j3dSys.reinitGX();
@@ -2908,7 +2909,7 @@ void mDoExt_3DlineMat2_c::setMaterial() {
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_NRM, GX_NRM_XYZ, GX_S8, 6);
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
     dKy_GxFog_set();
-    GXCallDisplayList(NULL, 0x80); // DEBUG NONMATCHING - this is supposed to reference l_mat2DL
+    GXCallDisplayList(l_mat2DL, 0x80);
     GXLoadPosMtxImm(j3dSys.getViewMtx(), 0);
     GXLoadNrmMtxImm(cMtx_getIdentity(), 0);
 }

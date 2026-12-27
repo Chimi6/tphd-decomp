@@ -1384,7 +1384,7 @@ void dDlst_shadowSimple_c::set(cXyz* param_0, f32 param_1, f32 param_2, cXyz* pa
 }
 
 void dDlst_shadowControl_c::init() {
-    static u16 l_realImageSize[2] = {192, 64};
+    static u16 l_realImageSize[2] = {384, 128};  // HD: twice as large
     for (int i = 0; i < 2; i++) {
         u16 size = l_realImageSize[i];
 
@@ -1394,6 +1394,7 @@ void dDlst_shadowControl_c::init() {
                      GX_CLAMP, GX_DISABLE);
         GXInitTexObjLOD(&field_0x15eb0[i], GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, GX_FALSE,
                         GX_FALSE, GX_ANISO_1);
+        GXHD_getImage(GX_TF_RGB5A3, size, size, field_0x15ef0[i], 0);  // HD: the layer under GX makes it at once
     }
 }
 

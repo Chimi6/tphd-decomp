@@ -5914,3 +5914,5 @@ address,file,name
 02B3B398,,_ZN12J2DPictureEx18shiftSetBlendRatioEhfbb
 02BFA1B0,,_Z10GFSetZModeh10_GXCompareh
 02BFA168,,_Z17GFSetBlendModeEtc12_GXBlendMode14_GXBlendFactorS0_10_GXLogicOphhh
+02B33228,,_ZN7J2DPaneC1EPS_byRKN9JGeometry5TBox2IfEE
+1012B1C0,src/m_Do/m_Do_ext.cpp,l_mat2DL
