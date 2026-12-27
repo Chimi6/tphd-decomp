@@ -7057,3 +7057,7 @@ address,file,name
 100E25AC,src/d/actor/d_a_grass.cpp,_ZZN15dGrass_packet_c4drawEvE16l_vtxAttrFmtList
 02BD9698,,GXSetVtxDescv
 02BD9774,,GXSetVtxAttrFmtv
+028FE318,,_ZN9dCamera_c13SetBlureAlphaEf
+028FE320,,_ZN9dCamera_c13SetBlureScaleEfff
+028FE330,,_ZN9dCamera_c13SetBlureActorEP10fopAc_ac_c
+028FE338,,_ZN9dCamera_c16SetBlurePositionEfff
