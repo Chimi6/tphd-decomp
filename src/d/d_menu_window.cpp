@@ -1193,10 +1193,10 @@ void dMw_c::save7_close_proc() {
 }
 
 void dMw_c::file_select_open_proc() {
-    // TODO HD: dFile_select_c loads its archive itself, 02938730 tells when that is done;
-    // then its new member 0x48 is set to 1
-    if (mpFileSelect != NULL) {
+    // HD: the screen loads its archive itself
+    if (mpFileSelect->loadArchive()) {
         mpFileSelect->_create();
+        mpFileSelect->setUseType(1);
         dMw_fade_in();
         mMenuProc = FILE_SELECT_MOVE;
     }

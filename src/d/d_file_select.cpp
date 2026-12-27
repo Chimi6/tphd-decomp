@@ -169,6 +169,18 @@ dFile_select_c::dFile_select_c() {
     mpFileSelect3d = new dFile_select3D_c();
 }
 
+// HD: takes the archive over when it is loaded
+bool dFile_select_c::loadArchive() {
+    if (!mpMount->sync()) {
+        return false;
+    }
+
+    mpArchive = (JKRArchive*)mpMount->getArchive();
+    mpMount->destroy();
+    mpMount = NULL;
+    return true;
+}
+
 dFile_select_c::~dFile_select_c() {
     int i;
 
@@ -314,10 +326,7 @@ void dFile_select_c::_create() {
 
     mSelectNum = 0;
 
-    dComIfGs_init();
-    dComIfGp_itemDataInit();
-    dComIfGs_setNewFile(0);
-
+    // HD: the save data is cleared by the name scene, not here (the menu window opens this screen in the game)
     mHasDrawn = false;
 
     screenSet();
