@@ -5870,8 +5870,8 @@ address,file,name
 02C37460,,PSMTXRotRad
 02BF79EC,,_ZN8cM3dGCps3SetERK4cXyzS2_f
 02C36AF0,src/d/d_kankyo_rain.cpp,PSMTXInverse
-02919C2C,,_ZN12dDlst_list_c14drawOpaDrawListEP13J3DDrawBuffer
-02919C4C,,_ZN12dDlst_list_c14drawXluDrawListEP13J3DDrawBuffer
+02919C2C,,_ZN12dDlst_list_c15drawOpaDrawListEP13J3DDrawBuffer
+02919C4C,,_ZN12dDlst_list_c15drawXluDrawListEP13J3DDrawBuffer
 02919C6C,,_ZN12dDlst_list_c17drawOpaListItem3dEv
 02919CA4,,_ZN12dDlst_list_c17drawXluListItem3dEv
 02919CDC,,_ZN12dDlst_list_c4drawEPP12dDlst_base_cS2_
@@ -7308,3 +7308,4 @@ address,file,name
 02BEB568,,_ZN7cSPolarC2ERK4cXyz
 028C85D4,,_ZN16dBgS_PolyPassChkC2Ev
 02BEADF8,,_ZplsRK7cSAngle
+029BAD3C,,_Z22dDlst_drawMirroredItemP13J3DDrawBuffer
