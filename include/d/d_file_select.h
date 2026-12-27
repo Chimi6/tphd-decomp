@@ -185,11 +185,6 @@ public:
 };
 
 // HD: one save slot as it lies in the console's storage
-struct dFile_saveData_c {
-    /* 0x000 */ dSv_save_c mSave;
-    /* 0xDF8 */ u32 mCheckSum[2];
-};
-
 class dFile_select_c {
 public:
     typedef void (dFile_select_c::*DispFunc)();
@@ -492,6 +487,8 @@ public:
     int getSelectNum() { return mSelectNum; }
     void setUseType(u8 type) { mUseType = type; }
 
+    dSv_save_c& getSave() { return *(dSv_save_c*)mSaveData; }
+
     /* 0x0000 */ mDoDvdThd_mountArchive_c* mpMount;  // HD: new, the archive is loaded here
     /* 0x0004 */ JKRArchive* mpArchive;
     /* 0x0008 */ dFile_select3D_c* mpFileSelect3d;
@@ -730,7 +727,7 @@ public:
     /* 0x0481 */ u8 field_0x03b1;
     /* 0x0482 */ u16 field_0x03b2;
     /* 0x0484 */ s32 field_0x03b4;
-    /* 0x0488 */ dFile_saveData_c mSaveData;  // HD: only one, the slots are read one after the other
+    /* 0x0488 */ u8 mSaveData[0xE00];  // HD: only one, the slots are read one after the other
     /* 0x1288 */ u8 mFadeFlag;
     /* 0x1289 */ bool mHasDrawn;
     /* 0x128A */ u8 mTouchNum;  // HD: new, the entry under the touch

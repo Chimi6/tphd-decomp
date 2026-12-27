@@ -184,6 +184,8 @@ dFile_select_c::~dFile_select_c() {
         delete mFileInfo[i];
     }
 
+    delete mBaseMovePane;
+
     for (i = 0; i < 2; i++) {
         delete mYnSelPane[i];
         delete mYnSelPane_m[i];
@@ -825,9 +827,9 @@ void dFile_select_c::dataSelectStart() {
 
         // HD: the name of the console's user is the first suggestion
         char namebuf[32];
-        dComIfGs_getSaveInfo()->initdata_to_card((char*)&mSaveData, 0);
+        dComIfGs_getSaveInfo()->initdata_to_card((char*)mSaveData, 0);
         dName_getUserName(namebuf);
-        strcpy(mSaveData.mSave.getPlayer().getPlayerInfo().getPlayerName(), namebuf);
+        strcpy(getSave().getPlayer().getPlayerInfo().getPlayerName(), namebuf);
         mpName->setNextNameStr(namebuf);
         mpName->initial();
         mpName->resetMoji();
@@ -1601,7 +1603,7 @@ void dFile_select_c::nameInput() {
         }
         break;
     case 2:
-        strcpy(mSaveData.mSave.getPlayer().getPlayerInfo().getPlayerName(), mpName->getInputStrPtr());
+        strcpy(getSave().getPlayer().getPlayerInfo().getPlayerName(), mpName->getInputStrPtr());
         mpName->hideIcon();
         mFadeTimer = 15;
 
@@ -1636,7 +1638,7 @@ void dFile_select_c::nameInputFade() {
         char name[32];
         headerTxtSet(900, 1, 1);
         dName_getHorseName(name);
-        strcpy(mSaveData.mSave.getPlayer().getPlayerInfo().getHorseName(), name);
+        strcpy(getSave().getPlayer().getPlayerInfo().getHorseName(), name);
         mpName->setNextNameStr(name);
         mpName->initial();
 
@@ -1682,7 +1684,7 @@ void dFile_select_c::nameInput2() {
         mDataSelProc = DATASELPROC_BACK_NAME_INPUT_MOVE0;
         break;
     case 2:
-        strcpy(mSaveData.mSave.getPlayer().getPlayerInfo().getHorseName(), mpName->getInputStrPtr());
+        strcpy(getSave().getPlayer().getPlayerInfo().getHorseName(), mpName->getInputStrPtr());
         // HD: asks once more before the game starts
         modoruTxtChange(0);
         headerTxtSet(0x495, 0, 0);
@@ -1701,7 +1703,7 @@ void dFile_select_c::backNameInputMove0() {
 
     if (mFadeTimer == 0) {
         headerTxtSet(901, 1, 1);
-        mpName->setNextNameStr(mSaveData.mSave.getPlayer().getPlayerInfo().getPlayerName());
+        mpName->setNextNameStr(getSave().getPlayer().getPlayerInfo().getPlayerName());
         mpName->initial();
         modoruTxtChange(1);
 
@@ -2536,37 +2538,50 @@ void dFile_select_c::yesNoCursorMoveAnm() {
 
 void dFile_select_c::CmdExecPaneMove0() {
     int isHeaderTxtChange = headerTxtChangeAnm();
-    int isEffAlphaAnm;
-    int isYnMoveAnm;
-    int isMenuMove;
-    int isSelWakuAlpha;
-    int isNameMove;
+    int isEffAlphaAnm = true;
+    int isYnMoveAnm = true;
+    int isMenuMove = true;
+    int isSelDataMove = true;
+    int isSelWakuAlpha = true;
+    int isNameMove = true;
 
     switch (mCommand) {
-    case 1:
+    case 1: {
+        // HD: the question moves out, the second one comes in
+        int isMsgAlpha = mMsgBasePane->alphaAnime(10, 0, 0xff, 1);
+        isYnMoveAnm = yesnoMenuMoveAnm();
+        if (isMsgAlpha == false) {
+            isMenuMove = false;
+            if (isYnMoveAnm == true) {
+                yesnoMenuMoveAnmInitSet(1139, 1149);
+                msgMoveAnmInitSet(2849, 2859);
+                msgTxtSet(0x147);
+            }
+        } else {
+            isMenuMove = msgMoveAnm();
+        }
+        break;
+    }
+    case 3:
         isEffAlphaAnm = mDeleteEfPane[mSelectNum]->alphaAnime(g_fsHIO.copy_erase_frames, 0, 0xff, 0);
         isYnMoveAnm = yesnoMenuMoveAnm();
         isMenuMove = menuMoveAnm();
-        isSelWakuAlpha = true;
-        isNameMove = true;
+        isSelWakuAlpha = mMsgBasePane->alphaAnime(10, 0xff, 0, 1);
+        isNameMove = msgMoveAnm();
         break;
     case 2:
         isEffAlphaAnm = mDeleteEfPane[mSelectNum]->alphaAnime(g_fsHIO.copy_erase_frames, 0, 0xff, 0);
-        isYnMoveAnm = true;
         isMenuMove = yesnoMenuMoveAnm();
-        isSelWakuAlpha = true;
-        isNameMove = true;
         break;
     case 0:
         isEffAlphaAnm = mCopyEfPane[mCpDataToNum]->alphaAnime(g_fsHIO.copy_erase_frames, 0, 0xff, 0);
         isYnMoveAnm = mCopyEfPane[mSelectNum]->alphaAnime(g_fsHIO.copy_erase_frames, 0, 0xff, 0);
         if (field_0x0108) {
             isMenuMove = yesnoMenuMoveAnm();
-        } else {
-            isMenuMove = true;
         }
         isSelWakuAlpha = selectWakuAlpahAnm(mCpDataToNum);
         isNameMove = nameMoveAnm();
+        isSelDataMove = selectDataMoveAnm();
         break;
     }
 
@@ -2574,10 +2589,22 @@ void dFile_select_c::CmdExecPaneMove0() {
     BOOL isKetteiTxtDisp = ketteiTxtDispAnm();
     BOOL warningStatus = mpFileWarning->getStatus();
     if (isHeaderTxtChange == true && isEffAlphaAnm == true && isYnMoveAnm == true && isMenuMove == true &&
-        isSelWakuAlpha == true && isNameMove == true && isModoruTxtDisp == true && isKetteiTxtDisp == true &&
-        warningStatus == true)
+        isSelDataMove == true && isSelWakuAlpha == true && isNameMove == true && isModoruTxtDisp == true &&
+        isKetteiTxtDisp == true && warningStatus == true)
     {
-        mDataSelProc = DATASELPROC_COMMAND_EXEC;
+        if (mCommand == 1) {
+            // HD: "really?"
+            mCommand = 3;
+            yesnoCursorShow();
+            mDataSelProc = DATASELPROC_YES_NO_SELECT;
+            mTouchNum = field_0x0268;
+        } else if (mCommand == 0) {
+            mCpSel.isShow = false;
+            dCsr_mng_c::releaseObj(l_cpObj);
+            mDataSelProc = DATASELPROC_COMMAND_EXEC;
+        } else {
+            mDataSelProc = DATASELPROC_COMMAND_EXEC;
+        }
     }
 }
 
@@ -2871,9 +2898,9 @@ void dFile_select_c::nextModeWait() {
     bool isYnMenuMove = yesnoMenuMoveAnm();
     bool isModoruTxtDisp = modoruTxtDispAnm();
     bool isKetteiTxtDisp = ketteiTxtDispAnm();
-    msgMoveAnm();
+    bool isMsgMove = msgMoveAnm();
 
-    if (isYnMenuMove == true && isModoruTxtDisp == true && isKetteiTxtDisp == true) {
+    if (isYnMenuMove == true && isModoruTxtDisp == true && isKetteiTxtDisp == true && isMsgMove == true) {
         mIsSelectEnd = true;
     }
 }
@@ -3469,7 +3496,7 @@ void dFile_select_c::displayInit() {
     headerTxtSet(0x141, 0, 0);
     setBackTxt(0);
 
-    if (dHdController_c::getInstance()->getType() == dHdController_c::HYBRID_PRO_e) {
+    if (dHdController_c::getInstance()->field_0x18 == dHdController_c::HYBRID_PRO_e) {
         mLastContNum = 0;
         mContNum = 1;
         contMoveAnmInitSet(50, 59);
@@ -3486,7 +3513,7 @@ void dFile_select_c::displayInit() {
 
 // HD: one slot at a time, out of the buffer it was loaded to
 void dFile_select_c::setSaveData(int i_dataNo) {
-    int result = mFileInfo[i_dataNo]->setSaveData(&mSaveData.mSave, mSaveData.mSave.getPlayer().getPlayerStatusA().isDataValid(), i_dataNo);
+    int result = mFileInfo[i_dataNo]->setSaveData(&getSave(), getSave().getPlayer().getPlayerStatusA().isDataValid(), i_dataNo);
 
     if (result == -1) {
         mIsDataNew[i_dataNo] = 0;
@@ -4022,11 +4049,11 @@ void dFile_select_c::MemCardStatCheck() {
 
 void dFile_select_c::MemCardLoadWait() {
     int slot;
-    s32 loadRes = mDoMemCd_LoadSync(&slot, &mSaveData, sizeof(mSaveData));
+    s32 loadRes = mDoMemCd_LoadSync(&slot, mSaveData, sizeof(mSaveData));
 
     if (loadRes != 0) {
         if (loadRes == 1) {
-            mSaveData.mSave.initHd();
+            getSave().initHd();
             dispSaveData(slot);
         } else {
             mIsDataNew[slot] = 0;
@@ -4225,9 +4252,8 @@ void dFile_select_c::MemCardErrMsgWaitNoSaveSel() {
     }
 
     if (field_0x0268 != 0) {
-        dComIfGs_setInitDataToCard((u8*)&mSaveData, 0);
+        dComIfGs_setInitDataToCard(mSaveData, 0);
         dComIfGs_setNoFile(1);
-        dComIfGs_setDataNum(0);
 
         for (int i = 0; i < 3; i++) {
             mIsDataNew[i] = true;
@@ -4691,12 +4717,12 @@ void dFile_select_c::MemCardSaveDataClear() {
 }
 
 void dFile_select_c::setInitSaveData() {
-    dComIfGs_setInitDataToCard((u8*)&mSaveData, 0);
-    mDoMemCdRWm_SetCheckSumGameData((u8*)&mSaveData);
+    dComIfGs_setInitDataToCard(mSaveData, 0);
+    mDoMemCdRWm_SetCheckSumGameData(mSaveData);
 }
 
 void dFile_select_c::dataSave() {
-    mDoMemCd_save(mSelectNum, &mSaveData, sizeof(mSaveData));
+    mDoMemCd_save(mSelectNum, mSaveData, sizeof(mSaveData));
 }
 
 dFile_select3D_c::dFile_select3D_c() {
@@ -5166,11 +5192,11 @@ void dFile_select_c::screenSetStamp() {
 
 void dFile_select_c::reloadWait() {
     int slot;
-    s32 result = mDoMemCd_LoadSync(&slot, &mSaveData, sizeof(mSaveData));
+    s32 result = mDoMemCd_LoadSync(&slot, mSaveData, sizeof(mSaveData));
 
     if (result != 0) {
-        if (result == 1 && mDoMemCdRWm_TestCheckSumGameData(&mSaveData)) {
-            mSaveData.mSave.initHd();
+        if (result == 1 && mDoMemCdRWm_TestCheckSumGameData(mSaveData)) {
+            getSave().initHd();
             setSaveDataToGame();
             g_mapNotMirrored = !dComIfGs_getHeroMode();
             mIsSelectEnd = 1;
@@ -5205,12 +5231,12 @@ void dFile_select_c::stampMove() {
 // HD: new, what is in the buffer becomes the running game
 void dFile_select_c::setSaveDataToGame() {
     if (mUseType == 1) {
-        strcpy(dComIfGs_getPlayerName(), mSaveData.mSave.getPlayer().getPlayerInfo().getPlayerName());
-        strcpy(dComIfGs_getHorseName(), mSaveData.mSave.getPlayer().getPlayerInfo().getHorseName());
+        strcpy(dComIfGs_getPlayerName(), getSave().getPlayer().getPlayerInfo().getPlayerName());
+        strcpy(dComIfGs_getHorseName(), getSave().getPlayer().getPlayerInfo().getHorseName());
     } else {
         dComIfGs_init();
-        mDoMemCdRWm_SetCheckSumGameData((u8*)&mSaveData);
-        dComIfGs_setCardToMemory((u8*)&mSaveData, 0);
+        mDoMemCdRWm_SetCheckSumGameData(mSaveData);
+        dComIfGs_setCardToMemory(mSaveData, 0);
     }
 
     dComIfGs_setDataNum(mSelectNum);
