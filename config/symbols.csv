@@ -7068,3 +7068,4 @@ address,file,name
 02B70750,,_ZN14J3DPEBlockFull10initializeEv
 02B7042C,,_ZN16J3DPEBlockFogOff10initializeEv
 02B724D4,,_ZN14J3DPEBlockFullC2Ev
+02BA1F64,,_ZN10JUTNameTab11setResourceEPK7ResNTAB
