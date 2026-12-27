@@ -137,6 +137,21 @@ struct J3DNBTScaleInfo {
 };  // Size: 0x10
 
 /**
+ * HD: pushes the triangles of a material to the front or the back
+ * @ingroup jsystem-j3d
+ *
+ */
+struct J3DPolygonOffsetInfo {
+    J3DPolygonOffsetInfo& operator=(const J3DPolygonOffsetInfo&);
+
+    /* 0x00 */ f32 field_0x00;
+    /* 0x04 */ f32 field_0x04;
+    /* 0x08 */ f32 field_0x08;
+    /* 0x0C */ f32 field_0x0c;
+    /* 0x10 */ f32 field_0x10;
+};  // Size: 0x14
+
+/**
  * @ingroup jsystem-j3d
  *
  */

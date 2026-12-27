@@ -143,6 +143,7 @@ s32 J3DModel::createMatPacket(J3DModelData* pModelData, u32 mdlFlags) {
                     J3DDisplayListObj* dlobj = materialNode->getSharedDisplayListObj();
                     matPacket->setDisplayListObj(dlobj);
                 } else {
+                    // HD: only this result is still looked at
                     J3DDisplayListObj* dlobj = materialNode->getSharedDisplayListObj();
                     ret = dlobj->single_To_Double();
                     if (ret != kJ3DError_Success)
@@ -152,33 +153,23 @@ s32 J3DModel::createMatPacket(J3DModelData* pModelData, u32 mdlFlags) {
                 }
             } else if (mdlFlags & J3DMdlFlag_UseSharedDL) {
                 if (mdlFlags & J3DMdlFlag_UseSingleDL) {
-                    ret = materialNode->newSingleSharedDisplayList(materialNode->countDLSize());
-                    if (ret != kJ3DError_Success)
-                        return ret;
+                    materialNode->newSingleSharedDisplayList(materialNode->countDLSize());
 
                     J3DDisplayListObj* dlobj = materialNode->getSharedDisplayListObj();
                     matPacket->setDisplayListObj(dlobj);
                 } else {
-                    ret = materialNode->newSharedDisplayList(materialNode->countDLSize());
-                    if (ret != kJ3DError_Success)
-                        return ret;
+                    materialNode->newSharedDisplayList(materialNode->countDLSize());
 
                     J3DDisplayListObj* dlobj = materialNode->getSharedDisplayListObj();
-                    ret = dlobj->single_To_Double();
-                    if (ret != kJ3DError_Success)
-                        return ret;
+                    dlobj->single_To_Double();
 
                     matPacket->setDisplayListObj(dlobj);
                 }
             } else {
                 if (mdlFlags & J3DMdlFlag_UseSingleDL) {
-                    ret = matPacket->newSingleDisplayList(materialNode->countDLSize());
-                    if (ret != kJ3DError_Success)
-                        return ret;
+                    matPacket->newSingleDisplayList(materialNode->countDLSize());
                 } else {
-                    ret = matPacket->newDisplayList(materialNode->countDLSize());
-                    if (ret != kJ3DError_Success)
-                        return ret;
+                    matPacket->newDisplayList(materialNode->countDLSize());
                 }
             }
         }
@@ -335,14 +326,14 @@ s32 J3DModel::setSkinDeform(J3DSkinDeform* p_skinDeform, u32 flags) {
         return 5;
     }
 
-    mSkinDeform->initMtxIndexArray(mModelData);
+    mSkinDeform->initSkinInfo(mModelData);
 
     if (mModelData->checkFlag(0x100)) {
         mSkinDeform->changeFastSkinDL(mModelData);
         flags &= ~2;
         flags &= ~4;
         mSkinDeform->transformVtxPosNrm(mModelData);
-        mSkinDeform->initSkinInfo(mModelData);
+        mSkinDeform->initMtxIndexArray(mModelData);
     }
 
     s32 ret = kJ3DError_Success;

@@ -1492,7 +1492,6 @@ struct J3DBlend : public J3DBlendInfo {
  */
 struct J3DFog : public J3DFogInfo {
     J3DFog() { *(J3DFogInfo*)this = j3dDefaultFogInfo; }
-    ~J3DFog() {}
     J3DFog* getFogInfo() { return this; }
     void setFogInfo(J3DFogInfo info) { *(J3DFogInfo*)this = info; }
     void setFogInfo(const J3DFogInfo* info) { *(J3DFogInfo*)this = *info; }
@@ -1589,10 +1588,6 @@ struct J3DIndTexOrder : public J3DIndTexOrderInfo {
 struct J3DIndTexMtx : public J3DIndTexMtxInfo {
     J3DIndTexMtx() { *(J3DIndTexMtxInfo*)this = j3dDefaultIndTexMtxInfo; }
     J3DIndTexMtx(const J3DIndTexMtxInfo& info) { *(J3DIndTexMtxInfo*)this = info; }
-    J3DIndTexMtx(const J3DIndTexMtx& other) {
-        __memcpy(this, &other, sizeof(J3DIndTexMtx));
-    }
-    ~J3DIndTexMtx() {}
     void load(u32 param_1) const {
         J3DGDSetIndTexMtx((GXIndTexMtxID)(param_1 + GX_ITM_0), (Mtx3P)field_0x0, field_0x18);
     }
@@ -1609,10 +1604,6 @@ struct J3DIndTexCoordScale : public J3DIndTexCoordScaleInfo {
     J3DIndTexCoordScale(const J3DIndTexCoordScaleInfo& info) {
         J3DIndTexCoordScaleInfo::operator=(info);
     }
-    J3DIndTexCoordScale(const J3DIndTexCoordScale& other) {
-        __memcpy(this, &other, sizeof(J3DIndTexCoordScale));
-    }
-    ~J3DIndTexCoordScale() {}
     u8 getScaleS() { return mScaleS; }
     u8 getScaleT() { return mScaleT; }
 
@@ -1735,14 +1726,9 @@ public:
  *
  */
 // HD: pushes the triangles of a material to the front or the back
-struct J3DPolygonOffset {
-    J3DPolygonOffset() : field_0x00(0.0f), field_0x04(0.0f), field_0x08(0.0f), field_0x0c(0.0f), field_0x10(0.0f) {}
-
-    /* 0x00 */ f32 field_0x00;
-    /* 0x04 */ f32 field_0x04;
-    /* 0x08 */ f32 field_0x08;
-    /* 0x0C */ f32 field_0x0c;
-    /* 0x10 */ f32 field_0x10;
+struct J3DPolygonOffset : public J3DPolygonOffsetInfo {
+    J3DPolygonOffset() { *(J3DPolygonOffsetInfo*)this = j3dDefaultPolygonOffsetInfo; }
+    explicit J3DPolygonOffset(J3DPolygonOffsetInfo const& info) { *(J3DPolygonOffsetInfo*)this = info; }
 };  // Size: 0x14
 
 class J3DPEBlock {
@@ -1773,11 +1759,11 @@ public:
     virtual void setDither(u8 const*) {}
     virtual void setDither(u8) {}
     virtual u8 getDither() const { return 0; }
+    virtual void setPolygonOffset(J3DPolygonOffset const*) {}
+    virtual void setPolygonOffset(J3DPolygonOffset const&) {}
+    virtual J3DPolygonOffset* getPolygonOffset() { return NULL; }
     virtual u32 getFogOffset() const { return 0; }
     virtual void setFogOffset(u32) {}
-    virtual J3DPolygonOffset* getPolygonOffset() { return NULL; }
-    virtual u32 getPolygonOffsetOffset() const { return 0; }
-    virtual void setPolygonOffsetOffset(u32) {}
     virtual ~J3DPEBlock() {}
 };
 
@@ -1935,6 +1921,9 @@ public:
     }
     virtual void setDither(u8 dither) { mDither = dither; }
     virtual u8 getDither() const { return mDither; }
+    virtual void setPolygonOffset(J3DPolygonOffset const* offset) { *(J3DPolygonOffsetInfo*)&mPolygonOffset = *offset; }
+    virtual void setPolygonOffset(J3DPolygonOffset const& offset) { *(J3DPolygonOffsetInfo*)&mPolygonOffset = offset; }
+    virtual J3DPolygonOffset* getPolygonOffset() { return &mPolygonOffset; }
     virtual u32 getFogOffset() const { return mFogOffset; }
     virtual void setFogOffset(u32 fogOffset) { mFogOffset = fogOffset; }
     virtual ~J3DPEBlockFull() {}
@@ -1945,7 +1934,8 @@ public:
     /* 0x38 */ J3DZMode mZMode;
     /* 0x3A */ u8 mZCompLoc;
     /* 0x3B */ u8 mDither;
-    /* 0x3C */ u32 mFogOffset;
-};  // Size: 0x40
+    /* 0x3C */ J3DPolygonOffset mPolygonOffset;
+    /* 0x50 */ u32 mFogOffset;
+};  // Size: 0x54
 
 #endif /* J3DMATBLOCK_H */
