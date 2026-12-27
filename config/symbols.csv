@@ -10312,3 +10312,5 @@ address,file,name
 102818BC,,GXHD_noTextureMode
 102818C0,,GXHD_targetTextureMode
 102818C4,,GXHD_noTexture
+10134338,src/d/actor/d_a_alink.cpp,_ZGVZN9daAlink_c15setPolygonSpeedEvE10slide_rate
+1013433C,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c15setPolygonSpeedEvE10slide_rate

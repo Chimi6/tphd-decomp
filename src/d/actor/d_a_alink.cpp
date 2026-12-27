@@ -9,6 +9,7 @@
 #include "d/d_menu_window.h"
 #include "d/d_map_gx.h"
 #include "d/d_hd_los.h"
+#include "d/d_hd_pad.h"
 #include "d/d_hd_trial.h"
 #include "JSystem/J2DGraph/J2DAnmLoader.h"
 #include "JSystem/J3DGraphBase/J3DMaterial.h"
@@ -5396,7 +5397,7 @@ void daAlink_c::setIceSlipSpeed() {
 }
 
 void daAlink_c::setPolygonSpeed() {
-    static f32 slide_rate = 45.0f - 29.9f;
+    volatile f32 t = 45.0f - 29.9f; static f32 slide_rate = t;
 
     offNoResetFlg3(daPy_FLG3(FLG3_UNK_1000 | FLG3_UNK_2000));
     if ((!checkEventRun() || checkNoResetFlg0(daPy_FLG0(FLG0_DEMO_STREAM_ACCEPT | FLG0_UNK_4000))) && !checkMagneBootsOn()) {
@@ -5438,16 +5439,14 @@ void daAlink_c::setPolygonSpeed() {
                 }
 
                 sp18 *= var_f31 * mNormalSpeed;
-                f32 temp_f25 = sp18.abs2();
-                if (field_0x3594.abs2() > temp_f25) {
+                if (field_0x3594.abs2() > sp18.abs2()) {
                     var_f30 = 5.0f;
                 } else {
                     var_f30 = 3.0f;
                 }
             } else {
                 sp18 *= (f32)sp8;
-                f32 temp_f25 = sp18.abs2();
-                if (field_0x3594.abs2() > temp_f25) {
+                if (field_0x3594.abs2() > sp18.abs2()) {
                     var_f30 = 3.0f;
                 } else {
                     var_f30 = 1.0f;
@@ -19756,6 +19755,17 @@ void daAlink_c::initTevCustomColor() {
 }
 
 int daAlink_c::draw() {
+    // HD: asks for the depth of the picture where the sight is
+    if (mSight.field_0x81 || (checkHookshotItem(mEquipItem) && mSight.field_0x80 <= 0)) {
+        dHdPad_isMotionEnable(PAD_1);
+        const dInputStick_c& cursor = l_aimCursorAction.get()->getStick();
+        f32 pos_x = (cursor.x + 1.0f) * 320.0f;
+        f32 pos_y = (cursor.y * (mDoGph_gInf_c::m_widthF / mDoGph_gInf_c::m_heightF) + 1.0f) * 228.0f;
+        dComIfGd_peekZ(pos_x, pos_y, &mSightDepth);
+    } else {
+        mSightDepth = 0xFFFFFF;
+    }
+
     if (checkWolf()) {
         g_env_light.settingTevStruct(TEVSTR_TYPE_WOLF_LINK, &current.pos, &tevStr);
     } else {
@@ -19923,11 +19933,7 @@ int daAlink_c::draw() {
 
             field_0x06f0->hide();
 
-#if PLATFORM_SHIELD
             if (mProcID == PROC_HOOKSHOT_WALL_SHOOT || mProcID == PROC_HOOKSHOT_SUBJECT) {
-#else
-            if (checkHookshotReadyMaterialOffMode()) {
-#endif
                 for (u16 i = 0; i < mProcVar5.field_0x3012; i++) {
                     if (!(field_0x32cc & (1 << i))) {
                         field_0x064C->getMaterialNodePointer(i)->getShape()->hide();
@@ -19939,11 +19945,7 @@ int daAlink_c::draw() {
         modelDraw(mpLinkModel, isPlayerNoDraw);
 
         if (dComIfGp_checkCameraAttentionStatus(field_0x317c, 0x20)) {
-#if PLATFORM_SHIELD
             if (mProcID == PROC_HOOKSHOT_WALL_SHOOT || mProcID == PROC_HOOKSHOT_SUBJECT) {
-#else
-            if (checkHookshotReadyMaterialOffMode()) {
-#endif
                 for (u16 i = 0; i < mProcVar5.field_0x3012; i++) {
                     if (!(field_0x32cc & (1 << i))) {
                         field_0x064C->getMaterialNodePointer(i)->getShape()->show();
