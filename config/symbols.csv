@@ -10554,3 +10554,4 @@ address,file,name
 02AF428C,,_Z12OSReportInitv
 02C5741C,src/m_Do/m_Do_printf.cpp,__files
 02ADE1E4,,_Z30mDoExt_GetCurrentRunningThreadv
+028D17D8,,_ZN8dBgWKCol18ChkShdwDrawThroughEP5dBgPc
