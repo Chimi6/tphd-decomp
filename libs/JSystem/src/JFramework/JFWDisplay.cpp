@@ -302,7 +302,7 @@ void JFWDisplay::beginRender() {
         JUTProcBar::getManager()->idleStart();
     }
 
-    // HD: no waiting here, the end of the frame waits for the display (mDoGph_Painter)
+    // HD: no waiting here, GXHD_beginFrame has already waited for the display
     JUTVideo::getManager()->waitRetraceIfNeed();
 
     OSTick tick = OSGetTick();

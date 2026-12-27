@@ -165,6 +165,26 @@ Models that the processor bends get their positions (and normals) in a new buffe
 - `GXHD_copyDepth` makes the depth a texture. Three copies are used in turn, so that the processor can read an old one without waiting.
 - Two frames of memory (10 MB each) are used in turn for vertices and uniform blocks.
 
+### One frame
+The game loop (`main01`) makes one picture each time round:
+
+1. `GXHD_beginFrame` waits until at most one finished picture is still in front of the display, then clears both screens and starts drawing on the television's. This is the only place where the game's speed is tied to the display: 30 a second.
+2. The game runs. `mDoGph_Painter` comes first and draws the lists that the pass before filled. Then the actors move and fill the lists again.
+3. `GXHD_endFrame` copies the pictures of the television and the GamePad to the buffers that are shown, asks for the swap and changes to the other memory for one frame. It does not wait.
+4. `mDoHdProc_update` answers the console (HOME menu, closing the game).
+
+`JFWDisplay` and `JUTVideo` of the GameCube version are still called in between, but little is left of them:
+
+| Call | What it still does |
+|---|---|
+| `beginRender` (start of the painter) | Takes the time since the last call. Changes to the other one of its two buffers, sets depth test and depth clear value, throws old textures and vertices away. Clearing the picture and waiting for the next refresh are gone |
+| `endRender` (end of the painter) | Moves and draws the fader over the picture, then the debug texts, the console window and the bars that show the load. Works out how far the frame is from the next refresh (`mCombinationRatio`) |
+| `endFrame` (after the actors have filled the lists) | Only measures time for the bars. Waiting for the graphics chip and the alarm for a hanging one are gone |
+
+- The two buffers of `JUTXfb` (640 x 456, 2 bytes a pixel) are still taken from the second root heap, but no picture ever gets there: `GXCopyDisp`, `GXDrawDone`, `GXFlush`, `VISetNextFrameBuffer` and `VISetBlack` are empty functions. A port can leave them out.
+- The refresh counter and the two callbacks of `JUTVideo` run from an alarm that repeats, not from the display.
+- `JFWDisplay` can show a line of text for a number of frames; nothing in the game asks for it.
+
 ## Files on the disc
 `src/RVL_Wrap/dvd/DVDRegister.cpp` (the other DVD calls, 0x02BD2CC8 and 0x02BD31EC-0x02BD4E10, are not written yet).
 - The GameCube's DVD calls run on the console's file system, below `/vol/content`. Paths are looked up in a register of 16384 places (large and small letters are the same), filled from lists that come with the game: one with path and size of every file, one with packed size, size and path of the compressed files, one with the files that stay in memory.

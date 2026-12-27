@@ -10417,7 +10417,8 @@ address,file,name
 0200DB7C,,_Z14dHdFrame_startv
 0200DB80,,_Z13dHdFrame_waitv
 02BD4E1C,,_Z14dHdFont_finishv
-02AECDA0,,_Z13mDoAud_finishv
+02AECDA0,,_Z13mDoGph_finishv
+02AECD38,src/m_Do/m_Do_graphic.cpp,_ZL17freeEffectBuffersv
 02BEA308,,_Z16mDoHdProc_updatePFivEPv
 0200A1D8,,_Z20dDebugAutoTest_startPKc
 02AF424C,,OSReportDisable
