@@ -27,7 +27,7 @@ public:
     virtual ~dMsgScrn3Select_c();
     bool isSelect();
     bool isTouchOn();
-    void updatePoint();  // HD: not written yet
+    void updatePoint();
     bool isTouchSelect(int);
     bool isPointSelect() { return mDPDPoint < mSelNum; }
     void setString(char*, char*, char*);

@@ -6887,3 +6887,13 @@ address,file,name
 029100F0,src/d/d_demo.cpp,_ZN14dDemo_object_cD2Ev
 02911E9C,src/d/d_demo.cpp,_ZN12_GLOBAL__N_124jstudio_tAdaptor_messageD2Ev
 02912034,src/d/d_demo.cpp,_ZN12_GLOBAL__N_129jstudio_tCreateObject_messageD2Ev
+10124EE4,,g_touchObj
+0294EB88,,_ZN24dDlst_GameOverScrnDraw_cC1EP10JKRArchive
+0294F800,,_ZN24dDlst_GameOverScrnDraw_c4drawEv
+0294F76C,,_ZN24dDlst_GameOverScrnDraw_cD2Ev
+0294E950,,_ZL14dGameover_DrawP11dGameover_c
+0294EA74,,_ZL17dGameover_ExecuteP11dGameover_c
+0294EB84,,_ZL16dGameover_DeleteP11dGameover_c
+0294F27C,,_ZL16dGameover_CreateP9msg_class
+02A4B0AC,src/d/d_meter_haihai.cpp,_ZN14mDoHIO_entry_cD0Ev
+10167F78,,g_menuHIO
