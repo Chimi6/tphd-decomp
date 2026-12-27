@@ -10341,3 +10341,4 @@ address,file,name
 02504B34,src/d/actor/d_a_npc_gnd.cpp,_ZN11daNpc_Gnd_c6DeleteEv
 028109DC,src/d/actor/d_a_obj_smoke.cpp,_ZN12daObjSmoke_c7executeEv
 024A521C,src/d/actor/d_a_npc_aru.cpp,_ZN11daNpc_Aru_c10beforeMoveEv
+027040FC,src/d/actor/d_a_obj_drop.cpp,_ZN11daObjDrop_c16createBodyEffectEv

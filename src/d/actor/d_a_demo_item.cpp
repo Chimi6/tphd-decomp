@@ -377,6 +377,11 @@ void daDitem_c::set_pos() {
         sp38.y = player->getLeftFootPosP()->y;
     }
 
+    // HD: the new item is held higher
+    if (m_itemNo == dItemNo_NOENTRY_232_e) {
+        offset.y += 48.0f;
+    }
+
     cLib_offsetPos(&pos, &sp38, player->shape_angle.y, &offset);
     current.pos = pos;
 }
