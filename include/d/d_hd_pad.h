@@ -34,6 +34,9 @@ void dHdPad_stopRumble();
 void dHdPad_updateRumble();
 void dHdPad_stopMotor();
 
+void dHdPad_upPointerSetting();
+void dHdPad_downPointerSetting();
+
 extern u32 g_pointerSetting;  // set by the calibration menu, read by the pointer
 
 #endif /* D_D_HD_PAD_H */

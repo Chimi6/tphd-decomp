@@ -86,3 +86,20 @@ void dHdPad_stopMotor() {
         pad->stopMotor();
     }
 }
+
+/* one step up or down in the calibration menu */
+void dHdPad_upPointerSetting() {
+    int setting = (int)g_pointerSetting + 1;
+    if (setting >= 2) {
+        setting = 2;
+    }
+    g_pointerSetting = setting;
+}
+
+void dHdPad_downPointerSetting() {
+    int setting = (int)g_pointerSetting - 1;
+    if (setting <= -2) {
+        setting = -2;
+    }
+    g_pointerSetting = setting;
+}
