@@ -122,6 +122,14 @@ def most_arguments(where):
 SCALARS = {"bool", "char", "signed char", "unsigned char", "short", "unsigned short", "int", "unsigned int", "long", "unsigned long"}
 
 
+def save(path, what, **how):
+    """In one step: another check may be reading the file."""
+    new = f"{path}.new{os.getpid()}"
+    with open(new, "w") as f:
+        json.dump(what, f, **how)
+    os.replace(new, path)
+
+
 def names():
     """(name -> address of code, name -> address of data, (file, name) -> address)"""
     code, data, local = {}, {}, {}
@@ -1161,12 +1169,12 @@ def prepare():
                     strong = {x[0] for x in o.symbols if x[5] == 1 and 0 < x[1] < 0xFF00 and x[4] in (1, 2)}
                     twins |= strong & seen
                     seen |= strong
-        json.dump([found, sorted(twins)], open(out, "w"))
+        save(out, [found, sorted(twins)])
     found, twins = json.load(open(out))
     TWINS.update(twins)
     out = os.path.join(WORK, "callers.json")
     if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(os.path.join(ROOT, "build", "functions.json")):
-        json.dump(only_callers(rpx, size), open(out, "w"))
+        save(out, only_callers(rpx, size))
     ONLY_CALLER.update(json.load(open(out)))
     for n, (z, p) in found.items():
         SIZES[n], HOMES[n] = z, os.path.join(ROOT, p)
@@ -1323,7 +1331,7 @@ def main():
             x, k = v.most_common(1)[0]
             if k >= 2 and k >= 0.7 * sum(v.values()):
                 found[n] = f"{x:08X}"
-        json.dump(found, open(learned, "w"), indent=0, sort_keys=True)
+        save(learned, found, indent=0, sort_keys=True)
         votes = collections.defaultdict(collections.Counter)
         for _, n, at, _ in set(proved):
             votes[n][at] += 1
@@ -1336,7 +1344,7 @@ def main():
         old = os.path.join(ROOT, "build", "proved.json")
         if os.path.exists(old):
             fixed = {n: x for n, x in json.load(open(old)).items() if n not in votes} | fixed
-        json.dump(fixed, open(os.path.join(ROOT, "build", "proved.json"), "w"), indent=0, sort_keys=True)
+        save(os.path.join(ROOT, "build", "proved.json"), fixed, indent=0, sort_keys=True)
         print(f"{len(files)} files, {dict(count)}, {len(bad)} files failed, {len(fixed)} names proved")
     print("\n".join(bad[:12]))
 

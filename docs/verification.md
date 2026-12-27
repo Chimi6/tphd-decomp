@@ -19,6 +19,8 @@
    including those on the stack and structs the callee only reads. Floats may differ in the last digits. Debug messages
    are no part of it: HD left some out and translated others. Nor is the registration of destructors for the end of the
    program, which never comes.
+8. A run is left out, not counted as equal, if the original itself loses its return address in it and ours does not: the made-up
+   input led it past the end of a table on its stack, which no real input does. The other way round it is a difference.
 
 | State in `config/progress.csv` | Means |
 |---|---|
