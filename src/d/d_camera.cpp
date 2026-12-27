@@ -1367,8 +1367,8 @@ bool dCamera_c::Run() {
     bumpCheck(mBumpCheckFlags);
 
     cSAngle angle = mPadInfo.mMainStick.mAngle - mFakeAngleSys.field_0x4;
-    if (mPadInfo.mMainStick.mLastValue < mCamSetup.USOValue()
-        || angle > cSAngle(mCamSetup.USOAngle()) || angle < cSAngle(-mCamSetup.USOAngle()))
+    if (mFakeAngleSys.field_0x0 != 0 && (mPadInfo.mMainStick.mLastValue < mCamSetup.USOValue()
+        || angle > cSAngle(mCamSetup.USOAngle()) || angle < cSAngle(-mCamSetup.USOAngle())))
     {
         mFakeAngleSys.field_0x0 = 0;
     }
@@ -4117,7 +4117,9 @@ bool dCamera_c::chaseCamera(s32 param_0) {
         ang2.Val(80.0f);
         val2 = 40.0f;
         val3 = 30.0f;
-        if (player_angle_delta > cSAngle::_270 && player_angle_delta < cSAngle::_90) {
+        if (mGear == 2) {
+            // HD: the zoom sets the angle itself
+        } else if (player_angle_delta > cSAngle::_270 && player_angle_delta < cSAngle::_90) {
             val12 = 30.0f;
             val13 = 30.0f;
         } else {
@@ -4213,18 +4215,26 @@ bool dCamera_c::chaseCamera(s32 param_0) {
     if (mGear == 1 || val7 <= val8) {
         chase->field_0xa4 = 0.0f;
     } else if (!mCamParam.Flag(param_0, 0x400)) {
-        sp1C8 = mViewCache.mDirection.R();
-        if (sp1C8 < val8) {
-            sp1C8 = val8;
-        } else if (sp1C8 > val7) {
-            sp1C8 = val7;
-        }
-
-        f32 tmp = (val7 - sp1C8) / (val7 - val8);
-        if (mCurCamStyleTimer == 0) {
-            chase->field_0xa4 = tmp;
+        // HD: with the zoom the range reaches to the farthest distance
+        f32 max_dist = mGear == 2 ? val9 : val7;
+        if (val8 == max_dist) {
+            if (mCurCamStyleTimer == 0) {
+                chase->field_0xa4 = 0.5f;
+            }
         } else {
-            chase->field_0xa4 += (tmp - chase->field_0xa4) * 0.75f;
+            sp1C8 = mViewCache.mDirection.R();
+            if (sp1C8 < val8) {
+                sp1C8 = val8;
+            } else if (sp1C8 > max_dist) {
+                sp1C8 = max_dist;
+            }
+
+            f32 tmp = (max_dist - sp1C8) / (max_dist - val8);
+            if (mCurCamStyleTimer == 0) {
+                chase->field_0xa4 = tmp;
+            } else {
+                chase->field_0xa4 += (tmp - chase->field_0xa4) * 0.75f;
+            }
         }
     }
 
@@ -4513,7 +4523,7 @@ bool dCamera_c::chaseCamera(s32 param_0) {
         if (mFakeAngleSys.field_0x0 == 0) {
             setUSOAngle();
             chase->field_0x98 = directionOf(mpPlayerActor);
-        } else {
+        } else if (!check_owner_action(mPadID, 8)) {
             cSAngle ang = chase->field_0x98 - directionOf(mpPlayerActor);
             if (ang.Abs() > cSAngle(50.0f)) {
                 mFakeAngleSys.field_0x0 = 0;
@@ -4547,10 +4557,12 @@ bool dCamera_c::chaseCamera(s32 param_0) {
         }
     } else if (chase->field_0x1c != 0) {
         chase->field_0x88 = dVar52;
-    } else if (bVar6 && mDoCPd_c::getTrigA(mPadID)) {
+    } else if (bVar6 && mReCPd::getTrigA(mPadID)) {
         chase->field_0x88 = 0.01f;
     } else if (bVar6) {
         chase->field_0x88 += (val5 - chase->field_0x88) * 0.1f;
+    } else if (mGear == 2) {
+        chase->field_0x88 = val5;
     } else {
         chase->field_0x88 += (val5 - chase->field_0x88) * 0.4f;
     }
@@ -4608,14 +4620,14 @@ bool dCamera_c::chaseCamera(s32 param_0) {
     cSGlobe globe = mViewCache.mEye - mViewCache.mCenter;
 
     f32 sp168;
-    if (chase->field_0x1a > 0 && chase->field_0x1a <= 14) {
+    if (mIsWolf == 0 && chase->field_0x1a > 0 && chase->field_0x1a <= 14) {
         sp168 = chase->field_0x1a / 14.0f;
         if (sp168 > 1.0f) {
             sp168 = 1.0f;
         }
         f32 rate = dCamMath::rationalBezierRatio(sp168, charge_b_ratio);
         chase->field_0x70 = true;
-        chase->field_0x48 = (1.0f - chase->field_0x48) * rate;
+        chase->field_0x48 += (1.0f - chase->field_0x48) * rate;
     } else if (bVar6 && diving) {
         // HD: the right stick turns the camera up to 45 degrees away from the diving player
         chase->field_0x48 = 0.05f;
@@ -4725,6 +4737,13 @@ bool dCamera_c::chaseCamera(s32 param_0) {
     f32 sp128 = 12.0f;
     chase->field_0x93 = false;
 
+    // HD: the angle set by hand is dropped here
+    if (mCamParam.Flag(param_0, 0x40) ||
+        player->checkCokkoGlide())
+    {
+        clrFlag(0x100);
+    }
+
     if (sp11 || (!mCamParam.Flag(param_0, 0x40) && std::fabsf(last_pos_x) > sp140)) {
         chase->field_0xac += (dCamMath::rationalBezierRatio(last_pos_x, 0.5f) * sp12C - chase->field_0xac) * chase->field_0x4c;
         ang3 = globe.U() + cSAngle(chase->field_0xac);
@@ -4735,7 +4754,7 @@ bool dCamera_c::chaseCamera(s32 param_0) {
         if (mCamSetup.CheckFlag2(0x40)) {
             chase->field_0x93 = true;
             chase->field_0x9a = ang3;
-        } else if (player->mProcID != daAlink_c::PROC_AUTO_JUMP || player->field_0x3080 == 0) {
+        } else if (!player->checkCokkoGlide()) {
             // HD: the angle set by hand stays until the camera is moved in another way
             chase->field_0x93 = true;
             chase->field_0x9a = ang3;
@@ -5219,7 +5238,7 @@ bool dCamera_c::lockonCamera(s32 param_0) {
         }
     }
 
-    f32 sp194;
+    f32 sp194 = 1.0f;
     if (mCurCamStyleTimer < lockon_change_timer && !lockon->field_0x2a) {
         sp194 = dCamMath::rationalBezierRatio((f32)mCurCamStyleTimer / lockon_change_timer, 0.5f);
         ang2 *= sp194;
@@ -5510,7 +5529,7 @@ bool dCamera_c::lockonCamera(s32 param_0) {
 
     mViewCache.mDirection.Val(r2, v2, u2);
     mViewCache.mEye = mViewCache.mCenter + mViewCache.mDirection.Xyz();
-    mViewCache.mFovy += (rangef(val20, val21, sp1A0) - mViewCache.mFovy) * 0.15f * sp194;
+    mViewCache.mFovy += (rangef(val20, val21, sp1A0) - mViewCache.mFovy) * sp200 * sp194;
 
     if (mpLockonTarget != NULL) {
         setFlag(0x2000);
@@ -7200,6 +7219,21 @@ bool dCamera_c::subjectCamera(s32 param_0) {
     bool magne_boots_on = player->checkMagneBootsOn() != 0;
     bool sp10 = check_owner_action(mPadID, 0x80080) != 0;
     bool sp0F = check_owner_action(mPadID, 0x40) != 0;
+    // HD: the ball and the copy rod keep their target in sight
+    bool watch_target = check_owner_action(mPadID, 0x400000) || player->checkCopyRodThrowAfter();
+
+    if (sp14 || sp13) {
+        val1 = -10.0f;
+    }
+    if (sp10 || check_owner_action(mPadID, 0x400000)) {
+        val2 = 50.0f;
+    }
+    if (mCurMode == 7 && !check_owner_action(mPadID, 0x200000) && !mDoGph_gInf_c::isWide()) {
+        val0 = 65.0f;
+    }
+    if (mIsWolf == 1 && val1 > -20.0f) {
+        val1 = -20.0f;
+    }
 
     if (mCurCamStyleTimer == 0) {
         subject->field_0x0 = 'SUBN';
@@ -7217,10 +7251,19 @@ bool dCamera_c::subjectCamera(s32 param_0) {
         subject->field_0x20 = 0.0f;
         subject->field_0x1d = false;
 
+        subject->field_0x50 = 0.0f;
+        subject->field_0x54 = 0.0f;
+
         if (sp14 || sp12) {
-            subject->field_0x1d = directionOf(mpPlayerActor) - mViewCache.mDirection.U() > cSAngle::_0;
+            if (checkFreeAim() && dComIfGs_getOptPointer()) {
+                Vec2 swing = mReCPd::getSwingVec(mPadID);
+                subject->field_0x1d = swing.x < 0.0f;
+            } else {
+                subject->field_0x1d = directionOf(mpPlayerActor) - mViewCache.mDirection.U() > cSAngle::_0;
+            }
         } else if (sp13) {
-            subject->field_0x1d = player->getHookshotLeft() != 0;
+            checkFreeAim();
+            subject->field_0x1d = directionOf(mpPlayerActor) - mViewCache.mDirection.U() > cSAngle::_0;
         }
     }
 
@@ -7254,7 +7297,21 @@ bool dCamera_c::subjectCamera(s32 param_0) {
         sp2D0 = *bow_pos;
         angle_x.Val(bow_angle_x);
         angle_y.Val(bow_angle_y);
-    } else if (sp13) {
+    } else if (watch_target) {
+        sp2D0 = *player->getSubjectEyePos();
+        if (check_owner_action(mPadID, 0x400000)) {
+            mpLockonTarget = get_boomerang_actor(mpPlayerActor);
+        } else {
+            mpLockonTarget = player->getCopyRodActor();
+        }
+        cSGlobe globe = sp2D0 - attentionPos(mpLockonTarget);
+        cSAngle target_y = globe.U().Inv();
+        f32 rate = globe.R() > 1000.0f ? 1.0f : globe.R() / 1000.0f;
+        rate = rate * 0.7f + 0.1f;
+        angle_x = subject->field_0x2e + (globe.V() - subject->field_0x2e) * rate;
+        angle_y = subject->field_0x2c + (globe.U().Inv() - subject->field_0x2c) * rate;
+        sp0E = true;
+    } else if (!checkFreeAim() && sp13) {
         if (player->getHookshotLeft()) {
             sp2D0 = player->getLeftHandPos();
         } else {
@@ -7287,8 +7344,6 @@ bool dCamera_c::subjectCamera(s32 param_0) {
         subject->field_0x2c = angle_y;
     }
 
-    bool sp0D = false;
-
     if (magne_boots_on) {
         cXyz player_pos = positionOf(mpPlayerActor);
         subject->field_0x4 = mViewCache.mCenter - player_pos;
@@ -7301,6 +7356,13 @@ bool dCamera_c::subjectCamera(s32 param_0) {
     }
 
     if (mCurCamStyleTimer == 0) {
+        if (checkFreeAim()) {
+            subject->field_0x5c = mReCPd::getPad(mPadID).field_0x4[0].dist;
+            subject->field_0x58 = subject->field_0x5c - -0.05f;
+            subject->field_0x60 = -0.1f;
+            subject->field_0x64 = 0;
+            subject->field_0x78 = eyePos(mpPlayerActor);
+        }
         subject->field_0x4 = mViewCache.mCenter;
         subject->field_0x30 = mViewCache.mEye;
         subject->field_0x48 = mViewCache.mDirection;
@@ -7308,19 +7370,27 @@ bool dCamera_c::subjectCamera(s32 param_0) {
         field_0x738 = val16;
     }
 
-    bool sp0C = false;
-    bool sp0B = false;
-    bool sp0A;
-    f32 spA4 = 1.0f;
-    if (mGear == -1) {
-        sp0B = true;
-        sp0C = true;
-    } else {
-        sp0A = false;
+    bool close_view = false;
+    bool in_canoe = false;
+    bool stand_aim = false;
+    f32 turn_rate = 1.0f;
+    if (mGear == -1 ||
+        (checkFreeAim() && check_owner_action1(mPadID, 0x2000000) && mCurMode != 4)) {
+        close_view = true;
+    } else if (checkFreeAim() && player->checkHorseRide()) {
+        // HD: the further the rider turns away, the further the camera goes back
+        cSAngle turn = player->mBodyAngle.y;
+        cSAngle turn_max = 110.0f;
+        turn_rate = std::fabsf(turn.Degree() / 110.0f);
+        if (turn_rate > 1.0f) {
+            turn_rate = 1.0f;
+        }
+    } else if (checkFreeAim() && player->checkCanoeRide()) {
+        in_canoe = true;
     }
 
     if (mCurType == specialType[CAM_TYPE_SCOPE]) {
-        mGear = 0;
+        resetGear();
         mCamParam.SetFlag(0x10);
         mCamParam.SetFlag(4);
     } else if (mCurMode == 4) {
@@ -7341,22 +7411,31 @@ bool dCamera_c::subjectCamera(s32 param_0) {
         val7 = 270.0f;
         val17 = 70.0f;
     } else if (sp13 || sp14) {
-        f32 spA0 = mCamSetup.mCStick.SwTHH();
-        f32 sp9C = mPadInfo.mCStick.mLastPosX;
-
-        if (mGear == -1) {
-            sp0C = true;
+        if (checkFreeAim() && check_owner_action1(mPadID, 0x2000000) && mCurMode != 4) {
+            val19 = 10.0f;
+            val20 = -15.0f;
+            val21 = 10.0f;
+            stand_aim = true;
+        }
+        if (sp13 && mCurMode == 7) {
+            val21 += 3.5f;
         }
 
-        if (sp0C) {
+        if (mGear == -1) {
+            close_view = true;
+        }
+
+        if (close_view) {
             subject->field_0x20 += (1.0f - subject->field_0x20) * 0.3f;
         } else {
             subject->field_0x20 += (0.0f - subject->field_0x20) * 0.3f;
         }
 
-        subject->field_0x20 = 1.0f;
-        mCamParam.SetFlag(0x10);
-        mCamParam.SetFlag(4);
+        if (!checkFreeAim()) {
+            subject->field_0x20 = 1.0f;
+            mCamParam.SetFlag(0x10);
+            mCamParam.SetFlag(4);
+        }
 
         if (sp13) {
             val0 += ((player->getHookshotLeft() ? val20 : -val20) - val0) * subject->field_0x20;
@@ -7381,6 +7460,44 @@ bool dCamera_c::subjectCamera(s32 param_0) {
         }
     }
 
+    bool free_aim = false;
+    if (checkFreeAim() && (mCurMode == 7 || mCurMode == 8) &&
+        !check_owner_action(mPadID, 0x200000)) {
+        // HD: aiming from behind the player: further away in the saddle, closer when looking down
+        free_aim = true;
+        if (!close_view && in_canoe) {
+            val7 = 80.0f;
+        } else if (player->checkHorseRide()) {
+            f32 distance = mCurMode == 8 ? 140.0f : 80.0f;
+            if (turn_rate > 0.8f) {
+                setComStat(0x40);
+            }
+            if (distance < val7) {
+                val7 += (distance - val7) * turn_rate;
+            }
+
+            if (angle_x.Val() < 0) {
+                distance = mCurMode == 8 ? 120.0f : 70.0f;
+            } else {
+                distance = val7;
+            }
+            f32 tilt = std::fabsf(angle_x.Degree());
+            if (tilt > 40.0f) {
+                tilt = 40.0f;
+            }
+            val7 += (distance - val7) * (tilt / 40.0f);
+        } else if (!check_owner_action1(mPadID, 0x2000000) && mCurMode != 8) {
+            f32 distance = Stage == 0x6B && angle_x.Val() < 0 ? 40.0f : 90.0f;
+            f32 tilt = std::fabsf(angle_x.Degree());
+            if (tilt > 40.0f) {
+                tilt = 40.0f;
+            }
+            if (distance < val7) {
+                val7 += (distance - val7) * (tilt / 40.0f);
+            }
+        }
+    }
+
     if (mCurMode == 4 && getComStat(0x800)) {
         val2 = 50.0f;
     } else if (player->checkHawkWait()) {
@@ -7391,11 +7508,29 @@ bool dCamera_c::subjectCamera(s32 param_0) {
     if (mCamParam.Flag(param_0, 0x4000)) {
         setFlag(0x800);
     }
-    if (mCamParam.Flag(param_0, 0x20)) {
+    if ((!checkFreeAim() || stand_aim) && mCamParam.Flag(param_0, 0x20)) {
         setFlag(0x10000000);
     }
 
     cXyz sp1E0(val0, val2, val1);
+    static dInputAction_c lockOn("LockOn");
+    if (checkFreeAim() && free_aim && lockOn.get()->checkHold() &&
+        !(mReCPd::getHold(mPadID) & 0x4000) && !player->checkHorseRide() && !player->checkCanoeRide())
+    {
+        // HD: the camera lags a little behind the player who walks while aiming
+        sp1E0.x -= mMonitor.field_0x14.field_0x0.x * 0.2f;
+        sp1E0.z -= mMonitor.field_0x14.field_0x0.z * 0.2f;
+        f32 rise = (subject->field_0x78.y - eyePos(mpPlayerActor).y) * 0.5f;
+        if (rise < -5.0f) {
+            rise = -5.0f;
+        } else if (rise > 5.0f) {
+            rise = 5.0f;
+        }
+        if (mMonitor.field_0xc < 10.0f) {
+            rise *= mMonitor.field_0xc / 10.0f;
+        }
+        sp1E0.y -= rise;
+    }
     sp1D4 = dCamMath::xyzRotateX(sp1E0, angle_x);
     sp1E0 = dCamMath::xyzRotateY(sp1D4, angle_y);
     f32 sp6C = sp12 ? 40.0f : 0.0f;
@@ -7412,6 +7547,19 @@ bool dCamera_c::subjectCamera(s32 param_0) {
     f32 sp90 = 1.0f;
     if (player->checkIronBallThrowReturnMode()) {
         sp94 = sp90 = 0.1f;
+    } else if (watch_target) {
+        // HD: the closer the target is to the edge, the faster the camera follows
+        cXyz proj;
+        view_port_class* view_port = get_window(field_0x0)->getViewPort();
+        f32 half_width = view_port->width * 0.5f;
+        f32 half_height = view_port->height * 0.5f;
+        mDoLib_project(&mpLockonTarget->attention_info.position, &proj);
+        f32 off_x = std::fabsf((proj.x - half_width) / half_width);
+        f32 off_y = std::fabsf((proj.y - half_height) / half_height);
+        sp90 = dCamMath::rationalBezierRatio(off_x > off_y ? off_x : off_y, 0.5f) * 0.2f;
+        if (mMonitor.field_0xc > 5.0f) {
+            sp90 = 1.0f;
+        }
     } else if (player->checkHorseRide() || player->checkCanoeRide()) {
         sp94 = sp90 = 1.0f;
     }
@@ -7427,8 +7575,20 @@ bool dCamera_c::subjectCamera(s32 param_0) {
             sp288 = lin_chk.GetCross();
             sp288 += *plane.GetNP() * 5.0f;
         }
-    } else if (mCurMode == 7) {
-        // empty block
+    } else if (mCurMode == 7 && checkFreeAim() && lineBGCheck(&sp2D0, &sp288, &lin_chk, 0x40b7)) {
+        // HD: look over the other shoulder when a wall is in the way
+        cXyz other_side(-val0, val2, val1);
+        sp1D4 = dCamMath::xyzRotateX(other_side, angle_x);
+        other_side = dCamMath::xyzRotateY(sp1D4, angle_y);
+        if (magne_boots_on) {
+            mDoMtx_multVecSR(mtx, &other_side, &other_side);
+        }
+        cXyz other_pos = sp2D0 + other_side;
+        if (!lineBGCheck(&sp2D0, &other_pos, &lin_chk, 0x40b7)) {
+            subject->field_0x10 = 0;
+            subject->field_0x1d ^= 1;
+            mStyleSettle.mFinished = false;
+        }
     }
 
     sp288 = mViewCache.mCenter + (sp288 - mViewCache.mCenter) * sp94;
@@ -7440,6 +7600,11 @@ bool dCamera_c::subjectCamera(s32 param_0) {
         sp2B8 = stack_1bc;
     } else {
         sp2B8 = cXyz::BaseY;
+    }
+
+    if (checkFreeAim() && (mCurMode == 7 || mCurMode == 8) &&
+        !check_owner_action(mPadID, 0x200000)) {
+        subject->field_0x84 = lineBGCheck(&sp288, &sp270, 0x40b7);
     }
 
 #if PLATFORM_GCN
@@ -7492,6 +7657,8 @@ bool dCamera_c::subjectCamera(s32 param_0) {
         f32 sp88 = 0.0f;
         f32 sp84 = 0.0f;
         int sp80 = 0;
+        static dInputAction_c zoom("Zoom");
+        mPadInfo.mCStick.mLastPosY = zoom.get()->getStick().x;
         if (mPadInfo.mCStick.mLastPosY > 0.01f) {
             sp88 = dCamMath::rationalBezierRatio(mPadInfo.mCStick.mLastPosY, mCamSetup.CurveWeight());
             sp80 = -1;
@@ -10942,8 +11109,9 @@ void dCamera_c::adjustZoomCushion(f32* io_cushion, f32 i_target) {
 }
 
 f32 dCamera_c::getZoomDelta(const dCamZoomParam* i_param, int i_no) {
-    f32 now = zoomCurve(i_param[i_no].mCurve, mZoomValues[i_no]);
-    f32 last = zoomCurve(i_param[i_no].mCurve, mZoomValuesLast[i_no]);
+    u32 curve = i_param[i_no].mCurve;
+    f32 now = zoomCurve(curve, mZoomValues[i_no]);
+    f32 last = zoomCurve(curve, mZoomValuesLast[i_no]);
     return (now - last) * i_param[i_no].mRange;
 }
 

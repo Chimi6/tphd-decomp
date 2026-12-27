@@ -106,6 +106,8 @@ public:
         /* 0x1E00 */ int field_0x1e00;
         /* 0x1E04 */ u8 field_0x1e04;
         /* 0x1E05 */ u8 field_0x1e05;
+        // HD: a pad is 0x2534 bytes; which members grew is not known yet
+        /* 0x1E06 */ u8 field_0x1e06[0x2534 - 0x1E06];
     };
 
     struct motorWave_t {

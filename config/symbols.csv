@@ -6915,3 +6915,11 @@ address,file,name
 02904CA0,,_Z26dComIfG_changeOpeningSceneP11scene_classst
 029AA2EC,,_ZN8dMpath_c10createWorkEv
 0290A4E0,,_ZN14dComIfG_play_c14createParticleEv
+028C33AC,,_ZN4dBgS12GetCamMoveBGERK13cBgS_PolyInfo
+028C33E0,,_ZN4dBgS12GetRoomCamIdERK13cBgS_PolyInfo
+0290124C,,_ZN12dCcMassS_Mng6SetCamERK8cM3dGCps
+02901290,,_ZNK12dCcMassS_Mng12GetResultCamEv
+02BF7A7C,,_ZN8cM3dGCps6SetCpsERKS_
+02BF7AC8,,_ZN8cM3dGCylC1EPK4cXyzff
+02014044,,_ZN12dAttention_c21LockonReleaseDistanseEv
+02AF824C,,_ZN6mReCPd11getSwingVecEm

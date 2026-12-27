@@ -355,6 +355,16 @@ public:
         /* 0x30 */ cXyz field_0x30;
         /* 0x3C */ cXyz field_0x3c;
         /* 0x48 */ cSGlobe field_0x48;
+        // HD: for aiming without the lock-on button
+        /* 0x50 */ f32 field_0x50;
+        /* 0x54 */ f32 field_0x54;
+        /* 0x58 */ f32 field_0x58;
+        /* 0x5C */ f32 field_0x5c;
+        /* 0x60 */ f32 field_0x60;
+        /* 0x64 */ int field_0x64;
+        /* 0x68 */ u8 field_0x68[0x78 - 0x68];
+        /* 0x78 */ cXyz field_0x78;
+        /* 0x84 */ bool field_0x84;
     };
 
     struct MagneData {
