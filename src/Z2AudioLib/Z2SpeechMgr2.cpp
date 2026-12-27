@@ -676,12 +676,12 @@ void Z2SpeechMgr2::selectUnit(bool param_0) {
 
     if (field_0x401 != 0 && param_0) {
         cVar5 = 0;
+        s8 ZVar4 = field_0x402[field_0x401 - 1];
+
         // HD: with few units left all but the first two may be used again, so that the search ends
         if (field_0x401 + 5 >= Z2MdnPrm::sPrm[mMood].mainNum) {
             field_0x401 = 2;
         }
-
-        s8 ZVar4 = field_0x402[field_0x401 - 1];
 
         while (true) {
             bool bVar1 = false;
