@@ -284,6 +284,7 @@ void J3DModel::calcDiffTexMtx() {
             J3DTexMtx* texMtxNode = texGenBlock->getTexMtx(j);
             J3DTexMtxObj* texMtxObj = shapePacket->getTexMtxObj();
             if (texMtxNode != NULL && texMtxObj != NULL) {
+                // HD copies from the address of a pointer to the matrix here, so it gets what is on the stack
                 texMtxObj->setMtx(j, texMtxNode->getMtx());
             }
         }
@@ -326,14 +327,14 @@ s32 J3DModel::setSkinDeform(J3DSkinDeform* p_skinDeform, u32 flags) {
         return 5;
     }
 
-    mSkinDeform->initSkinInfo(mModelData);
+    mSkinDeform->initMtxIndexArray(mModelData);
 
     if (mModelData->checkFlag(0x100)) {
         mSkinDeform->changeFastSkinDL(mModelData);
         flags &= ~2;
         flags &= ~4;
         mSkinDeform->transformVtxPosNrm(mModelData);
-        mSkinDeform->initMtxIndexArray(mModelData);
+        mSkinDeform->initSkinInfo(mModelData);
     }
 
     s32 ret = kJ3DError_Success;

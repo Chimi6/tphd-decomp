@@ -582,6 +582,15 @@ loop:
 #undef FP31
 #undef UNIT_R
 }
+#else
+void J3DPSMtxArrayConcat(Mtx mA, Mtx mB, Mtx mAB, u32 count) {
+    // HD: only passes it on
+    if (count == 1) {
+        MTXConcat(mA, mB, mAB);
+    } else {
+        PSMTXConcatArray(mA, (const Mtx*)mB, (Mtx*)mAB, count);
+    }
+}
 #endif // clang-format on
 
 f32 const PSMulUnit01[] = {

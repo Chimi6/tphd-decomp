@@ -100,8 +100,37 @@ Display lists of vertices are not run at each draw. The first time, `GXHD_getSha
 ### Display lists
 `GXCallDisplayList` (`src/RVL_Wrap/gx/GXDisplayList.cpp`) looks at the first byte:
 - 0x80 or higher: vertices. `GXHD_getShape` finds or makes the shape, `GXHD_drawShape` draws it with one call.
-- Otherwise it is a list of settings, such as those of a material. The commands for the GameCube's registers are read one by one and given to the setters of the layer (these four readers, 0x02BD6270-0x02BD8860, are not written yet). Fog and indirect matrices are spread over several registers and are set at the end.
+- Otherwise it is a list of settings, such as those of a material. The commands for the GameCube's registers are read one by one and given to the setters of the layer. Fog and indirect matrices are spread over several registers and are set at the end.
 - Lists of materials do not hold the address of a picture. `loadTexNo` asks for the texture when the material is made and writes its number; the commands for size, filter and palette are filled up with commands that do nothing, so the lists keep their old length. A picture without data gets the number 0xFFFFFFFF.
+
+What the readers do with the registers (all numbers in the list are big-endian):
+
+| Command | Registers | Becomes |
+|---|---|---|
+| 0x61 (BP) | 0x00 | numbers of TEV and indirect stages, culling; only the parts that the mask lets through |
+| | 0x06-0x0E | a column of an indirect matrix, 11 bits with a sign, 1024 is 1.0; two bits of its scale each |
+| | 0x10-0x1F, 0x25-0x27 | indirect stages |
+| | 0x28-0x2F | textures and colour channels of two stages each. Channel 7 is "none" here, not "zero" |
+| | 0x40-0x42 | depth test; blending and the two write switches (with the mask); fixed alpha, which does nothing |
+| | 0x9C-0x9F, 0xBC-0xBF | HD only: the number of the texture for the maps 0-3 and 4-7. Its mode and size come with it |
+| | 0xC0-0xDF | even: colour of a stage, odd: its alpha and swap modes. Bias 3 means a comparison |
+| | 0xE0-0xE7 | TEV colours, or constant colours if bit 23 is set, as numbers of 11 bits with a sign / 255 |
+| | 0xEE-0xF2 | fog, collected |
+| | 0xF3, 0xF6-0xFD | alpha test; swap tables and the selection of constants (with the mask) |
+| | 0xFE | the mask: which bits of the next command count. Every other command sets it back to all bits |
+| 0x08 (CP) | 0x30, 0x40 | current matrices |
+| | 0x50, 0x60 | what a vertex holds |
+| | 0x70-0x97 | the eight formats |
+| | 0xA0-0xBF | addresses and strides of the arrays |
+| 0x10 (XF) | 0x0000-0x05FF | matrices of positions, texture coordinates, normals (from 0x400), second matrices (from 0x500) |
+| | 0x0600-0x067F | lights, word by word |
+| | 0x1009-0x1011 | number of channels, their colours and settings |
+| | 0x1020, 0x103F | projection, number of texture coordinates |
+| | 0x1040-0x1047, 0x1050-0x1057 | texture coordinates: kind and source; second matrix and normalising |
+
+- All other registers (sizes, filters and palettes of textures, copies, viewport) are read over. The maps' settings on 0x80-0x9B and 0xA0-0xBB therefore have no effect.
+- The sources "tangent" and "binormal" of a texture coordinate change places: `J3DGDSetTexCoordGen` writes them as 4 and 3, the reader takes 4 for the binormal.
+- Vertices between settings are drawn one by one like the game's own (`GXBegin` to `GXHD_end`). Colours of 16 bits in them are left out: nothing is written for them.
 
 ### A shape (`J3DShape`)
 A shape has one or more matrix groups, each with up to ten matrices and a display list. There are two ways to draw it, `setArrayAndBindPipeline` chooses:

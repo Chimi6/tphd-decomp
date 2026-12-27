@@ -89,8 +89,8 @@ public:
     /* 0x38 */ virtual int getFontType() const = 0;
     /* 0x3C */ virtual ResFONT* getResFont() const = 0;
     /* 0x40 */ virtual bool isLeadByte(int a1) const = 0;
-    // HD: the last one here, was behind the other setGX
-    virtual void setGX(JUtility::TColor col1, JUtility::TColor col2) { setGX(); }
+    // HD: not virtual here. Only JUTResFont draws with the two colours
+    void setGX(JUtility::TColor col1, JUtility::TColor col2) { setGX(); }
 
     static bool isLeadByte_1Byte(int b) {
         return false;
@@ -142,6 +142,24 @@ public:
         getWidthEntry(i_no, &width);
         return width.field_0x0;
     }
+
+    /* HD: characters are collected and drawn with one call. The names of the three are ours. */
+    enum { BATCH_SIZE = 0x100 };
+    struct TBatchChar {
+        /* 0x00 */ f32 mLeft;
+        /* 0x04 */ f32 mRight;
+        /* 0x08 */ f32 mTop;
+        /* 0x0C */ f32 mBottom;
+        /* 0x10 */ u32 mColor[4];  // top left, top right, bottom right, bottom left
+        /* 0x20 */ u16 mU1;
+        /* 0x22 */ u16 mU2;
+        /* 0x24 */ u16 mV1;
+        /* 0x26 */ u16 mV2;
+    };
+    void flushBatch();
+
+    static u32 sBatchNum;
+    static TBatchChar sBatch[BATCH_SIZE];
 
     /* 0x04 */ bool mValid;
     /* 0x05 */ bool mFixed;
