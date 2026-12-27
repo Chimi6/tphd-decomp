@@ -32,12 +32,16 @@ and it is `verified` when the caller was found equal and every instruction of th
 
 ## How far to trust it
 
-It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 95.7 % of 9,984
-mistakes were noticed (two samples of 60 files). The rest that was looked at mostly changed something that is not compared,
+It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 95.9 % of 6,294
+mistakes were noticed (a sample of 60 files). The rest that was looked at mostly changed something that is not compared,
 see below, or something that makes no difference, such as leaving out the call of an empty function.
 
 Not compared: the contents of a buffer on the stack that the callee may write to (it could be uninitialised), and the
-number of arguments of indirect calls. The buffer for a returned struct is compared only at the end. An argument that the called function never reads may differ too. Paired loads work for floats and the four integer formats the game sets up; its other formats are not supported.
+number of arguments of indirect calls. The buffer for a returned struct is compared only at the end. An argument that the called function never reads may differ too,
+and so may one that the original passes without ever having set it. Paired loads work for floats and the four integer formats the game sets up; its other formats are not supported.
+
+The language does not say in which order the arguments of one call are worked out. So a value for a call may be read before or
+after the other calls that only make arguments for the same call; everything else has to be in the original's order.
 
 Left out, because the game never gets there: runs in which a pointer to a member of an object would be null, or in which
 the function writes through null (constructors do that when they ask for memory, so such a run is repeated with calls that
@@ -63,6 +67,8 @@ Our clang is changed to do the same (`tools/ghsclang/ghs-layout.patch`), so that
 - `delete p` for a class whose destructor is neither virtual nor inline is one call: the destructor gets a 3, checks for null
   and frees the memory itself.
 - `a[i]` of an array variable with one element reads element 0. Other constant tables are read, not folded into the code. The square of a constant is worked out by the compiler.
+- The difference of two pointers is divided as any other number: the compiler does not rely on it having no remainder.
+- A reference may be null after all: code that asks for it is kept.
 - Values may stay in registers over a call to a function of the same file that is known not to touch them.
 
 ## Which function is which
