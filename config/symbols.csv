@@ -8225,7 +8225,7 @@ address,file,name
 10144088,src/d/actor/d_a_obj_rotBridge.cpp,_ZL5l_HIO
 1011726C,src/d/actor/d_a_obj_sWallShutter.cpp,_ZL12l_resNameIdx
 10115FC0,src/d/actor/d_a_obj_sekizoa.cpp,_ZL13l_resNameList
-10116560,src/d/actor/d_a_obj_sekizoa.cpp,_ZZN15daObj_Sekizoa_c17afterSetMotionAnmEiifiE10brkAnmData
+10116560,src/d/actor/d_a_obj_sekizoa.cpp,_ZZN15daObj_Sekizoa_c17afterSetMotionAnmEiifiE10btkAnmData
 101174D0,src/d/actor/d_a_obj_swchain.cpp,_ZL11l_sph_srcCo
 10117490,src/d/actor/d_a_obj_swchain.cpp,_ZL9l_sph_src
 02855730,src/d/actor/d_a_obj_treesh.cpp,_ZL12nodeCallBackP8J3DJointi
@@ -9798,7 +9798,7 @@ address,file,name
 0287253C,src/d/actor/d_a_obj_yel_bag.cpp,_ZN12daObj_YBag_cC1Ev
 02808A90,src/d/actor/d_a_obj_sekizoa.cpp,_ZN15daObj_Sekizoa_c10setYariAnmEiif
 028072F4,src/d/actor/d_a_obj_sekizoa.cpp,_ZN15daObj_Sekizoa_c11getSekizoaPEi
-10116590,src/d/actor/d_a_obj_sekizoa.cpp,_ZZN15daObj_Sekizoa_c17afterSetMotionAnmEiifiE10btkAnmData
+10116590,src/d/actor/d_a_obj_sekizoa.cpp,_ZZN15daObj_Sekizoa_c17afterSetMotionAnmEiifiE10brkAnmData
 10077AE0,src/d/actor/d_a_obj_sekizoa.cpp,_ZZN15daObj_Sekizoa_c6createEvE8heapSize
 02896F68,src/d/actor/d_a_tag_attack_item.cpp,_ZN14daTagAtkItem_c10createItemEv
 028983A4,src/d/actor/d_a_tag_camera.cpp,_ZN11daTag_Cam_c8getSwBitEv
