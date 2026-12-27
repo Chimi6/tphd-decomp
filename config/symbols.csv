@@ -5890,3 +5890,4 @@ address,file,name
 10093E20,,_ZZN17dMenu_Collect2D_c10getItemTagEiibE7itemTag
 10123240,,_ZZN17dMenu_Collect3D_c17createMirrorModelEvE8bck_name
 10123250,,_ZZN17dMenu_Collect3D_c17createMirrorModelEvE8brk_name
+101672FC,src/d/d_menu_window.cpp,_ZL11l_bgmVolume
