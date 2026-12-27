@@ -4034,8 +4034,6 @@ address,file,name
 02B5FE98,,_ZN13J3DSkinDeformC2Ev
 02B5FF78,,_ZN13J3DSkinDeform18calcAnmInvJointMtxEP12J3DMtxBuffer
 02B600B4,,_ZNK13J3DSkinDeform20deformFastVtxPos_F32EP15J3DVertexBufferP12J3DMtxBuffer
-02B614C4,,_ZN13J3DSkinDeform12initSkinInfoEP12J3DModelData
-02B62480,,_ZN13J3DSkinDeform17initMtxIndexArrayEP12J3DModelData
 02B61BD8,,_ZN13J3DSkinDeform16changeFastSkinDLEP12J3DModelData
 02B6202C,,_ZN13J3DSkinDeform18transformVtxPosNrmEP12J3DModelData
 02B55B24,,_ZN13J3DDeformDataC2Ev
@@ -10883,3 +10881,8 @@ address,file,name
 101AACC0,libs/JSystem/src/JUtility/JUTException.cpp,_ZL16exCallbackObject
 1012C064,,_ZN7JKRHeap13mErrorHandlerE
 02B8DF88,,_ZN16JKRDecompCommandD2Ev
+02B614C4,,_ZN13J3DSkinDeform17initMtxIndexArrayEP12J3DModelData
+02B62480,,_ZN13J3DSkinDeform12initSkinInfoEP12J3DModelData
+10193958,,_ZN13J3DSkinDeform21sWorkArea_WEvlpMixMtxE
+10194958,,_ZN13J3DSkinDeform24sWorkArea_WEvlpMixWeightE
+02C36944,,PSMTXConcatArray
