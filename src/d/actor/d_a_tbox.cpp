@@ -1505,8 +1505,10 @@ void daTbox_c::settingDropDemoCamera() {
     cXyz spAC;
 
     spA0.x = stage_arrow_data->posX;
+    spA0.y = 0.0f;  // HD: both heights are set
     spA0.z = stage_arrow_data->posZ;
     spAC.x = home.pos.x;
+    spAC.y = 0.0f;
     spAC.z = home.pos.z;
     f32 var_f30 = spA0.abs(spAC);
 
