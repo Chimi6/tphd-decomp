@@ -611,8 +611,7 @@ void dVibration_c::Init() {
 void dVibration_c::Pause() {
     if (mMode != MODE_PAUSE) {
         if (mMotor.mShock.mVibMode != VIBMODE_S_NONE || mMotor.mQuake.mVibMode != VIBMODE_Q_NONE) {
-            dHdPad_stopRumble();
-            mDoCPd_c::stopMotorHard(PAD_1);
+            dHdPad_stopRumble();  // HD: the motor is not stopped hard
         }
     
         mCamera.mShock.mVibMode = mMotor.mShock.mVibMode = VIBMODE_S_NONE;
