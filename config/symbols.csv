@@ -11036,3 +11036,7 @@ address,file,name
 029AEEC4,src/d/d_menu_calibration.cpp,_ZN19dMenu_Calibration_cD0Ev
 10093C14,src/d/d_menu_calibration.cpp,_ZZN19dMenu_Calibration_c15step1_move_moveEvE7text_id
 10093B38,src/d/d_menu_calibration.cpp,_ZZN19dMenu_Calibration_c13screenSetMainEvE7text_id
+02AC1108,src/d/d_s_play.cpp,_ZL7phase_1P9dScnPly_c
+0290AD0C,,dComIfG_startHdTrial
+028C18E0,,_ZN6dBgPlcD1Ev
+028CEE7C,,_ZN9dBgW_BaseD2Ev
