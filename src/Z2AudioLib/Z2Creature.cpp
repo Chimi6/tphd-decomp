@@ -885,28 +885,28 @@ void Z2CreatureOI::init(Vec* param_0, Vec* param_1, Vec* param_2, Vec* param_3, 
         field_0xe4.init(param_4, 1);
     }
     if (param_5 != NULL) {
-        mTentacleSounds[0].init(param_5, 1);
+        mTentacleSounds[0].Z2SoundObjSimple::init(param_5, 1);
     }
     if (param_6 != NULL) {
-        mTentacleSounds[1].init(param_6, 1);
+        mTentacleSounds[1].Z2SoundObjSimple::init(param_6, 1);
     }
     if (param_7 != NULL) {
-        mTentacleSounds[2].init(param_7, 1);
+        mTentacleSounds[2].Z2SoundObjSimple::init(param_7, 1);
     }
     if (param_8 != NULL) {
-        mTentacleSounds[3].init(param_8, 1);
+        mTentacleSounds[3].Z2SoundObjSimple::init(param_8, 1);
     }
     if (param_9 != NULL) {
-        mTentacleSounds[4].init(param_9, 1);
+        mTentacleSounds[4].Z2SoundObjSimple::init(param_9, 1);
     }
     if (param_10 != NULL) {
-        mTentacleSounds[5].init(param_10, 1);
+        mTentacleSounds[5].Z2SoundObjSimple::init(param_10, 1);
     }
     if (param_11 != NULL) {
-        mTentacleSounds[6].init(param_11, 1);
+        mTentacleSounds[6].Z2SoundObjSimple::init(param_11, 1);
     }
     if (param_12 != NULL) {
-        mTentacleSounds[7].init(param_12, 1);
+        mTentacleSounds[7].Z2SoundObjSimple::init(param_12, 1);
     }
 }
 
@@ -971,7 +971,7 @@ Z2SoundHandlePool* Z2CreatureOI::startCreatureSoundLevel(JAISoundID soundID, u32
 }
 
 Z2SoundHandlePool* Z2CreatureOI::startTentacleSound(JAISoundID soundID, u8 tentacleIndex, u32 mapinfo, s8 reverb) {
-    return mTentacleSounds[tentacleIndex].startSound(soundID, mapinfo, reverb);
+    return mTentacleSounds[tentacleIndex].Z2SoundObjSimple::startSound(soundID, mapinfo, reverb);
 }
 
 Z2SoundHandlePool* Z2CreatureOI::startTentacleSoundLevel(JAISoundID soundID, u8 tentacleIndex,

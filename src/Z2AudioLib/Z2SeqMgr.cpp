@@ -1647,15 +1647,6 @@ void Z2SeqMgr::setBattleDistState(u8 state) {
                 }
             }
 
-#if !DEBUG
-            if ((Z2GetSoundObjMgr()->isTwilightBattle() && getSubBgmID() == Z2BGM_BATTLE_NORMAL) ||
-                (!Z2GetSoundObjMgr()->isTwilightBattle() && getSubBgmID() == Z2BGM_BATTLE_TWILIGHT))
-            {
-                mSubBgmHandle->stop(30);
-                mSubBgmHandle->releaseHandle();
-            }
-#endif
-
             if (Z2GetSoundObjMgr()->isTwilightBattle() || getSubBgmID() == Z2BGM_BATTLE_TWILIGHT) {
                 switch (state) {
                 case 0:
