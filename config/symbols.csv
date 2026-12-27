@@ -6164,3 +6164,9 @@ address,file,name
 10134538,src/d/actor/d_a_boomerang.cpp,_ZGVZN13daBoomerang_c9setEffectEvE13effScaleGrass
 0239827C,src/d/actor/d_a_e_wb.cpp,_ZL15e_wb_saku_checkP10e_wb_class
 023980E4,src/d/actor/d_a_e_wb.cpp,_ZL19e_wb_saku_check_subP10e_wb_classs
+028C33AC,,_ZN4dBgS12GetCamMoveBGERK13cBgS_PolyInfo
+028C33E0,,_ZN4dBgS12GetRoomCamIdERK13cBgS_PolyInfo
+0290124C,,_ZN12dCcMassS_Mng6SetCamERK8cM3dGCps
+02901290,,_ZNK12dCcMassS_Mng12GetResultCamEv
+02BF7A7C,,_ZN8cM3dGCps6SetCpsERKS_
+02BF7AC8,,_ZN8cM3dGCylC1EPK4cXyzff
