@@ -7206,3 +7206,6 @@ address,file,name
 02981ECC,src/d/d_kankyo_rain.cpp,memcmp
 1008C978,src/d/d_demo.cpp,_ZTVN12_GLOBAL__N_129jstudio_tCreateObject_messageE
 0290F45C,,_ZN13dDemo_actor_cD0Ev
+10087544,src/d/d_bg_s_acch.cpp,_ZTV8cM3dGCyl
+028C65F4,,_ZN8dBgS_Chk18GetPolyPassChkInfoEv
+028C65F8,,_ZN8dBgS_Chk17GetGrpPassChkInfoEv
