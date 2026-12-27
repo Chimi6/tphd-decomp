@@ -377,6 +377,7 @@ public:
 #if VERSION > VERSION_GCN_JPN
         DB_LIST_CURSOR,
 #endif
+        /* 0x16 */ DB_LIST_MIRROR,  // HD: drawn first of all, before the sky
         DB_LIST_MAX,
     };
 
@@ -393,6 +394,7 @@ public:
     J3DDrawBuffer* getOpaListP0() { return mDrawBuffers[DB_LIST_P0]; }
     J3DDrawBuffer* getOpaListPacket() { return mDrawBuffers[DB_OPA_LIST_PACKET]; }
     J3DDrawBuffer* getOpaListBG() { return mDrawBuffers[DB_OPA_LIST_BG]; }
+    J3DDrawBuffer* getOpaListMirror() { return mDrawBuffers[DB_LIST_MIRROR]; }
     J3DDrawBuffer* getOpaListDark() { return mDrawBuffers[DB_OPA_LIST_DARK]; }
     J3DDrawBuffer* getXluListBG() { return mDrawBuffers[DB_XLU_LIST_BG]; }
     void setXluDrawList(J3DDrawBuffer* buffer) { j3dSys.setDrawBuffer(buffer, J3DSysDrawBuf_Xlu); }
@@ -484,6 +486,7 @@ public:
     void drawXluList2DScreen() { drawXluDrawList(mDrawBuffers[DB_LIST_2D_SCREEN]); }
     void drawOpaList3Dlast() { drawOpaDrawList(mDrawBuffers[DB_LIST_3D_LAST]); }
     void drawOpaListFilter() { drawOpaDrawList(mDrawBuffers[DB_LIST_FILTER]); }
+    void drawOpaListMirror() { drawOpaDrawList(mDrawBuffers[DB_LIST_MIRROR]); }
     void drawOpaListP0() { drawOpaDrawList(mDrawBuffers[DB_LIST_P0]); }
 #if VERSION > VERSION_GCN_JPN
     void drawOpaListCursor() { drawOpaDrawList(mDrawBuffers[DB_LIST_CURSOR]); }
@@ -508,7 +511,7 @@ public:
 
 private:
     /* 0x00000 */ J3DDrawBuffer* mDrawBuffers[DB_LIST_MAX];
-    /* 0x00054 */ dDlst_base_c* mpCopy2DDrawLists[5];  // HD: one more
+    /* 0x00054 */ dDlst_base_c* mpCopy2DDrawLists[4];
     /* 0x00064 */ dDlst_base_c** mpCopy2DStart;
     /* 0x00068 */ dDlst_base_c** mpCopy2DEnd;
     /* 0x0006C */ dDlst_base_c* mp2DOpaTopDrawLists[16];

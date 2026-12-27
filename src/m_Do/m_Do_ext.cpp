@@ -22,6 +22,7 @@
 #include "m_Do/m_Do_ext.h"
 #include "m_Do/m_Do_main.h"
 #include "m_Do/m_Do_mtx.h"
+#include "d/d_map_gx.h"
 #include <cstdio>
 #include <cstring>
 
@@ -1048,9 +1049,9 @@ u32 mDoExt_adjustSolidHeap(JKRSolidHeap* i_heap) {
     }
     #endif
 
-    // this probably indicates that 0x80 is some constant, maybe from a sizeof(JKRSolidHeap)
+    // this probably indicates that it is some constant, maybe from a sizeof(JKRSolidHeap)
     // with alignment?
-    u32 r25 = 0x80;
+    u32 r25 = 0x90;  // HD: 0x80 before
     if (result >= r25) {
         return result - r25;
     }
@@ -2231,6 +2232,13 @@ void mDoExt_invJntPacket::draw() {
             J3DShapePacket* shapePkt = sp18->getShapePacket();
             JUT_ASSERT(5011, shapePkt != NULL);
             shapePkt->getShape()->loadPreDrawSetting();
+
+            // HD: the material's distance to what lies under it counts here too
+            const J3DPolygonOffset* offset = mesh->getPEBlock()->getPolygonOffset();
+            GXHD_setPolygonOffsetEnable(offset->field_0x00 != 0.0f && offset->field_0x04 != 0.0f,
+                                        offset->field_0x08 != 0.0f && offset->field_0x0c != 0.0f);
+            GX2SetPolygonOffset(offset->field_0x00, offset->field_0x04, offset->field_0x08,
+                                offset->field_0x0c, offset->field_0x10);
 
             do {
                 if (!shapePkt->getShape()->checkFlag(1)) {

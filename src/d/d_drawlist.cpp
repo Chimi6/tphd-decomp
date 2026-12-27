@@ -1715,8 +1715,9 @@ static u16 const l_drawlistSize[] = {
     0x0001, 0x0001, 0x0001, 0x0080, 0x0001, 0x0001, 0x0001, 0x0080, 0x0100, 0x0001, 0x0100,
     0x0001, 0x0020, 0x0010, 0x0010, 0x0020, 0x0020, 0x0100, 0x0001, 0x0004, 0x0004,
     #if PLATFORM_WII || PLATFORM_SHIELD
-    0x0001
+    0x0001,
     #endif
+    0x0001,  // HD: the mirror's list
 };
 
 static u8 const l_nonSortId[] = {
@@ -1724,6 +1725,7 @@ static u8 const l_nonSortId[] = {
     #if PLATFORM_WII || PLATFORM_SHIELD
     0x15, //0x00, 0x00
     #endif
+    0x16,  // HD: the mirror's list
 };
 
 static const u8 l_zSortId[] = {

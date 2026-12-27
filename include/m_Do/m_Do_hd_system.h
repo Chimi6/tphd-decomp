@@ -12,7 +12,7 @@ public:
 
     mDoHdThreadListener_c(callback_func i_callback, void* i_data);
     ~mDoHdThreadListener_c();
-    void wait();  // until the game is in the foreground again
+    static void wait();  // until the game is in the foreground again
 
     static u8 sIsExit;
     static u8 sIsPause;
@@ -23,6 +23,13 @@ private:
     /* 0x08 */ void* mData;
     /* 0x0C */ callback_func mCallback;
 };  // Size: 0x10
+
+// While one of these exists, a thread is in the middle of something that the background has to wait for.
+class mDoHdThreadBusy_c {
+public:
+    mDoHdThreadBusy_c();
+    ~mDoHdThreadBusy_c();
+};
 
 // The system's window for errors of the storage.
 class mDoHdErrorViewer_c {

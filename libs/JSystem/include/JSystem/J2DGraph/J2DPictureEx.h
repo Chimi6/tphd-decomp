@@ -96,10 +96,8 @@ public:
     virtual JUtility::TColor getBlack() const;
     virtual JUtility::TColor getWhite() const;
     virtual J2DMaterial* getMaterial() const { return mMaterial; }
-    virtual void drawFullSet(f32, f32, f32, f32, f32 (*)[3][4]);
-    virtual void drawTexCoord(f32, f32, f32, f32, s16, s16, s16, s16, s16, s16, s16,
-                                             s16, f32 (*)[3][4]);
-    u8 getUsableTlut(u8);
+    virtual void drawFullSet(const Mtx);
+    virtual u8 getUsableTlut(u8);
 
 private:
     /* 0x150 */ J2DMaterial* mMaterial;
