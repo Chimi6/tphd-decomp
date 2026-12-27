@@ -8137,3 +8137,17 @@ address,file,name
 02045474,,_ZN9daAlink_c15wallGrabTriggerEv
 02072E14,,_ZN9daAlink_c11wolfBgCheckEv
 0208921C,,_ZN9daAlink_c10shadowDrawEv
+10134FBC,src/d/actor/d_a_canoe.cpp,_ZGVZN9daCanoe_c15setPaddleEffectEvE17paddleRippleScale
+10134FA4,src/d/actor/d_a_canoe.cpp,_ZZN9daCanoe_c15setPaddleEffectEvE17paddleRippleScale
+1014456C,src/d/actor/d_a_spinner.cpp,_ZGVZN11daSpinner_c9setEffectEvE12effDirection
+10144544,src/d/actor/d_a_spinner.cpp,_ZZN11daSpinner_c9setEffectEvE12effDirection
+10144570,src/d/actor/d_a_spinner.cpp,_ZGVZN11daSpinner_c9setEffectEvE13particleScale
+10144550,src/d/actor/d_a_spinner.cpp,_ZZN11daSpinner_c9setEffectEvE13particleScale
+1014455C,src/d/actor/d_a_spinner.cpp,_ZGVZN11daSpinner_c13checkPathMoveEvE9initSide0
+1011A59C,src/d/actor/d_a_spinner.cpp,_ZZN11daSpinner_c13checkPathMoveEvE9initSide0
+10144560,src/d/actor/d_a_spinner.cpp,_ZGVZN11daSpinner_c13checkPathMoveEvE9initSide1
+1011A5A8,src/d/actor/d_a_spinner.cpp,_ZZN11daSpinner_c13checkPathMoveEvE9initSide1
+10144564,src/d/actor/d_a_spinner.cpp,_ZGVZN11daSpinner_c13checkPathMoveEvE12initSideOld0
+1011A5B4,src/d/actor/d_a_spinner.cpp,_ZZN11daSpinner_c13checkPathMoveEvE12initSideOld0
+10144568,src/d/actor/d_a_spinner.cpp,_ZGVZN11daSpinner_c13checkPathMoveEvE12initSideOld1
+1011A5C0,src/d/actor/d_a_spinner.cpp,_ZZN11daSpinner_c13checkPathMoveEvE12initSideOld1
