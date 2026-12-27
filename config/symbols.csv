@@ -10312,3 +10312,5 @@ address,file,name
 102818BC,,GXHD_noTextureMode
 102818C0,,GXHD_targetTextureMode
 102818C4,,GXHD_noTexture
+028D24DC,,_ZN8dBgWKCol11WallCorrectEP9dBgS_Acch
+028D3434,,_ZN8dBgWKCol15WallCorrectSortEP9dBgS_Acch

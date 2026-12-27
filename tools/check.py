@@ -21,6 +21,8 @@ import sys
 import refbuild
 from objfile import Obj
 from rpx import R_REL24, ROOT, Rpx
+sys.path.append(os.path.join(ROOT, "tools", "check"))
+import scenes
 
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
@@ -622,7 +624,7 @@ class Unit:
         if "_Z24fopAcM_getProcNameStringPK10fopAc_ac_c" in self.code:  # only makes text for messages
             lines.append(f"builtin {self.code['_Z24fopAcM_getProcNameStringPK10fopAc_ac_c']:X} OSReport")
         lines += [f"builtin {x} OSReport" for x in ("2B9DB5C", "2BEA8D0", "2C3F2FC", "2AF437C", "2AF4460", "2AF42A8")]  # JUTReport, what turns its text into Unicode, printf, OSReport_Error, _Warning, _FatalError
-        lines.append("alias 2C36860 2C36F1C")  # PSMTXConcat: the library has a second one
+        lines += ["alias 2C36860 2C36F1C", "alias 2C37BDC 2C36518"]  # PSMTXConcat and PSVECCrossProduct: the library has two of each
         own = {self.address(n) for n in self.mine}
         jumps = {a: b for a, b in JUMPS.items() if a not in own and b not in own}
         lines += [f"alias {a:X} {b:X}" for a, b in jumps.items()]
@@ -680,6 +682,8 @@ class Unit:
                 kinds, ret, rs, *_ = self.sigs.get(n, ("", "v", 4))
                 todo.append(n)
                 lines.append(f"fn {n} {a:X} {size[a]:X} {at:X} {z:X} {kinds or '-'} {ret} {rs}")
+                for words in scenes.scenes(n):  # inputs that random numbers never form
+                    lines.append(f"scene {a:X} " + " ".join(f"{k:X} {v:X}" for k, v in words.items()))
         open(self.out + ".job", "w").write("\n".join(lines) + "\n")
         return todo
 

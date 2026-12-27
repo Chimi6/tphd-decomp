@@ -71,7 +71,9 @@ std::set<u32> bools; std::bitset<4096> bool_pages;
 u32 with_bools(u32 a, u32 v) { if (bool_pages[a >> 12 & 4095]) for (int k = 0; k < 4; k++) if (bools.count(a + k)) { int sh = 24 - 8 * k; u32 b = (v >> sh & 0xFF) != 0; v = (v & ~(0xFFu << sh)) | b << sh; } return v; }
 
 struct Key { u8 kind; u32 a; bool operator<(const Key& o) const { return kind != o.kind ? kind < o.kind : a < o.a; } };  // 1 memory word, 2 gpr arg, 3 call result, 4 fpr arg, 5 fpr result, 6 what a call wrote
-struct Input { u64 seed = 0; bool mutate = false, solid = false, still = false; int mended = 0; std::map<Key, u32> set; std::set<u32> quiet; };  // quiet: calls that do not change memory in a run that is mutated  // solid: calls return objects and no word of memory is null
+typedef std::unordered_map<u32, u32> Scene;  // tools/check/scenes.py: memory that random numbers never form
+std::unordered_map<u32, vector<Scene>> scenes;  // by function
+struct Input { u64 seed = 0; bool mutate = false, solid = false, still = false; int mended = 0; std::map<Key, u32> set; std::set<u32> quiet; const Scene* scene = nullptr; };  // quiet: calls that do not change memory in a run that is mutated  // solid: calls return objects and no word of memory is null
 
 float nice(u64 h) { static const float t[] = {0, 1, -1, 0.5f, 2, 10, 100, -10, 0.1f, 1000, -0.25f, 30, 3.5f, -200, 45, 0.01f};
     float f = t[h & 15]; return (h >> 4 & 3) ? f : f + (float)(s32)(h >> 8 & 0xFFF) / 64.0f - 32.0f; }
@@ -121,13 +123,15 @@ struct Machine {
         if (a == 0x1012F4A8) return 8;
         if (a >= STACK_TOP && !slots.empty()) if (auto s = slots.find(a); s != slots.end()) { auto q = in.set.find({1, a}); return narrow(q != in.set.end() ? q->second : plausible(mix(in.seed ^ (u64)a << 20)), s->second); }
         auto s = in.set.find({1, a}); if (s != in.set.end()) return with_bools(a, s->second);
+        if (in.scene) if (auto q = in.scene->find(a); q != in.scene->end()) return q->second;
         if (auto* i = image_at(a)) { u32 v = 0; for (int k = 0; k < 4; k++) { u32 o = a + k - i->addr; v = v << 8 | (o < i->data.size() ? i->data[o] : 0); }
             return v; }
         if (startup) return 0; u32 v; if (u32 o = a - begun.addr; o + 4 <= begun_mask.data.size() && begun_mask.data[o]) { v = 0; for (int k = 0; k < 4; k++) v = v << 8 | begun.data[o + k]; return v; }
         v = plausible(mix(in.seed ^ (u64)a << 20)); return with_bools(a, v || !in.solid ? v : object(a)); }
     // what call n does to memory in the "mutate" runs: decided by the address alone, so both sides see the same
     vector<u32> own;  // objects given by value
-    bool reached(u32 a, u32 n) { for (u32 o : own) if (a >= o && a < o + 0x1000) return false;
+    bool reached(u32 a, u32 n) { if (in.scene && a >= HEAP + 0x804000 && a < HEAP + 0x810000 && in.scene->count(a & ~3)) return false;  // the file of a mesh
+        for (u32 o : own) if (a >= o && a < o + 0x1000) return false;
         const Call& c = calls[n]; auto w = writes.find(c.target); if (c.indirect || w == writes.end()) return true;
         for (auto& e : w->second) { const s64 at = e.k == 9 ? 0 : c.r[e.k]; if (a + 4 > at + e.lo && a < at + e.hi) return true; } return false; }
     bool changes(u32 a, u32 n) { if (fixed(a) || in.quiet.count(n) || mix(in.seed + n * 7919 + ((u64)a << 24)) % 6) return false; if (!reached(a, n)) return false; auto* i = image_at(a); return !(i && (i->constant || in.still)); }
@@ -242,12 +246,16 @@ struct Machine {
     // a text compared word by word in place: make the rest of it equal at once
     void compare_words(u32 a, u32 b, const Origin& p, const Origin& q) { if (!edges) return; if (p.kind) { if (!q.kind) compare_words(b, a, q, p); return; }
         if (!p.raw || !q.plain() || q.kind != 1 || q.size != 4 || (p.raw | q.a) & 3) return; std::pair<u32, int> id{pc, 1000 + (int)(p.raw & 0xFFFFFF)};
-        if (a == b) { fresh->insert(id); return; } if (edges->count(id)) return; int text = 0; for (int k = 0; k < 4; k++) { u8 x = a >> (24 - 8 * k); text += x >= 32 && x < 127; } if (text < 4 && (a & 0xFF)) return;
-        Origin o; o.kind = 8; o.a = texts.size(); texts.push_back({p.raw, q.a}); Want w; w.edge = id; same_text(o, w); }
-    void same_text(const Origin& o, Want& w) {  // makes the text in memory equal to the constant one
+        std::pair<u32, int> rest{pc, id.second + 0x1000000}; bool same = false; for (int k = 24; k >= 0 && !same; k -= 8) { u8 x = a >> k, y = b >> k; if (x != y) break; same = !x; }
+        if (a == b) fresh->insert(id); else if (same) fresh->insert(rest); bool again = a == b || edges->count(id);
+        std::pair<u32, int> near{pc, id.second + 0x2000000}; if (a != b && !((a ^ b) >> 8) && (a >> 8 & 255) && (a >> 16 & 255) && a >> 24) fresh->insert(near); int way = !again ? 0 : !edges->count(rest) ? 1 : 2; if (way == 2 && edges->count(near)) return; int text = 0; for (int k = 0; k < 4; k++) { u8 x = a >> (24 - 8 * k); text += x >= 32 && x < 127; } if (text < 4 && (a & 0xFF)) return;
+        Origin o; o.kind = 8; o.a = texts.size(); texts.push_back({p.raw, q.a}); Want w; w.edge = way == 2 ? near : way ? rest : id; same_text(o, w, way); if (way == 1 && !edges->count(near)) { w.edge = near; same_text(o, w, 2); } }
+    static inline std::set<u32> whole_words;  // where a text that fills its last word is compared: nothing can follow its end
+    void same_text(const Origin& o, Want& w, int way = 0) {  // makes the text in memory equal to the constant one; 1: with something else behind its end, 2: but for the last letter of the first word
         auto [x, y] = texts[o.a]; for (auto [from, to] : {std::pair(x, y), std::pair(y, x)}) { auto* i = image_at(from); if (!i || !i->constant || image_at(to) || (in_stack(to) && to < STACK_TOP)) continue;
             u32 n = 0; while (n < 64 && rd8(from + n)) n++; bool free = true; std::map<u32, u32> words;
-            for (u32 k = 0; k <= n; k++) { u32 at = (to + k) & ~3; free &= !dirty(to + k); if (!words.count(at)) words[at] = initial(at); int sh = 24 - 8 * ((to + k) & 3); words[at] = (words[at] & ~(0xFFu << sh)) | rd8(from + k) << sh; }
+            u32 last = n; if (((to + n) & 3) == 3) whole_words.insert(pc); if (way == 2) { if (n < 4) continue; last = 3; } if (way == 1) { last = (to + n) | 3; last -= to; if (last == n) continue; }
+            for (u32 k = 0; k <= last; k++) { u32 at = (to + k) & ~3; free &= !dirty(to + k); if (!words.count(at)) words[at] = initial(at); int sh = 24 - 8 * ((to + k) & 3); words[at] = (words[at] & ~(0xFFu << sh)) | (k > n ? 0x5Au : (u32)rd8(from + k) ^ (way == 2 && k == 3)) << sh; }
             if (!free) continue; w.more.clear(); for (auto [at, v] : words) { w.key = {1, at}; w.value = v; w.more.push_back({w.key, v}); } wants.push_back(w); return; } }
     size_t nulls = 0;  // that many of the mends are pointers: a loop over a table can meet many of them, they are mended together
     void mend(u32 a, int A) { if (a < 0x1000 && mends.size() == nulls && nulls < 256 && !in_stack(r[A]) && og[A].whole()) { Want w; if (give(og[A], object(in.seed * 31 + og[A].a + og[A].kind), w, false, 0)) { mends.push_back(w); nulls++; } } }
@@ -519,7 +527,7 @@ void check(const Fn& fn, int runs, bool verbose) {
     for (int i = 0;; i++) {
         Input in; bool have = false; Goal goal{-1, {}};
         const bool more = tried < runs * 4;  // of the runs that are not aimed at a branch
-        auto random = [&] { if (!have && more && seeds < runs) { in = {}; in.seed = ++seeds; in.mutate = seeds % 3 == 0; have = true; tried++; } };
+        auto random = [&] { if (!have && more && seeds < runs) { in = {}; in.seed = ++seeds; in.mutate = seeds % 3 == 0; if (auto q = scenes.find(fn.a); q != scenes.end() && seeds % 4) in.scene = &q->second[seeds % q->second.size()]; have = true; tried++; } };
         auto queued = [&] { if (!have && more && !queue.empty()) { in = queue.front(); queue.pop_front(); have = true; tried++; } };
         if (!mended.empty() && working()) { in = mended.front(); mended.pop_front(); have = true; aimed++; } else if (i % 4 == 0) random(); else if (i % 4 == 1) queued();
         if (!have && working()) { auto best = goals.end(); int n = TRIES; for (auto q = goals.begin(); q != goals.end();) { if (q->second.empty() || (q->first.first ? eb : ea).count(q->first.second)) { q = goals.erase(q); continue; } if (tries[q->first] < n) { n = tries[q->first]; best = q; } ++q; }
@@ -567,7 +575,47 @@ void check(const Fn& fn, int runs, bool verbose) {
             break; } }
     if (!ok && excused) { ok = excused; weak = true; }
     {   auto cover = [&](std::set<u32>& s, u32 lo, u32 n) { int c = 0; for (u32 p : s) c += p >= lo && p < lo + n; return c; };
-        auto jumps = [&](std::set<u32>& s, u32 lo, u32 n) { int c = 0; Input z; std::set<u32> e; Machine m(z, true, lo, n, e); for (u32 p = lo; p < lo + n; p += 4) c += !s.count(p) && (m.fetch(p) & 0xFC000003) == 0x48000000; return c; };  // jumps that never ran do nothing by themselves
+        // jumps that never ran do nothing by themselves, and a constructor built in for a member first asks whether its address is null, to allocate it: "object + offset" never is
+        auto jumps = [&](std::set<u32>& s, u32 lo, u32 n) { int c = 0; Input z; std::set<u32> e, joins; Machine m(z, true, lo, n, e);
+            for (u32 p = lo; p < lo + n; p += 4) { u32 i = m.fetch(p); if (i >> 26 == 18 && !(i & 3)) joins.insert(p + ((s32)(i << 6) >> 6)); if (i >> 26 == 16 && !(i & 3)) joins.insert(p + (int16_t)i); }
+            auto block = [&](u32 p) { u32 q = p; while (q < lo + n && !s.count(q) && (q == p || !joins.count(q))) { c++; bool end = (m.fetch(q) & 0xFC000001) == 0x48000000; q += 4; if (end) break; } return q; };
+            auto used = [&](u32 p, int reg) {  // was the register at p used as an address on every way that leads there?
+                for (int k = 0; k < 40 && p > lo && !joins.count(p); k++) { p -= 4; u32 i = m.fetch(p); int op = i >> 26, D = i >> 21 & 31, A = i >> 16 & 31; if (op >= 32 && op < 56 && A == reg) return true;
+                    if (op == 31 && (i >> 1 & 0x3FF) == 444 && A == reg && D == (int)(i >> 11 & 31)) { reg = D; continue; }
+                    if (op == 18 && reg < 13) return false; if ((op < 32 && op != 18 && op != 16 && op != 11 && op != 10 && (D == reg || A == reg)) || (op >= 32 && op < 36 && D == reg) || (op >= 40 && op < 44 && D == reg) || op == 46) return false; }
+                return false; };
+            auto differs = [&](u32 p, int reg) {  // is the register at p equal to another one that is not zero?
+                int other = -1; for (int k = 0; k < 14 && p > lo && !joins.count(p); k++) { p -= 4; u32 i = m.fetch(p), next = m.fetch(p + 4) & 0xFFFF0000; int op = i >> 26, D = i >> 21 & 31, A = i >> 16 & 31, B = i >> 11 & 31;
+                    if (other < 0 && op == 31 && (i & 0x7FE) == 64 && D == 0 && next == 0x40820000 && (A == reg || B == reg)) { other = A == reg ? B : A; continue; }
+                    if (other >= 0 && op == 11 && !(i & 0xFFFF) && A == other) { for (u32 q = p + 4; q < p + 20; q += 4) if (m.fetch(q) >> 26 == 16) return (m.fetch(q) & 0xFFFF0000) == 0x41820000; return false; }
+                    if (op == 18 || (other >= 0 ? D == other : D == reg) && ((op >= 32 && op < 36) || (op >= 40 && op < 44))) return false; }
+                return false; };
+            auto member = [&](u32 p, int reg) {  // is the register at p an address plus an offset, one of the first arguments (a constructor's object, the place of the result) or something that was not null just before?
+                for (int k = 0; k < 60 && p > lo; k++) { p -= 4; if (!s.count(p)) continue; u32 i = m.fetch(p); int op = i >> 26, D = i >> 21 & 31, A = i >> 16 & 31, B = i >> 11 & 31;
+                    if ((op == 14 || op == 13) && D == reg) return A != 0 && (int16_t)i > 0;
+                    if (op == 31 && (i >> 1 & 0x3FF) == 444 && A == reg) { if (D != B) return false; if (i & 1 && (m.fetch(p + 4) & 0xFFFF0000) == 0x41820000) return true; reg = D; continue; }
+                    if ((op >= 32 && op < 48 && D == reg) || (op == 46 && D <= reg) || ((op == 31 || (op >= 20 && op < 30) || op == 12 || op == 15 || op == 7 || op == 8) && (D == reg || A == reg)) || (op == 18 && reg < 13) || op == 16 && i & 1) { if (op == 31 && ((i >> 1 & 0x3FF) == 0 || (i >> 1 & 0x3FF) == 32)) continue; return false; } }
+                return p == lo && (reg == 3 || reg == 4); };
+            for (u32 p = lo; p < lo + n; p += 4) { if (s.count(p)) continue; u32 i = m.fetch(p); if ((i & 0xFC000003) == 0x48000000) { c++; continue; }
+                // "if (x > 32767)" for a halfword
+                if (p >= lo + 12 && s.count(p - 4) && (i & 0xFC1FFFFF) == 0x38007FFF && (m.fetch(p - 4) & 0xFFFF0000) == 0x40810000) { bool half = false; for (int k = 2; k < 4; k++) half |= (m.fetch(p - 4 * k) & 0xFFE0FFFF) == 0x2C007FFF; if (half) { c++; continue; } }
+                // a null test of what was used as an address before, or of what equals something that is not zero
+                if (p >= lo + 12 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x40820000) { bool dead = false; for (u32 q = p - 8; q > p - 20 && q >= lo; q -= 4) { u32 x = m.fetch(q); if (x >> 26 == 16) break; if ((x & 0xFFE0FFFF) == 0x2C000000) { dead = used(q, x >> 16 & 31) || differs(q, x >> 16 & 31); break; } }
+                    if (dead) { p = block(p) - 4; continue; } }
+                // two texts whose words differ but whose letters are equal: not when the constant one fills its last word
+                if (p >= lo + 60 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x40820000 && (m.fetch(p - 8) & 0xFFE0FFFF) == 0x2C000000 && (m.fetch(p - 12) & 0xFC0007FF) == 0x7C000050) { bool whole = false; for (int k = 20; k < 40; k++) whole |= Machine::whole_words.count(p - 4 * k) > 0;
+                    if (whole) { while (p < lo + n && !s.count(p)) { c++; p += 4; } p -= 4; continue; } }
+                // the end of a destructor, "if (flags & 1) delete this", belongs to the deleting one
+                if (p >= lo + 12 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x41820000 && (fn.name.ends_with("D1Ev") || fn.name.ends_with("D2Ev"))) { bool flag = false; for (int k = 2; k < 5; k++) { u32 x = m.fetch(p - 4 * k); flag |= x >> 26 == 21 && (x & 0xFFFF) == 0x07FF; }
+                    u32 q = p; while (q < p + 12 && q < lo + n && !s.count(q) && (m.fetch(q) & 0xFC000003) != 0x48000001) q += 4;
+                    if (flag && q < p + 12 && !s.count(q) && (m.fetch(q) & 0xFC000003) == 0x48000001) { c += (q - p) / 4 + 1; p = q; continue; } }
+                if (p < lo + 8 || !s.count(p - 4) || (m.fetch(p - 4) & 0xFFFF0000) != 0x40820000 || (i & 0xFFFF0000) != 0x38600000) continue;
+                u32 call = m.fetch(p + 4); if ((call & 0xFC000003) != 0x48000001 || p + 4 + ((s32)(call << 6) >> 6 & ~3) != 0x02B95D94) continue;
+                int reg = -1; for (u32 q = p - 8; q >= lo && q > p - 32; q -= 4) { u32 x = m.fetch(q); int op = x >> 26; if (op == 11 && x & 0x8000) { reg = 32; break; } if (op == 11 && !(x & 0xFFFF)) { reg = x >> 16 & 31; } else if (op == 13) reg = x >> 21 & 31; else if (op == 31 && x & 1 && (x >> 1 & 0x3FF) == 444) reg = x >> 16 & 31; else continue;
+                    if (!member(op == 11 ? q : q + 4, reg)) reg = -1; break; }
+                if (reg < 0) continue;
+                while (p < lo + n && !s.count(p)) { c++; bool end = (m.fetch(p) & 0xFFFF0000) == 0x41820000; p += 4; if (end) break; } p -= 4; }
+            return c; };
         int ca = cover(sa, fn.a, fn.sa), cb = cover(sb, fn.b, fn.sb); printf("%s %s runs=%d skipped=%d original=%d/%u ours=%d/%u%s%s", ok ? "SAME" : "NORUN", fn.name.c_str(), ok, skipped, ca, fn.sa / 4 - jumps(sa, fn.a, fn.sa), cb, fn.sb / 4 - jumps(sb, fn.b, fn.sb), approx ? " approx" : "", weak ? " weak" : ""); if (order) printf(" order=%d {%s}", order, other.c_str());
         for (u32 x : expand) if (func_size.count(x) && x != fn.a && sa.count(x)) printf(" part=%08X:%d/%u", x, cover(sa, x, func_size[x]), func_size[x] / 4 - jumps(sa, x, func_size[x]));  // what the original has as a function of its own
         if (!expand.empty()) { printf(" builtin="); for (u32 x : expand) if (!always.count(x) || sa.count(x)) printf("%08X,", x); } for (auto& [k, v] : faults) printf(" [%s x%d]", k.c_str(), v); printf("\n");
@@ -610,6 +658,7 @@ int main(int argc, char** argv) {
         else if (k == "builtin") { u32 a; std::string n; s >> std::hex >> a >> n; builtins[a] = n; }
         else if (k == "sig") { u32 a; Sig g; int r, z; s >> std::hex >> a >> std::dec >> g.g >> g.f >> g.less >> g.back >> g.uses; while (s >> r >> z) { if (r >= 200) { if (r < 232 || (r >= 300 && r < 332)) g.out.push_back({r, z}); } else if (r >= 100) g.in.push_back({r - 100, z}); else if (r < 32) g.out.push_back({r, z}); } sigs[a] = g; }
         else if (k == "fn") { Fn n; s >> n.name >> std::hex >> n.a >> n.sa >> n.b >> n.sb >> std::dec >> n.args >> n.ret >> n.retsize; if (n.args == "-") n.args = ""; fns.push_back(n); }
+        else if (k == "scene") { u32 a, p, v; s >> std::hex >> a; Scene w; while (s >> p >> v) w[p] = v; scenes[a].push_back(w); }
         else if (k == "runs") s >> runs; else if (k == "verbose") verbose = true; }
     if (!todo.empty()) { start_up(todo); return 0; }
     const int workers = verbose ? 1 : std::min<int>(8, fns.size() / 25 + 1);
