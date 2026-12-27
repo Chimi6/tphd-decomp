@@ -98,9 +98,9 @@ void Z2Audible::setOuterParams(const JASSoundParams& outParams, const JASSoundPa
     f32 dVar15 = dVar10 - channel->field_0x28;
     f32 dVar11 = 1.0f;
     if (dVar15 > 0.0f) {
-        dVar11 = Z2Calc::getParamByExp(J3DUD::JMAAbs(dVar15), 1.0f, 0.0f, 0.1f, 0.1f, 0.5f, Z2Calc::CURVE_POSITIVE);
+        dVar11 = Z2Calc::getParamByExp(fabsf(dVar15), 1.0f, 0.0f, 0.1f, 0.1f, 0.5f, Z2Calc::CURVE_POSITIVE);
     } else {
-        dVar11 = Z2Calc::getParamByExp(J3DUD::JMAAbs(dVar15), -1.0f, 0.0f, 0.1f, 1.0f / 30.0f, 0.5f, Z2Calc::CURVE_POSITIVE);
+        dVar11 = Z2Calc::getParamByExp(fabsf(dVar15), -1.0f, 0.0f, 0.1f, 1.0f / 30.0f, 0.5f, Z2Calc::CURVE_POSITIVE);
     }
 
     dVar10 = channel->field_0x28 + (dVar15 * dVar11);
@@ -113,9 +113,9 @@ void Z2Audible::setOuterParams(const JASSoundParams& outParams, const JASSoundPa
     params.mVolume = inParams.mVolume * dVar10;
     channel->field_0x28 = dVar10;
 
-    f32 dVar13 = Z2Calc::getParamByExp(params.mVolume * J3DUD::JMAAbs(local_b8.x), 1.0f, 0.0f, 0.1f,
+    f32 dVar13 = Z2Calc::getParamByExp(params.mVolume * fabsf(local_b8.x), 1.0f, 0.0f, 0.1f,
         1.0f / 30.0f, 1.0 / 3.0f, Z2Calc::CURVE_POSITIVE);
-    f32 dVar14 = Z2Calc::getParamByExp(params.mVolume * J3DUD::JMAAbs(local_b8.y), 1.0f,
+    f32 dVar14 = Z2Calc::getParamByExp(params.mVolume * fabsf(local_b8.y), 1.0f,
         0.0f, 0.1f,
         1.0f / 30.0f, 1.0f / 3.0f, Z2Calc::CURVE_POSITIVE);
     if (dVar13 > 1.0f / 3.0f) {
@@ -354,15 +354,15 @@ bool Z2AudioCamera::convertAbsToRel(Vec& src, Vec* dst) const {
 }
 
 bool Z2AudioCamera::isInSight(Vec& param_0) const {
-    if (param_0.z >= 0.0f) {
+    if (!(param_0.z < 0.0f)) {
         return false;
     }
 
-    if (J3DUD::JMAAbs(param_0.x) > field_0x68 * J3DUD::JMAAbs(param_0.z)) {
+    if (fabsf(param_0.x) > field_0x68 * fabsf(param_0.z)) {
         return false;
     }
 
-    if (J3DUD::JMAAbs(param_0.y) > field_0x6c * J3DUD::JMAAbs(param_0.z)) {
+    if (fabsf(param_0.y) > field_0x6c * fabsf(param_0.z)) {
         return false;
     }
 
@@ -385,8 +385,8 @@ Z2SpotMic::Z2SpotMic() {
 }
 
 void Z2SpotMic::clearMicState(int camID) {
-    field_0x10[camID] = NULL;
     field_0x18[camID] = field_0xc;
+    field_0x10[camID] = NULL;
     field_0x26[camID] = 0;
     calcVolumeFactor(camID);
 }

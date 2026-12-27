@@ -1,0 +1,130 @@
+#ifndef TPHD_BITSET_H
+#define TPHD_BITSET_H
+
+#include <types.h>
+
+// HD: the library of the Wii U's compiler keeps the bits in words of 16 bits and reports a wrong index as an exception.
+namespace std {
+
+class string {
+public:
+    string(const char* text) {
+        mReserved = 15;
+        mSize = 0;
+        mBuffer[0] = '\0';
+        const char* end = text;
+        while (*end != '\0') {
+            end++;
+        }
+        assign(text, end - text);
+    }
+    string(const string& other) {
+        mReserved = 15;
+        mSize = 0;
+        mBuffer[0] = '\0';
+        assign(other, 0, 0xFFFFFFFF);
+    }
+    ~string() {
+        if (mReserved >= sizeof(mBuffer)) {
+            ::operator delete(mPointer);
+        }
+        mReserved = 15;
+        mSize = 0;
+        mBuffer[0] = '\0';
+    }
+    string& assign(const char* text, u32 length);
+    string& assign(const string& other, u32 start, u32 length);
+
+private:
+    /* 0x00 */ u32 mAllocator;
+    /* 0x04 */ char mBuffer[16];
+    /* 0x14 */ char* mPointer;
+    /* 0x18 */ u32 mSize;
+    /* 0x1C */ u32 mReserved;
+};
+
+class exception;
+extern void (*_Raise_handler)(const exception&);
+void _Throw(const exception&);
+
+class exception {
+public:
+    exception() : mName("unknown") {}
+    virtual ~exception() {}
+    virtual const char* what() const;
+    void raise() const {
+        if (_Raise_handler) {
+            _Raise_handler(*this);
+        }
+        _Throw(*this);
+    }
+
+private:
+    /* 0x0 */ const char* mName;
+};
+
+class logic_error : public exception {
+public:
+    logic_error(const string& text) : mText(text) {}
+    virtual ~logic_error() {}
+    virtual const char* what() const;
+
+private:
+    /* 0x8 */ string mText;
+};
+
+class out_of_range : public logic_error {
+public:
+    out_of_range(const string& text) : logic_error(text) {}
+    virtual ~out_of_range() {}
+};
+
+template <size_t N>
+class bitset {
+public:
+    bitset() {
+        for (u32 i = 0; i < NUM_WORDS; i++) {
+            mWords[i] = 0;
+        }
+    }
+    void set(size_t pos, bool val = true) {
+        if (pos >= N) {
+            invalidPosition();
+        }
+        if (val) {
+            mWords[pos / 16] |= 1 << (pos % 16);
+        } else {
+            mWords[pos / 16] &= ~(1 << (pos % 16));
+        }
+    }
+    void reset(size_t pos) { set(pos, false); }
+    bool test(size_t pos) const {
+        if (pos >= N) {
+            invalidPosition();
+        }
+        return mWords[pos / 16] & (1 << (pos % 16));
+    }
+    bool any() const {
+        for (u32 i = 0; i < NUM_WORDS; i++) {
+            if (mWords[i] != 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+private:
+    enum { NUM_WORDS = (N + 15) / 16 };
+
+    static void invalidPosition() {
+        string text("invalid bitset<N> position");
+        out_of_range error(text);
+        error.raise();
+    }
+
+    u16 mWords[NUM_WORDS];
+};
+
+}  // namespace std
+
+#endif

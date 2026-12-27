@@ -513,6 +513,20 @@ void Z2CreatureLink::startLinkSwordSound(JAISoundID soundID, u32 mapinfo, s8 rev
 }
 
 Z2SoundHandlePool* Z2CreatureLink::startCollisionSE(u32 hitID, u32 mapinfo) {
+    // HD: this comes first, also when the controller's speaker plays the sound
+    switch (mapinfo) {
+    case 0x28:
+    case 0x29:
+    case 0x2A:
+        Z2GetSeqMgr()->onEnemyDamage();
+        break;
+    case 0x20:
+        if (hitID == Z2SE_HIT_SWORD_STAB) {
+            Z2GetSeqMgr()->setBattleLastHit(0x14);
+        }
+        break;
+    }
+
     if (Z2GetSceneMgr()->isSceneExist()) {
         int csid = -1;
         f32 rnd = Z2Calc::getRandom_0_1();
@@ -541,20 +555,6 @@ Z2SoundHandlePool* Z2CreatureLink::startCollisionSE(u32 hitID, u32 mapinfo) {
             return NULL;
         }
     }
-
-    switch (mapinfo) {
-    case 0x28:
-    case 0x29:
-    case 0x2A:
-        Z2GetSeqMgr()->onEnemyDamage();
-        break;
-    case 0x20:
-        if (hitID == Z2SE_HIT_SWORD_STAB) {
-            Z2GetSeqMgr()->setBattleLastHit(0x14);
-        }
-        break;
-    }
-
 
     return mSoundObjAnime.startCollisionSE(hitID, mapinfo, NULL);
 }
