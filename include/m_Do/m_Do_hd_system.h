@@ -55,6 +55,16 @@ u32 mDoAud_getPadOutputMode();
 
 // whether the GamePad has the main sound
 bool mDoAud_isPadOutput();
+// The thread that talks to Miiverse. Only its size is known, nothing of the game needs it.
+class mDoHdMiiverse_c {
+public:
+    mDoHdMiiverse_c();
+    ~mDoHdMiiverse_c();
+
+private:
+    /* 0x000 */ u8 field_0x0[0x6e0];
+};  // Size: 0x6E0
+
 void mDoAud_setPadOutput(bool i_on);
 
 #endif /* M_DO_M_DO_HD_SYSTEM_H */
