@@ -2006,6 +2006,7 @@ int daAlink_c::setClimbStartNotGround() {
         f32 gnd_y = dComIfG_Bgsp().GroundCross(&mLinkGndChk);
         if (gnd_y < current.pos.y - mHeight) {
             current.pos.y -= mHeight;
+            onNoResetFlg3(FLG3_UNK_400000);
         } else {
             current.pos.y = gnd_y + 5.0f;
             return 0;

@@ -11242,13 +11242,14 @@ BOOL daAlink_c::checkFrontWallTypeAction() {
     setFrontWallType();
 
     s16 var_r27 = field_0x3078;
-    field_0x3078 = 0;
 
     if (!checkInputOnR() && !checkModeFlg(2)) {
+        field_0x3078 = 0;
         return 0;
     }
 
     if (checkModeFlg(2)) {
+        field_0x3078 = 0;
         if (field_0x2f91 == 10) {
             dComIfGp_getVibration().StartShock(2, 1, cXyz(0.0f, 1.0f, 0.0f));
 
@@ -11293,6 +11294,7 @@ BOOL daAlink_c::checkFrontWallTypeAction() {
         }
     } else if (!checkResetFlg0(RFLG0_UNK_8)) {
         if (!checkWolf()) {
+            field_0x3078 = 0;
             if (checkNoResetFlg3(FLG3_UNK_400000) && abs((s16)(mMoveAngle - field_0x306e)) < 0x7800) {
                 return 0;
             }
@@ -11318,7 +11320,8 @@ BOOL daAlink_c::checkFrontWallTypeAction() {
                 onNoResetFlg3(FLG3_UNK_400000);
                 return procWaitInit();
             }
-        } else if (!checkModeFlg(2) && getDirectionFromShapeAngle() != DIR_FORWARD) {
+        } else if (getDirectionFromShapeAngle() != DIR_FORWARD) {
+            field_0x3078 = 0;
             return 0;
         }
 
@@ -11353,6 +11356,8 @@ BOOL daAlink_c::checkFrontWallTypeAction() {
         } else {
             field_0x3078 = 0;
         }
+    } else {
+        field_0x3078 = 0;
     }
 
     return 0;
@@ -12686,6 +12691,10 @@ int daAlink_c::checkNextAction(int param_0) {
 void daAlink_c::commonChangeItem() {
     if (mEquipItem == dItemNo_KANTERA_e && field_0x2fde == 0xFF && (mProcID != PROC_PREACTION_UNEQUIP || mProcVar4.field_0x3010 != 0)) {
         offKandelaarModel();
+    }
+
+    if (mEquipItem == dItemNo_GHOST_LANTERN_e) {
+        mZ2Link.setGhostLanternState(0);
     }
 
     if ((mEquipItem == dItemNo_NONE_e && field_0x2fde != 0x103) || (mEquipItem == 0x103 && field_0x2fde != 0xFF)) {

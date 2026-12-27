@@ -185,7 +185,9 @@ void daAlink_c::changeWolf() {
 
     mDoExt_setCurrentHeap(current_heap);
 
-    dComIfGs_setTransformStatus(1);
+    if (dComIfG_getHdTrial() == NULL) {
+        dComIfGs_setTransformStatus(1);
+    }
     mpLinkModel->setUserArea((uintptr_t)this);
     changeModelDataDirectWolf(0);
     mEyeHL1.entry(field_0x064C, "wl_eye_Hilight");
@@ -355,7 +357,7 @@ void daAlink_c::changeLink(int param_0) {
     mpKanteraGlowBtk->searchUpdateMaterialID(modelData);
     modelData->entryTexMtxAnimator(mpKanteraGlowBtk);
 
-    mpGhostLanternModel = initModel(static_cast<J3DModelData*>(dComIfG_getObjectRes(mArcName, "ghost_lantern.bmd")), 0);
+    mpGhostLanternModel = initModelEnv(static_cast<J3DModelData*>(dComIfG_getObjectRes(mArcName, "ghost_lantern.bmd")), 0);
     mpGhostLanternModel->setBaseScale(cXyz(0.75f, 0.75f, 0.75f));
 
     modelData = static_cast<J3DModelData*>(dComIfG_getObjectRes(mArcName, "ef_ghost_lantern.bmd"));
@@ -457,12 +459,6 @@ void daAlink_c::changeLink(int param_0) {
     mpGhostLanternModel->setUserArea((uintptr_t)this);
     mpGhostLanternModel->getModelData()->getJointNodePointer(1)->setCallBack(daAlink_ghostLanternModelCallBack);
     mZ2Link.setLinkState(var_r27);
-
-#if VERSION != VERSION_SHIELD_DEBUG
-    if (checkHookshotReadyMaterialOffMode()) {
-        setHookshotReadyMaterial();
-    }
-#endif
 
     if (param_0) {
         fopAcM_SetMtx(this, mpLinkModel->getBaseTRMtx());

@@ -1184,12 +1184,7 @@ void daAlink_c::horseGetOffEnd() {
 }
 
 int daAlink_c::checkNextActionHorse() {
-    #if PLATFORM_GCN
-    if ((!checkGrabAnimeAndThrow() || mProcID == PROC_HORSE_GRAB_MOVE) && checkNextActionFromButton())
-    #else
-    if (checkGrabAnimeAndThrow())
-    #endif
-    {
+    if (checkNextActionFromButton()) {
         return 1;
     }
 
