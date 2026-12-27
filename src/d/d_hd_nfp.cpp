@@ -96,9 +96,9 @@ extern const u8 l_kindTable[4];  // 10000140, for the four figures of the series
 void dHdNfpData_c::init() {
     memset(this, 0, sizeof(*this));
     mPlace = -1;
-    field_0x11[0] = -1;
-    field_0x11[1] = -1;
-    field_0x11[2] = -1;
+    mLevel = -1;
+    mLife = -1;
+    mMaxLife = -1;
 }
 
 // Only one thread changes each counter.
@@ -266,16 +266,13 @@ static nn::Result mergeData() {
     nn::Result result = ReadApplicationArea__Q2_2nn3nfpFPvUi(&old, sizeof(old));
     if (result.isSuccess()) {
         if (!(l_writeKind & dHdNfp_WRITE_USER_e)) {
-            l_data.mUserId[0] = old.mUserId[0];
-            l_data.mUserId[1] = old.mUserId[1];
-            l_data.mUserId[2] = old.mUserId[2];
-            l_data.mUserId[3] = old.mUserId[3];
+            memcpy(l_data.mUserId, old.mUserId, sizeof(l_data.mUserId));
             l_data.mPlace = old.mPlace;
         }
-        if (!(l_writeKind & dHdNfp_WRITE_FIELD_11_e)) {
-            l_data.field_0x11[0] = old.field_0x11[0];
-            l_data.field_0x11[1] = old.field_0x11[1];
-            l_data.field_0x11[2] = old.field_0x11[2];
+        if (!(l_writeKind & dHdNfp_WRITE_RECORD_e)) {
+            l_data.mLevel = old.mLevel;
+            l_data.mLife = old.mLife;
+            l_data.mMaxLife = old.mMaxLife;
         }
         if (!(l_writeKind & dHdNfp_WRITE_FIELD_14_e)) {
             for (int i = 0; i < 8; i++) {

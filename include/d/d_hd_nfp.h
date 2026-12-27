@@ -92,9 +92,11 @@ struct dHdNfpData_c {
     dHdNfpData_c() { init(); }
     void init();
 
-    /* 0x00 */ u32 mUserId[4];
+    /* 0x00 */ u8 mUserId[0x10];
     /* 0x10 */ s8 mPlace;  // low half: the file, high half: the controller; negative: none
-    /* 0x11 */ s8 field_0x11[3];
+    /* 0x11 */ s8 mLevel;   // what it brought home from the Cave of Shadows; negative: nothing yet
+    /* 0x12 */ s8 mLife;    // in quarters of a heart
+    /* 0x13 */ s8 mMaxLife;
     /* 0x14 */ u32 field_0x14[8];
 };  // Size: 0x34
 
@@ -122,7 +124,7 @@ enum dHdNfpKind_e {
 // which parts of the data on the figure stay as they are
 enum dHdNfpKeep_e {
     dHdNfp_WRITE_USER_e = 1,
-    dHdNfp_WRITE_FIELD_11_e = 2,
+    dHdNfp_WRITE_RECORD_e = 2,
     dHdNfp_WRITE_FIELD_14_e = 4,
     dHdNfp_WRITE_ALL_e = 7,
 };
@@ -149,6 +151,7 @@ bool dHdNfp_isRegistered();
 bool dHdNfp_isBusy();
 nn::nfp::RegisterInfo* dHdNfp_getRegisterInfo();
 int dHdNfp_getKind();
+dHdNfpData_c* dHdNfp_getQuickStart();  // what was read from the figure, or is to be written
 void dHdNfp_stop();
 void dHdNfp_search();
 void dHdNfp_read();
@@ -157,6 +160,7 @@ void dHdNfp_cancel();
 bool dHdNfp_isRunning(int i_request);
 int dHdNfp_getSettingsResult();
 void dHdNfp_setSettingsResult(int i_result);
+const nn::nfp::TagId* dHdFigure_getTagId();  // of the figure that opened the Cave of Shadows
 bool dHdNfp_isSameTag(const nn::nfp::TagId& i_a, const nn::nfp::TagId& i_b);
 const char* dHdNfp_getAnchor();
 

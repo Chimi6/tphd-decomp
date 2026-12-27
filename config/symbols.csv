@@ -8797,3 +8797,7 @@ address,file,name
 100D3B58,src/d/d_hd_dialog.cpp,_ZL6l_seNo
 100D3B5C,src/d/d_hd_dialog.cpp,_ZL8l_seWait
 100D3B84,src/d/d_hd_dialog.cpp,_ZL8l_dialog
+02942AA4,,_Z19figureWriteCallbackP11dHdDialog_cPv
+1011E678,src/d/d_file_select.cpp,_ZL14l_isCommonSave
+0290490C,,_Z18dHdFigure_getTagIdv
+02A0D144,src/d/d_menu_save.cpp,_ZL16l_reportCallbackP11dHdDialog_cPv

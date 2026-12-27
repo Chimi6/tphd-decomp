@@ -147,6 +147,8 @@ dDlst_FileSel_c::dDlst_FileSel_c() {
 
 // HD: the panes have moved, find their places on the screen again
 extern u8 l_fileSelFlag_10163794;
+extern u8 l_fileSelFlag_10163795;  // a figure was written: the title may start with it
+static bool l_isCommonSave;   // the two are on their way to the storage
 static void recalcTouch(dCsr_mng_c::bloObj_c* i_obj) {
     i_obj->m_is_calc = FALSE;
     i_obj->calc();
@@ -1143,6 +1145,49 @@ void dFile_select_c::makeRecInfo(u8 i_dataNo) {
 
 // HD: new, reads the figures (amiibo) while the menu of a slot is open
 int figureDialogMove(dHdDialog_c* i_dialog, void* i_fileSelect);
+
+// HD: new, the data went onto the figure or did not. The console goes back to the title after that.
+int figureWriteCallback(dHdDialog_c* i_dialog, void* i_fileSelect) {
+    nn::Result result = i_dialog->mResult;
+    if (result.isSuccess()) {
+        if (i_dialog->getMessage() == 0x606) {
+            while (l_isCommonSave && !g_mDoMemCd_control.SaveSyncCommon()) {
+                OSYieldThread();
+            }
+            dHdDialog_c::startSe(6);
+            i_dialog->setType(0);
+            i_dialog->setCallback(NULL, NULL);
+            mDoRst::onReset();
+            return 0;
+        }
+
+        if (i_dialog->getMessage() == 0x605) {
+            i_dialog->setText(0x606);
+        } else {
+            if (!l_fileSelFlag_10163795) {
+                l_fileSelFlag_10163795 = true;
+                g_mDoMemCd_control.saveCommon(&l_fileSelFlag_10163794);
+                l_isCommonSave = true;
+            }
+            dHdDialog_c::startSe(9);
+            i_dialog->setText(0x605);
+        }
+        i_dialog->setButtons(dHdDialogWindow_c::TEXT_NONE_e, dHdDialogWindow_c::TEXT_NONE_e,
+                             dHdDialogWindow_c::TEXT_NONE_e, -1);
+        i_dialog->open(1);
+        return 1;
+    }
+
+    if (result.isIn(nn::Result::MODULE_GAME_e, 3, 4)) {
+        dHdDialog_c::startSe(7);
+    } else if (l_defaultCallback(i_dialog, i_fileSelect)) {
+        return 1;
+    }
+    // back to waiting for a figure
+    i_dialog->setType(4);
+    i_dialog->setCallback(figureDialogMove, i_fileSelect);
+    return 0;
+}
 
 // HD: new
 static int figureDialogStart(dHdDialog_c* i_dialog, void* i_fileSelect) {

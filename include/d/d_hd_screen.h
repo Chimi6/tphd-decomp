@@ -467,6 +467,9 @@ public:
     /* 0x1E9 */ bool mIsMenuUi;
 };
 
+// what the message box does with a result if nobody else decides
+int l_defaultCallback(dHdDialog_c* i_dialog, void* i_arg);
+
 // what the two screens (index: TV, GamePad) show under the menus
 void dHdScreen_setMenuOnly(int);
 void dHdScreen_setMapOnly(int);
