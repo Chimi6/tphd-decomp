@@ -2927,7 +2927,6 @@ address,file,name
 0247C900,,_ZN16dMirror_packet_c5resetEv
 0247CADC,,_ZN16dMirror_packet_c10calcMinMaxEv
 1008BB7C,,_ZN12daObjMovebox5Act_c10M_dir_baseE
-1012FADC,,_ZGVZN12daObjMovebox5Act_c9mode_walkEvE7dir_vec
 0207FB40,,_ZN9daAlink_c16setCutTurnEffectEv
 020803F0,,_ZN9daAlink_c21setHorseCutTurnEffectEv
 02080A00,,_ZN9daAlink_c14setSumouEffectEv
@@ -7856,7 +7855,6 @@ address,file,name
 02905110,,_Z28dComIfGp_setHeartColorChangeb
 0200A51C,,_Z19DebugAutoTest_Titlev
 10163795,,l_fileSelFlag_10163795
-1011DB64,,l_demoSkip_1011DB64
 0290A688,,_ZNK19dSv_player_config_c14checkVibrationEv
 1013595C,src/d/actor/d_a_e_fk.cpp,_ZN12_GLOBAL__N_19s_LinkPosE
 1013597C,src/d/actor/d_a_e_fk.cpp,_ZN12_GLOBAL__N_113s_TargetAngleE

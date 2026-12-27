@@ -78,7 +78,7 @@ void dComIfGp_setHeartColorChange(bool i_change);
 void dScnName_openGame(u8 i_dataNo, bool i_isSaved);
 void DebugAutoTest_Title();
 extern u8 l_fileSelFlag_10163795;  // the start with a figure is allowed
-extern int l_demoSkip_1011DB64;
+extern int g_dHdPadCheckOff;
 
 static dHdUiHandle_c l_titleUi;
 
@@ -354,7 +354,7 @@ int daTitle_c::Execute() {
 
     (this->*daTitleProc[mProcID])();
     KeyWaitAnm();
-    l_demoSkip_1011DB64 = 0;
+    g_dHdPadCheckOff = 0;
 
     return 1;
 }
