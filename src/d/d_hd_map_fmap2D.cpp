@@ -11,12 +11,19 @@
 #include "JSystem/J2DGraph/J2DOrthoGraph.h"
 #include "JSystem/J2DGraph/J2DScreen.h"
 #include "JSystem/JUtility/JUTTexture.h"
+#include "d/actor/d_a_npc.h"
+#include "d/actor/d_a_player.h"
 #include "d/d_com_inf_game.h"
+#include "d/d_cursor_mng.h"
+#include "d/d_hd_screen.h"
 #include "d/d_menu_fmap.h"
 #include "d/d_meter2_info.h"
 #include "d/d_meter_HIO.h"
+#include "d/d_msg_scrn_explain.h"
 #include "m_Do/m_Do_graphic.h"
 #include <cmath>
+#include <cstdio>
+#include <cstring>
 
 // HD: the interface entry whose textures follow the touch cursor of the maps
 static dInputAction_c l_mapCursor;
@@ -42,6 +49,9 @@ struct dHdUiEntry_c {
 // HD: the value that entries without one of their own give
 const f32* dHd_getNullValue();
 extern const f32 dHd_zeroValue[];
+
+// HD: souls of a region that are found, and all of them
+void dHd_getPoeCount(int i_region, int* o_found, int* o_all);
 
 const f32* dHdUiEntry_c::getValue() const {
     if (mHasValue & 1) {
@@ -1560,4 +1570,350 @@ void dGamepad_Fmap2DBack_c::btkAnimeLoop(f32 i_step) {
 
 void dGamepad_Fmap2DBack_c::setBaseBackAlpha(u8 param_0) {
     mpMapBlack->setAlpha(param_0);
+}
+
+static mDoGph_gInf_c::csr_c* l_csr;
+static dCsr_mng_c::csr_c* l_touchCsr;
+static dCsr_mng_c::bloObj_c* l_touchObj;
+
+void dGamepad_Fmap2DTop_c::setTitleNameString(u32 param_0) {
+    static const u64 title_name[7] = {
+        MULTI_CHAR('ffont01'), MULTI_CHAR('ffontl3'), MULTI_CHAR('ffontl4'), MULTI_CHAR('ffontl5'),
+        MULTI_CHAR('ffontb3'), MULTI_CHAR('ffontb4'), MULTI_CHAR('ffontb5'),
+    };
+    for (int i = 0; i < 7; i++) {
+        J2DTextBox* text = static_cast<J2DTextBox*>(mpTitleScreen->search(title_name[i]));
+        if (param_0 == 0) {
+            strcpy(text->getStringPtr(), "");
+        } else {
+            dMeter2Info_getStringKanji(param_0, text->getStringPtr(), NULL);
+        }
+    }
+}
+
+void dGamepad_Fmap2DTop_c::setHIO(bool param_0) {
+    if (mTitlePosX != g_fmapHIO.mTitlePosX || mTitlePosY != g_fmapHIO.mTitlePosY) {
+        mTitlePosX = g_fmapHIO.mTitlePosX;
+        mTitlePosY = g_fmapHIO.mTitlePosY;
+        mpNamePane->paneTrans(mTitlePosX, mTitlePosY);
+    }
+
+    if (mTitleScale != g_fmapHIO.mTitleScale) {
+        mTitleScale = g_fmapHIO.mTitleScale;
+        mpNamePane->scale(mTitleScale, mTitleScale);
+    }
+
+    if (mSubTitlePosX != g_fmapHIO.mSubTitlePosX || mSubTitlePosY != g_fmapHIO.mSubTitlePosY) {
+        mSubTitlePosX = g_fmapHIO.mSubTitlePosX;
+        mSubTitlePosY = g_fmapHIO.mSubTitlePosY;
+        mpSubPane->paneTrans(mSubTitlePosX, mSubTitlePosY);
+    }
+
+    if (mSubTitleScale != g_fmapHIO.mSubTitleScale) {
+        mSubTitleScale = g_fmapHIO.mSubTitleScale;
+        mpSubPane->scale(mSubTitleScale, mSubTitleScale);
+    }
+
+    if (mpAnalogStick) {
+        if (mAreaMovementPosX != g_fmapHIO.mAreaMovementPosX
+            || mAreaMovementPosY != g_fmapHIO.mAreaMovementPosY)
+        {
+            mAreaMovementPosX = g_fmapHIO.mAreaMovementPosX;
+            mAreaMovementPosY = g_fmapHIO.mAreaMovementPosY;
+            mpAnalogStick->paneTrans(mAreaMovementPosX, mAreaMovementPosY);
+        }
+
+        if (mAreaMovementScale != g_fmapHIO.mAreaMovementScale) {
+            mAreaMovementScale = g_fmapHIO.mAreaMovementScale;
+            mpAnalogStick->scale(mAreaMovementScale, mAreaMovementScale);
+        }
+    }
+
+    if (mpDpad) {
+        if (mClosingPosX != g_fmapHIO.mClosingPosX || mClosingPosY != g_fmapHIO.mClosingPosY) {
+            mClosingPosX = g_fmapHIO.mClosingPosX;
+            mClosingPosY = g_fmapHIO.mClosingPosY;
+            mpDpad->paneTrans(mClosingPosX, mClosingPosY);
+        }
+
+        if (mClosingScale != g_fmapHIO.mClosingScale) {
+            mClosingScale = g_fmapHIO.mClosingScale;
+            mpDpad->scale(mClosingScale, mClosingScale);
+        }
+    }
+}
+
+dGamepad_Fmap2DTop_c::dGamepad_Fmap2DTop_c(JKRExpHeap* i_heap) {
+    mpHeap = i_heap;
+    mTransX = 0.0f;
+    mTransY = 0.0f;
+    mpScrnExplain = NULL;
+    mpPortalBin = NULL;
+
+    mpTitleScreen = new J2DScreen();
+    mpTitleScreen->setPriority("zelda_map_screen_title_revo.blo", 0x1020000,
+                               dComIfGp_getPadFmapResArchive());
+    dPaneClass_showNullPane(mpTitleScreen);
+    mpTitleRoot = new CPaneMgrAlphaMorf(mpTitleScreen, 'ROOT', 2, NULL);
+
+    for (int i = 0; i < 2; i++) {
+        mpArrowLAlpha[i] = NULL;
+        mpArrowRAlpha[i] = NULL;
+    }
+    mpAnalogStick = NULL;
+    mpDpad = NULL;
+
+    mpNamePane = new CPaneMgr(mpTitleScreen, MULTI_CHAR('name_n'), 0, NULL);
+    mpSubPane = new CPaneMgr(mpTitleScreen, MULTI_CHAR('sub_n_n'), 0, NULL);
+    if (dMeter2Info_getMapStatus() == 9) {
+        mpNamePane->hide();
+        mpSubPane->hide();
+    }
+
+    mTitlePosX = mTitlePosY = 0.0f;
+    mTitleScale = 1.0f;
+    mSubTitlePosX = mSubTitlePosY = 0.0f;
+    mSubTitleScale = 1.0f;
+    mAreaMovementPosX = mAreaMovementPosY = 0.0f;
+    mAreaMovementScale = 1.0f;
+    mClosingPosX = mClosingPosY = 0.0f;
+    mClosingScale = 1.0f;
+
+    OSInitFastCast();
+    void* anm = JKRGetNameResource("zelda_map_screen_title_revo.btk", dComIfGp_getPadFmapResArchive());
+    mpTitleAnm = static_cast<J2DAnmTextureSRTKey*>(J2DAnmLoaderDataBase::load(anm));
+    mpTitleAnm->searchUpdateMaterialID(mpTitleScreen);
+    mAnmFrame = 0.0f;
+
+    static const u64 area_name[2] = {MULTI_CHAR('i_name_s'), MULTI_CHAR('i_name')};
+    static const u64 farea_name[2] = {MULTI_CHAR('f_name_1'), MULTI_CHAR('f_name2')};
+    for (int i = 0; i < 2; i++) {
+        static_cast<J2DTextBox*>(mpTitleScreen->search(farea_name[i]))->setFont(mDoExt_getRubyFont());
+        static_cast<J2DTextBox*>(mpTitleScreen->search(farea_name[i]))->setString(0x40, "");
+        mpTitleScreen->search(area_name[i])->hide();
+    }
+
+    static const u64 title_ruby[7] = {
+        MULTI_CHAR('sfont00'), MULTI_CHAR('sfontl0'), MULTI_CHAR('sfontl1'), MULTI_CHAR('sfontl2'),
+        MULTI_CHAR('sfontb0'), MULTI_CHAR('sfontb1'), MULTI_CHAR('sfontb2'),
+    };
+    static const u64 title_name[7] = {
+        MULTI_CHAR('ffont01'), MULTI_CHAR('ffontl3'), MULTI_CHAR('ffontl4'), MULTI_CHAR('ffontl5'),
+        MULTI_CHAR('ffontb3'), MULTI_CHAR('ffontb4'), MULTI_CHAR('ffontb5'),
+    };
+    for (int i = 0; i < 7; i++) {
+        static_cast<J2DTextBox*>(mpTitleScreen->search(title_name[i]))->setFont(mDoExt_getRubyFont());
+        static_cast<J2DTextBox*>(mpTitleScreen->search(title_name[i]))->setString(0x40, "");
+        mpTitleScreen->search(title_ruby[i])->hide();
+    }
+    setTitleNameString(0x3e0);
+
+    l_csr = new dComIfG_inf_c::baseCsr_c(0, "LEGACY_cursor");
+    static_cast<dComIfG_inf_c::baseCsr_c*>(l_csr)->create();
+    l_touchCsr = new dCsr_mng_c::csr_c("LEGACY_cursor");
+    l_touchCsr->set(l_csr, 2, 0, 0);
+    dCsr_mng_c::entryCsr(l_touchCsr);
+    l_touchObj = new dCsr_mng_c::bloObj_c();
+    l_touchObj->create(mpTitleScreen, 2, 0, 0);
+    dCsr_mng_c::entryObj(l_touchObj);
+
+    J2DPane* poe_count = mpTitleScreen->search(MULTI_CHAR('poecnt_n'));
+    J2DTextBox* poe_text =
+        static_cast<J2DTextBox*>(mpTitleScreen->search(MULTI_CHAR('poecnt_t')));
+    if (poe_text != NULL) {
+        poe_text->setFont(mDoExt_getMesgFont());
+        poe_text->setString(0x20, "");
+    }
+    if (poe_count != NULL) {
+        poe_count->hide();
+    }
+
+    setHIO(true);
+}
+
+void dGamepad_Fmap2DTop_c::deleteExplain() {
+    if (mpScrnExplain != NULL) {
+        delete mpScrnExplain;
+        mpScrnExplain = NULL;
+    }
+}
+
+dGamepad_Fmap2DTop_c::~dGamepad_Fmap2DTop_c() {
+    dCsr_mng_c::releaseObj(l_touchObj);
+    delete l_touchObj;
+    l_touchObj = NULL;
+    dCsr_mng_c::releaseCsr(l_touchCsr);
+    delete l_touchCsr;
+    l_touchCsr = NULL;
+    delete l_csr;
+    l_csr = NULL;
+
+    deleteExplain();
+    delete mpTitleScreen;
+    mpTitleScreen = NULL;
+    delete mpTitleRoot;
+    mpTitleRoot = NULL;
+    delete mpNamePane;
+    mpNamePane = NULL;
+    delete mpSubPane;
+    mpSubPane = NULL;
+    if (mpAnalogStick != NULL) {
+        delete mpAnalogStick;
+        mpAnalogStick = NULL;
+    }
+    if (mpDpad != NULL) {
+        delete mpDpad;
+        mpDpad = NULL;
+    }
+    for (int i = 0; i < 2; i++) {
+        if (mpArrowLAlpha[i] != NULL) {
+            delete mpArrowLAlpha[i];
+            mpArrowLAlpha[i] = NULL;
+        }
+        if (mpArrowRAlpha[i] != NULL) {
+            delete mpArrowRAlpha[i];
+            mpArrowRAlpha[i] = NULL;
+        }
+    }
+    delete mpTitleAnm;
+    mpTitleAnm = NULL;
+}
+
+void dGamepad_Fmap2DTop_c::_execute() {
+    setHIO(false);
+
+    // the panes are measured again each frame
+    l_touchObj->m_is_calc = FALSE;
+    l_touchObj->calc();
+    if (l_touchCsr->isTouchEnd(mpTitleScreen->search(MULTI_CHAR('N_items')))) {
+        g_padScreen->setMode(1, true);
+    }
+}
+
+void dGamepad_Fmap2DTop_c::draw() {
+    J2DOrthoGraph* ctx = static_cast<J2DOrthoGraph*>(dComIfGp_getCurrentGrafPort());
+    ctx->setup2D();
+    u32 scissor_left, scissor_top, scissor_width, scissor_height;
+    GXGetScissor(&scissor_left, &scissor_top, &scissor_width, &scissor_height);
+    ctx->scissor(mTransX, 0.0f, FB_WIDTH, FB_HEIGHT);
+    ctx->setScissor();
+    mpTitleScreen->draw(mTransX, mTransY, ctx);
+    ctx->scissor(scissor_left, scissor_top, scissor_width, scissor_height);
+    ctx->setScissor();
+    if (mpScrnExplain) {
+        mpScrnExplain->draw(ctx);
+    }
+}
+
+void dGamepad_Fmap2DTop_c::spotAnimeLoop(J2DAnmTextureSRTKey* i_anm, f32 i_step) {
+    if (i_anm) {
+        mAnmFrame += i_step;
+        if (mAnmFrame >= i_anm->getFrameMax()) {
+            mAnmFrame -= i_anm->getFrameMax();
+        }
+        i_anm->setFrame(mAnmFrame);
+    } else {
+        mAnmFrame = 0.0f;
+    }
+
+    mpTitleScreen->search(MULTI_CHAR('spot_0'))->setAnimation(i_anm);
+    mpTitleScreen->animation();
+}
+
+void dGamepad_Fmap2DTop_c::setSpotAlpha(u8 i_alpha) {
+    mpTitleScreen->search(MULTI_CHAR('spot_0'))->setAlpha(i_alpha);
+}
+
+void dGamepad_Fmap2DTop_c::setAreaNameString(u32 param_0) {
+    static const u64 farea_name[2] = {MULTI_CHAR('f_name_1'), MULTI_CHAR('f_name2')};
+    for (int i = 0; i < 2; i++) {
+        J2DTextBox* text = static_cast<J2DTextBox*>(mpTitleScreen->search(farea_name[i]));
+        if (param_0 == 0) {
+            strcpy(text->getStringPtr(), "");
+        } else {
+            dMeter2Info_getStringKanji(param_0, text->getStringPtr(), NULL);
+        }
+    }
+}
+
+void dGamepad_Fmap2DTop_c::setPoeCountString(int i_region) {
+    J2DPane* pane = mpTitleScreen->search(MULTI_CHAR('poecnt_n'));
+    J2DTextBox* text = static_cast<J2DTextBox*>(mpTitleScreen->search(MULTI_CHAR('poecnt_t')));
+    int found = 0;
+    int all = 0;
+
+    if (daNpcT_chkEvtBit(0x1c8)) {
+        dHd_getPoeCount(i_region, &found, &all);
+        if (pane != NULL) {
+            if (all > 0 && text != NULL) {
+                char buf[8];
+                sprintf(buf, "%d/%d", found, all);
+                text->setFont(mDoExt_getSubFont());
+                text->setString(buf);
+                pane->show();
+            } else {
+                pane->hide();
+            }
+        }
+    } else if (pane != NULL) {
+        pane->hide();
+    }
+}
+
+bool dGamepad_Fmap2DTop_c::checkWarpAcceptCannon() {
+        /* dSv_event_flag_c::F_0786 - Kakariko Village - Forced conversation with Shad when he sees the sky cannon */
+    if (dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[786])
+            /* dSv_event_flag_c::F_0785 - Kakariko Village - Shad leaves after attempting to warp sky cannon */
+        && !dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[785]))
+    {
+        return false;
+    }
+
+    return true;
+}
+
+bool dGamepad_Fmap2DTop_c::checkWarpAcceptRegion(int i_region) {
+    if (g_fmapHIO.mAllRegionsUnlocked) {
+        return true;
+    }
+
+    if (mpPortalBin) {
+        dMenu_Fmap_portal_data_c* portal_data = (dMenu_Fmap_portal_data_c*)mpPortalBin;
+        dMenu_Fmap_portal_data_c::data* portals = portal_data->mData;
+        for (int i = 0; i < portal_data->mCount; i++) {
+            if (i_region + 1 == portals[i].mRegionNo
+                && dComIfGs_isStageSwitch(portals[i].mStageNo, portals[i].mSwitchNo))
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+bool dGamepad_Fmap2DTop_c::checkWarpAcceptRegion4() {
+    if (dComIfGp_getNowLevel() == 4 && !checkWarpAcceptRegion(3)) {
+        return false;
+    }
+
+        /* dSv_event_flag_c::M_071 - Cutscene - [cutscene: 20] Zant appears (during Midna's desperate hour) */
+    if (dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[104])
+            /* dSv_event_flag_c::F_0250 - Cutscene - [cutscene: 21] reunion with Zelda / Midna revived (Hyrule Castle barrier appears) */
+        && !dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[250]))
+    {
+        return false;
+    }
+
+    return true;
+}
+
+bool dGamepad_Fmap2DTop_c::checkPlayerWarpAccept() {
+    if (checkWarpAcceptCannon() == FALSE) {
+        return FALSE;
+    } else if (checkWarpAcceptRegion4() == FALSE) {
+        return FALSE;
+    } else {
+        return daPy_getLinkPlayerActorClass()->checkAcceptDungeonWarpAlink(0);
+    }
 }

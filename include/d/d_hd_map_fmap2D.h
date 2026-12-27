@@ -276,4 +276,64 @@ public:
     s32 field_0x1244;
 };  // Size: 0x1254
 
+class CPaneMgrAlpha;
+class J2DAnmTextureSRTKey;
+class JKRExpHeap;
+class dMsgScrnExplain_c;
+
+// HD: the title and the name of the place over the field map of the GamePad. The members have the
+// names of dMenu_Fmap2DTop_c, but it is no entry of a draw list.
+class dGamepad_Fmap2DTop_c {
+public:
+    dGamepad_Fmap2DTop_c(JKRExpHeap*);
+    void _execute();
+    void setTitleNameString(u32);
+    void setAreaNameString(u32);
+    void setPoeCountString(int);
+    void deleteExplain();
+    void spotAnimeLoop(J2DAnmTextureSRTKey*, f32);
+    void setSpotAlpha(u8);
+    bool checkPlayerWarpAccept();
+    bool checkWarpAcceptRegion(int);
+    bool checkWarpAcceptRegion4();
+    bool checkWarpAcceptCannon();
+    void setHIO(bool);
+
+    virtual ~dGamepad_Fmap2DTop_c();
+    virtual void draw();
+
+private:
+    /* 0x00 */ JKRExpHeap* mpHeap;
+    /* 0x04 */ J2DScreen* mpTitleScreen;
+    /* 0x08 */ CPaneMgrAlphaMorf* mpTitleRoot;
+    /* 0x0C */ J2DAnmTextureSRTKey* mpTitleAnm;
+    /* 0x10 */ u8 field_0x10[4];
+    /* 0x14 */ CPaneMgrAlpha* mpArrowLAlpha[2];
+    /* 0x1C */ CPaneMgrAlpha* mpArrowRAlpha[2];
+    /* 0x24 */ u8 field_0x24[8];
+    /* 0x2C */ CPaneMgr* mpNamePane;
+    /* 0x30 */ CPaneMgr* mpSubPane;
+    /* 0x34 */ CPaneMgr* mpAnalogStick;
+    /* 0x38 */ CPaneMgr* mpDpad;
+    /* 0x3C */ u8 field_0x3c[8];
+    /* 0x44 */ dMsgScrnExplain_c* mpScrnExplain;
+    /* 0x48 */ void* mpPortalBin;
+    /* 0x4C */ f32 mAnmFrame;
+    /* 0x50 */ f32 mTransX;
+    /* 0x54 */ f32 mTransY;
+    /* 0x58 */ f32 mAlphaRate;
+    /* 0x5C */ f32 mTitlePosX;
+    /* 0x60 */ f32 mTitlePosY;
+    /* 0x64 */ f32 mTitleScale;
+    /* 0x68 */ f32 mSubTitlePosX;
+    /* 0x6C */ f32 mSubTitlePosY;
+    /* 0x70 */ f32 mSubTitleScale;
+    /* 0x74 */ f32 mAreaMovementPosX;
+    /* 0x78 */ f32 mAreaMovementPosY;
+    /* 0x7C */ f32 mAreaMovementScale;
+    /* 0x80 */ f32 mClosingPosX;
+    /* 0x84 */ f32 mClosingPosY;
+    /* 0x88 */ f32 mClosingScale;
+};  // Size: 0x90
+
 #endif /* D_D_HD_MAP_FMAP2D_H */
