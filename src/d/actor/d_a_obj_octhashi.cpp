@@ -228,7 +228,7 @@ void daObjOCTHASHI_c::SphAction2() {
             cCcD_Obj* my_obj = mColliders[idx].GetTgHitObj();
             eyePos = *mColliders[idx].GetTgHitPosP();
             def_se_set(&mSound, my_obj, 0x2a, NULL);
-            mColliders[idx].ClrTgHit();
+            mColliders[idx].dCcD_GObjInf::ClrTgHit();
         }
     }
 }
