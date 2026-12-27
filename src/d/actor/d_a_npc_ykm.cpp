@@ -1549,19 +1549,19 @@ void daNpc_ykM_c::setCollision() {
     }
 
     for (int i = 0; i < 4; i++) {
-        field_0xf94[i].ClrCoHit();
+        field_0xf94[i].dCcD_GObjInf::ClrCoHit();
     }
-    field_0xe58.ClrCoHit();
+    field_0xe58.dCcD_GObjInf::ClrCoHit();
 
     for (int i = 0; i < 4; i++) {
-        field_0xf94[i].ClrTgHit();
+        field_0xf94[i].dCcD_GObjInf::ClrTgHit();
     }
-    field_0xe58.ClrTgHit();
+    field_0xe58.dCcD_GObjInf::ClrTgHit();
 
     for (int i = 0; i < 4; i++) {
-        field_0xf94[i].ClrAtHit();
+        field_0xf94[i].dCcD_GObjInf::ClrAtHit();
     }
-    field_0xe58.ClrAtHit();
+    field_0xe58.dCcD_GObjInf::ClrAtHit();
 }
 
 int daNpc_ykM_c::drawDbgInfo() {
