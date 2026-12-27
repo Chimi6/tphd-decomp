@@ -567,11 +567,7 @@ dCamSetup_c::dCamSetup_c() {
     mDebugFlags |= (u16)0x3000;
     mpHIOChild = mDoHIO_createChild("カメラ", this);
 #endif
-#if PLATFORM_WII
-    mDebugFlags |= (u16)0x7800;
-#else
     mDebugFlags |= (u16)0x4800;
-#endif
     field_0x15c = 0.0f;
     field_0x160 = 0.0f;
     mDebugFlags |= (u16)0x800;

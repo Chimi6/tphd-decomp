@@ -64,7 +64,7 @@ dMsgScrnBoss_c::~dMsgScrnBoss_c() {
     delete mpBaseParent;
     mpBaseParent = NULL;
 
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 2; i++) {
         delete mpTm_c[i];
         mpTm_c[i] = NULL;
     }
