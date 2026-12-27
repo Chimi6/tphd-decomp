@@ -1056,6 +1056,7 @@ public:
     dComIfG_inf_c() { this->ct(); }
     ~dComIfG_inf_c() {}
     void ct();
+    void endHdTrial();  // HD
 
 #if PLATFORM_WII || PLATFORM_SHIELD
     static void createBaseCsr();

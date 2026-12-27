@@ -51,6 +51,8 @@
 
 #if PLATFORM_WII
 #include "d/d_cursor_mng.h"
+#include "d/d_hd_screen.h"
+#include "DebugAutoTest.h"
 #endif
 
 static int dScnPly_Create(scene_class*);
@@ -674,6 +676,10 @@ static int dScnPly_Draw(dScnPly_c* i_this) {
 
         dAttention_c* attention = dComIfGp_getAttention();
         attention->Draw();
+
+        if (!dComIfGp_isPauseFlag()) {
+            g_padScreen->mIsDraw = true;  // HD
+        }
     }
 
     #if DEBUG
@@ -719,6 +725,10 @@ static int dScnPly_Execute(dScnPly_c* i_this) {
         OS_REPORT("\x1b[m");
     }
     #endif
+
+    if (DebugAutoTest_IsRunning()) {  // HD
+        DebugAutoTest_Execute();
+    }
 
     BOOL comboTrig = FALSE;
 
@@ -818,6 +828,7 @@ static int dScnPly_Delete(dScnPly_c* i_this) {
     }
     #endif
 
+    g_dComIfG_gameInfo.endHdTrial();  // HD
     daSus_c::reset();
     dMpath_c::remove();
     dTres_c::remove();
@@ -872,6 +883,9 @@ static int dScnPly_Delete(dScnPly_c* i_this) {
 
     dComIfGp_setWindowNum(0);
     dComIfGd_setView(NULL);
+
+    dCsr_mng_c::onCsr();  // HD
+    dComIfG_inf_c::getBaseCsr()->onNavi();
 
     if (preLoadNo >= 0) {
         OS_REPORT("\x1b[32mプリロード解放\n\x1b[m");
@@ -1047,10 +1061,6 @@ void dScnPly_c::offReset() {
     if (field_0x1d4 != 0 && !fopOvlpM_IsPeek()) {
         mDoRst::offReset();
         mDoRst::offResetPrepare();
-        #if VERSION != VERSION_SHIELD_DEBUG
-        JUTGamePad::C3ButtonReset::sResetOccurred = false;
-        JUTGamePad::setResetCallback(mDoRst_resetCallBack, NULL);
-        #endif
         field_0x1d4 = 0;
     }
 }
@@ -1419,11 +1429,11 @@ static int phase_4(dScnPly_c* i_this) {
     dComIfGd_setViewport(NULL);
     dComIfGd_setView(NULL);
 
-    JKRExpHeap* heap = fopMsgM_createExpHeap(0xBB800, NULL);
+    JKRExpHeap* heap = fopMsgM_createExpHeap(0x8D4800, NULL);  // HD: both heaps are larger
     JUT_ASSERT(2704, heap != NULL);
     dComIfGp_setExpHeap2D(heap);
 
-    JKRExpHeap* heap2 = fopMsgM_createExpHeap(0xA800, NULL);
+    JKRExpHeap* heap2 = fopMsgM_createExpHeap(0x10000, NULL);
     JUT_ASSERT(2709, heap2 != NULL);
     dComIfGp_setMsgExpHeap(heap2);
 

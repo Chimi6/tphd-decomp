@@ -1223,6 +1223,23 @@ void dComIfG_inf_c::createBaseCsr() {
 }
 #endif
 
+// HD: leaving the Cave of Shadows gives back the life and rupees from before it
+void dComIfG_inf_c::endHdTrial() {
+    if (mpHdTrial == NULL) {
+        return;
+    }
+
+    if (mpHdTrial->mIsKeep) {
+        mpHdTrial->mIsKeep = false;
+        return;
+    }
+
+    dComIfGs_setLife(mpHdTrial->mLife);
+    dComIfGs_setRupee(mpHdTrial->mRupee);
+    delete mpHdTrial;
+    mpHdTrial = NULL;
+}
+
 GXColor g_clearColor = {0, 0, 0, 0};
 
 GXColor g_blackColor = {0, 0, 0, 255};

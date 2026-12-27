@@ -8,7 +8,8 @@ struct dHdTrial_c {
     /* 0x0 */ s64 mStartTime;
     /* 0x8 */ int mLife;   // life and rupees from before it
     /* 0xC */ int mRupee;
-    /* 0x10 */ u8 field_0x10[0xD];
+    /* 0x10 */ bool mIsKeep;  // stays through the next change of the scene
+    /* 0x11 */ u8 field_0x11[0xC];
     /* 0x1D */ s8 mWolfLockHitNum;  // the most enemies that one attack of the wolf has hit
     /* 0x1E */ u8 field_0x1e[2];
     /* 0x20 */ s16 mDamage;  // what the player has lost in it
