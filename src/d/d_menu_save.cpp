@@ -1258,7 +1258,7 @@ void dMenu_save_c::memCardErrGotoIPL() {
     field_0x21a1 = 1;
     mDoGph_gInf_c::startFadeIn(0);
     field_0x21a0 = 0;
-    mDoRst::onShutdown();
+    mDoRst::onReturnToMenu();
 }
 
 void dMenu_save_c::gameFileMakeSelInitSet() {

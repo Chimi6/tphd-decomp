@@ -37,8 +37,11 @@
 #include "m_Do/m_Do_mtx.h"
 #include "JSystem/J2DGraph/J2DAnmLoader.h"
 #include "JSystem/J2DGraph/J2DGrafContext.h"
+#include "d/d_menu_stamp.h"
 #include "d/d_menu_window.h"
 #include "JSystem/J3DGraphBase/J3DMaterial.h"
+
+bool g_menu3DModel;
 
 static dComIfG_inf_c::baseCsr_c* l_anmCsr;
 static dCsr_mng_c::csr_c* l_csr;
@@ -194,11 +197,23 @@ void dMenu_Collect2D_c::_create() {
     screenSet();
     initialize();
     setHIO(true);
+    g_menu3DModel = true;
 }
 
 void dMenu_Collect2D_c::_delete() {
     mpHeap->getTotalFreeSize();
+    g_menu3DModel = false;
     dMeter2Info_setCollectCursorPosXY(mCursorX, mCursorY);
+    if (l_bloObj != NULL) {
+        dCsr_mng_c::releaseObj(l_bloObj);
+        delete l_bloObj;
+        l_bloObj = NULL;
+    }
+    dCsr_mng_c::releaseCsr(l_csr);
+    delete l_csr;
+    l_csr = NULL;
+    delete l_anmCsr;
+    l_anmCsr = NULL;
     delete mpScreen;
     mpScreen = NULL;
     delete mpScreenIcon;
@@ -252,6 +267,11 @@ void dMenu_Collect2D_c::_delete() {
     if (mpInsectScrn) {
         delete mpInsectScrn;
         mpInsectScrn = NULL;
+        mpSubHeap->freeAll();
+    }
+    if (mpStampScrn) {
+        delete mpStampScrn;
+        mpStampScrn = NULL;
         mpSubHeap->freeAll();
     }
     mDoExt_setCurrentHeap(heap);
@@ -489,7 +509,6 @@ void dMenu_Collect2D_c::screenSet() {
         field_0x22d[0][3] = 0;
     }
     field_0x22d[2][3] = isSkillIconVisible();
-    field_0x22d[4][3] = isStampIconVisible();
     if (dComIfGs_getCollectSmell() != dItemNo_NONE_e) {
         field_0x22d[3][2] = 1;
     } else {
@@ -504,12 +523,13 @@ void dMenu_Collect2D_c::screenSet() {
     if (g_drawHIO.mLetterSelectScreen.mLetterNum > 0) {
         field_0x22d[3][3] = 1;
     } else {
-        if (dMeter2Info_getRecieveLetterNum()) {
+        if (dMeter2Info_getRecieveLetterNum() > 0) {
             field_0x22d[3][3] = 1;
         } else {
             field_0x22d[3][3] = 0;
         }
     }
+    field_0x22d[4][3] = isStampIconVisible();
     field_0x22d[0][4] = 1;
     field_0x22d[8][4] = 1;
     memset(field_0x184, 0, sizeof(field_0x184));
@@ -874,7 +894,7 @@ bool dMenu_Collect2D_c::touchMove() {
     } else if (tag == MULTI_CHAR('N_save')) {
         x = 0;
         y = 4;
-    } else if (tag == MULTI_CHAR('N_option')) {
+    } else if (tag == MULTI_CHAR('N_optio')) {
         x = 8;
         y = 4;
     } else if (tag == MULTI_CHAR('N_mset_p') && field_0x22d[8][1] != 0) {
@@ -1592,6 +1612,12 @@ void dMenu_Collect2D_c::wait_init() {
     if (mpInsectScrn != NULL) {
         delete mpInsectScrn;
         mpInsectScrn = NULL;
+        mpSubHeap->freeAll();
+    }
+
+    if (mpStampScrn != NULL) {
+        delete mpStampScrn;
+        mpStampScrn = NULL;
         mpSubHeap->freeAll();
     }
 

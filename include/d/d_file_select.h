@@ -1,6 +1,7 @@
 #ifndef D_FILE_D_FILE_SELECT_H
 #define D_FILE_D_FILE_SELECT_H
 
+#include "d/d_menu_collect.h"
 #include "d/d_hd_screen.h"
 #include "d/d_menu_stamp.h"
 #include "d/d_com_inf_game.h"
@@ -50,7 +51,10 @@ public:
     void toItem3Dpos(f32, f32, f32, cXyz*);
     void calcViewMtx(Mtx);
 
-    void drawOff() { mpModel = 0; }
+    void drawOff() {
+        g_menu3DModel = false;
+        mpModel = 0;
+    }
     void setBasePane(CPaneMgr* paneMgr) { mPaneMgr = paneMgr; }
     void setBase2Pane(J2DPane* pane) { mPane = pane; }
 

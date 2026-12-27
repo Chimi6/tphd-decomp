@@ -20,6 +20,9 @@ class dSelect_cursor_c;
 
 class dMenu_Collect2D_c;
 
+// HD: a menu shows a model, the painter leaves the effect and depth buffers out
+extern bool g_menu3DModel;
+
 // HD: look of an equipment frame, taken from one pane and given to others
 class dMenu_CollectFrame_c {
 public:
