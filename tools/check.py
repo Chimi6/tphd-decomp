@@ -659,7 +659,7 @@ class Unit:
                 if "panic" in n:  # its texts name the source file, with the path of whoever built it
                     g = f = uses = 0
                 lines.append(f"sig {at:X} {g} {f} {less} {back} {uses} " + " ".join(f"{r} {z}" for r, z in outs if z))
-        lines += [f"reads {x:X} {m:X}" for x, m in USES.items() if not m & 1]
+        lines += [f"reads {x:X} {m:X}" for x, m in USES.items()]
         lines += [f"keeps {x:X}" for x in sorted(KEEPS)]
         lines += ["writes " + x for x in WRITES]
         lines += [f"gap {x:X} {y:X}" for x, y in self.gaps]

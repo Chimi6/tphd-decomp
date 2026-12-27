@@ -164,6 +164,7 @@ struct Machine {
         for (int k = 0; k < 14; k++) { f[k] = {-7777.25 - k, -7777.25 - k}; of[k] = {}; } ctr = 0xDEADC0DE; cr[0] = cr[1] = cr[5] = cr[6] = cr[7] = 2; }
     bool builtin(const std::string& n) {
         if (n.starts_with("OS")) return true;  // a debug message
+        if (int to = n == "PSMTXCopy" ? 4 : n == "memcpy" || n == "__memcpy" || n == "memmove" || n == "memset" || n.starts_with("strc") && n != "strcmp" && n != "strchr" || n == "strncpy" ? 3 : 0; to && r[to] < 0x1000 && (to == 4 || r[5])) mend(r[to], to);
         if (n == "memcpy" || n == "__memcpy" || n == "memmove") { vector<u8> t; if (r[5] > 0x10000) { fault = "large memcpy"; return true; } for (u32 k = 0; k < r[5]; k++) t.push_back(rd8(r[4] + k)); for (u32 k = 0; k < r[5]; k++) wr8(r[3] + k, t[k]); return true; }
         if (n == "PSMTXCopy") { vector<u8> t; for (int k = 0; k < 48; k++) t.push_back(rd8(r[3] + k)); for (int k = 0; k < 48; k++) wr8(r[4] + k, t[k]); return true; }
         if (n == "memset") { if (r[5] > 0x10000) { fault = "large memset"; return true; } for (u32 k = 0; k < r[5]; k++) wr8(r[3] + k, r[4]); return true; }
@@ -247,7 +248,8 @@ struct Machine {
             u32 n = 0; while (n < 64 && rd8(from + n)) n++; bool free = true; std::map<u32, u32> words;
             for (u32 k = 0; k <= n; k++) { u32 at = (to + k) & ~3; free &= !dirty(to + k); if (!words.count(at)) words[at] = initial(at); int sh = 24 - 8 * ((to + k) & 3); words[at] = (words[at] & ~(0xFFu << sh)) | rd8(from + k) << sh; }
             if (!free) continue; w.more.clear(); for (auto [at, v] : words) { w.key = {1, at}; w.value = v; w.more.push_back({w.key, v}); } wants.push_back(w); return; } }
-    void mend(u32 a, int A) { if (a < 0x1000 && mends.empty() && !in_stack(r[A]) && og[A].whole()) { Want w; if (give(og[A], object(in.seed * 31 + og[A].a + og[A].kind), w, false, 0)) mends.push_back(w); } }
+    size_t nulls = 0;  // that many of the mends are pointers: a loop over a table can meet many of them, they are mended together
+    void mend(u32 a, int A) { if (a < 0x1000 && mends.size() == nulls && nulls < 256 && !in_stack(r[A]) && og[A].whole()) { Want w; if (give(og[A], object(in.seed * 31 + og[A].a + og[A].kind), w, false, 0)) { mends.push_back(w); nulls++; } } }
     void steer(u32 at, int bi, bool taken, bool wantbit) {
         if (!edges) return; fresh->insert({at, taken}); const bool stuck = steps > 50000 && mends.empty(); auto& wants = stuck ? mends : this->wants; if (!stuck && edges->count({at, !taken})) return;
         Cmp& c = cmp[bi >> 2]; int bit = c.mean[bi & 3]; if (!c.type || !bit) return; Want w; w.edge = {at, !taken};
@@ -480,7 +482,11 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
     for (size_t i = 0; i < std::max(a.calls.size(), b.calls.size()); i++) {
         if (i >= a.calls.size() || i >= b.calls.size() || (a.calls[i].target != b.calls[i].target)) { d.call = i; d.ta = i < a.calls.size() ? a.calls[i].target : 0; d.tb = i < b.calls.size() ? b.calls[i].target : 0; snprintf(t, 400, "call %zu goes to %08X (from %08X), ours to %08X", i, d.ta, i < a.calls.size() ? a.calls[i].at : 0, d.tb); d.text = t; return false; }
         const Call &p = a.calls[i], &q = b.calls[i]; int g, f; auto s = sigs.find(p.target); const auto rd = reads.find(p.target); const u32 uses = s != sigs.end() ? s->second.uses : rd != reads.end() ? rd->second : 0xFFFF;  // what the callee ignores may differ
-        if (s != sigs.end() && s->second.g >= 0) g = s->second.g, f = s->second.f; else if (q.hint >= 0) g = q.hint & 15, f = q.hint >> 4 & 15; else { g = 1; f = 0; weak = true; }
+        if (s != sigs.end() && s->second.g >= 0) g = s->second.g, f = s->second.f; else if (q.hint >= 0) g = q.hint & 15, f = q.hint >> 4 & 15; else if (rd != reads.end() || p.at == q.at) {  // no declaration, but its code says which registers it reads
+            g = 1; f = 0; const bool shared = p.at == q.at;  // the same code of the original calls on both sides: a register our call spoilt is a leftover, not an argument
+            for (int k = 1; k < 8; k++) if (uses >> k & 1 && p.r[k] != q.r[k] && !(shared && q.r[k] >> 16 == 0xDEAD) && p.r[k] != 0xBAD00003 + k /* never set by the original */ && !(in_stack(p.r[k]) && in_stack(q.r[k])) && !(image_at(p.r[k]) && image_at(q.r[k]) && twin(p.r[k], q.r[k], 0))) weak = true;
+            for (int k = 0; k < 8; k++) if (uses >> (8 + k) & 1 && !close(p.f[k], q.f[k]) && !(shared && q.f[k] == -7778.25 - k) && p.f[k] != -5556.5 - k) weak = true; }
+        else { g = 1; f = 0; weak = true; }
         for (size_t k = 0; k < std::min(p.stack.size(), q.stack.size()); k++) if (p.stack[k] != q.stack[k] && !(in_stack(p.stack[k]) && in_stack(q.stack[k]))) { snprintf(t, 400, "call %zu to %08X (from %08X): argument %zu on the stack is %08X, ours %08X", i, p.target, p.at, k + 8, p.stack[k], q.stack[k]); d.text = t; return false; }
         for (size_t k = 0; k < p.seen.size(); k += 4) { u32 x = 0, y = 0; for (size_t j = k; j < k + 4; j++) { const bool any = j < p.bare.size() && p.bare[j];  /* the original passes what it never set */ x = x << 8 | (j < p.seen.size() && !any ? p.seen[j] : 0); y = y << 8 | (j < q.seen.size() && !any ? q.seen[j] : 0); }
             if ((x & ~31u) == 0xBAD00000) continue;  // a register as start() left it: the original never set this part
@@ -527,7 +533,7 @@ void check(const Fn& fn, int runs, bool verbose) {
             Machine a(in, false, fn.a, fn.sa, expand), b(in, true, fn.b, fn.sb, expand); b.local = locals; b.local.erase(fn.b); std::set<u32> s1, s2; std::set<std::pair<u32, int>> f1, f2; a.edges = &ea; b.edges = &eb; a.fresh = &f1; b.fresh = &f2; a.seen = &s1; b.seen = &s2; start(a, fn); start(b, fn); b.run(fn.b); if (b.retry && bools.size() < 20000) { again--; continue; } a.ours = &b.calls; a.run(fn.a); { u64 n = a.steps + b.steps + 10000 + 200 * (a.pages.size() + b.pages.size()); work += n; if (in.mended) mending += n; }
             if (a.fault.empty() != b.fault.empty() && a.fault != "too long" && b.fault != "too long") { why = "original: " + (a.fault.empty() ? "fine" : a.fault) + "; ours: " + (b.fault.empty() ? "fine" : b.fault); goto fail; }
             Diff d; bool cut = !a.fault.empty();
-            auto repair = [&](bool solid) { for (auto* m : {&a, &b}) if (!m->mends.empty() && in.mended < 40 && mending < WORK / 2) { int k = 0; for (auto& w : m->mends) if (k++ < 1) { Input n = in; n.mutate = false; n.mended++; if (w.more.empty()) n.set[w.key] = w.value; else for (auto& [q, v] : w.more) n.set[q] = v; mended.push_front(n); } return; }
+            auto repair = [&](bool solid) { for (auto* m : {&a, &b}) if (!m->mends.empty() && in.mended < 40 && mending < WORK / 2) { Input n = in; n.mutate = false; n.mended++; size_t k = 0; for (auto& w : m->mends) if (!k++ || k <= m->nulls) { if (w.more.empty()) n.set.insert_or_assign(w.key, w.value); else for (auto& [q, v] : w.more) n.set[q] = v; } mended.push_front(n); return; }
                 if (solid && !in.solid) { Input n = in; n.solid = true; n.mutate = false; queue.push_front(n); } };
             if (a.fault == "too long" || b.fault == "too long") repair(false);
             if (cut) { skipped++; faults[a.fault]++; }
