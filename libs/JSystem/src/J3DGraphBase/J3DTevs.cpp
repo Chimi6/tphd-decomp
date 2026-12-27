@@ -368,6 +368,10 @@ J3DNBTScaleInfo const j3dDefaultNBTScaleInfo = {
     0x00, 1.0f, 1.0f, 1.0f,
 };
 
+J3DPolygonOffsetInfo const j3dDefaultPolygonOffsetInfo = {
+    0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+};
+
 static u8 j3dTexCoordTable[7623];
 
 void makeTexCoordTable() {
