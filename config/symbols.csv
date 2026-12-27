@@ -11010,3 +11010,9 @@ address,file,name
 02AD3900,src/f_op/f_op_kankyo.cpp,_ZL10fopKy_DrawPv
 100A2FF8,,_ZN7dTres_c15typeToTypeGroupE
 1017B3D4,,_ZN7dTres_c17mTypeGroupListAllE
+02A54450,,_ZN6dMdl_c6createEP12J3DModelDatatP12dKy_tevstr_c
+02A544E0,,_ZN10dMdl_mng_c6searchEP12J3DModelDatatP12dKy_tevstr_c
+1011D4D8,,_ZN10daMirror_c12m_entryModelE
+10165FB8,,_ZN11dLib_time_c10m_stopTimeE
+10122F38,,_ZN11dLib_time_c10m_diffTimeE
+10122F40,,_ZN11dLib_time_c13m_timeStoppedE
