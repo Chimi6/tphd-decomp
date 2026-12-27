@@ -8724,8 +8724,8 @@ address,file,name
 020024F4,src/d/d_hd_nfp.cpp,_ZL14getFinalResultRKN2nn6ResultE
 0200257C,src/d/d_hd_nfp.cpp,_ZL7getKindPKN2nn3nfp10CommonInfoE
 020025C0,src/d/d_hd_nfp.cpp,_ZL10isDataKindi
-020025D0,src/d/d_hd_nfp.cpp,_ZL13updateRequestj
-02002CC0,src/d/d_hd_nfp.cpp,_ZL10updateIdlev
+020025D0,,_Z20dHdNfp_updateRequestm
+02002CC0,,_Z17dHdNfp_updateIdlev
 02002D24,src/d/d_hd_nfp.cpp,_ZL10threadMainPv
 02002F9C,src/d/d_hd_nfp.cpp,_ZL11sendRequesti
 02003008,,_Z10dHdNfp_endv
@@ -8768,9 +8768,9 @@ address,file,name
 10131138,src/d/d_hd_nfp.cpp,_ZL9l_tagInfo
 1013118C,src/d/d_hd_nfp.cpp,_ZL14l_registerInfo
 10000140,src/d/d_hd_nfp.cpp,l_kindTable
-02000174,,_ZN17dHdDialogWindow_c13deletePopupsEv
+02000174,,_ZN17dHdDialogWindow_c12deletePopupsEv
 02000484,,_ZN17dHdDialogWindow_c6setAnmEi
-02000494,,_ZN17dHdDialogWindow_c10setAnmGoalEj
+02000494,,_ZN17dHdDialogWindow_c10setAnmGoalEm
 02000580,,_ZN17dHdDialogWindow_c9fadePopupEiiii
 02000690,,_ZN17dHdDialogWindow_c10swingPopupEiiiff
 02000860,,_ZN17dHdDialogWindow_c9updateAnmEv

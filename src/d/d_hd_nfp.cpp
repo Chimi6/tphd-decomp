@@ -188,19 +188,10 @@ bool dHdNfp_isSameTag(const nn::nfp::TagId& i_a, const nn::nfp::TagId& i_b) {
     return memcmp(i_a.mId, i_b.mId, size) == 0;
 }
 
-// worth another try
-static bool isRetry(const nn::Result& i_result) {
-    return i_result.isIn(nn::Result::MODULE_NFP_e, 0x9600, 0xC800);
-}
-
-static bool isNoArea(const nn::Result& i_result) {
-    return i_result.isIn(nn::Result::MODULE_NFP_e, 0x10400, 0x10900);
-}
-
 // one error for all of those that did not go away
 static nn::Result getFinalResult(const nn::Result& i_result) {
     nn::Result result = i_result;
-    if (isRetry(result)) {
+    if (result.isNfpRetry()) {
         result.mValue = dHdNfp_RESULT_RETRY_e;
     }
     return result;
@@ -224,7 +215,7 @@ static nn::Result mount() {
     do {
         result = Mount__Q2_2nn3nfpFv();
         count++;
-    } while (count < 2 && isRetry(result));
+    } while (count < 2 && result.isNfpRetry());
     return getFinalResult(result);
 }
 
@@ -234,7 +225,7 @@ static nn::Result flush() {
     do {
         result = Flush__Q2_2nn3nfpFv();
         count++;
-    } while (count < 2 && isRetry(result));
+    } while (count < 2 && result.isNfpRetry());
     return getFinalResult(result);
 }
 
@@ -252,7 +243,7 @@ static nn::Result createArea() {
     do {
         result = CreateApplicationArea__Q2_2nn3nfpFRCQ3_2nn3nfp25ApplicationAreaCreateInfo(info);
         count++;
-    } while (count < 2 && isRetry(result));
+    } while (count < 2 && result.isNfpRetry());
     result = getFinalResult(result);
     if (result.isSuccess()) {
         result = OpenApplicationArea__Q2_2nn3nfpFUi(ACCESS_ID);
@@ -314,12 +305,12 @@ static nn::Result accessTag(u32 i_request) {
     if (i_request == dHdNfp_REQUEST_WRITE_e) {
         l_status = dHdNfp_STATUS_FOUND_e;
         OSCoherencyBarrier();
-        if (isNoArea(result)) {
+        if (result.isNfpNoArea()) {
             result = createArea();
         }
     }
     if (!result.isSuccess()) {
-        if (i_request != dHdNfp_REQUEST_WRITE_e && isNoArea(result)) {
+        if (i_request != dHdNfp_REQUEST_WRITE_e && result.isNfpNoArea()) {
             // nothing on it yet is no error
             result.mValue = 0;
         }
@@ -344,7 +335,7 @@ static nn::Result accessTag(u32 i_request) {
 }
 
 // One step of a request; true: it is over.
-static bool updateRequest(u32 i_request) {
+bool dHdNfp_updateRequest(u32 i_request) {
     if (l_cancelCount == l_beginCount) {
         if (l_isDetect) {
             StopDetection__Q2_2nn3nfpFv();
@@ -394,7 +385,7 @@ static bool updateRequest(u32 i_request) {
 }
 
 // Nothing to do: only looks whether the figure was taken away.
-static void updateIdle() {
+void dHdNfp_updateIdle() {
     if (l_isPresent && OSWaitEventWithTimeout(&l_deactivateEvent, 0)) {
         l_isPresent = false;
         l_isDetect = false;
@@ -433,9 +424,9 @@ static void* threadMain(void*) {
         }
 
         if (isDone) {
-            updateIdle();
+            dHdNfp_updateIdle();
         } else if (request >= dHdNfp_REQUEST_SEARCH_e && request <= dHdNfp_REQUEST_WRITE_e) {
-            isDone = updateRequest(request);
+            isDone = dHdNfp_updateRequest(request);
         } else {
             nn::Result result = {0};
             endRequest(result);

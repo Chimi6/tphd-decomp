@@ -27,6 +27,11 @@ public:
         return getModule() == i_module && getDescription() >= i_begin && getDescription() < i_end;
     }
 
+    // the figure was moved or the like: worth another try
+    bool isNfpRetry() const { return isIn(MODULE_NFP_e, 0x9600, 0xC800); }
+    // there is no data of this game on the figure
+    bool isNfpNoArea() const { return isIn(MODULE_NFP_e, 0x10400, 0x10900); }
+
     /* 0x0 */ u32 mValue;
 };
 
