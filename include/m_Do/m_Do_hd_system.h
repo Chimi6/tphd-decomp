@@ -6,11 +6,9 @@
 #include "m_Do/m_Do_hd_fs.h"
 
 // the Wii U's event
-struct OSEvent {
+struct mDoHdEvent {
     /* 0x00 */ u8 field_0x0[0x24];
 };
-
-extern "C" void OSInitEvent(OSEvent* event, int value, int mode);
 
 // HD: parts that have to do with the Wii U's system. The names are ours.
 
@@ -65,7 +63,7 @@ private:
 
     /* 0x0000 */ FSClient mClient;
     /* 0x1700 */ FSCmdBlock mBlock;
-    /* 0x2180 */ OSEvent mEvent;
+    /* 0x2180 */ mDoHdEvent mEvent;
     /* 0x21A4 */ int field_0x21a4;
     /* 0x21A8 */ int mIsShown;        // the error code, or 1 for a text
     /* 0x21AC */ bool mIsHomeEnabled;  // the HOME menu was, before

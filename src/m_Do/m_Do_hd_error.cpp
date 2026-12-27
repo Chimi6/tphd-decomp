@@ -12,6 +12,7 @@
 #include "m_Do/m_Do_hd_system.h"
 
 extern "C" {
+void OSInitEvent(mDoHdEvent* i_event, int i_value, int i_mode);
 void GX2SetContextState(void* i_state);
 void IMEnableDim();
 BOOL OSIsHomeButtonMenuEnabled();
