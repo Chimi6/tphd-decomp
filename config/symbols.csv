@@ -16073,3 +16073,5 @@ address,file,name
 0249B3FC,,_ZN18daBaseNpc_path_cC1Ev
 0249B158,,_ZN18daBaseNpc_acMngr_cC1Ev
 02711164,,_ZN11FlagCloth_cC1Ev
+0270F14C,src/d/actor/d_a_obj_flag.cpp,_ZN11daObjFlag_c10createHeapEv
+0270F1A8,src/d/actor/d_a_obj_flag.cpp,_ZL15createSolidHeapP10fopAc_ac_c
