@@ -637,9 +637,9 @@ bool dCamera_c::fixedFrameEvCamera() {
 bool dCamera_c::stokerEvCamera() {
     StokerData* stoker_p = (StokerData*)mWork;
     if (mCurCamStyleTimer == 0) {
-        cXyz unused_0, unused_1;
-        getEvXyzData(&stoker_p->field_0x4, "EyeGap", cXyz::Zero);
-        getEvXyzData(&stoker_p->field_0x10, "CtrGap", cXyz::Zero);
+        const cXyz zero(cXyz::Zero);
+        getEvXyzData(&stoker_p->field_0x4, "EyeGap", zero);
+        getEvXyzData(&stoker_p->field_0x10, "CtrGap", zero);
         getEvFloatData(&stoker_p->field_0x20, "EyeCus", 1.0f);
         getEvFloatData(&stoker_p->field_0x1c, "CtrCus", 1.0f);
         getEvFloatData(&stoker_p->field_0x24, "Fovy", mFovy);
@@ -3305,13 +3305,15 @@ bool dCamera_c::possessedEvCamera() {
             getEvIntData(&possessed->mBlure, "Blure", 0);
 
             if (possessed->mType == 0) {
-                possessed->field_0x28.Val(possessed->mRadius, possessed->mLatitude, possessed->mLongitude + directionOf(possessed->mTargetActor));
+                cSAngle longitude = possessed->mLongitude + directionOf(possessed->mTargetActor);
+                possessed->field_0x28.Val(possessed->mRadius, possessed->mLatitude, longitude);
                 pushInfo(&mSavedViewStack[1], 2);
                 mSavedViewStack[1].field_0x1e = 2;
             } else {
                 mViewCache.mCenter = eyePos(possessed->mTargetActor);
                 possessed->field_0x28.Val(mSavedViewStack[1].mEye - mSavedViewStack[1].mCenter);
-                mViewCache.mDirection.Val(possessed->mRadius, possessed->mLatitude, possessed->mLongitude + directionOf(possessed->mTargetActor));
+                cSAngle longitude = possessed->mLongitude + directionOf(possessed->mTargetActor);
+                mViewCache.mDirection.Val(possessed->mRadius, possessed->mLatitude, longitude);
                 mViewCache.mEye = mViewCache.mCenter + mViewCache.mDirection.Xyz();
                 mViewCache.mFovy = possessed->mFovy;
             }
@@ -3840,7 +3842,9 @@ bool dCamera_c::hintTalkEvCamera() {
         spe4.y += hintTalk->mCtrGapY;
         hintTalk->mDirection.R(hintTalk->mRadius);
 
-        f32 local_b0[10] = { 40.0f, 60.0f, 25.0f, 50.0f, 75.0f, 35.0f, 15.0f, 90.0f, 110.0f, 140.0f };
+        // HD: the loop below tries 12 angles with a table of 10. The original reads on into what is left of
+        // the offset that attentionPos() has added, so the last two are 0 and mAttentionOffsetY.
+        f32 local_b0[12] = { 40.0f, 60.0f, 25.0f, 50.0f, 75.0f, 35.0f, 15.0f, 90.0f, 110.0f, 140.0f, 0.0f, mAttentionOffsetY };
         f32 fVar1;
         if ((mFrameCounter & 16) != 0) {
             fVar1 = local_b0[0];
