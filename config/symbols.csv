@@ -8056,3 +8056,16 @@ address,file,name
 02B0A074,,_ZN11JASDspTable11setTable280EPv
 02B09E80,,_ZN11JASDspTable11setTable300EPv
 02B09E8C,,_ZN11JASDspTable11setTable380EPv
+028C7648,,_ZN15dBgS_LinkLinChkD2Ev
+028C76D8,,_ZN15dBgS_BombLinChkD2Ev
+028C7768,,_ZN16dBgS_ArrowLinChkD2Ev
+028C77F8,,_ZN20dBgS_BoomerangLinChkD2Ev
+028C7888,,_ZN15dBgS_RopeLinChkD2Ev
+028C7918,,_ZN16dBgS_HorseLinChkD2Ev
+02BEC12C,,_ZN11cBgS_LinChkC2Ev
+02BEC0A4,,_ZN11cBgS_LinChk2ctEv
+028C7AE0,,_ZN21dBgS_CamLinChk_NorWtrC2Ev
+028C76D8,src/d/d_bg_s_lin_chk.cpp,_ZN15dBgS_BombLinChkD0Ev
+028C77F8,src/d/d_bg_s_lin_chk.cpp,_ZN20dBgS_BoomerangLinChkD0Ev
+028C7888,src/d/d_bg_s_lin_chk.cpp,_ZN15dBgS_RopeLinChkD0Ev
+028C7918,src/d/d_bg_s_lin_chk.cpp,_ZN16dBgS_HorseLinChkD0Ev
