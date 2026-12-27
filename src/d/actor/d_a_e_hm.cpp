@@ -1168,7 +1168,7 @@ void daE_HM_c::Obj_Damage() {
 void daE_HM_c::ActionMode() {
 
     s16 angleY = current.angle.y;
-    if (field_0x5d4 != 5) {
+    if (field_0x5d4 != 5 && dComIfG_getHdTrial() == NULL) {
         mSound.startCreatureSoundLevel(Z2SE_EN_HM_FIRE, 0, -1);
     }
     if (field_0x5d4 != 1) {

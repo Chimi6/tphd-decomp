@@ -78,6 +78,11 @@ int daDitem_c::CreateInit() {
         scale.setall(0.0f);
     }
 
+    // HD: this item of HD alone is shown a little smaller
+    if (m_itemNo == dItemNo_NOENTRY_232_e) {
+        mMaxScale = 0.75f;
+    }
+
     mSound.init(&current.pos, 1);
     set_mtx();
     return 1;
@@ -136,7 +141,7 @@ void daDitem_c::actionStart() {
             dComIfGp_particle_set(0xC14, &field_0x99c, NULL, &scale, 0xFF, &field_0x96c, -1, NULL, NULL, NULL);
         }
 
-        if (m_itemNo == dItemNo_WALLET_LV3_e && field_0x96c.getEmitter() == NULL) {
+        if ((m_itemNo == dItemNo_WALLET_LV3_e || m_itemNo == dItemNo_NOENTRY_218_e) && field_0x96c.getEmitter() == NULL) {
             cXyz scale(1.2f, 1.2f, 1.2f);
             dComIfGp_particle_set(0xC14, &field_0x99c, NULL, &scale, 0xFF, &field_0x96c, -1, NULL, NULL, NULL);
         }
@@ -448,7 +453,7 @@ int daDitem_c::Delete() {
         field_0x980.remove();
     }
 
-    if (m_itemNo == dItemNo_ORANGE_RUPEE_e || m_itemNo == dItemNo_SILVER_RUPEE_e || m_itemNo == dItemNo_WALLET_LV3_e || m_itemNo == dItemNo_FAIRY_DROP_e || m_itemNo == dItemNo_DROP_BOTTLE_e || m_itemNo == dItemNo_CHUCHU_RARE_e) {
+    if (m_itemNo == dItemNo_ORANGE_RUPEE_e || m_itemNo == dItemNo_SILVER_RUPEE_e || m_itemNo == dItemNo_WALLET_LV3_e || m_itemNo == dItemNo_NOENTRY_218_e || m_itemNo == dItemNo_FAIRY_DROP_e || m_itemNo == dItemNo_DROP_BOTTLE_e || m_itemNo == dItemNo_CHUCHU_RARE_e) {
         field_0x96c.remove();
     }
 
@@ -527,7 +532,7 @@ int daDitem_c::execute() {
     if (m_itemNo == dItemNo_ORANGE_RUPEE_e || m_itemNo == dItemNo_SILVER_RUPEE_e) {
         field_0x99c = current.pos;
         field_0x99c.y += 10.0f;
-    } else if (m_itemNo == dItemNo_WALLET_LV3_e || m_itemNo == dItemNo_CHUCHU_RARE_e) {
+    } else if (m_itemNo == dItemNo_WALLET_LV3_e || m_itemNo == dItemNo_NOENTRY_218_e || m_itemNo == dItemNo_CHUCHU_RARE_e) {
         field_0x99c = current.pos;
         field_0x99c.y += 15.0f;
     } else if (m_itemNo == dItemNo_FAIRY_DROP_e || m_itemNo == dItemNo_DROP_BOTTLE_e) {
