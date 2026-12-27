@@ -7,6 +7,8 @@
 #include "d/d_msg_flow.h"
 #include "d/d_hd_los.h"
 #include "f_op/f_op_camera_mng.h"
+#include "JSystem/JKernel/JKRExpHeap.h"
+#include "m_Do/m_Do_ext.h"
 #include "m_Do/m_Do_graphic.h"
 #include "d/actor/d_a_movie_player.h"
 #include "JSystem/JGadget/pointer.h"
@@ -267,6 +269,8 @@ f32 dDemo_c::m_rotationY;
 u32 dDemo_c::m_frameNoMsg;
 
 s32 dDemo_c::m_mode;
+
+int dDemo_c::m_staffRollFrame;
 
 u32 dDemo_c::m_status;
 
@@ -1111,6 +1115,25 @@ void dDemo_c::branch() {
     JUT_ASSERT(2007, rt);
 }
 
+extern "C" {
+/* HD: files that are read ahead of time, and forgetting all of them */
+void DVDHD_preload(const char* i_path, BOOL i_clear);
+void DVDHD_clearPreload();
+}
+
+/* HD: 1 = the message "no controller" stays away, 2 = until a controller answers again */
+extern int g_dHdPadCheckOff;
+
+/* HD: when the program started */
+static OSTime l_startTime = OSGetTime();
+
+/* HD: how many movies have been started */
+static int l_movieCount;
+
+static bool isStage(const char* i_name) {
+    return strcmp(dComIfGp_getStartStageName(), i_name) == 0;
+}
+
 int dDemo_c::update() {
     JUT_ASSERT(2064, m_system != NULL);
 
@@ -1122,8 +1145,61 @@ int dDemo_c::update() {
             m_branchData = NULL;
             return 1;
         }
-    } else if (isStatus(1)) {
-        OS_REPORT(">>>>>>>>>>>>>>>>>>>>>>>>>>>> Movie Start Wait !\n");
+    }
+
+    // HD: the staff roll, first the fade, then the texts by time
+    if (m_mode == 3) {
+        if (!mDoGph_gInf_c::isFade()) {
+            Z2GetAudioMgr()->bgmStreamPrepare(0x2000081);
+            mDoGph_gInf_c::fadeOut(0.1f, g_blackColor);
+        } else if (!(mDoGph_gInf_c::getFadeRate() < 1.0f) && m_staffRollFrame > 60) {
+            m_mode = 4;
+            Z2GetAudioMgr()->bgmStreamPlay();
+            dMsgObject_getMsgObjectClass()->setStaffRollFlagLocal(1);
+            m_staffRollFrame = 0;
+            return 1;
+        }
+
+        m_staffRollFrame++;
+        return 1;
+    }
+
+    if (m_mode == 4) {
+        if (m_staffRollFrame == 0) {
+            dMsgObject_getMsgObjectClass()->setStaffRollFlagLocal(1);
+            dMsgObject_setDemoMessage(0x1366);
+        } else if (m_staffRollFrame == 3300) {
+            dMsgObject_getMsgObjectClass()->setStaffRollFlagLocal(0);
+        } else if (m_staffRollFrame == 3360) {
+            dMsgObject_setDemoMessage(0x1367);
+        } else if (m_staffRollFrame >= 3474) {
+            Z2GetAudioMgr()->bgmStop(10, 0);
+            m_mode = 2;
+        }
+
+        m_staffRollFrame++;
+        return 1;
+    }
+
+    if (isStatus(1)) {
+        OSReport(">>>>>>>>>>>>>>>>>>>>>>>>>>>> Movie Start Wait !\n");
+        l_movieCount++;
+        OSReport(">>>>>>>>>>>>>>>>>>>>>>>>>>>> Iteration = %u\n", l_movieCount);
+        u32 seconds = OSTicksToSeconds(OSGetTime() - l_startTime);
+        OSReport(">>>>>>>>>>>>>>>>>>>>>>>>>>>> RunTime = %02ud:%02uh:%02um:%02us\n", seconds / 86400,
+                 seconds / 3600 % 24, seconds / 60 % 60, seconds % 60);
+
+        JKRHeap* heap = mDoExt_getGameHeap();
+        OSReport("gameHeap:    %08x free of %08x\n", mDoExt_getGameHeap()->getTotalFreeSize(), heap->getHeapSize());
+        heap = mDoExt_getZeldaHeap();
+        OSReport("zeldaHeap:   %08x free of %08x\n", mDoExt_getZeldaHeap()->getTotalFreeSize(), heap->getHeapSize());
+        heap = mDoExt_getCommandHeap();
+        OSReport("commandHeap: %08x free of %08x\n", mDoExt_getCommandHeap()->getTotalFreeSize(), heap->getHeapSize());
+        heap = mDoExt_getArchiveHeap();
+        OSReport("archiveHeap: %08x free of %08x\n", mDoExt_getArchiveHeap()->getTotalFreeSize(), heap->getHeapSize());
+        heap = mDoExt_getJ2dHeap();
+        OSReport("j2dHeap:     %08x free of %08x\n", mDoExt_getJ2dHeap()->getTotalFreeSize(), heap->getHeapSize());
+
         daMP_c::daMP_c_THPPlayerPlay();
         if (isStatus(1)) {
             return 1;
@@ -1137,11 +1213,66 @@ int dDemo_c::update() {
             m_frameNoMsg++;
         }
     } else {
-        m_mode = 2;
+        if (dComIfG_play_c::getLayerNo(0) == 9 && isStage("R_SP301")) {
+            DVDHD_clearPreload();
+            m_mode = 3;
+            m_staffRollFrame = 0;
+        } else {
+            m_mode = 2;
+        }
+
+        if ((dComIfG_play_c::getLayerNo(0) == 10 && dComIfGp_getStartStageRoomNo() == 0 && isStage("D_MN09C")) ||
+            (dComIfG_play_c::getLayerNo(0) == 13 && dComIfGp_getStartStageRoomNo() == 4 && isStage("F_SP125")))
+        {
+            g_dHdPadCheckOff = 1;
+        }
     }
 
     if (m_branchData != NULL) {
         branch();
+    }
+
+    // HD: the files of the scenes that follow are read while the ending runs
+    if (m_frame == 100 && dComIfG_play_c::getLayerNo(0) == 13 && dComIfGp_getStartStageRoomNo() == 4 &&
+        isStage("F_SP125"))
+    {
+        DVDHD_preload("AudioRes/Stream/demo30_02.ast", TRUE);
+    } else if (m_frame == 100 && dComIfG_play_c::getLayerNo(0) == 6 && dComIfGp_getStartStageRoomNo() == 0 &&
+               isStage("F_SP109"))
+    {
+        DVDHD_clearPreload();
+    }
+
+    if (m_frame == 100 && dComIfG_play_c::getLayerNo(0) == 10 && dComIfGp_getStartStageRoomNo() == 0 &&
+        isStage("F_SP116"))
+    {
+        DVDHD_preload("res/Stage/F_SP121/STG_00.arc", TRUE);
+        DVDHD_preload("res/Stage/F_SP121/STG_00.pack", FALSE);
+        DVDHD_preload("res/Stage/F_SP121/R06_00.arc", FALSE);
+        DVDHD_preload("res/Stage/F_SP121/R06_00.pack", FALSE);
+        DVDHD_preload("res/Stage/F_SP121/R01_00.arc", FALSE);
+        DVDHD_preload("res/Stage/F_SP121/R01_00.pack", FALSE);
+        DVDHD_preload("res/Stage/F_SP121/R15_00.arc", FALSE);
+        DVDHD_preload("res/Stage/F_SP121/R15_00.pack", FALSE);
+        DVDHD_preload("res/Object/Demo31_06.arc", FALSE);
+        DVDHD_preload("res/Object/Demo31_06.pack", FALSE);
+    } else if (m_frame == 100 && dComIfG_play_c::getLayerNo(0) == 10 && dComIfGp_getStartStageRoomNo() == 6 &&
+               isStage("F_SP121"))
+    {
+        DVDHD_clearPreload();
+    }
+
+    // HD: Ganondorf's voice fades with the picture
+    if (dComIfG_play_c::getLayerNo(0) == 10 && dComIfGp_getStartStageRoomNo() == 0 && isStage("D_MN09C") &&
+        getFrame() > 1000 && mDoGph_gInf_c::getFadeRate() > 0.05f)
+    {
+        Z2GetSoundMgr()->multiVolumeSoundID(Z2SE_D29V_GANON_STANDUP, 0.95f);
+    }
+
+    if (dComIfG_play_c::getLayerNo(0) == 10 && dComIfGp_getStartStageRoomNo() == 0 && isStage("F_SP103") &&
+        m_frame == 450 && dComIfGs_staffroll_next_go_check() == 0)
+    {
+        mDoGph_gInf_c::fadeOut(0.1f, g_blackColor);
     }
 
     if (dComIfGs_staffroll_next_go_check() != 0) {
@@ -1149,19 +1280,25 @@ int dDemo_c::update() {
 
         if (dComIfGs_staffroll_next_go_check() > 10) {
             env_light->staffroll_next_timer = 0;
-            m_mode = 2;
+
+            if (dComIfG_play_c::getLayerNo(0) == 11 && dComIfGp_getStartStageRoomNo() == 0 &&
+                isStage("F_SP124"))
+            {
+                g_dHdPadCheckOff = 2;
+            }
+
+            if (dComIfG_play_c::getLayerNo(0) == 9 && isStage("R_SP301")) {
+                m_mode = 3;
+            } else {
+                m_mode = 2;
+            }
         } else {
-            if (dComIfGs_staffroll_next_go_check() == 1) {
+            if (dComIfGs_staffroll_next_go_check() == 1 && !mDoGph_gInf_c::isFade()) {
                 mDoGph_gInf_c::fadeOut(0.1f, g_blackColor);
             }
             env_light->staffroll_next_timer++;
         }
     }
-
-#if DEBUG
-    dDbVw_Report(480, 30, "Frame %d", m_frame);
-    dDbVw_Report(480, 40, "NoMSg %d", m_frameNoMsg);
-#endif
 
     return 1;
 }

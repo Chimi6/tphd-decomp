@@ -7278,3 +7278,17 @@ address,file,name
 02BFA0A0,,_Z13GFSetGenMode2hhhh11_GXCullMode
 02BFA110,,_Z17GFSetChanAmbColor12_GXChannelID8_GXColor
 0247C83C,,_ZL21daMirror_c_createHeapP10fopAc_ac_c
+02BD49A4,,DVDHD_preload
+02BD41A4,,DVDHD_clearPreload
+1011DB64,,g_dHdPadCheckOff
+1011D59C,,_ZN7dDemo_c16m_staffRollFrameE
+1011D544,src/d/d_demo.cpp,_ZL12l_movieCount
+10163F90,src/d/d_demo.cpp,_ZL11l_startTime
+0290FF64,,_ZN14dDemo_object_cC2Ev
+0290D11C,,_ZN6daMP_c20daMP_c_THPPlayerPlayEv
+0290A01C,,_Z32dComIfGs_staffroll_next_go_checkv
+02C2A398,,_ZN10Z2SoundMgr18multiVolumeSoundIDE10JAISoundIDf
+1011D5A4,,_ZN7dDemo_c12m_branchDataE
+1011D588,,_ZN7dDemo_c7m_frameE
+1011D594,,_ZN7dDemo_c12m_frameNoMsgE
+1011D5A0,,_ZN7dDemo_c8m_statusE
