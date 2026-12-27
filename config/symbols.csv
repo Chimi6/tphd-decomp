@@ -16226,3 +16226,12 @@ address,file,name
 10164160,src/d/d_hd_map_fmap2D.cpp,_ZL11l_mapCursor
 0295B4B0,,_ZN21dGamepad_Fmap2DBack_c27getMapScissorAreaCenterPosXEv
 0295B50C,,_ZN21dGamepad_Fmap2DBack_c27getMapScissorAreaCenterPosYEv
+029043E0,,_ZN15dChain_packet_cD1Ev
+02904460,,_ZN15dChain_packet_c4drawEv
+1008B284,,_ZTV15dChain_packet_c
+1011D3EC,,_ZN15dChain_packet_c7m_usersE
+1011D1C0,src/d/d_chain_packet.cpp,l_chainPos
+1011D250,src/d/d_chain_packet.cpp,l_chainTexCoord
+1011D340,src/d/d_chain_packet.cpp,l_chainMatDL
+1011D2C0,src/d/d_chain_packet.cpp,l_chainDL
+026B8B20,,_Z23dChain_getDirectionQuatP10QuaternionPK4cXyz
