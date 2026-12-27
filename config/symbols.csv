@@ -5896,7 +5896,6 @@ address,file,name
 02AF9174,,_ZN18mDoHdErrorViewer_c4moveEv
 02AF9120,,_ZN18mDoHdErrorViewer_c6drawTVEv
 02AF9148,,_ZN18mDoHdErrorViewer_c7drawPadEv
-1012B3C1,,g_isOneBuffer
 1012B328,src/m_Do/m_Do_graphic.cpp,_ZL15l_isDepthCopied
 02AE9550,src/m_Do/m_Do_graphic.cpp,_ZL14drawDepthFirstP10view_classP15view_port_class
 02AE9AA8,src/m_Do/m_Do_graphic.cpp,_ZL18drawInvisibleAlphav
@@ -5982,3 +5981,19 @@ address,file,name
 10123240,,_ZZN17dMenu_Collect3D_c17createMirrorModelEvE8bck_name
 10123250,,_ZZN17dMenu_Collect3D_c17createMirrorModelEvE8brk_name
 101672FC,src/d/d_menu_window.cpp,_ZL11l_bgmVolume
+1012B35C,,_ZN13mDoGph_gInf_c12mZbufferTimgE
+1012B360,,_ZN13mDoGph_gInf_c11mZbufferTexE
+10182AF0,,_ZN13mDoGph_gInf_c14mZbufferTexObjE
+1012B32C,src/m_Do/m_Do_graphic.cpp,_ZZL10drawDepth2P10view_classP15view_port_classiE11l_tevColor0
+100C4360,src/m_Do/m_Do_graphic.cpp,_ZL16l_screenTexScale
+02B12830,,_ZN10JFWDisplayC1EP7JKRHeapN6JUTXfb10EXfbNumberEb
+02B128C4,,_ZN10JFWDisplay13createManagerEPK16_GXRenderModeObjP7JKRHeapN6JUTXfb10EXfbNumberEb
+02B12580,,_ZN10JFWDisplay15ctor_subroutineEb
+1012C484,,_ZN6JUTXfb8sManagerE
+02BD9FE8,,GXGetProjectionv
+02BD9F9C,,GXGetViewportv
+02BDC74C,,GXProject
+02B41D04,,_ZN8J2DPrint9setBufferEm
+02B9F3D4,,_ZN8JUTFaderC1EiiiiN8JUtility6TColorE
+02AEC870,,_ZN13mDoGph_gInf_c7offWideEv
+02AEC8A0,,_ZN13mDoGph_gInf_c6onWideEv

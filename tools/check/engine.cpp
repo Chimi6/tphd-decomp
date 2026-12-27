@@ -455,6 +455,7 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
         if (s != sigs.end() && s->second.g >= 0) g = s->second.g, f = s->second.f; else if (q.hint >= 0) g = q.hint & 15, f = q.hint >> 4 & 15; else { g = 1; f = 0; weak = true; }
         for (size_t k = 0; k < std::min(p.stack.size(), q.stack.size()); k++) if (p.stack[k] != q.stack[k] && !(in_stack(p.stack[k]) && in_stack(q.stack[k]))) { snprintf(t, 400, "call %zu to %08X (from %08X): argument %zu on the stack is %08X, ours %08X", i, p.target, p.at, k + 8, p.stack[k], q.stack[k]); d.text = t; return false; }
         for (size_t k = 0; k < p.seen.size(); k += 4) { u32 x = 0, y = 0; for (size_t j = k; j < k + 4; j++) { x = x << 8 | (j < p.seen.size() ? p.seen[j] : 0); y = y << 8 | (j < q.seen.size() ? q.seen[j] : 0); }
+            if ((x & ~31u) == 0xBAD00000) continue;  // a register as start() left it: the original never set this part
             if (!same(x, y, approx) && !(x >= 0x10000000 && x < 0x10300000 && twin(x, y, 0))) { snprintf(t, 400, "call %zu to %08X (from %08X): passes a struct with %08X at byte %zu, ours %08X", i, p.target, p.at, x, k, y); d.text = t; return false; } }
         for (int k = 0; k < std::min(g, 8); k++) if (uses >> k & 1 && !(s == sigs.end() && q.hint >= 0 && k & 1 && q.hint >> (12 + k / 2) & 1) && p.r[k] != q.r[k] && !(in_stack(p.r[k]) && in_stack(q.r[k]))) {
             u32 x = p.r[k], y = q.r[k]; const Image *ix = image_at(x), *iy = image_at(y); bool eq = false;

@@ -29,6 +29,7 @@
 #include "m_Do/m_Do_graphic.h"
 #include "m_Do/m_Do_hd_system.h"
 #include "m_Do/m_Do_gx2.h"
+#include "d/d_menu_collect.h"
 #include "d/d_map_gx.h"
 #include "d/d_hd_screen.h"
 #include "m_Do/m_Do_machine.h"
@@ -700,19 +701,17 @@ void mDoGph_gInf_c::setTvSize() {
 #if PLATFORM_WII 
 inline
 #endif
+// HD: the 2D pictures are made for the wide screen, so it is the narrow one that needs the other layout
 void mDoGph_gInf_c::onWide() {
     mWide = TRUE;
     setTvSize();
-    dMeter2Info_onWide2D();
+    dMeter2Info_offWide2D();
 }
 
-#if PLATFORM_WII 
-inline
-#endif
 void mDoGph_gInf_c::offWide() {
     mWide = FALSE;
     setTvSize();
-    dMeter2Info_offWide2D();
+    dMeter2Info_onWide2D();
 }
 
 void mDoGph_gInf_c::onWideZoom() {
@@ -933,14 +932,81 @@ int mDoGph_AfterOfDraw() {
     return 1;
 }
 
+// HD: the weights of one half of a blur (a Gauss curve); both halves, which share the middle, add up to 1
+static void calcBlurWeights(f32* o_weights, int i_num, f32 i_size) {
+    f32 sum = 0.0f;
+    for (int i = 0; i < i_num; i++) {
+        f32 root = sqrtf(6.2831855f);
+        o_weights[i] = (f32)exp((f32)(i * i) / (-2.0f * i_size * i_size)) / (root * i_size);
+        sum += o_weights[i];
+    }
+
+    f32 rate = 1.0f / (sum + sum - o_weights[0]);
+    for (int i = 0; i < i_num; i++) {
+        o_weights[i] *= rate;
+    }
+}
+
+// HD: the triangle that covers the screen, and the one for the mirrored picture
+static const f32 l_screenTexScale[2][4] = {{0.5f, -0.5f, 0.5f, 0.5f}, {-0.5f, -0.5f, 0.5f, 0.5f}};
+
+// HD: for drawing into the pictures of half the size
+static void initHalfBuffer(GX2ColorBuffer* i_buffer) {
+    i_buffer->surface.use = GX2_SURFACE_USE_TEXTURE | GX2_SURFACE_USE_COLOR_BUFFER;
+    i_buffer->viewMip = 0;
+    i_buffer->viewFirstSlice = 0;
+    i_buffer->viewNumSlices = 1;
+    i_buffer->aaBuffer = NULL;
+    i_buffer->aaSize = 0;
+}
+
+static void setHalfBuffer(GX2ColorBuffer* i_buffer, int i_no) {
+    i_buffer->surface = GXHD_getTexture(&l_halfBufferObj[i_no])->surface;
+    GX2InitColorBufferRegs(i_buffer);
+    GX2SetColorBuffer(i_buffer, 0);
+}
+
+static void setHalfViewport() {
+    GX2SetViewport(0.0f, 0.0f, HALF_BUFFER_WIDTH, HALF_BUFFER_HEIGHT, 0.0f, 1.0f);
+    GX2SetScissor(0, 0, HALF_BUFFER_WIDTH, HALF_BUFFER_HEIGHT);
+}
+
+static void drawHalfBuffer(GX2ColorBuffer* i_buffer) {
+    GX2DrawEx(GX2_PRIMITIVE_TRIANGLES, 3, 0, 1);
+    GXHD_countDraw(8);
+    GX2Invalidate(GX2_INVALIDATE_COLOR_BUFFER, i_buffer->surface.image, i_buffer->surface.imageSize);
+    GX2Invalidate(GX2_INVALIDATE_TEXTURE, i_buffer->surface.image, i_buffer->surface.imageSize);
+}
+
+// HD: blurs a picture from left to right, into the I_DST-th picture of half the size
+static void blurAcross(GX2ColorBuffer* i_buffer, GXTexObj* i_texture, GX2Sampler* i_sampler, f32 i_size, int i_dst) {
+    f32 weights[20];
+    GXHD_setShader(GXHD_getCopyShader(GXHD_copyShaders, 4));
+    calcBlurWeights(weights, 20, (i_size >= 1.0f ? 1.0f : i_size) * 20.0f * 0.5f);
+    GX2SetPixelUniformReg(0, 20, weights);
+    GX2SetPixelTexture(GXHD_getTexture(i_texture), 0);
+    GX2SetPixelSampler(i_sampler, 0);
+    setHalfBuffer(i_buffer, i_dst);
+    setHalfViewport();
+    drawHalfBuffer(i_buffer);
+}
+
+// HD: blurs the I_SRC-th one from top to bottom, into the other one
+static void blurDown(GX2ColorBuffer* i_buffer, GX2Sampler* i_sampler, f32 i_size, int i_src) {
+    f32 weights[12];
+    GXHD_setShader(GXHD_getCopyShader(GXHD_copyShaders, 5));
+    calcBlurWeights(weights, 12, (i_size >= 1.0f ? 1.0f : i_size) * 12.0f * 0.5f);
+    GX2SetPixelUniformReg(0, 12, weights);
+    GX2SetPixelTexture(GXHD_getTexture(&l_halfBufferObj[i_src]), 0);
+    GX2SetPixelSampler(i_sampler, 0);
+    setHalfBuffer(i_buffer, i_src ^ 1);
+    drawHalfBuffer(i_buffer);
+}
+
 static void drawDepth2(view_class* param_0, view_port_class* param_1, int param_2) {
     static GXColorS10 l_tevColor0 = {0, 0, 0, 0};
 
     if (daPy_getLinkPlayerActorClass() != NULL) {
-        u8 sp8 = 1;
-        #if DEBUG
-        if (g_envHIO.mOther.mDepthOfField)
-        #endif
         {
             if (mDoGph_gInf_c::isAutoForcus()) {
                 f32 sp4C[7];
@@ -953,9 +1019,6 @@ static void drawDepth2(view_class* param_0, view_port_class* param_1, int param_
                 GXProject(param_0->lookat.center.x, param_0->lookat.center.y,
                         param_0->lookat.center.z, param_0->viewMtx, sp4C, sp34, &sp1C, &sp18,
                         &sp14);
-                
-                param_2 = (0xFF0000 - (int)(16777215.0f * sp14)) >> 8;
-                param_2 = cLib_minMaxLimit<int>(param_2, -0x400, 0);
             }
 
             fopAc_ac_c* player_p = dComIfGp_getPlayer(0);
@@ -982,12 +1045,6 @@ static void drawDepth2(view_class* param_0, view_port_class* param_1, int param_
                         fopAcM_SearchByID(daPy_getLinkPlayerActorClass()->getAtnActorID());
 
                     if (atn_actor != NULL) {
-                        cXyz sp28;
-                        sp28 = atn_actor->eyePos;
-                        if (std::fabs(sp28.y - camera_p->view.lookat.eye.y) < 400.0f) {
-                            sp28.y = camera_p->view.lookat.eye.y;
-                        }
-
                         var_f29 = atn_actor->current.pos.abs(camera_p->view.lookat.eye);
                         var_f31 = var_f29 / ((SREG_F(2) + 280.0f) * var_f30);
                         var_f31 -= 0.8f;
@@ -1022,48 +1079,30 @@ static void drawDepth2(view_class* param_0, view_port_class* param_1, int param_
             s16 x_orig = (int)param_1->x_orig & ~7;
             s16 y_orig = (int)param_1->y_orig & ~7;
             s16 y_orig_pos = y_orig < 0 ? 0 : y_orig;
-
             s16 width = (int)param_1->width & ~7;
             s16 height = (int)param_1->height & ~7;
 
+            // HD: the pictures know their size
+            ResTIMG* z_timg = mDoGph_gInf_c::getZbufferTimg();
+            ResTIMG* frame_timg = mDoGph_gInf_c::getFrameBufferTimg();
             void* zBufferTex = (void*)mDoGph_gInf_c::getZbufferTex();
             void* frameBufferTex = (void*)mDoGph_gInf_c::getFrameBufferTex();
-
-            if (y_orig < 0) {
-                height += y_orig;
-                y_orig = -y_orig >> 1;
-                zBufferTex =
-                    (char*)zBufferTex + GXGetTexBufferSize(FB_WIDTH / 2, y_orig, GX_TF_IA8, GX_FALSE, 0);
-                frameBufferTex =
-                    (char*)frameBufferTex +
-                    GXGetTexBufferSize(FB_WIDTH / 2, y_orig, mDoGph_gInf_c::getFrameBufferTimg()->format,
-                                    GX_FALSE, 0);
-            }
-
-            u16 halfWidth = width >> 1;
-            u16 halfHeight = height >> 1;
-            GXRenderModeObj* sp24 = JUTGetVideoManager()->getRenderMode();
-            GXSetCopyFilter(GX_FALSE, NULL, GX_TRUE, sp24->vfilter);
             GXSetTexCopySrc(x_orig, y_orig_pos, width, height);
-            GXSetTexCopyDst(halfWidth, halfHeight, GX_TF_Z16, GX_TRUE);
+            GXSetTexCopyDst(z_timg->width, z_timg->height, GX_TF_Z16, GX_TRUE);
             GXCopyTex(zBufferTex, GX_FALSE);
             GXSetTexCopySrc(x_orig, y_orig_pos, width, height);
-            GXSetTexCopyDst(halfWidth, halfHeight,
-                            (GXTexFmt)mDoGph_gInf_c::getFrameBufferTimg()->format, GX_TRUE);
+            GXSetTexCopyDst(frame_timg->width, frame_timg->height, (GXTexFmt)frame_timg->format, GX_TRUE);
             GXCopyTex(frameBufferTex, GX_FALSE);
-            GXInitTexObj(mDoGph_gInf_c::getZbufferTexObj(), zBufferTex, halfWidth, halfHeight,
-                        GX_TF_IA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+            GXInitTexObj(mDoGph_gInf_c::getZbufferTexObj(), zBufferTex, z_timg->width, z_timg->height,
+                         (GXTexFmt)z_timg->format, GX_CLAMP, GX_CLAMP, GX_FALSE);
             GXInitTexObjLOD(mDoGph_gInf_c::getZbufferTexObj(), GX_NEAR, GX_NEAR, 0.0f, 0.0f, 0.0f,
                             GX_FALSE, GX_FALSE, GX_ANISO_1);
-            GXInitTexObj(mDoGph_gInf_c::getFrameBufferTexObj(), frameBufferTex, halfWidth, halfHeight,
-                        (GXTexFmt)mDoGph_gInf_c::getFrameBufferTimg()->format, GX_CLAMP, GX_CLAMP,
-                        GX_FALSE);
+            GXInitTexObj(mDoGph_gInf_c::getFrameBufferTexObj(), frameBufferTex, frame_timg->width,
+                         frame_timg->height, (GXTexFmt)frame_timg->format, GX_CLAMP, GX_CLAMP, GX_FALSE);
             GXInitTexObjLOD(mDoGph_gInf_c::getFrameBufferTexObj(), GX_LINEAR, GX_LINEAR, 0.0f, 0.0f,
                             0.0f, GX_FALSE, GX_FALSE, GX_ANISO_1);
             GXPixModeSync();
             GXInvalidateTexAll();
-            GXLoadTexObj(mDoGph_gInf_c::getFrameBufferTexObj(), GX_TEXMAP1);
-            GXLoadTexObj(mDoGph_gInf_c::getZbufferTexObj(), GX_TEXMAP0);
 
             if (0.0f != g_env_light.mDemoAttentionPoint) {
                 if (g_env_light.mDemoAttentionPoint >= 0.0f) {
@@ -1073,104 +1112,51 @@ static void drawDepth2(view_class* param_0, view_port_class* param_1, int param_
                 }
             }
 
-            #if DEBUG
-            if (g_kankyoHIO.navy.demo_adjust_SW) {
-                l_tevColor0.a = g_kankyoHIO.navy.demo_focus_pos;
+            if (l_tevColor0.a > -255) {
+                // HD: a blurred picture of half the size, laid over the screen where it is far away
+                int old_screen = dHd_getDrawScreen();
+                GX2ColorBuffer* screen_buffer = GXHD_getColorBuffer();
+                GX2ColorBuffer color_buffer;
+                initHalfBuffer(&color_buffer);
+                GXHD_setDrawScreen(2);
+
+                f32 size_x = 0.13f * mDoGph_gInf_c::getInvScale();
+                blurAcross(&color_buffer, mDoGph_gInf_c::getFrameBufferTexObj(), &l_pointSampler, size_x, 0);
+                f32 size_y = 0.13f * mDoGph_gInf_c::getInvScale();
+                blurDown(&color_buffer, &l_pointSampler, size_y, 0);
+
+                GXHD_setShader(GXHD_getCopyShader(GXHD_copyShaders, 8));
+                GX2SetColorBuffer(screen_buffer, 0);
+                GX2SetViewport(0.0f, 0.0f, screen_buffer->surface.width, screen_buffer->surface.height, 0.0f, 1.0f);
+                GX2SetScissor(0, 0, screen_buffer->surface.width, screen_buffer->surface.height);
+                GX2SetVertexUniformReg(0, 4, l_screenTexScale[GXHD_isMirror != 0]);
+                GX2SetPixelTexture(&GXHD_depthTexture, 0);
+                GX2SetPixelTexture(GXHD_getTexture(&l_halfBufferObj[1]), 1);
+                GX2SetPixelSampler(&l_pointSampler, 0);
+                GX2SetPixelSampler(&l_linearSampler, 1);
+
+                // the depth from which on it is blurred
+                f32 offset = l_tevColor0.a / 255.0f;
+                f32 param[4];
+                param[1] = param[2] = param[3] = 0.0f;
+                if (l_tevColor0.a >= 0) {
+                    param[0] = (1.0f - offset) * (254.0f / 255.0f);
+                } else {
+                    param[0] = (254.0f - offset) / 255.0f;
+                }
+                GX2SetPixelUniformReg(0, 4, param);
+                GX2SetColorControl(GX2_LOGIC_OP_COPY, 0xFF, 0, 1);
+                if (g_env_light.mDemoAttentionPoint >= 0.0f) {
+                    GX2SetBlendControl(0, GX2_BLEND_SRC_ALPHA, GX2_BLEND_INV_SRC_ALPHA, 0, 0, GX2_BLEND_ZERO, GX2_BLEND_ONE, 0);
+                    GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_OR, GX_GREATER, 0);
+                } else {
+                    GX2SetBlendControl(0, GX2_BLEND_INV_SRC_ALPHA, GX2_BLEND_SRC_ALPHA, 0, 0, GX2_BLEND_ZERO, GX2_BLEND_ONE, 0);
+                    GXSetAlphaCompare(GX_LESS, 0xFF, GX_AOP_OR, GX_LESS, 0xFF);
+                }
+                GX2DrawEx(GX2_PRIMITIVE_TRIANGLES, 3, 0, 1);
+                GXHD_countDraw(8);
+                GXHD_setDrawScreen(old_screen);
             }
-            #endif
-
-            GXSetTevColorS10(GX_TEVREG0, l_tevColor0);
-            GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_ALPHA, GX_CH_GREEN, GX_CH_BLUE, GX_CH_RED);
-            GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP0, GX_TEV_SWAP3);
-            GXSetTevKAlphaSel(GX_TEVSTAGE0, GX_TEV_KASEL_1);
-            GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-            GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO);
-            GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
-            GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_KONST, GX_CA_TEXA, GX_CA_KONST, GX_CA_ZERO);
-            GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_COMP_A8_EQ, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
-                            GX_TEVPREV);
-
-            GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-            GXSetTevColorIn(GX_TEVSTAGE1, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO);
-            GXSetTevColorOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
-            GXSetTevAlphaIn(GX_TEVSTAGE1, GX_CA_ZERO, GX_CA_APREV, GX_CA_TEXA, GX_CA_A0);
-            GXSetTevAlphaOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_4, GX_TRUE, GX_TEVPREV);
-
-            GXSetTevOrder(GX_TEVSTAGE2, GX_TEXCOORD1, GX_TEXMAP1, GX_COLOR_NULL);
-            GXSetTevColorIn(GX_TEVSTAGE2, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_TEXC);
-            GXSetTevColorOp(GX_TEVSTAGE2, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
-            GXSetTevAlphaIn(GX_TEVSTAGE2, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_APREV);
-            GXSetTevAlphaOp(GX_TEVSTAGE2, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
-
-            GXSetTevOrder(GX_TEVSTAGE3, GX_TEXCOORD2, GX_TEXMAP1, GX_COLOR_NULL);
-            GXSetTevColorIn(GX_TEVSTAGE3, GX_CC_CPREV, GX_CC_TEXC, GX_CC_HALF, GX_CC_ZERO);
-            GXSetTevColorOp(GX_TEVSTAGE3, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
-            GXSetTevAlphaIn(GX_TEVSTAGE3, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_APREV);
-            GXSetTevAlphaOp(GX_TEVSTAGE3, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
-
-            GXSetZCompLoc(GX_TRUE);
-            GXSetZMode(GX_FALSE, GX_ALWAYS, GX_FALSE);
-            if (g_env_light.mDemoAttentionPoint >= 0.0f) {
-                GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
-                GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_OR, GX_GREATER, 0);
-            } else {
-                GXSetBlendMode(GX_BM_BLEND, GX_BL_INVSRCALPHA, GX_BL_SRCALPHA, GX_LO_CLEAR);
-                GXSetAlphaCompare(GX_LESS, 0xff, GX_AOP_OR, GX_LESS, 0xff);
-            }
-
-            GXSetFog(GX_FOG_NONE, 0.0f, 0.0f, 0.0f, 0.0f, g_clearColor);
-            GXSetCullMode(GX_CULL_NONE);
-            GXSetDither(GX_TRUE);
-            GXSetNumIndStages(0);
-            Mtx44 ortho;
-            C_MTXOrtho(ortho, param_1->y_orig, param_1->y_orig + param_1->height, param_1->x_orig,
-                    param_1->x_orig + param_1->width, 0.0f, 10.0f);
-            GXLoadPosMtxImm(cMtx_getIdentity(), 0);
-
-            #if DEBUG
-            mDoMtx_stack_c::transS(g_kankyoHIO.navy.demo_focus_offset_x, g_kankyoHIO.navy.demo_focus_offset_y, 0.0f);
-            #else
-            mDoMtx_stack_c::transS(0.0025f, 0.0025f, 0.0f);
-            #endif
-            GXLoadTexMtxImm(mDoMtx_stack_c::get(), 0x1e, GX_MTX2x4);
-
-            #if DEBUG
-            mDoMtx_stack_c::transS(-g_kankyoHIO.navy.demo_focus_offset_x, -g_kankyoHIO.navy.demo_focus_offset_y, 0.0f);
-            #else
-            mDoMtx_stack_c::transS(-0.0025f, -0.0025f, 0.0f);
-            #endif
-            GXLoadTexMtxImm(mDoMtx_stack_c::get(), 0x21, GX_MTX2x4);
-
-            GXClearVtxDesc();
-            GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-            GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-            GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_S16, 0);
-            GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_S8, 0);
-            GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x3c);
-            GXSetTexCoordGen(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX0, 0x1e);
-            GXSetTexCoordGen(GX_TEXCOORD2, GX_TG_MTX2x4, GX_TG_TEX0, 0x21);
-            GXSetNumChans(0);
-            GXSetNumTexGens(3);
-            GXSetNumTevStages(4);
-            GXSetProjection(ortho, GX_ORTHOGRAPHIC);
-            GXSetCurrentMtx(0);
-
-            if (l_tevColor0.a > -255 && sp8 == 1) {
-                GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-                GXPosition3s16(x_orig, y_orig_pos, -5);
-                GXTexCoord2s8(0, 0);
-                GXPosition3s16(width, y_orig_pos, -5);
-                GXTexCoord2s8(1, 0);
-                GXPosition3s16(width, height, -5);
-                GXTexCoord2s8(1, 1);
-                GXPosition3s16(x_orig, height, -5);
-                GXTexCoord2s8(0, 1);
-                GXEnd();
-            }
-
-            GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
-            GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP0, GX_TEV_SWAP0);
-            GXSetProjection(param_0->projMtx, GX_PERSPECTIVE);
         }
     }
 }
@@ -1264,21 +1250,6 @@ void mDoGph_gInf_c::bloom_c::remove() {
 // HD: how strong the bloom is, next to the GameCube's
 static f32 l_bloomRate = 1.5f;
 
-// HD: the weights of one half of a blur (a Gauss curve); both halves, which share the middle, add up to 1
-static void calcBlurWeights(f32* o_weights, int i_num, f32 i_size) {
-    f32 sum = 0.0f;
-    for (int i = 0; i < i_num; i++) {
-        f32 root = sqrtf(6.2831855f);
-        o_weights[i] = (f32)exp((f32)(i * i) / (-2.0f * i_size * i_size)) / (root * i_size);
-        sum += o_weights[i];
-    }
-
-    f32 rate = 1.0f / (sum + sum - o_weights[0]);
-    for (int i = 0; i < i_num; i++) {
-        o_weights[i] *= rate;
-    }
-}
-
 void mDoGph_gInf_c::bloom_c::draw() {
     bool enabled = mEnable && m_buffer != NULL;
     if (mMonoColor.a != 0 || enabled) {
@@ -1326,12 +1297,7 @@ void mDoGph_gInf_c::bloom_c::draw() {
             int old_screen = dHd_getDrawScreen();
             GX2ColorBuffer* screen_buffer = GXHD_getColorBuffer();
             GX2ColorBuffer color_buffer;
-            color_buffer.surface.use = GX2_SURFACE_USE_TEXTURE | GX2_SURFACE_USE_COLOR_BUFFER;
-            color_buffer.viewMip = 0;
-            color_buffer.viewFirstSlice = 0;
-            color_buffer.viewNumSlices = 1;
-            color_buffer.aaBuffer = NULL;
-            color_buffer.aaSize = 0;
+            initHalfBuffer(&color_buffer);
 
             GXHD_setDrawScreen(2);
             GXHD_setShader(GXHD_getCopyShader(GXHD_copyShaders, 6));
@@ -1339,59 +1305,20 @@ void mDoGph_gInf_c::bloom_c::draw() {
             GX2SetPixelUniformReg(0, 4, bright_param);
             GX2SetPixelTexture(GXHD_getTexture(getFrameBufferTexObj()), 0);
             GX2SetPixelSampler(&mLinearSampler, 0);
-            color_buffer.surface = GXHD_getTexture(&l_halfBufferObj[0])->surface;
-            GX2InitColorBufferRegs(&color_buffer);
-            GX2SetColorBuffer(&color_buffer, 0);
-            GX2SetViewport(0.0f, 0.0f, HALF_BUFFER_WIDTH, HALF_BUFFER_HEIGHT, 0.0f, 1.0f);
-            GX2SetScissor(0, 0, HALF_BUFFER_WIDTH, HALF_BUFFER_HEIGHT);
-            GX2DrawEx(GX2_PRIMITIVE_TRIANGLES, 3, 0, 1);
-            GXHD_countDraw(8);
-            GX2Invalidate(GX2_INVALIDATE_COLOR_BUFFER, color_buffer.surface.image, color_buffer.surface.imageSize);
-            GX2Invalidate(GX2_INVALIDATE_TEXTURE, color_buffer.surface.image, color_buffer.surface.imageSize);
+            setHalfBuffer(&color_buffer, 0);
+            setHalfViewport();
+            drawHalfBuffer(&color_buffer);
 
-            // blurs it from left to right
-            GXHD_setShader(GXHD_getCopyShader(GXHD_copyShaders, 4));
-            f32 size_x = l_bloomRate * mBlureSize * m_invScale / 96.0f;
-            size_x = size_x >= 1.0f ? 1.0f : size_x;
-            f32 weights_x[20];
-            calcBlurWeights(weights_x, 20, size_x * 20.0f * 0.5f);
-            GX2SetPixelUniformReg(0, 20, weights_x);
-            GX2SetPixelTexture(GXHD_getTexture(&l_halfBufferObj[0]), 0);
-            GX2SetPixelSampler(&mPointSampler, 0);
-            color_buffer.surface = GXHD_getTexture(&l_halfBufferObj[1])->surface;
-            GX2InitColorBufferRegs(&color_buffer);
-            GX2SetColorBuffer(&color_buffer, 0);
-            GX2SetViewport(0.0f, 0.0f, HALF_BUFFER_WIDTH, HALF_BUFFER_HEIGHT, 0.0f, 1.0f);
-            GX2SetScissor(0, 0, HALF_BUFFER_WIDTH, HALF_BUFFER_HEIGHT);
-            GX2DrawEx(GX2_PRIMITIVE_TRIANGLES, 3, 0, 1);
-            GXHD_countDraw(8);
-            GX2Invalidate(GX2_INVALIDATE_COLOR_BUFFER, color_buffer.surface.image, color_buffer.surface.imageSize);
-            GX2Invalidate(GX2_INVALIDATE_TEXTURE, color_buffer.surface.image, color_buffer.surface.imageSize);
-
-            // and from top to bottom, back into the first picture
-            GXHD_setShader(GXHD_getCopyShader(GXHD_copyShaders, 5));
-            f32 size_y = l_bloomRate * mBlureSize / 96.0f;
-            size_y = size_y >= 1.0f ? 1.0f : size_y;
-            f32 weights_y[12];
-            calcBlurWeights(weights_y, 12, size_y * 12.0f * 0.5f);
-            GX2SetPixelUniformReg(0, 12, weights_y);
-            GX2SetPixelTexture(GXHD_getTexture(&l_halfBufferObj[1]), 0);
-            GX2SetPixelSampler(&mPointSampler, 0);
-            color_buffer.surface = GXHD_getTexture(&l_halfBufferObj[0])->surface;
-            GX2InitColorBufferRegs(&color_buffer);
-            GX2SetColorBuffer(&color_buffer, 0);
-            GX2DrawEx(GX2_PRIMITIVE_TRIANGLES, 3, 0, 1);
-            GXHD_countDraw(8);
-            GX2Invalidate(GX2_INVALIDATE_COLOR_BUFFER, color_buffer.surface.image, color_buffer.surface.imageSize);
-            GX2Invalidate(GX2_INVALIDATE_TEXTURE, color_buffer.surface.image, color_buffer.surface.imageSize);
+            // the other two blur it
+            blurAcross(&color_buffer, &l_halfBufferObj[0], &mPointSampler, l_bloomRate * mBlureSize * m_invScale / 96.0f, 1);
+            blurDown(&color_buffer, &mPointSampler, l_bloomRate * mBlureSize / 96.0f, 1);
 
             // lays it over the screen
-            static const f32 l_texScale[2][4] = {{0.5f, -0.5f, 0.5f, 0.5f}, {-0.5f, -0.5f, 0.5f, 0.5f}};
             GXHD_setShader(GXHD_getCopyShader(GXHD_copyShaders, 7));
             GX2SetColorBuffer(screen_buffer, 0);
             GX2SetViewport(0.0f, 0.0f, screen_buffer->surface.width, screen_buffer->surface.height, 0.0f, 1.0f);
             GX2SetScissor(0, 0, screen_buffer->surface.width, screen_buffer->surface.height);
-            GX2SetVertexUniformReg(0, 4, l_texScale[GXHD_isMirror != 0]);
+            GX2SetVertexUniformReg(0, 4, l_screenTexScale[GXHD_isMirror != 0]);
             GX2SetPixelTexture(GXHD_getTexture(&l_halfBufferObj[0]), 0);
             GX2SetPixelSampler(&mLinearSampler, 0);
             f32 blend_color[4] = {mBlendColor.r / 255.0f, mBlendColor.g / 255.0f, mBlendColor.b / 255.0f,
@@ -1456,11 +1383,7 @@ static void motionBlure(view_class* param_0) {
         GXClearVtxDesc();
         GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
         GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-        #if PLATFORM_WII
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_S8, 0);
-        #else
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XY, GX_RGB8, 0);
-        #endif
+        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XY, GX_S8, 0);
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_S8, 0);
         mDoGph_drawFilterQuad(1, 1);
         GXSetProjection(param_0->projMtx, GX_PERSPECTIVE);
@@ -1655,8 +1578,6 @@ struct mDoGph_fetchState_c {
         call;                                                                                      \
     }
 
-// HD: the menus switch it on: everything is then drawn into one buffer
-extern u8 g_isOneBuffer;
 // HD: everything that is drawn from now on goes into the effects' buffer
 static void setEffectBuffer() {
     GX2SetColorBuffer(&l_effectColorBuffer, 0);
@@ -1978,7 +1899,7 @@ int mDoGph_Painter() {
             j3dSys.reinitGX();
             GXSetClipMode(GX_CLIP_ENABLE);
 
-            if (!g_isOneBuffer) {
+            if (!g_menu3DModel) {
                 GXHD_copyDepth();
                 drawCopiedDepth();
                 l_isDepthCopied = true;
@@ -1990,7 +1911,7 @@ int mDoGph_Painter() {
                 GXInvalidateTexAll();
                 GXSetClipMode(GX_CLIP_ENABLE);
 
-                if (!g_isOneBuffer) {
+                if (!g_menu3DModel) {
                     GXHD_drawCopy();
                 }
 
@@ -2000,7 +1921,7 @@ int mDoGph_Painter() {
                 }
 
                 // HD: from here on particles are drawn into a smaller buffer
-                if (!g_isOneBuffer) {
+                if (!g_menu3DModel) {
                     mDoGph_beginMainBuffer(FALSE);
                 }
 
@@ -2010,11 +1931,11 @@ int mDoGph_Painter() {
                 {
                     mDoGph_setInt_c option(GXHD_fetchOption, 0);
                     if (!dComIfGd_getListZxlu()->isEmpty()) {
-                        if (!g_isOneBuffer) {
+                        if (!g_menu3DModel) {
                             mDoGph_beginEffectBuffer();
                         }
                         dComIfGd_drawListZxlu();
-                        if (!g_isOneBuffer) {
+                        if (!g_menu3DModel) {
                             mDoGph_beginMainBuffer(TRUE);
                         }
                     }
@@ -2032,7 +1953,7 @@ int mDoGph_Painter() {
                 DRAW_PARTICLE(dComIfGp_particle_drawP1(&draw_info))
                 DRAW_PARTICLE(dComIfGp_particle_drawDarkworld(&draw_info))
 
-                if (!g_isOneBuffer) {
+                if (!g_menu3DModel) {
                     mDoGph_beginEffectBuffer();
                 }
 
@@ -2044,7 +1965,7 @@ int mDoGph_Painter() {
                     DRAW_LIST(dComIfGd_drawXluListInvisible())
                 }
 
-                if (!g_isOneBuffer) {
+                if (!g_menu3DModel) {
                     mDoGph_beginMainBuffer(FALSE);
                 }
 
@@ -2052,7 +1973,7 @@ int mDoGph_Painter() {
                 GXSetClipMode(GX_CLIP_ENABLE);
                 DRAW_LIST(dComIfGd_drawIndScreen())
 
-                if (!g_isOneBuffer) {
+                if (!g_menu3DModel) {
                     mDoGph_beginEffectBuffer();
                 }
 
@@ -2141,7 +2062,7 @@ int mDoGph_Painter() {
     drawItem3D();
     ortho.setPort();
 
-    if (g_isOneBuffer) {
+    if (g_menu3DModel) {
         GXHD_copyDepth();
         GXHD_drawCopy();
     }

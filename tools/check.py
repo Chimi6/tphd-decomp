@@ -25,7 +25,7 @@ from rpx import R_REL24, ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 50  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 51  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport", "_Z9JUTReportiiPKcz", "printf",
             "__cxa_atexit"}  # debug messages, and destructors the game never gets to: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen", "strchr", "strncmp", "strncpy", "memcmp"}  # done by the engine itself: often built into the caller
@@ -252,6 +252,8 @@ class Types:
                 m = re.search(r'@("[^"]+"|[\w.$]+)\(', x)
                 if m and not m[1].startswith("llvm."):
                     self.sigs[m[1].strip('"')] = self.signature(x, m)
+                    if m[1].strip('"').endswith("EPA4_f") and self.sigs[m[1].strip('"')][0] == "p" and not self.sigs[m[1].strip('"')][5]:
+                        self.sigs[m[1].strip('"')][5].append((0, 48))  # a static function without type information: its one argument is a matrix
         for x in lines:  # a constructor that is another one under a second name
             m = re.match(r'@("[^"]+"|[\w.$]+) = .*\balias .*@("[^"]+"|[\w.$]+)$', x)
             if m and m[2].strip('"') in self.sigs:
