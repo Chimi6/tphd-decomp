@@ -404,17 +404,7 @@ static int createSolidHeap(fopAc_ac_c* i_this) {
 
 int daObjFlag2_c::create() {
     fopAcM_ct(this, daObjFlag2_c);
-    s8 flagNum = (u8)shape_angle.x;
-    if (flagNum <= -1 || flagNum > 99) {
-        mFlagValid = false;
-    } else {
-        mFlagValid = true;
-        sprintf(mFlagName, "FlagObj%02d", flagNum);
-        int rv = dComIfG_resLoad(&mFlagPhase, mFlagName);
-        if (rv != cPhs_COMPLEATE_e) {
-            return rv;
-        }
-    }
+    mFlagValid = false;  // HD: the numbered flag pictures are not loaded
 
     int rv = dComIfG_resLoad(&mArcPhase, daSetBgObj_c::getArcName(this));
     if (rv == cPhs_COMPLEATE_e) {

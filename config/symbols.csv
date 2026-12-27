@@ -4368,7 +4368,7 @@ address,file,name
 02709D4C,src/d/actor/d_a_obj_fchain.cpp,_ZN13daObjFchain_c6createEv
 0270C1D0,src/d/actor/d_a_obj_firepillar2.cpp,_ZN15daObjFPillar2_c10CreateHeapEv
 0270C55C,src/d/actor/d_a_obj_firepillar2.cpp,_ZN15daObjFPillar2_c7executeEv
-0270FEC0,src/d/actor/d_a_obj_flag2.cpp,_ZN12daObjFlag2_c10createHeapEv
+0270FEC0,src/d/actor/d_a_obj_flag2.cpp,_ZL15createSolidHeapP10fopAc_ac_c
 0270FF84,src/d/actor/d_a_obj_flag2.cpp,_ZN12daObjFlag2_c4drawEv
 0271113C,src/d/actor/d_a_obj_flag2.cpp,_ZN12daObjFlag2_cD2Ev
 02736644,src/d/actor/d_a_obj_grz_rock.cpp,_ZN14daObjGrzRock_c6createEv
@@ -16072,3 +16072,4 @@ address,file,name
 0249D1D0,,_ZN23daBaseNpc_moveBgActor_cC2Ev
 0249B3FC,,_ZN18daBaseNpc_path_cC1Ev
 0249B158,,_ZN18daBaseNpc_acMngr_cC1Ev
+02711164,,_ZN11FlagCloth_cC1Ev
