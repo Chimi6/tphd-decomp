@@ -246,11 +246,18 @@ struct Machine {
         if (o.kind == 1 && o.size < 4) { int sh = 32 - 8 * o.size; if (o.wrap) u = u << sh >> sh; else if (!(o.sx ? (u32)((s32)(u << sh) >> sh) == u : u >> 8 * o.size == 0)) return false; }
         return put(o, u, w); }
     bool put(const Origin& o, u32 u, Want& w) {
+        w.more.clear();
         if (o.kind != 1) { w.key = {o.kind, o.a}; w.value = u; return true; }
         u32 at = o.a & ~3; if ((o.a & 3) + o.size > 4) return false; auto q = in.set.find({1, at}); u32 word = q != in.set.end() ? q->second : initial(at);
-        int sh = 8 * (4 - (o.a & 3) - o.size); u32 mk = (o.size == 4 ? ~0u : (1u << 8 * o.size) - 1) << sh; w.key = {1, at}; w.value = (word & ~mk) | (u << sh & mk); return true; }
+        int sh = 8 * (4 - (o.a & 3) - o.size); u32 mk = (o.size == 4 ? ~0u : (1u << 8 * o.size) - 1) << sh; w.key = {1, at}; w.value = (word & ~mk) | (u << sh & mk); if (o.size < 4) w.more = {{w.key, w.value}};  // not to be taken for an address of the program
+        paired(o, u, w); return true; }
+    vector<std::pair<Origin, Origin>> equal;  // pairs of the input this run needed to be equal: one is only changed together with the other
+    void paired(const Origin& o, u32 u, Want& w) { for (auto& [x, y] : equal) for (auto [p, q] : {std::pair(&x, &y), std::pair(&y, &x)}) if (p->a == o.a && p->size == o.size && q->a != o.a) {
+        const u32 at = q->a & ~3; if ((q->a & 3) + q->size > 4) continue; if (w.more.empty()) w.more = {{w.key, w.value}}; u32 word = 0; bool had = false; for (auto& [k, v] : w.more) if (k.a == at && k.kind == 1) { word = v; had = true; }
+        if (!had) { auto s = in.set.find({1, at}); word = s != in.set.end() ? s->second : initial(at); } int sh = 8 * (4 - (q->a & 3) - q->size); u32 mk = (q->size == 4 ? ~0u : (1u << 8 * q->size) - 1) << sh; word = (word & ~mk) | (u << sh & mk);
+        if (had) { for (auto& [k, v] : w.more) if (k.a == at && k.kind == 1) v = word; } else w.more.push_back({{1, at}, word}); return; } }
     // a text compared word by word in place: make the rest of it equal at once
-    void compare_words(u32 a, u32 b, const Origin& p, const Origin& q) { if (!edges) return; if (p.kind) { if (!q.kind) compare_words(b, a, q, p); return; }
+    void compare_words(u32 a, u32 b, const Origin& p, const Origin& q) { if (!edges) return; if (a == b && p.kind == 1 && q.kind == 1 && p.plain() && q.plain() && equal.size() < 64) equal.push_back({p, q}); if (p.kind) { if (!q.kind) compare_words(b, a, q, p); return; }
         if (!p.raw || !q.plain() || q.kind != 1 || q.size != 4 || (p.raw | q.a) & 3) return; std::pair<u32, int> id{pc, 1000 + (int)(p.raw & 0xFFFFFF)};
         std::pair<u32, int> rest{pc, id.second + 0x1000000}; bool same = false; for (int k = 24; k >= 0 && !same; k -= 8) { u8 x = a >> k, y = b >> k; if (x != y) break; same = !x; }
         if (a == b) fresh->insert(id); else if (same) fresh->insert(rest); bool again = a == b || edges->count(id);
@@ -260,7 +267,7 @@ struct Machine {
     void same_text(const Origin& o, Want& w, int way = 0) {  // makes the text in memory equal to the constant one; 1: with something else behind its end, 2: but for the last letter of the first word
         auto [x, y] = texts[o.a]; for (auto [from, to] : {std::pair(x, y), std::pair(y, x)}) { auto* i = image_at(from); if (!i || !i->constant || image_at(to) || (in_stack(to) && to < STACK_TOP)) continue;
             u32 n = 0; while (n < 64 && rd8(from + n)) n++; bool free = true; std::map<u32, u32> words;
-            u32 last = n; if (((to + n) & 3) == 3) whole_words.insert(pc); if (way == 2) { if (n < 4) continue; last = 3; } if (way == 1) { last = (to + n) | 3; last -= to; if (last == n) continue; }
+            u32 last = n; if (((to + n) & 3) == 3) whole_words.insert(pc); if (way == 2) { if (n < 3) continue; last = 3; } if (way == 1) { last = (to + n) | 3; last -= to; if (last == n) continue; }
             for (u32 k = 0; k <= last; k++) { u32 at = (to + k) & ~3; free &= !dirty(to + k); if (!words.count(at)) words[at] = initial(at); int sh = 24 - 8 * ((to + k) & 3); words[at] = (words[at] & ~(0xFFu << sh)) | (k > n ? 0x5Au : (u32)rd8(from + k) ^ (way == 2 && k == 3)) << sh; }
             if (!free) continue; w.more.clear(); for (auto [at, v] : words) { w.key = {1, at}; w.value = v; w.more.push_back({w.key, v}); } wants.push_back(w); return; } }
     size_t nulls = 0;  // that many of the mends are pointers: a loop over a table can meet many of them, they are mended together
@@ -603,11 +610,11 @@ void check(const Fn& fn, int runs, bool verbose) {
                     if (op == 31 && (i >> 1 & 0x3FF) == 444 && A == reg) { if (D != B) return false; if (i & 1 && (m.fetch(p + 4) & 0xFFFF0000) == 0x41820000) return true; reg = D; continue; }
                     if ((op >= 32 && op < 48 && D == reg) || (op == 46 && D <= reg) || ((op == 31 || (op >= 20 && op < 30) || op == 12 || op == 15 || op == 7 || op == 8) && (D == reg || A == reg)) || (op == 18 && reg < 13) || op == 16 && i & 1) { if (op == 31 && ((i >> 1 & 0x3FF) == 0 || (i >> 1 & 0x3FF) == 32)) continue; return false; } }
                 return p == lo && (reg == 3 || reg == 4); };
-            for (u32 p = lo; p < lo + n; p += 4) { if (s.count(p)) continue; u32 i = m.fetch(p); if ((i & 0xFC000003) == 0x48000000) { c++; continue; }
+            for (u32 p = lo; p < lo + n; p += 4) { if (s.count(p)) continue; u32 i = m.fetch(p); if ((i & 0xFC000003) == 0x48000000 || (i >> 26 == 16 && !(i & 3) && !(i >> 21 & 4 ^ 4) && p > lo && m.fetch(p - 4) >> 26 == 16)) { c++; continue; }
                 // "if (x > 32767)" for a halfword
                 if (p >= lo + 12 && s.count(p - 4) && (i & 0xFC1FFFFF) == 0x38007FFF && (m.fetch(p - 4) & 0xFFFF0000) == 0x40810000) { bool half = false; for (int k = 2; k < 4; k++) half |= (m.fetch(p - 4 * k) & 0xFFE0FFFF) == 0x2C007FFF; if (half) { c++; continue; } }
                 // a null test of what was used as an address before, or of what equals something that is not zero
-                if (p >= lo + 12 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x40820000) { bool dead = false; for (u32 q = p - 8; q > p - 20 && q >= lo; q -= 4) { u32 x = m.fetch(q); if (x >> 26 == 16) break; if ((x & 0xFFE0FFFF) == 0x2C000000) { dead = used(q, x >> 16 & 31) || differs(q, x >> 16 & 31); break; } }
+                if (p >= lo + 12 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x40820000) { bool dead = false; for (u32 q = p - 8; q > p - 20 && q >= lo; q -= 4) { u32 x = m.fetch(q); if (x >> 26 == 16) break; if ((x & 0xFFE0FFFF) == 0x2C000000) { dead = used(q, x >> 16 & 31) || differs(q, x >> 16 & 31); break; } if ((x & 0xFC0007FF) == 0x7C000379 && (x >> 21 & 31) == (x >> 11 & 31)) { dead = used(q, x >> 21 & 31); break; } }
                     if (dead) { p = block(p) - 4; continue; } }
                 // two texts whose words differ but whose letters are equal: not when the constant one fills its last word
                 if (p >= lo + 60 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x40820000 && (m.fetch(p - 8) & 0xFFE0FFFF) == 0x2C000000 && (m.fetch(p - 12) & 0xFC0007FF) == 0x7C000050) { bool whole = false; for (int k = 20; k < 40; k++) whole |= Machine::whole_words.count(p - 4 * k) > 0;

@@ -539,7 +539,7 @@ index e9205c6..46b556f 100644
    if (Layout.hasOwnVBPtr())
      Members.push_back(
 diff --git a/clang/lib/CodeGen/CGStmt.cpp b/clang/lib/CodeGen/CGStmt.cpp
-index 27e74d9..128b436 100644
+index 27e74d9..c56f7e2 100644
 --- a/clang/lib/CodeGen/CGStmt.cpp
 +++ b/clang/lib/CodeGen/CGStmt.cpp
 @@ -12,6 +12,7 @@
@@ -559,6 +559,29 @@ index 27e74d9..128b436 100644
        S.getNRVOCandidate()->isNRVOVariable() &&
        (!getLangOpts().OpenMP ||
         !CGM.getOpenMPRuntime()
+@@ -1697,6 +1698,22 @@ void CodeGenFunction::EmitReturnStmt(const ReturnStmt &S) {
+                                 /*isInit*/ true);
+       break;
+     case TEK_Aggregate:
++      if (ghs::on(getContext()) && CurFnInfo->getReturnInfo().getKind() == ABIArgInfo::Indirect) {
++        // GHS: an object of a class that is copied bit by bit is made on the stack and copied into the result
++        const Expr *E = RV->IgnoreImplicit();
++        if (auto *Cast = dyn_cast<CXXFunctionalCastExpr>(E))
++          E = Cast->getSubExpr()->IgnoreImplicit();
++        auto *Make = dyn_cast<CXXConstructExpr>(E);
++        const CXXRecordDecl *RD = RV->getType()->getAsCXXRecordDecl();
++        if (Make && RD && RD->canPassInRegisters() && !Make->getConstructor()->isTrivial()) {
++          Address Temp = CreateMemTemp(RV->getType(), "made");
++          EmitAnyExprToMem(RV, Temp, Qualifiers(), /*isInit*/ true);
++          EmitAggregateCopy(MakeAddrLValue(ReturnValue, RV->getType()),
++                            MakeAddrLValue(Temp, RV->getType()), RV->getType(),
++                            getOverlapForReturnValue());
++          break;
++        }
++      }
+       EmitAggExpr(RV, AggValueSlot::forAddr(
+                           ReturnValue, Qualifiers(),
+                           AggValueSlot::IsDestructed,
 diff --git a/clang/lib/CodeGen/CGVTables.cpp b/clang/lib/CodeGen/CGVTables.cpp
 index 9e42186..eec19b3 100644
 --- a/clang/lib/CodeGen/CGVTables.cpp
