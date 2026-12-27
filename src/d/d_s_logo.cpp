@@ -5,6 +5,7 @@
 
 #include "d/dolzel.h" // IWYU pragma: keep
 
+#include "d/d_hd_option.h"
 #include "d/d_s_logo.h"
 #include "DebugAutoTest.h"
 #include "JSystem/JKernel/JKRAram.h"
@@ -34,8 +35,6 @@
 extern "C" {
 extern void* (*MEMAllocFromDefaultHeapEx)(u32 size, int alignment);
 extern void (*MEMFreeToDefaultHeap)(void* ptr);
-void GX2SetTVGamma(f32 i_gamma);
-void GX2SetDRCGamma(f32 i_gamma);
 }
 
 void func_02BDE9C8(bool);
@@ -760,20 +759,10 @@ void dHdBootLogo_c::remove() {
     }
 }
 
-static inline void dLogo_setBrightness(u8 i_brightness) {
-    // the TV and the GamePad, as in the options
-    f32 tvGamma[6] = {0.8f, 0.9f, 1.0f, 1.1f, 1.2f, 1.3f};
-    f32 drcGamma[6] = {0.91f, 1.112f, 1.333f, 1.4f, 1.466f, 1.533f};
-
-    g_dComIfG_gameInfo.info.getPlayer().getConfig().setBrightness(i_brightness);
-    GX2SetTVGamma(tvGamma[i_brightness - 1]);
-    GX2SetDRCGamma(drcGamma[i_brightness - 1]);
-}
-
 void dHdBootLogo_c::draw() {
     if (mIsEnd && JFWDisplay::getManager()->getFader()->getStatus() != 3) {
         remove();
-        dLogo_setBrightness(3);
+        dMo_setBrightness(3);
         return;
     }
 

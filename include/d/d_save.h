@@ -31,9 +31,10 @@ static const int QUEST_LOG_SIZE = 0xA94;
 static const int QUIVER_MAX = 30;
 static const int BIG_QUIVER_MAX = 60;
 static const int GIANT_QUIVER_MAX = 100;
-static const int WALLET_MAX = 300;
-static const int BIG_WALLET_MAX = 600;
-static const int GIANT_WALLET_MAX = 1000;
+static const int WALLET_MAX = 500;  // HD: the wallets hold more, and there is a fourth
+static const int BIG_WALLET_MAX = 1000;
+static const int GIANT_WALLET_MAX = 2000;
+static const int COLOSSAL_WALLET_MAX = 9999;
 static const int MAX_FINDABLE_FISHES = 6;
 
 static const int ITEM_BIT_MAX = 0x100;
@@ -47,7 +48,8 @@ enum ButtonIndexes {
 enum Wallets {
     /* 0x0 */ WALLET,
     /* 0x1 */ BIG_WALLET,
-    /* 0x2 */ GIANT_WALLET
+    /* 0x2 */ GIANT_WALLET,
+    /* 0x3 */ COLOSSAL_WALLET,  // HD: new
 };
 
 enum ItemSlots {
@@ -524,14 +526,14 @@ public:
     void setAttentionType(u8 i_mAttentionType) { mAttentionType = i_mAttentionType; }
     u16 getCalibrateDist() { return mCalibrateDist; }
     void setCalibrateDist(u16 i_mCalibrateDist) { mCalibrateDist = i_mCalibrateDist; }
-    u8 getCalValue() { return mCalValue; }
-    void setCalValue(u8 i_mCalValue) { mCalValue = i_mCalValue; }
+    s8 getCalValue() { return mCalValue; }
+    void setCalValue(s8 i_mCalValue) { mCalValue = i_mCalValue; }
     bool getShortCut() { return mShortCut; }
     void setShortCut(bool i_mShortCut) { mShortCut = i_mShortCut; }
     u8 getCameraControl() { return mCameraControl; }
     void setCameraControl(u8 i_mCameraControl) { mCameraControl = i_mCameraControl; }
-    bool getPointer() { return mPointer; }
-    void setPointer(bool i_mPointer) { mPointer = i_mPointer; }
+    u8 getPointer() { return mPointer; }
+    void setPointer(u8 i_mPointer) { mPointer = i_mPointer; }
 
     enum dSv_config_language {
         LANGUAGE_ENGLISH,
@@ -549,10 +551,10 @@ private:
     /* 0x4 */ u8 mMotionControl;  // HD: was the language
     /* 0x5 */ u8 mBrightness;  // HD: 1 to 5
     /* 0x6 */ u16 mCalibrateDist;  // Wii pointer horizontal calibration. Default is 0x015E
-    /* 0x8 */ u8 mCalValue;        // Wii pointer vertical calibration. Default is 0x00
+    /* 0x8 */ s8 mCalValue;        // Wii pointer vertical calibration. Default is 0x00
     /* 0x9 */ bool mShortCut;      // Wii icon shortcut enabled/disabled.
     /* 0xA */ u8 mCameraControl;   // 0 : normal, 1 : inverted
-    /* 0xB */ bool mPointer;       // Wii pointer enabled/disabled.
+    /* 0xB */ u8 mPointer;       // Wii pointer enabled/disabled.
 };                                 // Size: 0xC
 
 class dSv_player_c {

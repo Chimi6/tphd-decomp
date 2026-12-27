@@ -10,6 +10,7 @@
 #include "d/actor/d_a_obj_carry.h"
 #include "d/d_com_inf_game.h"
 #include "d/d_map_path_dmap.h"
+#include "d/d_hd_option.h"
 #include "d/d_hd_pad.h"
 #include "d/d_hd_trial.h"
 #include "d/d_meter2_info.h"
@@ -110,14 +111,15 @@ u8 dSv_player_status_a_c::getMixItemIndex(int i_no) const {
 }
 
 u16 dSv_player_status_a_c::getRupeeMax() const {
-    if (mWalletSize < 3) {  // if you make this a default, it wont match. Compiler, pls.
+    static const u16 l_max[] = {WALLET_MAX, BIG_WALLET_MAX, GIANT_WALLET_MAX, COLOSSAL_WALLET_MAX};
+
+    if (mWalletSize < 4) {
         switch (mWalletSize) {
         case WALLET:
-            return 300;
         case BIG_WALLET:
-            return 600;
         case GIANT_WALLET:
-            return 1000;
+        case COLOSSAL_WALLET:
+            return l_max[mWalletSize];
         }
     }
 
@@ -986,14 +988,7 @@ void dSv_player_config_c::init() {
 }
 
 u8 dSv_player_config_c::checkVibration() const {
-#if PLATFORM_GCN
-    if (JUTGamePad::sRumbleSupported & 0x80000000)
-        return dComIfGp_getNowVibration();
-    else
-        return 0;
-#else
-    return dComIfGp_getNowVibration();
-#endif
+    return true;  // HD: always
 }
 
 u8 dSv_player_config_c::getSound() {
@@ -1005,11 +1000,7 @@ void dSv_player_config_c::setSound(u8 i_mode) {
 }
 
 u8 dSv_player_config_c::getVibration() {
-#if PLATFORM_WII
-    return WPADIsMotorEnabled() != 0;
-#else
     return mVibration;
-#endif
 }
 
 void dSv_player_config_c::setVibration(u8 i_status) {
@@ -1874,10 +1865,10 @@ int dSv_info_c::memory_to_card(char* card_ptr) {
 
     if (dComIfG_getHdTrial() == NULL) {
         savedata->getSavePoint().init();
-        fopAc_ac_c* player = dComIfGp_getPlayer(0);
+        fopAc_ac_c* player = (fopAc_ac_c*)dComIfGp_getLinkPlayer();  // HD: Link, whoever the player is
         if (player != NULL) {
             s8 floor = dMapInfo_c::calcFloorNo(player->current.pos.y, true, player->current.roomNo);
-            s8 layer = dComIfG_play_c::getLayerNo(0);
+            int layer = dComIfG_play_c::getLayerNo(0);
             savedata->getSavePoint().set(dComIfGp_getStartStageName(), &player->current.pos,
                                          player->current.roomNo, floor, dComIfGp_getStartStageLayer(),
                                          dComIfGp_getStartStagePoint(), layer);
@@ -1923,7 +1914,7 @@ int dSv_info_c::memory_to_card(char* card_ptr) {
 }
 
 int dSv_info_c::card_to_memory(char* i_cardPtr, int i_dataNum) {
-    i_cardPtr = i_cardPtr + i_dataNum * QUEST_LOG_SIZE;
+    // HD: each file is one of its own
     char* var_r30 = i_cardPtr;
 
     dSv_save_c* pSave = dComIfGs_getSaveData();
@@ -1959,12 +1950,26 @@ int dSv_info_c::card_to_memory(char* i_cardPtr, int i_dataNum) {
     }
 
     dComIfGs_setLineUpItem();
-    dComIfGp_setNowVibration(savedata->getPlayer().getConfig().getVibration());
+    // HD: the settings of the file take effect
+    dSv_player_config_c& config = savedata->getPlayer().getConfig();
+    g_pointerSetting = config.getCalValue();
+    dComIfGp_setNowVibration(config.getVibration());
+    config.setVibration(config.getVibration());
+    dMo_setCameraInvert(config.getCameraControl() & 3);
+    dMo_setAim(config.getCameraControl() >> 4);
+    dMo_setMotionControl(config.getMotionControl());
+    if (config.getBrightness() == 0) {
+        dMo_setBrightness(3);
+        dMo_setSwimInvert(2);
+    } else {
+        dMo_setBrightness(config.getBrightness());
+        dMo_setSwimInvert((config.getCameraControl() >> 2) & 3);
+    }
     dMeter2Info_setSaveStageName(g_dComIfG_gameInfo.info.getPlayer().getPlayerReturnPlace().getName());
 
     OS_REPORT("########### save stage ====> %s\n", dMeter2Info_getSaveStageName());
-    if (i_cardPtr - var_r30 > (QUEST_LOG_SIZE - 8)) {
-        printf("LOAD size over(%d/%d)\n", (QUEST_LOG_SIZE - 8), (int)(i_cardPtr - var_r30));
+    if (i_cardPtr - var_r30 > sizeof(dSv_save_c)) {
+        printf("LOAD size over(%d/%d)\n", sizeof(dSv_save_c), (int)(i_cardPtr - var_r30));
         return -1;
     }
 
