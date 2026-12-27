@@ -50,12 +50,14 @@
 #include <revolution/sc.h>
 
 // HD
+extern "C" {
+void GXHD_beginFrame();
+void GXHD_endFrame();
+void GXHD_exit();
+}
 void mDoHdStart_report(const char* i_name);
 void dHdFrame_start();
-void dHdFrame_begin();
-void dHdFrame_end();
 void dHdFrame_wait();
-void dHdFrame_finish();
 void dHdFont_finish();
 bool mDoAud_finish();
 bool mDoHdProc_update(BOOL (*i_isReady)(), void* i_work);
@@ -852,7 +854,7 @@ void main01(void) {
         readPads();
 
         if (!mDoRst::isShutdown() && isDraw) {
-            dHdFrame_begin();
+            GXHD_beginFrame();
             if (g_bootLogo != NULL) {
                 g_bootLogo->draw();
             }
@@ -871,7 +873,7 @@ void main01(void) {
             break;
         }
         if (isDraw) {
-            dHdFrame_end();
+            GXHD_endFrame();
         }
         mDoHdProc_update(isReady, NULL);
     }
@@ -883,7 +885,7 @@ void main01(void) {
     mDoDvdThd::finish();
     dHdFont_finish();
     mDoAud_finish();
-    dHdFrame_finish();
+    GXHD_exit();
     JKRThread* aram = JKRAram::getManager();
     delete aram;
     OSResumeThread(l_startThread);

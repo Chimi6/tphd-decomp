@@ -345,6 +345,10 @@ int dTimer_c::_draw() {
 
 int dTimer_c::_delete() {
     if (mp_heap != NULL) {
+        if (dComIfG_getHdTrial() != NULL) {  // HD: the time goes on on the next floor of the trial
+            dComIfG_getHdTrial()->mStartTime = m_start_time + field_0x138;
+        }
+
         JKRHeap* prev_heap = mDoExt_setCurrentHeap(mp_heap);
         mp_heap->getTotalFreeSize();
 

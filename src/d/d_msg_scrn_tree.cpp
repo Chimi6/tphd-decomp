@@ -192,7 +192,7 @@ void dMsgScrnTree_c::fukiAlpha(f32 param_0) {
     mpPmP_c->setAlphaRate(param_0 * g_MsgObject_HIO_c.mBoxWoodAlphaP);
     field_0xc8->setAlphaRate(param_0);
 
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
         mpTm_c[i]->setAlphaRate(param_0 * mCharAlphaRate);
         if (mpTmr_c[i] != 0) {
             mpTmr_c[i]->setAlphaRate(param_0 * mCharAlphaRate);

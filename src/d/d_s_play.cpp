@@ -1128,10 +1128,14 @@ static int phase_0(dScnPly_c* i_this) {
     return cPhs_NEXT_e;
 }
 
+// HD: opens the trial of the Cave of Shadows, the counterpart of dComIfG_inf_c::endHdTrial
+extern "C" void dComIfG_startHdTrial(dComIfG_inf_c* i_info);
+
 static int phase_1(dScnPly_c* i_this) {
     dStage_roomControl_c::setProcID(fopScnM_GetID(i_this));
 
     dComIfGp_setStartStage(dComIfGp_getNextStartStage());
+    i_this->mPutSave = true;
 
     if (dComIfGp_getStartStageLayer() < 0 && daPy_py_c::checkRoomRestartStart()) {
         int layer = dComIfG_play_c::getLayerNo_common_common(dComIfGp_getStartStageName(), dComIfGp_getStartStageRoomNo(), dComIfGp_getStartStageLayer());
@@ -1176,11 +1180,11 @@ static int phase_1(dScnPly_c* i_this) {
         dComIfGs_setItem(SLOT_21, dItemNo_HORSE_FLUTE_e);
     }
 
-    if ((u8)dKy_darkworld_stage_check(dComIfGp_getStartStageName(),
+    if (dKy_darkworld_stage_check(dComIfGp_getStartStageName(),
                                       dComIfGp_getStartStageRoomNo()) == TRUE)
     {
         dComIfGp_world_dark_set(1);
-    } else if ((u8)dKy_darkworld_spot_check(dComIfGp_getStartStageName(),
+    } else if (dKy_darkworld_spot_check(dComIfGp_getStartStageName(),
                                             dComIfGp_getStartStageRoomNo()) == TRUE)
     {
         dComIfGp_world_dark_set(2);
@@ -1287,6 +1291,11 @@ static int phase_1(dScnPly_c* i_this) {
         if (g_env_light.fishing_hole_season > 4) {
             g_env_light.fishing_hole_season = 1;
         }
+    }
+
+    // Stage: Cave of Shadows
+    if (!strcmp(dComIfGp_getStartStageName(), "D_SB11") && dComIfG_getHdTrial() == NULL) {
+        dComIfG_startHdTrial(&g_dComIfG_gameInfo);
     }
 
     dComIfGs_BossLife_public_Set(0xFF);

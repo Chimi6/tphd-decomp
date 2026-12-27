@@ -417,7 +417,7 @@ void dMsgScrnExplain_c::move_proc() {
         ((field_0x58 &&
           (mReCPd::getTrigB(PAD_1) || mReCPd::getTrigZ(PAD_1) || mReCPd::getTrigX(PAD_1) ||
            mReCPd::getTrigY(PAD_1) || mReCPd::getTrigStart(PAD_1) ||
-           mReCPd::getTrigR(PAD_1) || mReCPd::getTrigL(PAD_1) || mForceSelect))))
+           mReCPd::getTrigR(PAD_1) || dComIfG_getTrigL(PAD_1) || mForceSelect))))
     {
         mStatus = STATUS_CLOSE_e;
         dMeter2Info_set2DVibrationM();
