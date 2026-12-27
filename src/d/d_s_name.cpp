@@ -404,7 +404,7 @@ static int dScnName_Delete(dScnName_c* i_this) {
 
     i_this->~dScnName_c();
 
-    #if VERSION == VERSION_SHIELD_DEBUG
+    #if VERSION == VERSION_SHIELD_DEBUG || TPHD
     dComIfGp_particle_removeScene(true);
     #endif
 
