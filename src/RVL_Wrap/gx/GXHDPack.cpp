@@ -157,7 +157,7 @@ void* GXHD_getMesh(u32 i_index, void* i_file) {
             break;
         case MAGIC_VMAP:
             if (num == i_index + 1) {
-                shape->field_0x0C[1] = (u32)data;
+                shape->field_0x10 = (u32)data;
             }
             break;
         }
