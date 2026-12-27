@@ -1014,9 +1014,14 @@ void dMenu_Fmap_c::region_map_proc() {
                 pos_y = cursor_y - mDoGph_gInf_c::getHeightF() * 0.5f;
             }
             else {
-                pos_x = mpDraw2DBack->getArrowPos2DX() - mDoGph_gInf_c::getMinXF()
-                                                            - mDoGph_gInf_c::getWidthF() * 0.5f;
-                pos_y = mpDraw2DBack->getArrowPos2DY() - mDoGph_gInf_c::getHeightF() * 0.5f;
+                f32 arrow_x = mpDraw2DBack->getArrowPos2DX();
+                f32 arrow_y = mpDraw2DBack->getArrowPos2DY();
+                // HD: the arrow is turned back when the world is not mirrored
+                if (g_mapNotMirrored) {
+                    arrow_x = mpDraw2DBack->getMirrorPosX(arrow_x, 0.0f);
+                }
+                pos_x = arrow_x - mDoGph_gInf_c::getMinXF() - mDoGph_gInf_c::getWidthF() * 0.5f;
+                pos_y = arrow_y - mDoGph_gInf_c::getHeightF() * 0.5f;
             }
         mpMenuFmapMap[0]->getPointStagePathInnerNo(getNowFmapRegionData(), pos_x, pos_y,
                                                 mStayStageNo, &stage_no, &room_no);
@@ -1187,6 +1192,9 @@ void dMenu_Fmap_c::portal_warp_select_proc() {
         } else {
             setProcess(PROC_PORTAL_WARP_MAP);
         }
+    } else {
+        // HD: no A button while the message is open
+        mpDraw2DTop->setAButtonString(0, dMenu_Fmap2DTop_c::ALPHA_DEFAULT);
     }
 
     setFlash(mpDraw2DBack->getSpotCursor(), false);
@@ -2986,7 +2994,7 @@ void dMenu_Fmap_c::arrowPosInit() {
 void dMenu_Fmap_c::tableArrowPosInit(bool param_0) {
     int iVar5 = -1;
     int swbit2 = -1;
-    int swbit;
+    int swbit = -1;
     switch (dMeter2Info_getTableMapRegionNo()) {
     case dMeter_fmapHIO_c::REGION_LANAYRU:
              /* dSv_event_flag_c::F_0361 - Arbiter's Grounds - Spun the spinning pillars */

@@ -220,8 +220,8 @@ public:
     dMenu_Fmap_world_data_c* mpWorldData;
 #endif
     /* 0x100 */ f32 mZoomRate;
-    /* 0x104 */ bool mFlash;
-    /* 0x105 */ bool mLastFlash;
+    /* 0x104 */ u8 mFlash;
+    /* 0x105 */ u8 mLastFlash;
     /* 0x108 */ int mStageCursor;
     /* 0x10C */ int mLastStageCursor;
     /* 0x110 */ u8 mRegionCursor;
