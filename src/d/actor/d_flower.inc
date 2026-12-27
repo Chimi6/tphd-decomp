@@ -490,6 +490,8 @@ void dFlower_room_c::deleteData() {
     }
 }
 
+int dFlower_packet_c::mInstanceCount;
+
 dFlower_packet_c::dFlower_packet_c() {
     dFlower_data_c* data_p = m_data;
     for (int i = 0; i < 1000; i++) {
@@ -510,6 +512,20 @@ dFlower_packet_c::dFlower_packet_c() {
     }
 
     m_deleteRoom = &dFlower_packet_c::deleteRoom;
+
+    // HD: the lists get the handles of textures from the "Always" archive
+    if (++mInstanceCount == 1) {
+        JUTTexture tex;
+        tex.storeTIMG((ResTIMG*)dComIfG_getObjectRes("Always", 100), (u8)0);
+        GXTexObj texObj = tex.getTexObj();
+        GXHD_setDisplayListTexture(l_matDL, GX_TEXMAP0, GXHD_findTexture(&texObj));
+        GXHD_setDisplayListTexture(l_matLight4DL, GX_TEXMAP0, GXHD_findTexture(&texObj));
+
+        tex.storeTIMG((ResTIMG*)dComIfG_getObjectRes("Always", 101), (u8)0);
+        texObj = tex.getTexObj();
+        GXHD_setDisplayListTexture(l_mat2DL, GX_TEXMAP0, GXHD_findTexture(&texObj));
+        GXHD_setDisplayListTexture(l_mat2Light4DL, GX_TEXMAP0, GXHD_findTexture(&texObj));
+    }
 }
 
 void dFlower_packet_c::draw() {

@@ -52,6 +52,7 @@ public:
 class dFlower_packet_c : public J3DPacket {
 public:
     dFlower_packet_c();
+    static int mInstanceCount;  // HD: the first packet sets up the display lists
     void calc();
     void update();
     void setData(dFlower_data_c*, int, s8, cXyz&, int, s8, s16);

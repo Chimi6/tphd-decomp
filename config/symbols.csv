@@ -15269,3 +15269,13 @@ address,file,name
 10101434,,_ZN12daNpc_Post_c8mCutListE
 101013FC,,_ZN12daNpc_Post_c12mCutNameListE
 027079B0,,_ZN15daObjE_CREATE_c6ActionEv
+02B64C74,,_Z26GXHD_setDisplayListTexturePhim
+1011D4F8,src/d/actor/d_a_grass.cpp,_ZN15dGrass_packet_c14mInstanceCountE
+1011D4FC,src/d/actor/d_a_grass.cpp,_ZN16dFlower_packet_c14mInstanceCountE
+100E0FA0,src/d/actor/d_a_grass.cpp,l_kusa9q_matDL
+100E1040,src/d/actor/d_a_grass.cpp,l_kusa9q_l4_matDL
+100E10E0,src/d/actor/d_a_grass.cpp,l_Tengusa_matDL
+100E1880,src/d/actor/d_a_grass.cpp,l_matDL
+100E1920,src/d/actor/d_a_grass.cpp,l_matLight4DL
+100E2440,src/d/actor/d_a_grass.cpp,l_mat2DL
+100E24E0,src/d/actor/d_a_grass.cpp,l_mat2Light4DL

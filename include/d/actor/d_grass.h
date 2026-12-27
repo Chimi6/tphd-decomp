@@ -4,6 +4,10 @@
 #include "JSystem/J3DGraphBase/J3DPacket.h"
 #include "SSystem/SComponent/c_xyz.h"
 
+u32 GXHD_findTexture(const void* i_texObj);
+// HD: writes the texture of a map into a display list
+void GXHD_setDisplayListTexture(u8* o_displayList, int i_texMapID, u32 i_texture);
+
 class cCcD_Obj;
 class csXyz;
 class dCcMassS_HitInf;
@@ -62,6 +66,7 @@ public:
 class dGrass_packet_c : public J3DPacket {
 public:
     dGrass_packet_c();
+    static int mInstanceCount;  // HD: the first packet sets up the display lists
     void calc();
     void update();
     void setData(dGrass_data_c*, int, cXyz&, int, u8, u8, s16, u8);

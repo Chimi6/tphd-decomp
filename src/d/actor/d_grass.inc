@@ -424,6 +424,8 @@ void dGrass_room_c::deleteData() {
     }
 }
 
+int dGrass_packet_c::mInstanceCount;
+
 dGrass_packet_c::dGrass_packet_c() {
     dGrass_data_c* data_p = m_data;
     for (int i = 0; i < 1500; i++) {
@@ -462,6 +464,21 @@ dGrass_packet_c::dGrass_packet_c() {
     OS_REPORT("草群メモリ=%fＫ\n", 117.7734375f);
     
     m_deleteRoom = &dGrass_packet_c::deleteRoom;
+
+    // HD: the lists get the handles of textures from the "Always" archive
+    if (++mInstanceCount == 1) {
+        JUTTexture tex;
+        tex.storeTIMG((ResTIMG*)dComIfG_getObjectRes("Always", 102), (u8)0);
+        GXTexObj texObj = tex.getTexObj();
+        GXHD_setDisplayListTexture(l_kusa9q_matDL, GX_TEXMAP0, GXHD_findTexture(&texObj));
+
+        int index = strcmp(dComIfGp_getStartStageName(), "F_SP108") == 0 ? 104 : 103;
+        tex.storeTIMG((ResTIMG*)dComIfG_getObjectRes("Always", index), (u8)0);
+        texObj = tex.getTexObj();
+        GXHD_setDisplayListTexture(l_kusa9q_l4_matDL, GX_TEXMAP0, GXHD_findTexture(&texObj));
+        texObj = tex.getTexObj();
+        GXHD_setDisplayListTexture(l_Tengusa_matDL, GX_TEXMAP0, GXHD_findTexture(&texObj));
+    }
 }
 
 void dGrass_packet_c::draw() {
