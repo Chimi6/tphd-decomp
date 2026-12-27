@@ -3202,10 +3202,10 @@ struct dKyr_fetchState_c {
 };
 
 static inline void dKyr_drawVtx(void* i_vtx, int i_num, int i_size, BOOL i_hasColor,
-                                int i_texNum = 1) {
+                                int i_texNum = 1, BOOL i_drawEmpty = FALSE) {
     GXHD_flushState(0, i_hasColor, i_texNum, 0, 0);
 
-    if (GXHD_shaderReady && i_num != 0) {
+    if (GXHD_shaderReady && (i_drawEmpty || i_num != 0)) {
         GX2Invalidate(0x41, i_vtx, i_num * i_size);
         GX2SetAttribBuffer(0, i_num * i_size, i_size, i_vtx);
         GX2DrawEx(0x13, i_num, 0, 1);  // quads
@@ -4140,12 +4140,16 @@ void dKyr_drawSnow(Mtx drawMtx, u8** tex) {
     }
 }
 
+// how much brighter each star is, runs through as time passes
+extern "C" const u8 dKyr_star_twinkle[32];
+
 void dKyr_drawStar(Mtx drawMtx, u8** tex) {
     dScnKy_env_light_c* envlight = dKy_getEnvlight();
     dKankyo_star_Packet* star_packet = g_env_light.mpStarPacket;
     camera_class* camera = (camera_class*)dComIfGp_getCamera(0);
 
     static f32 rot = 0.0f;
+    static int S_twinkle_cnt = 0;
 
     cXyz pos[4];
 
@@ -4202,7 +4206,6 @@ void dKyr_drawStar(Mtx drawMtx, u8** tex) {
         color_reg0.r = 0xDC;
         color_reg0.g = 0xE6;
         color_reg0.b = 0xFF;
-        color_reg0.a = 0xFF;
 
         if (dComIfGd_getView() != NULL) {
             MTXInverse(dComIfGd_getView()->viewMtxNoTrans, camMtx);
@@ -4223,27 +4226,32 @@ void dKyr_drawStar(Mtx drawMtx, u8** tex) {
 
         mDoLib_project(&moon_pos, &moon_proj);
 
+        // HD: the stars are small pictures, the colour is in the vertices
+        if (tex[1] == NULL) {
+            return;
+        }
+
+        GXTexObj texobj;
+        dKyr_set_btitex(&texobj, (ResTIMG*)tex[1]);
         GXSetNumChans(1);
-        GXSetChanCtrl(GX_COLOR0, GX_DISABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
-        GXSetNumTexGens(0);
+        GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
+        GXSetNumTexGens(1);
+        GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
         GXSetNumTevStages(1);
-        GXSetTevColor(GX_TEVREG0, color_reg0);
-        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
-        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_C0);
+        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_RASC);
         GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
-        GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
+        GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
         GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
         GXSetZMode(GX_ENABLE, GX_LEQUAL, GX_DISABLE);
         GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
         GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
         GXSetNumIndStages(0);
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
         GXClearVtxDesc();
         GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-
-        Mtx rotMtx;
-        MTXRotRad(rotMtx, 'Z', DEG_TO_RAD(rot));
-        MTXConcat(camMtx, rotMtx, camMtx);
+        GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
 
         GXLoadPosMtxImm(drawMtx, GX_PNMTX0);
         GXSetCurrentMtx(GX_PNMTX0);
@@ -4252,6 +4260,7 @@ void dKyr_drawStar(Mtx drawMtx, u8** tex) {
         if (rot > 719.0f) {
             rot = 0.0f;
         }
+        S_twinkle_cnt++;
 
         spBC.x = camera->view.lookat.eye.x;
         spBC.y = camera->view.lookat.eye.y;
@@ -4269,31 +4278,57 @@ void dKyr_drawStar(Mtx drawMtx, u8** tex) {
             var_f30 = 1.0f - var_f30;
         }
 
-        f32 temp_f27 = 0.28f * (1.0f - var_f30);
+        f32 size = 0.28f * (1.0f - var_f30);
+        size += size;
 
-        sp98.x = 0.0f;
-        sp98.y = temp_f27;
+        f32 moon_threshold;
+        if (gwolf_howl_stage) {
+            moon_threshold = 180.0f + (700.0f * (var_f30 * var_f30));
+        } else {
+            moon_threshold = 80.0f + (700.0f * (var_f30 * var_f30));
+        }
+
+        int weekday = dComIfGs_getDate() % 8;
+        if (g_env_light.getDaytime() < 180.0f) {
+            if (weekday != 0) {
+                weekday--;
+            } else {
+                weekday = 7;
+            }
+        }
+
+        if (weekday == 4 && !gwolf_howl_stage) {
+            // it's a New Moon, so no threshold needed
+            moon_threshold = 0.0f;
+        }
+
+        sp98.x = -size;
+        sp98.y = size;
         sp98.z = 0.0f;
         cMtx_multVec(camMtx, &sp98, &sp8C);
-        pos[0].x = spBC.x + sp8C.x;
-        pos[0].y = spBC.y + sp8C.y;
-        pos[0].z = spBC.z + sp8C.z;
+        pos[0] = spBC + sp8C;
 
-        sp98.x = temp_f27;
-        sp98.y = -(0.5f * temp_f27);
+        sp98.x = size;
+        sp98.y = size;
         sp98.z = 0.0f;
         cMtx_multVec(camMtx, &sp98, &sp8C);
-        pos[1].x = spBC.x + sp8C.x;
-        pos[1].y = spBC.y + sp8C.y;
-        pos[1].z = spBC.z + sp8C.z;
+        pos[1] = spBC + sp8C;
 
-        sp98.x = -temp_f27;
-        sp98.y = -(0.5f * temp_f27);
+        sp98.x = size;
+        sp98.y = -size;
         sp98.z = 0.0f;
         cMtx_multVec(camMtx, &sp98, &sp8C);
-        pos[2].x = spBC.x + sp8C.x;
-        pos[2].y = spBC.y + sp8C.y;
-        pos[2].z = spBC.z + sp8C.z;
+        pos[2] = spBC + sp8C;
+
+        sp98.x = -size;
+        sp98.y = -size;
+        sp98.z = 0.0f;
+        cMtx_multVec(camMtx, &sp98, &sp8C);
+        pos[3] = spBC + sp8C;
+
+        int vtx_max = star_packet->mEffectNum * (draw_mirrored ? 8 : 4);
+        dKyr_vtx_c* vtx = (dKyr_vtx_c*)dKyr_allocVtx(vtx_max, sizeof(dKyr_vtx_c));
+        int vtx_num = 0;
 
         int sp48 = 0;
         int sp44 = 0;
@@ -4325,7 +4360,7 @@ void dKyr_drawStar(Mtx drawMtx, u8** tex) {
                 color_reg0.r = 0xA0;
                 color_reg0.g = 0x8C;
                 color_reg0.b = 0x96;
-                color_reg0.a = 0xC3;
+                color_reg0.a = 0xC3 + dKyr_star_twinkle[(i + S_twinkle_cnt) & 31];
             } else {
                 var_f31 = 0.8f + (star_packet->mEffect[0].field_0x28 * (0.03125f * (i & 31)));
                 f32 temp_f29 = 1.0f - (0.004950495f * var_f28);
@@ -4352,14 +4387,11 @@ void dKyr_drawStar(Mtx drawMtx, u8** tex) {
                 };
 
                 color_reg0 = star_col[i & 3];
-                color_reg0.a = 70.0f + ((i & 63) * 2);
+                color_reg0.a = 70 + ((i & 63) * 2) + dKyr_star_twinkle[(i + S_twinkle_cnt) & 31];
             }
-
-            GXSetTevColor(GX_TEVREG0, color_reg0);
 
             cXyz sp68;
             cXyz sp5C;
-            u16 date = dComIfGs_getDate();
             sp68.x = spBC.x + star_pos.x;
             sp68.y = spBC.y + star_pos.y;
             sp68.z = spBC.z + star_pos.z;
@@ -4370,49 +4402,32 @@ void dKyr_drawStar(Mtx drawMtx, u8** tex) {
             star_proj.z = 0.0f;
             f32 moon_dist_to_star = moon_proj.abs(star_proj);
 
-            f32 moon_threshold;
-            if (gwolf_howl_stage) {
-                moon_threshold = 180.0f + (700.0f * (var_f30 * var_f30));
-            } else {
-                moon_threshold = 80.0f + (700.0f * (var_f30 * var_f30));
-            }
-
-            int weekday = date % 8;
-            if (g_env_light.getDaytime() < 180.0f) {
-                if (weekday != 0) {
-                    weekday--;
-                } else {
-                    weekday = 7;
-                }
-            }
-
-            if (weekday == 4 && !gwolf_howl_stage) {
-                // it's a New Moon, so no threshold needed
-                moon_threshold = 0.0f;
-            }
-
             // if a star is too close to the moon then avoid drawing
             if (moon_dist_to_star > moon_threshold) {
-                GXBegin(GX_TRIANGLES, GX_VTXFMT0, 3);
-                GXPosition3f32(sp68.x + (var_f31 * (pos[0].x - spBC.x)), sp68.y + (var_f31 * (pos[0].y - spBC.y)), sp68.z + (var_f31 * (pos[0].z - spBC.z)));
-                GXPosition3f32(sp68.x + (var_f31 * (pos[1].x - spBC.x)), sp68.y + (var_f31 * (pos[1].y - spBC.y)), sp68.z + (var_f31 * (pos[1].z - spBC.z)));
-                GXPosition3f32(sp68.x + (var_f31 * (pos[2].x - spBC.x)), sp68.y + (var_f31 * (pos[2].y - spBC.y)), sp68.z + (var_f31 * (pos[2].z - spBC.z)));
-                GXEnd();
+                // HD: fades out near the moon
+                if (moon_dist_to_star < moon_threshold * 1.5f) {
+                    color_reg0.a = color_reg0.a * ((moon_dist_to_star * 2.0f) / moon_threshold - 2.0f);
+                }
+
+                vtx[vtx_num++].set(sp68, (pos[0] - spBC) * var_f31, 1.0f, 0.0f, color_reg0);
+                vtx[vtx_num++].set(sp68, (pos[1] - spBC) * var_f31, 0.0f, 0.0f, color_reg0);
+                vtx[vtx_num++].set(sp68, (pos[2] - spBC) * var_f31, 0.0f, 1.0f, color_reg0);
+                vtx[vtx_num++].set(sp68, (pos[3] - spBC) * var_f31, 1.0f, 1.0f, color_reg0);
 
                 if (draw_mirrored) {
                     sp5C.x = spBC.x + star_pos.x;
                     sp5C.y = spBC.y - star_pos.y;
                     sp5C.z = spBC.z + star_pos.z;
 
-                    GXBegin(GX_TRIANGLES, GX_VTXFMT0, 3);
-                    GXPosition3f32(sp5C.x + (var_f31 * (pos[0].x - spBC.x)), sp5C.y + (var_f31 * (pos[0].y - spBC.y)), sp5C.z + (var_f31 * (pos[0].z - spBC.z)));
-                    GXPosition3f32(sp5C.x + (var_f31 * (pos[1].x - spBC.x)), sp5C.y + (var_f31 * (pos[1].y - spBC.y)), sp5C.z + (var_f31 * (pos[1].z - spBC.z)));
-                    GXPosition3f32(sp5C.x + (var_f31 * (pos[2].x - spBC.x)), sp5C.y + (var_f31 * (pos[2].y - spBC.y)), sp5C.z + (var_f31 * (pos[2].z - spBC.z)));
-                    GXEnd();
+                    vtx[vtx_num++].set(sp5C, (pos[0] - spBC) * var_f31, 1.0f, 0.0f, color_reg0);
+                    vtx[vtx_num++].set(sp5C, (pos[1] - spBC) * var_f31, 0.0f, 0.0f, color_reg0);
+                    vtx[vtx_num++].set(sp5C, (pos[2] - spBC) * var_f31, 0.0f, 1.0f, color_reg0);
+                    vtx[vtx_num++].set(sp5C, (pos[3] - spBC) * var_f31, 1.0f, 1.0f, color_reg0);
                 }
             }
         }
 
+        dKyr_drawVtx(vtx, vtx_num, sizeof(dKyr_vtx_c), TRUE, 1, TRUE);
         J3DShape::resetVcdVatCache();
     }
 }

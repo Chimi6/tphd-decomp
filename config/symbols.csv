@@ -5875,3 +5875,10 @@ address,file,name
 02C36AF0,src/d/d_kankyo_rain.cpp,PSMTXInverse
 10165F1C,src/d/d_kankyo_rain.cpp,_ZZ13dKyr_drawSnowPA4_fPPhE9add_table
 10165FA0,src/d/d_kankyo_rain.cpp,_ZGVZ13dKyr_drawSnowPA4_fPPhE9add_table
+10122D54,src/d/d_kankyo_rain.cpp,_ZZ18dKyr_drawLenzflarePA4_fP4cXyzR8_GXColorPPhE11S_rot_work1
+10122D56,src/d/d_kankyo_rain.cpp,_ZZ18dKyr_drawLenzflarePA4_fP4cXyzR8_GXColorPPhE11S_rot_work2
+10122D30,src/d/d_kankyo_rain.cpp,_ZZ13dKyr_drawStarPA4_fPPhE3rot
+10165F4C,src/d/d_kankyo_rain.cpp,_ZZ13dKyr_drawStarPA4_fPPhE15hokuto_position
+10165FA4,src/d/d_kankyo_rain.cpp,_ZGVZ13dKyr_drawStarPA4_fPPhE15hokuto_position
+10122D34,src/d/d_kankyo_rain.cpp,_ZZ13dKyr_drawStarPA4_fPPhE12S_twinkle_cnt
+10091300,,dKyr_star_twinkle
