@@ -7321,3 +7321,4 @@ address,file,name
 02712228,src/d/actor/d_a_obj_flag3.cpp,_ZL15daObjFlag3_DrawP12daObjFlag3_c
 0278F930,src/d/actor/d_a_obj_lv3Water2.cpp,_ZN13daLv3Water2_c6createEv
 027B9D5C,src/d/actor/d_a_obj_lv8Lift.cpp,_ZN10daL8Lift_c6createEv
+10111FAC,src/d/actor/d_a_obj_lv3Water2.cpp,_ZL12l_resNameIdx
