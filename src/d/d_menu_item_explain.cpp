@@ -543,7 +543,7 @@ void dMenu_ItemExplain_c::move_proc() {
                    (isDRC && touchAction.get()->checkTrig()))) ||
                  (field_0xe5 != 1 &&
                   (dMw_A_TRIGGER() || dMw_B_TRIGGER() || touchAction.get()->checkTrig() || mForceButton != 0 ||
-                   (field_0xe7 != 0 && (mDoCPd_c::getTrigX(PAD_1) || mDoCPd_c::getTrigY(PAD_1)))));
+                   (field_0xe7 != 0 && (mReCPd::getTrigX(PAD_1) || mReCPd::getTrigY(PAD_1)))));
     if (!isEnd) {
         return;
     }
@@ -554,9 +554,9 @@ void dMenu_ItemExplain_c::move_proc() {
         mEndButton = 1;
     } else if (dMw_B_TRIGGER()) {
         mEndButton = 2;
-    } else if (mDoCPd_c::getTrigX(PAD_1)) {
+    } else if (mReCPd::getTrigX(PAD_1)) {
         mEndButton = 3;
-    } else if (mDoCPd_c::getTrigY(PAD_1)) {
+    } else if (mReCPd::getTrigY(PAD_1)) {
         mEndButton = 4;
     } else if (infoAction.get()->checkTrig()) {
         mEndButton = 7;
