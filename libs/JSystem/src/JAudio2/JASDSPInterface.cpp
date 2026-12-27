@@ -62,8 +62,8 @@ void JASDsp::finishWork(u16 param_0) {
     DspFinishWork(param_0);
 }
 
-void JASDsp::syncFrame(u32 param_0, u32 param_1, u32 param_2) {
-    DsyncFrame2(param_0, param_1, param_2);
+void JASDsp::syncFrame(u32 subFrames, s16* tv0, s16* tv1, s16* tv2, s16* tv3, s16* pad0, s16* pad1, s16* pad2, s16* pad3) {
+    DsyncFrame(subFrames, tv0, tv1, tv2, tv3, pad0, pad1, pad2, pad3);
 }
 
 // HD: the levels go to the mixer that replaces the program of the sound chip
@@ -105,7 +105,7 @@ void JASDsp::setFilterTable(s16* param_0, s16* param_1, u32 param_2) {
 
 void JASDsp::flushBuffer() {
     DCFlushRange(CH_BUF, sizeof(TChannel) * DSP_CHANNELS);
-    DCFlushRange(FX_BUF, sizeof(FxBuf) * 4);
+    DCFlushRange(FX_BUF, sizeof(FxBuf) * 6);
 }
 
 void JASDsp::invalChannelAll() {
@@ -445,11 +445,11 @@ u32 const ATTRIBUTE_ALIGN(32) JASDsp::DSPRES_FILTER[320] = {
 void JASDsp::initBuffer() {
     CH_BUF = new(JASDram, 0x20) TChannel[DSP_CHANNELS];
     JUT_ASSERT(354, CH_BUF);
-    FX_BUF = new(JASDram, 0x20) FxBuf[4];
+    FX_BUF = new(JASDram, 0x20) FxBuf[6];  // HD: 6 lines instead of 4
     JUT_ASSERT(356, FX_BUF);
     JASCalc::bzero(CH_BUF, sizeof(TChannel) * DSP_CHANNELS);
-    JASCalc::bzero(FX_BUF, sizeof(FxBuf) * 4);
-    for (u8 i = 0; i < 4; i++) {
+    JASCalc::bzero(FX_BUF, sizeof(FxBuf) * 6);
+    for (u8 i = 0; i < 6; i++) {
         setFXLine(i, NULL, NULL);
     }
     DsetupTable(DSP_CHANNELS, u32(CH_BUF), u32(&DSPRES_FILTER), u32(&DSPADPCM_FILTER), u32(FX_BUF));

@@ -147,7 +147,8 @@ namespace JASDsp {
     void boot(void (*)(void*));
     void releaseHalt(u32);
     void finishWork(u16);
-    void syncFrame(u32, u32, u32);
+    // HD: four channels for the television and four for the GamePad
+    void syncFrame(u32, s16*, s16*, s16*, s16*, s16*, s16*, s16*, s16*);
     void setChannelMixerLevel(f32);  // HD: new
     f32 getChannelMixerLevel();  // HD: new
     void setDSPMixerLevel(f32);
