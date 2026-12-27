@@ -55,6 +55,7 @@ public:
     void setLayout(int i_layout);  // of the buttons
     void find(dInputAction_c* o_action, const char* i_name);
     void findSet(dInputSetRef_c* o_set, const char* i_name);
+    void update(f32 i_time);  // works out the actions from the buttons and sticks
 
     /* 0x00 */ u8 field_0x0[8];
     /* 0x08 */ void* mTable;
