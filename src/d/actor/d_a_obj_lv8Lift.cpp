@@ -95,8 +95,10 @@ int daL8Lift_c::create() {
         
         if (mSwbit == 0xff) {
             mBtk.setFrame(mBtk.getEndFrame() - 1.0f);
-            mLightSet = 1;
-            dKy_plight_set(&mLight);
+            if (dComIfG_getHdTrial() == NULL) {
+                mLightSet = 1;
+                dKy_plight_set(&mLight);
+            }
             init_modeWaitInit();
         } else {
             mNoRideOffSwTimer = 0;

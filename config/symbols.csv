@@ -7322,3 +7322,16 @@ address,file,name
 0278F930,src/d/actor/d_a_obj_lv3Water2.cpp,_ZN13daLv3Water2_c6createEv
 027B9D5C,src/d/actor/d_a_obj_lv8Lift.cpp,_ZN10daL8Lift_c6createEv
 10111FAC,src/d/actor/d_a_obj_lv3Water2.cpp,_ZL12l_resNameIdx
+100DC734,src/d/actor/d_a_e_kk.cpp,_ZZL18setMidnaBindEffectP13fopEn_enemy_cP15Z2CreatureEnemyP4cXyzS4_E6e_prim
+100DC73C,src/d/actor/d_a_e_kk.cpp,_ZZL18setMidnaBindEffectP13fopEn_enemy_cP15Z2CreatureEnemyP4cXyzS4_E5e_env
+100DC744,src/d/actor/d_a_e_kk.cpp,_ZZL18setMidnaBindEffectP13fopEn_enemy_cP15Z2CreatureEnemyP4cXyzS4_E6eff_id
+0228E97C,src/d/actor/d_a_e_kk.cpp,_ZL18setMidnaBindEffectP13fopEn_enemy_cP15Z2CreatureEnemyP4cXyzS4_
+10135CDC,src/d/actor/d_a_e_kk.cpp,_ZL5l_HIO
+02291434,src/d/actor/d_a_e_kk.cpp,_ZN8daE_KK_c10mDeadEffSetER4cXyz
+021D5318,src/d/actor/d_a_door_mbossL1.cpp,_ZN12daMBdoorL1_c6DeleteEv
+021D53B0,src/d/actor/d_a_door_mbossL1.cpp,_ZL17daMBdoorL1_DeleteP12daMBdoorL1_c
+021D5280,src/d/actor/d_a_door_mbossL1.cpp,_ZN12daMBdoorL1_c10getArcNameEv
+021D53D4,src/d/actor/d_a_door_mbossL1.cpp,_ZN12daMBdoorL1_c12checkMakeKeyEv
+021D545C,src/d/actor/d_a_door_mbossL1.cpp,_ZN12daMBdoorL1_c9createKeyEv
+021D55CC,src/d/actor/d_a_door_mbossL1.cpp,_ZN12daMBdoorL1_c10CreateInitEv
+021D58A4,src/d/actor/d_a_door_mbossL1.cpp,_ZN12daMBdoorL1_c6createEv
