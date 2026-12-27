@@ -7109,9 +7109,6 @@ address,file,name
 02B054DC,,_ZN9JAISeqMgr14beginStartSeq_Ev
 02B0584C,,_ZN9JAISeqMgr6mixOutEv
 02B05900,,_ZN9JAISeqMgr4stopEv
-02B059B0,,_ZN9JAISeqMgrD2Ev
-02B05A04,,_ZN9JAISeqMgr14isUsingSeqDataERK16JAISeqDataRegion
-02B05AE0,,_ZN9JAISeqMgr14releaseSeqDataERK16JAISeqDataRegion
 02B05C0C,libs/JSystem/src/JAudio2/JAISeqMgr.cpp,_ZN24JAISoundParamsTransition5applyEP14JASSoundParams
 02B05DE4,,_ZN14JAISoundParams9mixOutAllERK14JASSoundParamsPS0_f
 02B05E7C,,_ZN15JAISoundStatus_16lockWhenPreparedEv
@@ -7583,3 +7580,11 @@ address,file,name
 02C48FB4,,_ZL17JAUNewSectionHeapP12JKRSolidHeapb
 02C448F4,,_ZN12JAIStreamMgr4calcEv
 02C4469C,,_ZN12JAIStreamMgr10newStream_Ev
+02BAB518,,_ZN10JASChannelD2Ev
+02BACCB8,,_ZN10JASChannel4playEv
+02BACD34,,_ZN10JASChannel9playForceEv
+02BACC1C,,_ZN10JASChannel17dspUpdateCallbackEmPN6JASDsp8TChannelEPv
+02BAB5C0,,_ZNK10JASChannel16checkBankDisposeEv
+02B059B0,,_ZN9JAISeqMgr14isUsingSeqDataERK16JAISeqDataRegion
+02B05A04,,_ZN9JAISeqMgr14releaseSeqDataERK16JAISeqDataRegion
+02B05AE0,,_ZN9JAISeqMgrD2Ev

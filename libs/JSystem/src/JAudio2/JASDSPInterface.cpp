@@ -722,7 +722,9 @@ void JASDsp::TChannel::setBusConnect(u8 outputChannel, u8 param_1) {
         0x0EE0, 0x0CA0, 0x0F40, 0x0FA0, 0x0B00, 0x09A0,
     };
     u16 r30 = 0;
-    r30 = connect_table[param_1];
+    if (param_1 < ARRAY_SIZE(connect_table)) {
+        r30 = connect_table[param_1];
+    }
     tmp.mBusConnect = r30;
 }
 
