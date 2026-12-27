@@ -1,4 +1,5 @@
 #include "d/dolzel.h" // IWYU pragma: keep
+#include "m_Do/m_Do_gx2.h"
 
 #include "JSystem/J2DGraph/J2DTextBox.h"
 #include "JSystem/JMessage/JMessage.h"
@@ -1416,28 +1417,6 @@ const char* dMeter2Info_getPlusTextureName() {
     return tex_name;
 }
 
-// HD: the picture as the GPU has it
-struct GX2Surface {
-    /* 0x00 */ int mDim;
-    /* 0x04 */ u32 mWidth;
-    /* 0x08 */ u32 mHeight;
-    /* 0x0C */ u32 mDepth;
-    /* 0x10 */ u32 mMipNum;
-    /* 0x14 */ u32 mFormat;
-    /* 0x18 */ u32 mSampling;
-    /* 0x1C */ u32 mUse;
-    /* 0x20 */ u32 mImageSize;
-    /* 0x24 */ void* mImage;
-    /* 0x28 */ u32 mMipSize;
-    /* 0x2C */ void* mMip;
-    /* 0x30 */ u32 mTileMode;
-    /* 0x34 */ u32 mSwizzle;
-    /* 0x38 */ u32 mAlignment;
-    /* 0x3C */ u32 mPitch;
-};
-
-enum { GX2_FORMAT_R8_G8 = 0x07, GX2_FORMAT_R8_G8_B8_A8 = 0x1A };
-
 extern "C" {
 void GX2AllocateTilingApertureEx(GX2Surface* i_surface, u32 i_level, u32 i_depth, int i_endian,
                                  u32* o_handle, void** o_memory);
@@ -1451,20 +1430,20 @@ u8 dMeter2Info_getPixel(f32 i_posX, f32 i_posY, f32 param_2, f32 param_3, f32 i_
     GX2Surface* surface = GXHD_findSurface((const u8*)i_resTimg + i_resTimg->imageOffset);
 
     if (surface != NULL) {
-        int s = ((i_posX - param_2) * (f32)surface->mWidth) / i_sizeX;
-        int t = ((i_posY - param_3) * (f32)surface->mHeight) / i_sizeY;
+        int s = ((i_posX - param_2) * (f32)surface->width) / i_sizeX;
+        int t = ((i_posY - param_3) * (f32)surface->height) / i_sizeY;
 
-        if (s >= 0 && s < surface->mWidth && t >= 0 && t < surface->mHeight) {
+        if (s >= 0 && s < surface->width && t >= 0 && t < surface->height) {
             u32 handle;
             void* memory;
             GX2AllocateTilingApertureEx(surface, 0, 0, 0, &handle, &memory);
 
-            switch (surface->mFormat) {
-            case GX2_FORMAT_R8_G8:
-                is_opaque = (((u16*)memory)[surface->mPitch * t + s] & 0xFF) != 0;
+            switch (surface->format) {
+            case GX2_SURFACE_FORMAT_UNORM_R8_G8:
+                is_opaque = (((u16*)memory)[surface->pitch * t + s] & 0xFF) != 0;
                 break;
-            case GX2_FORMAT_R8_G8_B8_A8:
-                is_opaque = (((u32*)memory)[surface->mPitch * t + s] & 0xFF) != 0;
+            case GX2_SURFACE_FORMAT_UNORM_R8_G8_B8_A8:
+                is_opaque = (((u32*)memory)[surface->pitch * t + s] & 0xFF) != 0;
                 break;
             }
 
