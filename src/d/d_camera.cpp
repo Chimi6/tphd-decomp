@@ -7258,8 +7258,8 @@ bool dCamera_c::subjectCamera(s32 param_0) {
 
         if (sp14 || sp12) {
             if (checkFreeAim() && dComIfGs_getOptPointer()) {
-                Vec2 swing = mReCPd::getSwingVec(mPadID);
-                subject->field_0x1d = swing.x < 0.0f;
+                Vec2 pos = mReCPd::getDpdRatioPos(mPadID);
+                subject->field_0x1d = pos.x < 0.0f;
             } else {
                 subject->field_0x1d = directionOf(mpPlayerActor) - mViewCache.mDirection.U() > cSAngle::_0;
             }

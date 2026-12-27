@@ -24,6 +24,7 @@
 #include "m_Do/m_Do_Reset.h"
 #include "m_Do/m_Do_controller_pad.h"
 #include "m_Do/m_Do_graphic.h"
+#include "m_Do/m_Do_hd_fs.h"
 #include "m_Do/m_Do_machine.h"
 #include "m_Do/m_Do_main.h"
 #include "m_Re/m_Re_controller_pad.h"
@@ -31,11 +32,6 @@
 #include <cstring>
 #include <revolution/os.h>
 #include <revolution/sc.h>
-
-extern "C" {
-extern void* (*MEMAllocFromDefaultHeapEx)(u32 size, int alignment);
-extern void (*MEMFreeToDefaultHeap)(void* ptr);
-}
 
 void func_02BDE9C8(bool);
 void func_0200BDDC();

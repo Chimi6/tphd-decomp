@@ -51,10 +51,14 @@ class dInputSetRef_c;
 
 class dInputMap_c {
 public:
+    dInputMap_c(int i_index);  // its place in g_inputMaps
+    ~dInputMap_c();
+    void load(const char* i_path);
     void setController(SRInput::Controller* i_controller);
     void setLayout(int i_layout);  // of the buttons
     void find(dInputAction_c* o_action, const char* i_name);
     void findSet(dInputSetRef_c* o_set, const char* i_name);
+    void update(f32 i_time);  // works out the actions from the buttons and sticks
 
     /* 0x00 */ u8 field_0x0[8];
     /* 0x08 */ void* mTable;
@@ -63,6 +67,7 @@ public:
 };
 
 extern dInputMap_c* g_inputMaps[];
+void dInputMap_updateAll(f32 i_time);  // reads the controllers of all maps
 
 class dInputAction_c {
 public:

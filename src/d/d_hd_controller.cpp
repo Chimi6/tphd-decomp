@@ -6,48 +6,300 @@
 #include "m_Do/m_Do_ext.h"
 #include "m_Do/m_Do_hd_controller.h"
 #include "m_Do/m_Do_hd_system.h"
+#include <cmath>
 #include <revolution/wpad.h>
 
 // HD: this file is new. It keeps the controllers that are in use and hands the chosen one to the named inputs.
 
-extern "C" {
-void KPADInit();
-void KPADShutdown();
-void* KPADSetConnectCallback(s32 i_channel, void (*i_callback)(s32, s32));
-}
-
-// what WPADProbe() says is connected
-enum {
-    WPAD_DEV_REMOTE_MAX_e = 7,  // the Wii Remote with any extension
-    WPAD_DEV_PRO_e = 0x1f,
-};
-
 static dHdController_c* l_instance;
 
-void SRInput::Controller_HybridALL::setDRC(Controller_CafeDRC* i_drc) {
+namespace SRInput {
+
+// the sum of the sticks of all controllers
+static void setSum(Axis* o_axis, const Vec2& i_a, const Vec2& i_b, const Vec2& i_c) {
+    f32 x = i_a.x + i_b.x + i_c.x;
+    f32 y = i_a.y + i_b.y + i_c.y;
+    f32 length = x * x + y * y;
+    if (length > 1.0f) {
+        f32 scale = 1.0f / sqrtf(length);
+        x *= scale;
+        y *= scale;
+    }
+    o_axis->set(x, y);
+}
+
+Controller_HybridALL::Controller_HybridALL() {
+    mpDRC = NULL;
+    mpWiiMote = NULL;
+    mpPro = NULL;
+}
+
+Controller_HybridALL::~Controller_HybridALL() {}
+
+bool Controller_HybridALL::isConnected() {
+    return (mpPro != NULL && mpPro->isConnected()) || (mpDRC != NULL && mpDRC->isConnected()) ||
+           (mpWiiMote != NULL && mpWiiMote->isConnected());
+}
+
+void Controller_HybridALL::apply(const VPADStatus* i_drc, const KPADStatusHD* i_wiiMote,
+                                 const KPADStatusHD* i_pro, Button* i_buttons, int i_buttonNum,
+                                 Axis* i_axes, int i_axisNum) {
+    static const Vec2 zero = {0.0f, 0.0f};
+
+    bool isWiiMote = false;
+    const KPADStatusHD* dpd = NULL;
+    const KPADStatusHD* freestyle = NULL;
+    if (i_wiiMote != NULL) {
+        switch (i_wiiMote->data_format) {
+        case WPAD_FMT_CORE_e:
+        case WPAD_FMT_CORE_ACC_e:
+        case WPAD_FMT_CLASSIC_e:
+        case WPAD_FMT_CLASSIC_ACC_e:
+            isWiiMote = true;
+            break;
+        case WPAD_FMT_CORE_ACC_DPD_e:
+        case WPAD_FMT_CLASSIC_ACC_DPD_e:
+        case WPAD_FMT_CORE_ACC_DPD_FULL_e:
+            isWiiMote = true;
+            dpd = i_wiiMote;
+            break;
+        case WPAD_FMT_FREESTYLE_e:
+        case WPAD_FMT_FREESTYLE_ACC_e:
+            isWiiMote = true;
+            freestyle = i_wiiMote;
+            break;
+        case WPAD_FMT_FREESTYLE_ACC_DPD_e:
+            isWiiMote = true;
+            dpd = i_wiiMote;
+            freestyle = i_wiiMote;
+            break;
+        }
+    }
+
+    u32 holdDRC = i_drc != NULL ? i_drc->hold : 0;
+    u32 holdPro = i_pro != NULL ? i_pro->ex_status.pro.hold : 0;
+    u32 holdWiiMote = isWiiMote ? i_wiiMote->hold : 0;
+
+    bool isTouch = i_drc != NULL && i_drc->tp.touch != 0 && (mIsTouch || (i_drc->tp.validity & 3) == 0);
+    bool isPoint = !isTouch && dpd != NULL && dpd->dpd_valid_fg >= 2;
+
+    for (int i = 0; i < i_buttonNum; i++) {
+        Button& button = i_buttons[i];
+        if (button.mID == BUTTON_POINTER_e) {
+            button.update(mIsTouch ? isTouch : isPoint);
+        } else {
+            button.update((holdDRC & getMaskDRC(button.mID)) || (holdPro & getMaskPro(button.mID)) ||
+                          (holdWiiMote & getMaskWiiMote(button.mID)));
+        }
+    }
+
+    for (int i = 0; i < i_axisNum; i++) {
+        Axis& axis = i_axes[i];
+        switch (axis.mID) {
+        case AXIS_STICK_L_e:
+            setSum(&axis, i_drc != NULL ? i_drc->lstick : zero,
+                   i_pro != NULL ? i_pro->ex_status.pro.lstick : zero,
+                   freestyle != NULL ? freestyle->ex_status.fs.stick : zero);
+            break;
+        case AXIS_STICK_R_e:
+            setSum(&axis, i_drc != NULL ? i_drc->rstick : zero,
+                   i_pro != NULL ? i_pro->ex_status.pro.rstick : zero, zero);
+            break;
+        case AXIS_POINTER_e:
+            if (mIsTouch) {
+                if (i_drc != NULL) {
+                    axis.setTouch(i_drc->tp);
+                }
+            } else if (isPoint) {
+                axis.setPointer(dpd->pos);
+            }
+            break;
+        default:
+            axis.clear();
+            break;
+        }
+    }
+
+    if (isTouch) {
+        mIsTouch = true;
+    } else if (isPoint) {
+        mIsTouch = false;
+    }
+}
+
+// Each controller has its own number of samples: they are spread over the frame.
+void Controller_HybridALL::read(dInputMap_c* i_map, Button* i_buttons, int i_buttonNum, Axis* i_axes,
+                                int i_axisNum, f32 i_time) {
+    int numDRC = mpDRC != NULL ? mpDRC->mStatusNum : -1;
+    int numPro = mpPro != NULL ? mpPro->mStatusNum : -1;
+    int numWiiMote = mpWiiMote != NULL ? mpWiiMote->mStatusNum : -1;
+
+    int num = numDRC > numPro ? numDRC : numPro;
+    if (numWiiMote > num) {
+        num = numWiiMote;
+    }
+    if (num <= 0) {
+        g_inputTime += i_time;
+        i_map->update(i_time);
+        return;
+    }
+
+    f32 step = i_time / num;
+    for (int i = num - 1; i >= 0; i--) {
+        g_inputTime += step;
+        apply(numDRC >= 0 ? &mpDRC->mStatus[i * numDRC / num] : NULL,
+              numWiiMote >= 0 ? &mpWiiMote->mStatus[i * numWiiMote / num] : NULL,
+              numPro >= 0 ? &mpPro->mStatus[i * numPro / num] : NULL, i_buttons, i_buttonNum, i_axes,
+              i_axisNum);
+        i_map->update(step);
+    }
+}
+
+void Controller_HybridALL::setDRC(Controller_CafeDRC* i_drc) {
     mpDRC = i_drc;
 }
 
-void SRInput::Controller_HybridALL::setPro(Controller_CafePro* i_pro) {
+void Controller_HybridALL::setPro(Controller_CafePro* i_pro) {
     mpPro = i_pro;
 }
 
-void SRInput::Controller_HybridALL::setWiiMote(Controller_WiiMote* i_wiiMote) {
+void Controller_HybridALL::setWiiMote(Controller_WiiMote* i_wiiMote) {
     mpWiiMote = i_wiiMote;
 }
 
-void SRInput::Controller_HybridPro::setDRC(Controller_CafeDRC* i_drc) {
+void Controller_HybridALL::poll() {
+    if (mpPro != NULL) {
+        mpPro->pollOnce();
+    }
+    if (mpDRC != NULL) {
+        mpDRC->pollOnce();
+    }
+    if (mpWiiMote != NULL) {
+        mpWiiMote->pollOnce();
+    }
+}
+
+int Controller_HybridALL::getKind() {
+    return KIND_HYBRID_ALL_e;
+}
+
+Controller_HybridPro::Controller_HybridPro() {
+    mpPro = NULL;
+    mpDRC = NULL;
+}
+
+Controller_HybridPro::~Controller_HybridPro() {}
+
+bool Controller_HybridPro::isConnected() {
+    return mpPro != NULL && mpPro->isConnected();
+}
+
+// Everything comes from the Pro Controller, only the touch screen from the GamePad.
+void Controller_HybridPro::apply(const KPADStatusHD* i_pro, const VPADStatus* i_drc, Button* i_buttons,
+                                 int i_buttonNum, Axis* i_axes, int i_axisNum) {
+    const KPADProStatus& pro = i_pro->ex_status.pro;
+    for (int i = 0; i < i_buttonNum; i++) {
+        Button& button = i_buttons[i];
+        if (button.mID == BUTTON_POINTER_e) {
+            button.update(i_drc->tp.touch != 0);
+        } else {
+            button.update((pro.hold & getMaskPro(button.mID)) != 0);
+        }
+    }
+
+    for (int i = 0; i < i_axisNum; i++) {
+        Axis& axis = i_axes[i];
+        switch (axis.mID) {
+        case AXIS_STICK_L_e:
+            axis.set(pro.lstick.x, pro.lstick.y);
+            break;
+        case AXIS_STICK_R_e:
+            axis.set(pro.rstick.x, pro.rstick.y);
+            break;
+        case AXIS_POINTER_e:
+            axis.setTouch(i_drc->tp);
+            break;
+        default:
+            axis.clear();
+            break;
+        }
+    }
+}
+
+void Controller_HybridPro::read(dInputMap_c* i_map, Button* i_buttons, int i_buttonNum, Axis* i_axes,
+                                int i_axisNum, f32 i_time) {
+    int numPro = mpPro->mStatusNum;
+    if (numPro < 0) {
+        return;
+    }
+    if (mpDRC == NULL || mpDRC->mStatusNum < 0) {
+        mpPro->Controller_CafePro::read(i_map, i_buttons, i_buttonNum, i_axes, i_axisNum, i_time);
+        return;
+    }
+
+    int numDRC = mpDRC->mStatusNum;
+    int num = numDRC > numPro ? numDRC : numPro;
+    if (num == 0) {
+        g_inputTime += i_time;
+        i_map->update(i_time);
+        return;
+    }
+
+    f32 step = i_time / num;
+    for (int i = num - 1; i >= 0; i--) {
+        g_inputTime += step;
+        apply(&mpPro->mStatus[i * numPro / num], &mpDRC->mStatus[i * numDRC / num], i_buttons,
+              i_buttonNum, i_axes, i_axisNum);
+        i_map->update(step);
+    }
+}
+
+void Controller_HybridPro::setDRC(Controller_CafeDRC* i_drc) {
     mpDRC = i_drc;
 }
 
-void SRInput::Controller_HybridPro::setPro(Controller_CafePro* i_pro) {
+void Controller_HybridPro::setPro(Controller_CafePro* i_pro) {
     mpPro = i_pro;
     if (i_pro != NULL) {
-        mFlags |= i_pro->mFlags & FLAG_CONNECT_e;
+        mFlags |= i_pro->mFlags & FLAG_MOTOR_e;
     } else {
-        mFlags &= ~FLAG_CONNECT_e;
+        mFlags &= ~FLAG_MOTOR_e;
     }
 }
+
+int Controller_HybridPro::startMotor(const u16* i_pattern) {
+    if (mpPro != NULL) {
+        u16 pattern = *i_pattern;
+        if (mpPro->startMotor(&pattern)) {
+            mFlags |= FLAG_MOTOR_e;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+void Controller_HybridPro::poll() {
+    if (mpPro != NULL) {
+        mpPro->pollOnce();
+        mFlags |= mpPro->mFlags & FLAG_MOTOR_e;
+    }
+    if (mpDRC != NULL) {
+        mpDRC->pollOnce();
+    }
+}
+
+void Controller_HybridPro::stopMotor() {
+    if (mpPro != NULL && (mpPro->mFlags & FLAG_MOTOR_e)) {
+        mpPro->stopMotor();
+    }
+    mFlags &= ~FLAG_MOTOR_e;
+}
+
+int Controller_HybridPro::getKind() {
+    return KIND_HYBRID_PRO_e;
+}
+
+}  // namespace SRInput
 
 template <class T>
 static void createPad(T** io_pad) {

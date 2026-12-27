@@ -277,7 +277,7 @@ public:
     static void setRequest(int i_type);
 
     // the GamePad plays, and it answers
-    bool isDRCActive() { return (mType == DRC_e || mType == HYBRID_ALL_e) && mpDRC != NULL && mpDRC->field_0x9c != 0; }
+    bool isDRCActive() { return (mType == DRC_e || mType == HYBRID_ALL_e) && mpDRC != NULL && mpDRC->mStatus[0].headphone != 0; }
 
     /* 0x00 */ SRInput::Controller_HybridALL* mpAll;
     /* 0x04 */ SRInput::Controller_HybridPro* mpHybridPro;
