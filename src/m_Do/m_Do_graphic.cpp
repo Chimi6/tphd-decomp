@@ -298,6 +298,8 @@ static GXTexObj l_halfBufferObj[2];
 #define EFFECT_BUFFER_WIDTH 960
 #define EFFECT_BUFFER_HEIGHT 540
 static GX2Texture l_effectTexture;
+extern "C" void GXHD_freeMem(void* i_mem);
+
 static GX2ColorBuffer l_effectColorBuffer;
 static GX2DepthBuffer l_effectDepthBuffer;
 static GX2Sampler l_pointSampler;
@@ -2178,5 +2180,19 @@ int mDoGph_Create() {
     #if DEBUG
     mDoGph_HIO.entryHIO();
     #endif
+    return 1;
+}
+
+static void freeEffectBuffers() {
+    GXHD_freeMem(l_effectColorBuffer.surface.image);
+    l_effectColorBuffer.surface.image = NULL;
+    GXHD_freeMem(l_effectDepthBuffer.surface.image);
+    l_effectDepthBuffer.surface.image = NULL;
+    GXHD_freeMem(l_effectDepthBuffer.hiZPtr);
+    l_effectDepthBuffer.hiZPtr = NULL;
+}
+
+int mDoGph_finish() {
+    freeEffectBuffers();
     return 1;
 }

@@ -50,7 +50,7 @@
 #define MAP_FILE_SUFFIX "D"
 #define MAP_FOLDER_MODE "/Debug"
 #else
-#define MAP_FILE_SUFFIX "F"
+#define MAP_FILE_SUFFIX ""  // HD: no letter for the kind of build
 #define MAP_FOLDER_MODE "/Release"
 #endif
 

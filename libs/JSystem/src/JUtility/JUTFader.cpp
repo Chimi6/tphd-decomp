@@ -46,6 +46,8 @@ void JUTFader::control() {
         }
 
         break;
+    case 4:  // HD: draws nothing until another status is set
+        return;
 	}
 	draw();
 }
@@ -107,7 +109,7 @@ void JUTFader::setStatus(JUTFader::EStatus i_status, int param_1) {
         field_0x24 = 1;
         mEStatus = 0;
         break;
-    // HD: draws in its colour until something else is set
+    // HD: draws nothing until another status is set
     case 2:
         if (param_1 != 0) {
             field_0x24 = 4;

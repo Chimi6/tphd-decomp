@@ -18,6 +18,8 @@
 #endif
 
 int mDoGph_Create();
+// HD: gives the memory of the effect buffers back when the game is closed
+int mDoGph_finish();
 void mDoGph_drawFilterQuad(s8 param_0, s8 param_1);
 
 // HD: turns a touch position (-1 to 1) into the 608x448 screen; the name is ours

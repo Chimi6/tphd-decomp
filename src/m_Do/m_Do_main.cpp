@@ -5,6 +5,7 @@
 
 #include "m_Do/machine.h" // IWYU pragma: keep
 
+#include "RVL_Wrap/TextSjis.h"
 #include "m_Do/m_Do_main.h"
 #include "DynamicLink.h"
 #include "JSystem/JAudio2/JASAudioThread.h"
@@ -59,7 +60,6 @@ void mDoHdStart_report(const char* i_name);
 void dHdFrame_start();
 void dHdFrame_wait();
 void dHdFont_finish();
-bool mDoAud_finish();
 bool mDoHdProc_update(BOOL (*i_isReady)(), void* i_work);
 void dDebugAutoTest_start(const char* i_name);
 void OSReportDisable();
@@ -617,10 +617,10 @@ static bool Debug_console(u32 i_padNo) {
                     console->setOutput(JUTConsole::OUTPUT_OSREPORT | JUTConsole::OUTPUT_CONSOLE);
                 }
 
-                JUTReport(30, 390, 1, "Press X+Y+START to CLEAR console.");
-                JUTReport(30, 400, 1, "3DStick UP/Down to scroll");
-                JUTReport(30, 410, 1, "Press A to output terminal from console.");
-                JUTReport(30, 420, 1, "SCROLL：%3d %3d %3d Output=%1x", console->getLineOffset(),
+                JUTReport(30, 390, 1, TextSjis_get("Press X+Y+START to CLEAR console."));
+                JUTReport(30, 400, 1, TextSjis_get("3DStick UP/Down to scroll"));
+                JUTReport(30, 410, 1, TextSjis_get("Press A to output terminal from console."));
+                JUTReport(30, 420, 1, TextSjis_get("SCROLL：%3d %3d %3d Output=%1x"), console->getLineOffset(),
                           console->getPositionX(), console->getPositionY(), console->getOutput());
             } else {
                 if (GET_TRIGGER(i_padNo) & PAD_BUTTON_DOWN) {
@@ -652,8 +652,8 @@ static bool Debug_console(u32 i_padNo) {
                     archiveHeap->dump_sort();
                 }
 
-                JUTReport(30, 440, 1, "Press L+R trigger to control console.");
-                JUTReport(30, 450, 1, "Press [Z] trigger to close this window.");
+                JUTReport(30, 440, 1, TextSjis_get("Press L+R trigger to control console."));
+                JUTReport(30, 450, 1, TextSjis_get("Press [Z] trigger to close this window."));
             }
 
             console->setPosition(console_position_x, console_position_y);
@@ -884,7 +884,7 @@ void main01(void) {
     dHdPadScreen_c::remove();
     mDoDvdThd::finish();
     dHdFont_finish();
-    mDoAud_finish();
+    mDoGph_finish();
     GXHD_exit();
     JKRThread* aram = JKRAram::getManager();
     delete aram;
