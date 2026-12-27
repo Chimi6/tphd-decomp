@@ -175,6 +175,8 @@ void GX2SetTargetChannelMasks(u32, u32, u32, u32, u32, u32, u32, u32);
 void GX2SetDepthOnlyControl(u32 test, u32 write, u32 compare);
 void GX2Invalidate(u32 type, const void* ptr, u32 size);
 void GX2SetAttribBuffer(u32 index, u32 size, u32 stride, const void* ptr);
+void GX2SetViewport(f32 x, f32 y, f32 width, f32 height, f32 nearZ, f32 farZ);
+void GX2SetScissor(u32 x, u32 y, u32 width, u32 height);
 void GX2DrawEx(u32 primitive, u32 count, u32 offset, u32 numInstances);
 void DCZeroRange(void* ptr, u32 size);
 }
