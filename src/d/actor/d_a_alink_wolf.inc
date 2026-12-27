@@ -8714,9 +8714,17 @@ int daAlink_c::procWolfCargoCarry() {
 
     if (mProcVar2.field_0x300c != 0) {
         mCargoCarryAcKeep.setActor();
-        if (mCargoCarryAcKeep.getActor() == NULL || !checkCargoCarry()) {
+        if (!checkCargoCarry()) {
+            return checkNextActionWolf(0);
+        }
+
+        if (mCargoCarryAcKeep.getActor() == NULL) {
             offCargoCarry();
             return checkNextActionWolf(0);
+        }
+
+        if (dComIfG_play_c::getLayerNo(0) == 4) {
+            mUseButtonFlags |= (u8)BTN_B;
         }
 
         mDoMtx_stack_c::copy(((daKago_c*)mCargoCarryAcKeep.getActor())->getLegR3Mtx());
