@@ -7861,3 +7861,15 @@ address,file,name
 029A2010,,_ZN13dLos_record_c4drawEv
 029A275C,,_ZN13dLos_record_c4initEv
 0294E388,,_ZN15dFile_warning_cC1EP10JKRArchiveh
+0294A108,,_ZN18dDlst_FileAmiibo_c4drawEv
+0294A1F8,,_ZN14dFile_amiibo_c9screenSetEv
+0294A718,,_ZN14dFile_amiibo_c8setHeartEii
+0294AA8C,,_ZN14dFile_amiibo_c8setLevelEi
+0294ABFC,,_ZN14dFile_amiibo_c8moveLifeEiib
+0294B028,,_ZN14dFile_amiibo_c11setLifeDiffEi
+0294B3EC,,_ZN14dFile_amiibo_c12setNewRecordEb
+0294B450,,_ZN14dFile_amiibo_c12showHomeMarkEb
+10164138,src/d/d_file_sel_amiibo.cpp,_ZL11l_diffColor
+10164140,src/d/d_file_sel_amiibo.cpp,_ZZN14dFile_amiibo_c11setLifeDiffEiE8l_heartX
+1016413C,src/d/d_file_sel_amiibo.cpp,_ZGVZN14dFile_amiibo_c11setLifeDiffEiE8l_heartX
+1011E7FC,src/d/d_file_sel_amiibo.cpp,_ZL10l_heartTex

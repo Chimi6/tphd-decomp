@@ -469,7 +469,7 @@ void dMenu_save_c::screenSet() {
     mAmiiboTitlePane = mSaveSel.Scr->search(MULTI_CHAR('a_title'));
     mReportPane = mSaveSel.Scr->search(MULTI_CHAR('losrpt_n'));
     mpAmiibo = new dFile_amiibo_c(mpArchive);
-    mpAmiibo->mBasePane = mAmiiboPane;
+    mpAmiibo->setBasePane(mAmiiboPane);
     mpReport = new dLos_record_c(mpArchive, 0);
     mpReport->mBasePane = mReportPane;
     mpReport->mpAmiibo = mpAmiibo;
@@ -575,7 +575,7 @@ bool dMenu_save_c::_open() {
         mAmiiboTimer = 50;
         field_hd_0x106c = (int)mSaveSel.Scr->search(MULTI_CHAR('w_mg_n'))->getTranslateY();
 
-        if (func_02003148()->mMaxLife > 0) {
+        if (func_02003148()->mLife > 0) {
             mAmiiboTitlePane->hide();
         } else {
             amiiboMoveAnmInitSet(4000, 4010);
