@@ -16048,3 +16048,17 @@ address,file,name
 02C04764,,_ZN9Z2SpotMicC2Ev
 0274D018,,_ZN8daItem_c9initScaleEv
 0274D2AC,,_ZN8daItem_c9initAngleEv
+02B64C74,,_Z26GXHD_setDisplayListTexturePhim
+1011D4F8,src/d/actor/d_a_grass.cpp,_ZN15dGrass_packet_c14mInstanceCountE
+1011D4FC,src/d/actor/d_a_grass.cpp,_ZN16dFlower_packet_c14mInstanceCountE
+100E0FA0,src/d/actor/d_a_grass.cpp,l_kusa9q_matDL
+100E1040,src/d/actor/d_a_grass.cpp,l_kusa9q_l4_matDL
+100E10E0,src/d/actor/d_a_grass.cpp,l_Tengusa_matDL
+100E1880,src/d/actor/d_a_grass.cpp,l_matDL
+100E1920,src/d/actor/d_a_grass.cpp,l_matLight4DL
+100E2440,src/d/actor/d_a_grass.cpp,l_mat2DL
+100E24E0,src/d/actor/d_a_grass.cpp,l_mat2Light4DL
+1008A864,,_ZTV8dCcD_Pnt
+026963C0,src/d/actor/d_a_npc_zelR.cpp,_ZN12daNpc_ZelR_c5resetEv
+0269645C,src/d/actor/d_a_npc_zelR.cpp,_ZN12daNpc_ZelR_c7ExecuteEv
+02695B10,src/d/actor/d_a_npc_zelR.cpp,_ZN8daNpcT_c10initializeEv
