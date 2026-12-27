@@ -42,7 +42,7 @@ static u64 l_heartTag[] = {
 };
 
 // one, two and three quarters, and a full heart
-static const char* l_heartTex[] = {
+const char* l_heartTex[] = {
     "tt_heart_01.bti",
     "tt_heart_02.bti",
     "tt_heart_03.bti",
@@ -178,7 +178,7 @@ bool dFile_amiibo_c::setNum(dFigureData_c* i_data, bool i_isForce) {
 }
 
 // One step of the hearts on the way to their new number; true at the end.
-bool dFile_amiibo_c::moveLife(int i_life, int i_maxLife, bool i_isForce) {
+bool dFile_amiibo_c::moveLife(int i_life, int i_maxLife, BOOL i_isForce) {
     int heart_num = (int)ceil(mLife * 0.25f);
 
     if (i_isForce) {

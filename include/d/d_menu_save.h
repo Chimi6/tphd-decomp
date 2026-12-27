@@ -77,21 +77,6 @@ public:
     /* 0xF */ u8 field_0xf;
 };
 
-class dLos_record_c {
-public:
-    dLos_record_c(JKRArchive*, u8);
-    void init();
-    void setMessage(int);
-    void draw();
-
-    /* 0x00 */ u8 field_0x0[0x10];
-    /* 0x10 */ J2DPane* mBasePane;
-    /* 0x14 */ u8 field_0x14[0x30];
-    /* 0x44 */ dFile_amiibo_c* mpAmiibo;
-    /* 0x48 */ u8 field_0x48[0x5C];
-    /* 0xA4 */ virtual ~dLos_record_c();
-};
-
 class dMenu_save_c {
 public:
     enum {

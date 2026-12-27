@@ -245,6 +245,7 @@ public:
 
     void onPauseWindow() { mPauseWindow = true; }
     bool isStampNotice() { return mStampNotice; }
+    u8 isSaveRequest() { return field_hd_0x166; }
     void onStampNotice() { mStampNotice = true; }  // HD: new
     void offPauseWindow() { mPauseWindow = false; }
     bool isPauseWindow() { return mPauseWindow != false; }

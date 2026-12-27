@@ -2940,7 +2940,7 @@ void dMeter2_c::checkSubContents() {
         killSubContents(4);
 
         if (mSubContentType == 0) {
-            mpSubContents = new dScope_c(0);
+            mpSubContents = new dScope_c(dComIfGs_getOptPointer() != 0);
             mSubContentType = 4;
         }
         return;
