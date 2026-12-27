@@ -18939,7 +18939,7 @@ int daAlink_c::execute() {
             }
 
             // HD: the sight is a cursor that is only listed while it is seen
-            if (mDemo.getDemoMode() != daPy_demo_c::DEMO_UNK_0_e && mDemo.getDemoMode() < daPy_demo_c::DEMO_UNK_38_e) {
+            if (mMode != 0 && mMode < 0x26) {
                 dCsr_mng_c::entryCsr(&mAimCursor);
                 field_hd_0x3422 = 0;
                 mSight.mHideFlag = true;

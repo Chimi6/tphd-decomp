@@ -38,6 +38,8 @@ int daAlink_c::checkSubjectAction() {
         onResetFlg0(RFLG0_UNK_4000000);
 
         if (dComIfGp_checkCameraAttentionStatus(field_0x317c, 0x1000)) {
+            mSight.setDraw(FALSE, 0);  // HD: new
+
             if (checkModeFlg(0x400)) {
                 if (checkCanoeRide()) {
                     return procCanoeSubjectivityInit();
