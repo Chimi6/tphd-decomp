@@ -7088,3 +7088,5 @@ address,file,name
 02A3240C,,_ZN13dMeter2Draw_c23setAlphaKanteraAnimeMaxEv
 02A55C70,,_ZN19jmessage_tReference11inputNumberEv
 02A5606C,,_ZN19jmessage_tReference20shiftCharCountBufferEv
+02A78BEC,,_ZN14dMsgScrnHowl_c14calcPitchLevelEv
+02A78CFC,,_ZN14dMsgScrnHowl_c13initGuideDataEv
