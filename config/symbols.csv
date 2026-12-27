@@ -8111,7 +8111,7 @@ address,file,name
 024936F8,,_Z21daNpcF_getGroundAngleP13cBgS_PolyInfos
 10134650,src/d/actor/d_a_b_dre.cpp,_ZN12_GLOBAL__N_19s_BodyPosE
 1013465C,src/d/actor/d_a_b_dre.cpp,_ZN12_GLOBAL__N_19s_TalePosE
-10134B90,src/d/actor/d_a_b_gm.cpp,_ZL5l_HIO
+10134B8C,src/d/actor/d_a_b_gm.cpp,_ZL5l_HIO
 02167774,src/d/actor/d_a_b_oh2.cpp,_ZL12nodeCallBackP8J3DJointi
 10014D6C,src/d/actor/d_a_b_zant.cpp,_ZN12_GLOBAL__N_110iron_tg_ccE
 10134F2C,src/d/actor/d_a_b_zant.cpp,_ZN12_GLOBAL__N_112fly_warp_posE
@@ -8135,11 +8135,11 @@ address,file,name
 10135864,src/d/actor/d_a_e_dn.cpp,target_info
 10135834,src/d/actor/d_a_e_dn.cpp,target_info_count
 022377F4,src/d/actor/d_a_e_fb.cpp,_ZL11useHeapInitP10fopAc_ac_c
-100DB088,src/d/actor/d_a_e_fb.cpp,_ZL14lbl_188_bss_7C
+100DB065,src/d/actor/d_a_e_fb.cpp,_ZL14lbl_188_bss_7C
 10135924,src/d/actor/d_a_e_fb.cpp,_ZL5l_HIO
 100DB0C8,src/d/actor/d_a_e_fb.cpp,_ZN12_GLOBAL__N_112cc_fb_at_srcE
-100DB124,src/d/actor/d_a_e_fb.cpp,_ZZN8daE_FB_c12dead_eff_setEvE10d_joint_id
-100DB110,src/d/actor/d_a_e_fb.cpp,_ZZN8daE_FB_c12dead_eff_setEvE8d_eff_id
+100DB110,src/d/actor/d_a_e_fb.cpp,_ZZN8daE_FB_c12dead_eff_setEvE10d_joint_id
+100DB124,src/d/actor/d_a_e_fb.cpp,_ZZN8daE_FB_c12dead_eff_setEvE8d_eff_id
 100DB064,src/d/actor/d_a_e_fb.cpp,hio_set
 10135990,src/d/actor/d_a_e_fm.cpp,_ZL9demo_stop
 100DB478,src/d/actor/d_a_e_fm.cpp,_ZZL13daE_FM_CreateP10fopAc_ac_cE10at_sph_src
@@ -8167,7 +8167,7 @@ address,file,name
 101377C8,src/d/actor/d_a_e_ymb.cpp,_ZN12_GLOBAL__N_112YMB_DOWN_POSE
 100E0188,src/d/actor/d_a_e_ymb.cpp,_ZN12_GLOBAL__N_116YMB_DOWN_ATT_JNTE
 1014B540,src/d/actor/d_a_e_ymb.cpp,_ZZN9daE_YMB_c19setRockDamageEffectEvE2sc
-10137A7C,src/d/actor/d_a_e_zm.cpp,_ZL5l_HIO
+10137A78,src/d/actor/d_a_e_zm.cpp,_ZL5l_HIO
 100E3240,src/d/actor/d_a_mant.cpp,_ZL10l_texCoord
 100E611C,src/d/actor/d_a_npc_besu.cpp,_ZL13l_resNameList
 100E60EC,src/d/actor/d_a_npc_besu.cpp,_ZL9l_bmdData
@@ -8218,10 +8218,10 @@ address,file,name
 10141FF0,src/d/actor/d_a_obj_brg.cpp,_ZGVZL16daObj_Brg_CreateP10fopAc_ac_cE12brg_init_pos
 10141EE8,src/d/actor/d_a_obj_brg.cpp,_ZZL16daObj_Brg_CreateP10fopAc_ac_cE12brg_init_pos
 1010F04C,src/d/actor/d_a_obj_glowSphere.cpp,_ZL10l_envColor
-101420F8,src/d/actor/d_a_obj_glowSphere.cpp,_ZL5l_HIO
+101420F4,src/d/actor/d_a_obj_glowSphere.cpp,_ZL5l_HIO
 1010F0CA,src/d/actor/d_a_obj_glowSphere.cpp,_ZN12_GlSph_Mng_c6mSphSeE
 1010F0C8,src/d/actor/d_a_obj_glowSphere.cpp,_ZN12_GlSph_Mng_c9mSeClrTmrE
-10142784,src/d/actor/d_a_obj_ice_s.cpp,_ZL5l_HIO
+10142780,src/d/actor/d_a_obj_ice_s.cpp,_ZL5l_HIO
 101427A8,src/d/actor/d_a_obj_ita.cpp,_ZN12_GLOBAL__N_15e_ymbE
 101427AC,src/d/actor/d_a_obj_ita.cpp,_ZN12_GLOBAL__N_19e_ymb_PosE
 10110C88,src/d/actor/d_a_obj_kazeneko.cpp,_ZL9l_arcName
@@ -8233,7 +8233,7 @@ address,file,name
 10111DB4,src/d/actor/d_a_obj_lv3Candle.cpp,_ZL12l_resNameIdx
 0278D8F8,src/d/actor/d_a_obj_lv3Candle.cpp,_ZN13daLv3Candle_c18createHeapCallBackEP10fopAc_ac_c
 10111E18,src/d/actor/d_a_obj_lv3Candle.cpp,_ZN13daLv3Candle_c7mCcDSphE
-101429D4,src/d/actor/d_a_obj_lv3Water.cpp,_ZL5l_HIO
+101429D0,src/d/actor/d_a_obj_lv3Water.cpp,_ZL5l_HIO
 10112C54,src/d/actor/d_a_obj_lv6bemos2.cpp,_ZL9l_arcName
 101139D4,src/d/actor/d_a_obj_maki.cpp,_ZZ17daObj_Maki_CreateP10fopAc_ac_cE10cc_sph_src
 10113D94,src/d/actor/d_a_obj_mirror_6pole.cpp,_ZL9l_arcName
@@ -8243,7 +8243,7 @@ address,file,name
 10115700,src/d/actor/d_a_obj_rope_bridge.cpp,_ZL11l_brgDzbIdx
 100761EC,src/d/actor/d_a_obj_rope_bridge.cpp,_ZL11l_heap_size
 10115660,src/d/actor/d_a_obj_rope_bridge.cpp,_ZL9l_sph_src
-1014408C,src/d/actor/d_a_obj_rotBridge.cpp,_ZL5l_HIO
+10144088,src/d/actor/d_a_obj_rotBridge.cpp,_ZL5l_HIO
 1011726C,src/d/actor/d_a_obj_sWallShutter.cpp,_ZL12l_resNameIdx
 10115FC0,src/d/actor/d_a_obj_sekizoa.cpp,_ZL13l_resNameList
 10116560,src/d/actor/d_a_obj_sekizoa.cpp,_ZZN15daObj_Sekizoa_c17afterSetMotionAnmEiifiE10brkAnmData
@@ -8251,7 +8251,7 @@ address,file,name
 10117490,src/d/actor/d_a_obj_swchain.cpp,_ZL9l_sph_src
 02855730,src/d/actor/d_a_obj_treesh.cpp,_ZL12nodeCallBackP8J3DJointi
 10118754,src/d/actor/d_a_obj_treesh.cpp,_ZL9l_arcName
-101443E4,src/d/actor/d_a_obj_twGate.cpp,_ZL5l_HIO
+101443E0,src/d/actor/d_a_obj_twGate.cpp,_ZL5l_HIO
 10119B94,src/d/actor/d_a_obj_zraMark.cpp,_ZL8l_arcIdx
 10081F58,src/d/actor/d_a_obj_zraMark.cpp,_ZZN14daObjZraMark_c10setBaseMtxEvE10l_coOffset
 1011A59C,src/d/actor/d_a_spinner.cpp,_ZZN11daSpinner_c13checkPathMoveEvE13sideCheckVec1
@@ -8471,8 +8471,8 @@ address,file,name
 026918E8,src/d/actor/d_a_npc_zant.cpp,_ZN12daNpc_Zant_c5resetEv
 026911F8,src/d/actor/d_a_npc_zant.cpp,_ZN8daNpcT_c10initializeEv
 028AE504,src/d/actor/d_a_tag_smk_emt.cpp,_ZN13daTagSmkEmt_c6DeleteEv
-10136D1C,src/d/actor/d_a_e_sg.cpp,_ZL11target_info
-101352B4,src/d/actor/d_a_do.cpp,_ZL11target_info
+10136D18,src/d/actor/d_a_e_sg.cpp,_ZL11target_info
+101352B0,src/d/actor/d_a_do.cpp,_ZL11target_info
 100F4C44,src/d/actor/d_a_npc_grc.cpp,_ZN11daNpc_grC_c11mEvtCutListE
 100F4DBC,src/d/actor/d_a_npc_grd.cpp,_ZN11daNpc_Grd_c11mEvtCutListE
 100F57BC,src/d/actor/d_a_npc_grr.cpp,_ZN11daNpc_grR_c11mEvtCutListE
@@ -8609,3 +8609,9 @@ address,file,name
 02B060C0,,_ZN8JAISound5asSeqEv
 02B060C8,,_ZN8JAISound8asStreamEv
 02BACFFC,,_ZN24JASMemPool_MultiThreadedI10JASChannelED2Ev
+101352C4,src/d/actor/d_a_do.cpp,_ZL10target_bgc
+100DB130,src/d/actor/d_a_e_fb.cpp,_ZZN8daE_FB_c13executeDamageEvE8d_eff_id
+100DB134,src/d/actor/d_a_e_fb.cpp,_ZZN8daE_FB_c14normal_eff_setEvE10n_joint_id
+100DB148,src/d/actor/d_a_e_fb.cpp,_ZZN8daE_FB_c14normal_eff_setEvE8n_eff_id
+10136D4C,src/d/actor/d_a_e_sg.cpp,_ZL5bg_on
+10136D58,src/d/actor/d_a_e_sg.cpp,_ZL8bg_cross

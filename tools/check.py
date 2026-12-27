@@ -25,13 +25,19 @@ from rpx import R_REL24, ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 53  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 54  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport", "_Z9JUTReportiiPKcz", "printf",
             "__cxa_atexit"}  # debug messages, and destructors the game never gets to: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen", "strchr", "strncmp", "strncpy", "memcmp"}  # done by the engine itself: often built into the caller
 
 
 ENGINE = None
+WRITES = []  # what the functions can change, for those that do not change just anything: see check/writes.cpp
+# system functions that leave the game's memory alone (those that let other threads run are not among them)
+HARMLESS = set("""AXGetDeviceMode COSWarn DCFlushRange DCInvalidateRange DCStoreRange DCStoreRangeNoSync OSConsoleWrite OSGetConsoleType
+    OSGetCurrentThread OSGetStackPointer OSGetSystemInfo OSGetSystemTime OSGetThreadPriority OSGetTick OSGetTime OSReport OSVReport OSPanic
+    OSCoherencyBarrier OSMemoryBarrier OSEnforceInorderIO OSIsThreadTerminated OSIsHomeButtonMenuEnabled OSEnableHomeButtonMenu
+    IMIsDimEnabled MEMGetAllocatableSizeForExpHeapEx VPADControlMotor VPADStopMotor WPADControlMotor bspGetHardwareVersion""".split())
 KEEPS = set()  # functions that leave r3 as it is
 SIZE, BUILTINS = {}, {}  # the original's functions; its memcpy and the like
 HOMES = {}  # function -> the object file of the reference that has it
@@ -345,7 +351,7 @@ class Types:
                     size = p[0] if p and p[1] and not p[2] else 0 if p else self.size(node)
                     if 0 < size <= 0x40 and g < 8:
                         outs.append((100 + g, size))
-                kinds, g = kinds + ("r" if sret else "t" if g == 0 and node and (self.pointee(node) or (0, 0, 0))[2] else "p"), g + 1
+                kinds, g = kinds + ("r" if sret else "t" if g == 0 and node and (self.pointee(node) or (0, 0, 0))[2] else "y" if "byval" in q or "dead_on_return" in q else "p"), g + 1
             elif q.startswith("i64"):
                 g += g & 1
                 kinds, g = kinds + "l", g + 2
@@ -655,6 +661,7 @@ class Unit:
                 lines.append(f"sig {at:X} {g} {f} {less} {back} {uses} " + " ".join(f"{r} {z}" for r, z in outs if z))
         lines += [f"reads {x:X} {m:X}" for x, m in USES.items() if not m & 1]
         lines += [f"keeps {x:X}" for x in sorted(KEEPS)]
+        lines += ["writes " + x for x in WRITES]
         lines += [f"gap {x:X} {y:X}" for x, y in self.gaps]
         lines += [f"object {self.base[q] + v:X} {z:X}" for n, q, v, z, kind, _ in self.obj.symbols if kind == 1 and z and q in self.base]
         todo = []
@@ -1126,6 +1133,23 @@ def prepare():
         if 4 < z <= 0x100 and 0 <= a - text.addr < len(text.data) and keeps_r3(struct.unpack_from(f">{z // 4}I", text.data, a - text.addr), z):
             KEEPS.add(a)
     IMPORTS.update(rpx.imports())
+    src = os.path.join(ROOT, "tools", "check", "writes.cpp")
+    out = os.path.join(WORK, "writes-" + hashlib.sha1(open(src, "rb").read() + repr(sorted(HARMLESS)).encode()).hexdigest()[:10])
+    if not os.path.exists(out + ".txt"):
+        mine = f"{out}.{os.getpid()}"  # several checks may start at once
+        subprocess.run(["g++", "-O2", "-std=c++20", src, "-o", mine], check=True)
+        open(mine + ".in", "w").writelines(f"{a:X} {z}\n" for a, z in size.items())
+        with open(mine + ".sys", "w") as f:
+            for n, a in IMPORTS.items():
+                if n in HARMLESS or n.startswith("GX2Set") and n not in ("GX2SetupContextStateEx", "GX2SetSurfaceSwizzle"):
+                    f.write(f"{a:X}\n")
+                elif n in ("memcpy", "memmove", "memset"):
+                    f.write(f"{a:X} 0 0 {1 << 32}\n")
+        r = subprocess.run([mine, os.path.join(WORK, "text.bin"), f"{rpx.by_name['.text'].addr:X}", mine + ".in", mine + ".sys"],
+                           capture_output=True, text=True, check=True)
+        open(mine + ".txt", "w").write(r.stdout)
+        os.replace(mine + ".txt", out + ".txt")
+    WRITES[:] = open(out + ".txt").read().splitlines()
     builtins = {n: v for n, v in IMPORTS.items() if n in RUNTIME}
     SIZE.update(size)
     BUILTINS.update(builtins)
@@ -1199,7 +1223,12 @@ def main():
     size, builtins = prepare()
     known = names()
     SHARED = known, size, builtins, a.only, a.runs, a.v
-    files = a.files if a.all is None else sorted({f for f, _ in [*known[2], *HINTS] if re.search(a.all, f)})
+    files = a.files
+    if a.all is not None:
+        old = os.path.join(ROOT, "build", "results.csv")
+        had = {r["file"] for r in csv.DictReader(open(old))} if os.path.exists(old) else set()
+        had = {f for f in had if any(os.path.exists(os.path.join(d, f)) for d in (ROOT, os.path.join(ROOT, "..", "tp")))}
+        files = sorted(f for f in {f for f, _ in [*known[2], *HINTS]} | had if re.search(a.all, f))
     rows, count, bad, proved, placed = [], collections.Counter(), [], [], collections.defaultdict(collections.Counter)
     with multiprocessing.get_context("fork").Pool(min(len(files), int(os.environ.get("JOBS", 10)))) as pool:
         for path, r in pool.imap(safe, files):

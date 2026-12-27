@@ -48,6 +48,8 @@ std::unordered_map<u32, u32> func_size;  // original functions
 std::unordered_map<u32, std::string> builtins;
 std::unordered_map<u32, u32> reads;  // for functions without a signature: the argument registers they read
 bool wide = false;  // the second pass: also runs small functions for real that one side has built in and the other calls as well
+struct Reach { int k; s64 lo, hi; };  // what a function can change: k 0-7: at the address in r3-r10 plus lo to hi, 9: from lo to hi
+std::unordered_map<u32, vector<Reach>> writes;  // of the functions that do not change just anything, see writes.cpp
 std::unordered_set<u32> keeps;  // functions that leave r3 as it is
 std::unordered_set<u32> dtors;  // destructors of the original that our code calls
 vector<std::pair<u32, u32>> gaps;  // between the data of our file
@@ -69,7 +71,7 @@ std::set<u32> bools; std::bitset<4096> bool_pages;
 u32 with_bools(u32 a, u32 v) { if (bool_pages[a >> 12 & 4095]) for (int k = 0; k < 4; k++) if (bools.count(a + k)) { int sh = 24 - 8 * k; u32 b = (v >> sh & 0xFF) != 0; v = (v & ~(0xFFu << sh)) | b << sh; } return v; }
 
 struct Key { u8 kind; u32 a; bool operator<(const Key& o) const { return kind != o.kind ? kind < o.kind : a < o.a; } };  // 1 memory word, 2 gpr arg, 3 call result, 4 fpr arg, 5 fpr result, 6 what a call wrote
-struct Input { u64 seed = 0; bool mutate = false, solid = false; int mended = 0; std::map<Key, u32> set; std::set<u32> quiet; };  // quiet: calls that do not change memory in a run that is mutated  // solid: calls return objects and no word of memory is null
+struct Input { u64 seed = 0; bool mutate = false, solid = false, still = false; int mended = 0; std::map<Key, u32> set; std::set<u32> quiet; };  // quiet: calls that do not change memory in a run that is mutated  // solid: calls return objects and no word of memory is null
 
 float nice(u64 h) { static const float t[] = {0, 1, -1, 0.5f, 2, 10, 100, -10, 0.1f, 1000, -0.25f, 30, 3.5f, -200, 45, 0.01f};
     float f = t[h & 15]; return (h >> 4 & 3) ? f : f + (float)(s32)(h >> 8 & 0xFFF) / 64.0f - 32.0f; }
@@ -124,7 +126,11 @@ struct Machine {
         if (startup) return 0; u32 v; if (u32 o = a - begun.addr; o + 4 <= begun_mask.data.size() && begun_mask.data[o]) { v = 0; for (int k = 0; k < 4; k++) v = v << 8 | begun.data[o + k]; return v; }
         v = plausible(mix(in.seed ^ (u64)a << 20)); return with_bools(a, v || !in.solid ? v : object(a)); }
     // what call n does to memory in the "mutate" runs: decided by the address alone, so both sides see the same
-    bool changes(u32 a, u32 n) { if (fixed(a) || in.quiet.count(n) || mix(in.seed + n * 7919 + ((u64)a << 24)) % 6) return false; auto* i = image_at(a); return !(i && i->constant); }
+    vector<u32> own;  // objects given by value
+    bool reached(u32 a, u32 n) { for (u32 o : own) if (a >= o && a < o + 0x1000) return false;
+        const Call& c = calls[n]; auto w = writes.find(c.target); if (c.indirect || w == writes.end()) return true;
+        for (auto& e : w->second) { const s64 at = e.k == 9 ? 0 : c.r[e.k]; if (a + 4 > at + e.lo && a < at + e.hi) return true; } return false; }
+    bool changes(u32 a, u32 n) { if (fixed(a) || in.quiet.count(n) || mix(in.seed + n * 7919 + ((u64)a << 24)) % 6) return false; if (!reached(a, n)) return false; auto* i = image_at(a); return !(i && (i->constant || in.still)); }
     u32 changed(u32 a, u32 n) { return with_bools(a, plausible(mix(in.seed * 5 + n * 104729 + ((u64)a << 21)))); }
     u32 current(u32 a) { if (in.mutate && !in_stack(a)) for (int n = (int)calls.size() - 1; n >= 0; n--) if (changes(a, n)) return changed(a, n); return initial(a); }
     Page* page(u32 a) { u32 p = a >> 12; if (p != lastp) { auto& q = pages[p];
@@ -133,7 +139,9 @@ struct Machine {
         const u32 line = a >> 6 & 63; if (!(last->ready >> line & 1)) { Page* q = last; q->ready |= 1ull << line; const u32 at = a & ~63; for (u32 k = 0; k < 64; k += 4) { u32 v = current(at + k), o = (at & 4095) + k; q->d[o] = v >> 24; q->d[o + 1] = v >> 16; q->d[o + 2] = v >> 8; q->d[o + 3] = v; } }
         return last; }
     ~Machine() { for (auto& [p, q] : pages) if (spare.size() < 4000) spare.push_back(std::move(q)); }
-    u32 rdata(u32 a, int n) { if (!gaps.empty() && a >= gaps.front().first && a < gaps.back().second) { auto g = std::upper_bound(gaps.begin(), gaps.end(), std::make_pair(a, ~0u)); if (g != gaps.begin() && a < std::prev(g)->second) loose = true; } return rd(a, n); }
+    bool unpaired = false;  // read a table of ours that has no known place in the original: calls change it in another way there
+    static bool nameless(u32 a) { if (a < 0x03000000 || a >= 0x04000000) return false; return image_at(a); }
+    u32 rdata(u32 a, int n) { if (nameless(a)) unpaired = true;  if (!gaps.empty() && a >= gaps.front().first && a < gaps.back().second) { auto g = std::upper_bound(gaps.begin(), gaps.end(), std::make_pair(a, ~0u)); if (g != gaps.begin() && a < std::prev(g)->second) loose = true; } return rd(a, n); }
     u8 rd8(u32 a) { return page(a)->d[a & 4095]; }
     u32 rd(u32 a, int n) { u32 v = 0; for (int k = 0; k < n; k++) v = v << 8 | rd8(a + k); return v; }
     u64 rd64(u32 a) { u64 h = rd(a, 4); return h << 32 | rd(a + 4, 4); }
@@ -426,6 +434,7 @@ void start(Machine& m, const Fn& fn) {
     auto keep = [&](int less, u32 v) { int at = g; put(v); if (at > 10) slots[STACK_TOP + 4 + at_stack] = less; if (at <= 10) m.r[at] = less == 1 ? m.r[at] != 0 : Machine::narrow(m.r[at], less); };  // small types stay small when steered
     for (size_t i = 0; i < fn.args.size(); i++) { u64 h = mix(in.seed * 77 + i); switch (fn.args[i]) {
         case 'r': m.r[g++] = HEAP + 0x800000 + (u32)i * 0x10000; break;  // where a returned object goes: never null
+        case 'y': m.own.push_back(HEAP + 0x800000 + (u32)i * 0x10000); m.r[g++] = m.own.back(); break;  // an object given by value: a copy nobody else knows
         case 't': put(HEAP + 0x800000); if (m.r[3] < 0x1000 && !dtor) m.null_write = true; if (dtor) m.r[3] = HEAP + 0x800000; break;  // this: no real caller has null there
         case 'p': if (i == 0 && dtor) { m.r[g] = HEAP + 0x800000; g++; break; } put(i == 0 || h % 12 ? HEAP + 0x800000 + (u32)i * 0x10000 : 0); break; case 'f': case 'd': if (f <= 8) { auto q = in.set.find({4, (u32)f}); double v = q == in.set.end() ? nice(h) : u2f(q->second); m.f[f] = {v, v}; m.of[f].kind = 4; m.of[f].flt = true; m.of[f].a = f; f++; } break;
         case 'b': keep(1, h & 1); break; case 'c': keep(2, (u32)(int8_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'C': keep(3, h % 5 ? h >> 8 & 15 : h >> 8 & 255); break; case 's': keep(4, (u32)(int16_t)(h % 5 ? h >> 8 & 15 : h >> 8)); break; case 'S': keep(5, h % 5 ? h >> 8 & 15 : h >> 8 & 65535); break;
@@ -527,6 +536,7 @@ void check(const Fn& fn, int runs, bool verbose) {
                 if (in.mutate) {  // the calls whose results go straight into the arguments of the next one: what they change may be read before or after
                     std::set<u32> q; for (auto i = a.feeds.rbegin(); i != a.feeds.rend(); ++i) { bool all = true; for (u32 k = i->first + 1; k < i->second && all; k++) all = q.count(k) > 0; if (all) q.insert(i->first); }
                     q.insert(in.quiet.begin(), in.quiet.end()); if (q.size() > in.quiet.size() && again < 40) { in.quiet = q; continue; } }
+                if (in.mutate && !in.still && again < 40) { bool u = b.unpaired; for (auto& c : b.calls) for (u32 x : c.r) u |= Machine::nameless(x); if (u) { in.still = true; continue; } }
                 if (d.call >= 0 && again < 40) { // one side may have the callee built in: run it for real on both
                     u32 t = 0; if (locals.count(d.tb) && !expand.count(d.tb)) t = d.tb;
                     else for (u32 x : {d.ta, d.tb}) if (x && !expand.count(x) && !never.count(x) && func_size.count(x) && func_size[x] <= (never.count(d.tb) ? 0x2000 : 0x400) ) { bool other = false; for (auto& c : (x == d.ta ? b : a).calls) other |= c.target == x; other |= (x == d.ta ? calls_b : calls_a).count(x) > 0; /* the other one calls it too: not built in */ if (plain(x)) other = false; /* only looks something up: how often does not matter */ if (wide && x == d.ta && func_size[x] <= 0x200) other = false; /* built in here, called there: its code runs on both sides either way */ if (x == fn.a) other = !(x == d.ta && calls_a.count(x)); /* ours goes round in a loop where the original calls itself */ if (!other || (x == d.ta && never.count(d.tb))) { t = x; break; } }
@@ -586,6 +596,7 @@ int main(int argc, char** argv) {
         else if (k == "local") { u32 a, n; s >> std::hex >> a >> n; locals[a] = n; }
         else if (k == "object") { u32 a, n; s >> std::hex >> a >> n; objects[a] = n; }
         else if (k == "reads") { u32 a, m; s >> std::hex >> a >> m; reads[a] = m; }
+        else if (k == "writes") { u32 a; s >> std::hex >> a >> std::dec; auto& v = writes[a]; Reach r; while (s >> r.k >> r.lo >> r.hi) v.push_back(r); }
         else if (k == "keeps") { u32 a; s >> std::hex >> a; keeps.insert(a); }
         else if (k == "wide") wide = true;
         else if (k == "dtor") { u32 a; s >> std::hex >> a; dtors.insert(a); }
