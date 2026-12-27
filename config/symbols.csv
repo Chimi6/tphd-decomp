@@ -4352,7 +4352,8 @@ address,file,name
 02568978,src/d/actor/d_a_npc_kasi_mich.cpp,_ZN15daNpcKasiMich_cD2Ev
 025E7924,src/d/actor/d_a_npc_passer2.cpp,_ZN14daNpcPasser2_c6createEv
 025FADF4,src/d/actor/d_a_npc_saru.cpp,_ZN12daNpc_Saru_c6createEv
-0265C6A8,src/d/actor/d_a_npc_uri.cpp,_ZN11daNpc_Uri_c6createEv
+0265C3A8,src/d/actor/d_a_npc_uri.cpp,_ZN11daNpc_Uri_c6createEv
+0265C6A8,src/d/actor/d_a_npc_uri.cpp,_ZL16daNpc_Uri_CreatePv
 0269C794,src/d/actor/d_a_npc_zra.cpp,_ZN11daNpc_zrA_c6createEv
 0269CA7C,src/d/actor/d_a_npc_zra.cpp,_ZN11daNpc_zrA_c4DrawEv
 026B2DD8,src/d/actor/d_a_npc_zrz.cpp,_ZN11daNpc_zrZ_c6createEv
@@ -16058,3 +16059,4 @@ address,file,name
 024A3BC0,src/d/actor/d_a_npc_aru.cpp,_ZN22daNpcT_MotionSeqMngr_c5setNoEifii
 024C8714,,_ZN9daNpcCd_c7getAnmPEii
 101048B0,,g_augurySceneChange
+100550F0,,_ZTV11daNpc_Uri_c
