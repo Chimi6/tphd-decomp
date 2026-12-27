@@ -2,19 +2,16 @@
 #define M_RE_CONTROLLER_PAD_H
 
 #include <revolution/mtx.h>
-#include <revolution/kpad.h>
+#include "m_Do/m_Do_hd_vpad.h"
 
-#if PLATFORM_SHIELD
 #define RECPD_SAMPLING_BUF_COUNT 16
-#else
-#define RECPD_SAMPLING_BUF_COUNT 10
-#endif
 
 class mReCPd {
 public:
     struct Pad {
         struct Acc {
             void clean();
+            void cleanSwing();
             void changeStts(u32, bool);
             void calcSwingVec();
             void calcSttsRem();
@@ -59,56 +56,49 @@ public:
         void calcDpdPlayCirPos();
         void calcDpdPlayBoxPos();
 
+        // HD: the samples are 0xC4 bytes and there are 16 of them; the names have the offsets of the Wii version
         /* 0x0000 */ int field_0x0;
-#if PLATFORM_SHIELD
-        /* 0x0004 */ u8 unk_shield_0x04[0x8 - 0x4];
-#endif
-        /* 0x0004 */ KPADStatus field_0x4[RECPD_SAMPLING_BUF_COUNT];
-        /* 0x0554 */ int field_0x554;
-#if PLATFORM_SHIELD
-        /* 0x0558 */ u8 unk_shield_0x558[0x55c - 0x558];
-#endif
-        /* 0x0558 */ KPADStatus field_0x558;
-        /* 0x05E0 */ Acc m_remAcc;
-        /* 0x11A4 */ Acc m_FSAcc;
-        /* 0x1D68 */ Vec2 m_stick3D;
-        /* 0x1D70 */ f32 m_stickValue;
-        /* 0x1D74 */ s16 m_stickAngle;
-        /* 0x1D76 */ s16 m_stick3DAngle;
-        /* 0x1D78 */ Vec2 field_0x1d78;
-        /* 0x1D80 */ Vec2 field_0x1d80;
-        /* 0x1D88 */ Vec2 m_dpd_2d_pos;
-        /* 0x1D90 */ Vec2 m_dpd_ratio_pos;
-        /* 0x1D98 */ f32 field_0x1d98;
-        /* 0x1D9C */ f32 field_0x1d9c;
-        /* 0x1DA0 */ Vec2 m_dpd_play_box_pos;
-        /* 0x1DA8 */ Vec2 field_0x1da8;
-        /* 0x1DB0 */ Vec2 field_0x1db0;
-        /* 0x1DB8 */ f32 field_0x1db8;
-        /* 0x1DBC */ f32 field_0x1dbc;
-        /* 0x1DC0 */ f32 field_0x1dc0;
-        /* 0x1DC4 */ int field_0x1dc4;
-        /* 0x1DC8 */ int field_0x1dc8;
-        /* 0x1DCC */ int m_swingBlock;
-        /* 0x1DD0 */ int field_0x1dd0;
-        /* 0x1DD4 */ u8 field_0x1dd4;
-        /* 0x1DD8 */ int field_0x1dd8;
-        /* 0x1DDC */ bool field_0x1ddc;
-        /* 0x1DDD */ u8 field_0x1ddd;
-        /* 0x1DE0 */ int field_0x1de0;
-        /* 0x1DE4 */ int field_0x1de4;
-        /* 0x1DE8 */ u8 field_0x1de8;
-        /* 0x1DEC */ int field_0x1dec;
-        /* 0x1DF0 */ u8 field_0x1df0;
-        /* 0x1DF4 */ int field_0x1df4;
-        /* 0x1DF8 */ u32 dev_type;
-        /* 0x1DFC */ u32 field_0x1dfc;
-        /* 0x1E00 */ int field_0x1e00;
-        /* 0x1E04 */ u8 field_0x1e04;
-        /* 0x1E05 */ u8 field_0x1e05;
-        // HD: a pad is 0x2534 bytes; which members grew is not known yet
-        /* 0x1E06 */ u8 field_0x1e06[0x2534 - 0x1E06];
-    };
+        /* 0x0004 */ KPADStatusWii field_0x4[RECPD_SAMPLING_BUF_COUNT];
+        /* 0x0C44 */ int field_0x554;
+        /* 0x0C48 */ KPADStatusWii field_0x558;
+        /* 0x0D0C */ Acc m_remAcc;
+        /* 0x18D0 */ Acc m_FSAcc;
+        /* 0x2494 */ Vec2 m_stick3D;
+        /* 0x249C */ f32 m_stickValue;
+        /* 0x24A0 */ s16 m_stickAngle;
+        /* 0x24A2 */ s16 m_stick3DAngle;
+        /* 0x24A4 */ Vec2 field_0x1d78;
+        /* 0x24AC */ Vec2 field_0x1d80;
+        /* 0x24B4 */ Vec2 m_dpd_2d_pos;
+        /* 0x24BC */ Vec2 m_dpd_ratio_pos;
+        /* 0x24C4 */ f32 field_0x1d98;
+        /* 0x24C8 */ f32 field_0x1d9c;
+        /* 0x24CC */ Vec2 m_dpd_play_box_pos;
+        /* 0x24D4 */ Vec2 field_0x1da8;
+        /* 0x24DC */ Vec2 field_0x1db0;
+        /* 0x24E4 */ f32 field_0x1db8;
+        /* 0x24E8 */ f32 field_0x1dbc;
+        /* 0x24EC */ f32 field_0x1dc0;
+        /* 0x24F0 */ int field_0x1dc4;
+        /* 0x24F4 */ int field_0x1dc8;
+        /* 0x24F8 */ int m_swingBlock;
+        /* 0x24FC */ int field_0x1dd0;
+        /* 0x2500 */ u8 field_0x1dd4;
+        /* 0x2504 */ int field_0x1dd8;
+        /* 0x2508 */ bool field_0x1ddc;
+        /* 0x2509 */ u8 field_0x1ddd;
+        /* 0x250C */ int field_0x1de0;
+        /* 0x2510 */ int field_0x1de4;
+        /* 0x2514 */ u8 field_0x1de8;
+        /* 0x2518 */ int field_0x1dec;
+        /* 0x251C */ u8 field_0x1df0;
+        /* 0x2520 */ int field_0x1df4;
+        /* 0x2524 */ u32 dev_type;
+        /* 0x2528 */ u32 field_0x1dfc;
+        /* 0x252C */ int field_0x1e00;
+        /* 0x2530 */ u8 field_0x1e04;
+        /* 0x2531 */ u8 field_0x1e05;
+    };  // Size: 0x2534
 
     struct motorWave_t {
         u8* field_0x0;

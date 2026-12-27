@@ -267,10 +267,10 @@ void Controller_HybridPro::setPro(Controller_CafePro* i_pro) {
     }
 }
 
-int Controller_HybridPro::startMotor(const u16* i_pattern, int i_length) {
+int Controller_HybridPro::startMotor(const u16* i_pattern) {
     if (mpPro != NULL) {
         u16 pattern = *i_pattern;
-        if (mpPro->startMotor(&pattern, i_length)) {
+        if (mpPro->startMotor(&pattern)) {
             mFlags |= FLAG_MOTOR_e;
             return TRUE;
         }

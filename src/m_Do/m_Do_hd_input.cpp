@@ -20,7 +20,7 @@ void nextFrame() {
     g_frame = (g_frame + 1) & 0xfff;
 }
 
-int Controller::startMotor(const u16* i_pattern, int i_length) {
+int Controller::startMotor(const u16* i_pattern) {
     return FALSE;
 }
 
@@ -146,7 +146,7 @@ void Controller_CafeDRC::read(dInputMap_c* i_map, Button* i_buttons, int i_butto
 }
 
 // Each two bits of the pattern are eight steps of the motor.
-int Controller_CafeDRC::startMotor(const u16* i_pattern, int i_length) {
+int Controller_CafeDRC::startMotor(const u16* i_pattern) {
     u16 pattern = *i_pattern;
     if (pattern == 0 || mChannel < 0) {
         return FALSE;
@@ -281,7 +281,7 @@ void Controller_CafePro::read(dInputMap_c* i_map, Button* i_buttons, int i_butto
     }
 }
 
-int Controller_CafePro::startMotor(const u16* i_pattern, int i_length) {
+int Controller_CafePro::startMotor(const u16* i_pattern) {
     if (*i_pattern == 0 || mChannel < 0) {
         return FALSE;
     }
@@ -545,7 +545,7 @@ void Controller_WiiMote::read(dInputMap_c* i_map, Button* i_buttons, int i_butto
     }
 }
 
-int Controller_WiiMote::startMotor(const u16* i_pattern, int i_length) {
+int Controller_WiiMote::startMotor(const u16* i_pattern) {
     if (*i_pattern == 0 || mChannel < 0) {
         return FALSE;
     }

@@ -28,6 +28,11 @@ f32 dHdPad_getAnalogR(int i_pad);
 BOOL dHdPad_isMotionEnable(int i_pad);
 const Vec2& dHdPad_getMotion(int i_pad);
 
+void dHdPad_startRumble(const u16* i_wave, int i_isLoop);
+void dHdPad_stopRumble();
+void dHdPad_updateRumble();
+void dHdPad_stopMotor();
+
 extern u32 g_pointerSetting;  // set by the calibration menu, read by the pointer
 
 #endif /* D_D_HD_PAD_H */

@@ -214,7 +214,7 @@ public:
     virtual ~Controller() {}
     virtual int getKind() = 0;
     virtual bool isConnected() = 0;
-    virtual int startMotor(const u16* i_pattern, int i_length);
+    virtual int startMotor(const u16* i_pattern);
     // brings the buttons and sticks of the map up to date, one step for each sample
     virtual void read(dInputMap_c* i_map, Button* i_buttons, int i_buttonNum, Axis* i_axes,
                       int i_axisNum, f32 i_time) = 0;
@@ -240,7 +240,7 @@ public:
     virtual ~Controller_CafeDRC();
     virtual int getKind();
     virtual bool isConnected();
-    virtual int startMotor(const u16* i_pattern, int i_length);
+    virtual int startMotor(const u16* i_pattern);
     virtual void read(dInputMap_c* i_map, Button* i_buttons, int i_buttonNum, Axis* i_axes,
                       int i_axisNum, f32 i_time);
     virtual void stopMotor();
@@ -264,7 +264,7 @@ public:
     virtual ~Controller_CafePro();
     virtual int getKind();
     virtual bool isConnected();
-    virtual int startMotor(const u16* i_pattern, int i_length);
+    virtual int startMotor(const u16* i_pattern);
     virtual void read(dInputMap_c* i_map, Button* i_buttons, int i_buttonNum, Axis* i_axes,
                       int i_axisNum, f32 i_time);
     virtual void stopMotor();
@@ -289,7 +289,7 @@ public:
     virtual ~Controller_WiiMote();
     virtual int getKind();
     virtual bool isConnected();
-    virtual int startMotor(const u16* i_pattern, int i_length);
+    virtual int startMotor(const u16* i_pattern);
     virtual void read(dInputMap_c* i_map, Button* i_buttons, int i_buttonNum, Axis* i_axes,
                       int i_axisNum, f32 i_time);
     virtual void stopMotor();
@@ -320,7 +320,7 @@ public:
     virtual ~Controller_HybridPro();
     virtual int getKind();
     virtual bool isConnected();
-    virtual int startMotor(const u16* i_pattern, int i_length);
+    virtual int startMotor(const u16* i_pattern);
     virtual void read(dInputMap_c* i_map, Button* i_buttons, int i_buttonNum, Axis* i_axes,
                       int i_axisNum, f32 i_time);
     virtual void stopMotor();

@@ -82,6 +82,36 @@ struct KPADStatusHD {
     } ex_status;
 };  // Size: 0xF0
 
+// The same for the pointer controls taken over from the Wii version (mReCPd), which reads through mDoHdKpad_read().
+struct KPADStatusWii {
+    /* 0x00 */ u32 hold;
+    /* 0x04 */ u32 trig;
+    /* 0x08 */ u32 release;
+    /* 0x0C */ Vec acc;
+    /* 0x18 */ f32 acc_value;
+    /* 0x1C */ f32 acc_speed;
+    /* 0x20 */ Vec2 pos;
+    /* 0x28 */ Vec2 vec;
+    /* 0x30 */ f32 speed;
+    /* 0x34 */ Vec2 horizon;
+    /* 0x3C */ Vec2 hori_vec;
+    /* 0x44 */ f32 hori_speed;
+    /* 0x48 */ f32 dist;
+    /* 0x4C */ f32 dist_vec;
+    /* 0x50 */ f32 dist_speed;
+    /* 0x54 */ Vec2 acc_vertical;
+    /* 0x5C */ u8 dev_type;
+    /* 0x5D */ s8 wpad_err;
+    /* 0x5E */ s8 dpd_valid_fg;
+    /* 0x5F */ u8 data_format;
+    /* 0x60 */ KPADEXStatus ex_status;
+    // of the MotionPlus
+    /* 0x84 */ Vec gyro;
+    /* 0x90 */ Vec angle;
+    /* 0x9C */ Vec dir[3];
+    /* 0xC0 */ u8 field_0xc0[4];
+};  // Size: 0xC4
+
 // data_format
 enum {
     WPAD_FMT_CORE_e,
