@@ -153,6 +153,15 @@ static void recalcTouch(dCsr_mng_c::bloObj_c* i_obj) {
 }
 
 dFile_select_c::dFile_select_c(JKRArchive* i_archiveP) {
+    mpArchive = i_archiveP;
+    field_0x0134 = 0;
+    field_0x0130 = 0;
+    mpMount = NULL;
+    dMw_openMenuUi();
+    mpFileSelect3d = new dFile_select3D_c();
+}
+
+dFile_select_c::dFile_select_c() {
     // HD: the archive is loaded here, screenSet waits for it
     mpArchive = NULL;
     mpMount = mDoDvdThd_mountArchive_c::create("/res/Object/fileSel.arc", 0, NULL);

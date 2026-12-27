@@ -1273,7 +1273,7 @@ address,file,name
 02A115E8,,_ZN13dMenu_Skill_c6isSyncEv
 029EABE0,,_ZN14dMenu_Insect_c6isSyncEv
 029E9224,,_ZN14dMenu_Insect_c5_moveEv
-029377D8,,_ZN14dFile_select_cC1EP10JKRArchive
+029377D8,,_ZN14dFile_select_cC1Ev
 0293C8C4,,_ZN14dFile_select_c5_drawEv
 029F9F68,,_ZN12dMenu_Ring_c7_deleteEv
 029FDD70,,_ZN12dMenu_Ring_c5_moveEv
@@ -4502,7 +4502,6 @@ address,file,name
 029A0194,src/d/d_k_wmark.cpp,_ZL12dkWmark_DrawP9dkWmark_c
 02A4CF74,src/d/d_meter_hakusha.cpp,_ZN15dMeterHakusha_c7_createEv
 02ABE2F0,src/d/d_s_logo.cpp,_ZL15dScnLogo_DeleteP10dScnLogo_c
-02ABFD24,src/d/d_s_name.cpp,_ZN10dScnName_c4drawEv
 02BB094C,,_Z15JPASetPointSizeP18JPAEmitterWorkData
 02BB0990,,_Z15JPASetLineWidthP18JPAEmitterWorkData
 02BB09D4,,_Z15JPASetPointSizeP18JPAEmitterWorkDataP15JPABaseParticle
@@ -7090,3 +7089,9 @@ address,file,name
 02A5606C,,_ZN19jmessage_tReference20shiftCharCountBufferEv
 02A78BEC,,_ZN14dMsgScrnHowl_c14calcPitchLevelEv
 02A78CFC,,_ZN14dMsgScrnHowl_c13initGuideDataEv
+02ABFC68,src/d/d_s_name.cpp,_ZN10dScnName_c4drawEv
+02ABFC08,src/d/d_s_name.cpp,_ZL15setBaseCsrColori
+02917298,,_ZN11dDlst_blo_c13setBlackColorEyN8JUtility6TColorE
+0290A3E8,,_ZN14dComIfG_play_c8itemInitEv
+028D7154,,_ZN14dBrightCheck_c4drawEv
+029378B4,,_ZN14dFile_select_cC1EP10JKRArchive

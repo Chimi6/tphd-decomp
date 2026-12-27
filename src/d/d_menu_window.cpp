@@ -1695,7 +1695,7 @@ bool dMw_c::dMw_save_delete() {
 void dMw_c::dMw_file_select_create() {
     markMemSize();
 
-    mpFileSelect = new dFile_select_c(NULL);
+    mpFileSelect = new dFile_select_c();
 
     if (mpCapture == NULL) {
         mpCapture = new dDlst_MENU_CAPTURE_c();

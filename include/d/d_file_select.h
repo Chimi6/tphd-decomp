@@ -278,6 +278,7 @@ public:
         /* 0x17 */ MEMCARDCHECKPROC_GAMEFILE_INIT_CHECK,
     };
 
+    dFile_select_c();  // HD: loads the archive itself
     dFile_select_c(JKRArchive*);
     virtual ~dFile_select_c();
     void _create();
