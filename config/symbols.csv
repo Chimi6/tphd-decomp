@@ -16068,3 +16068,7 @@ address,file,name
 101409AC,src/d/actor/d_a_npc_wrestler.cpp,_ZGVZ31daNpcWrestler_releaseCutsceneUivE6handle
 101409B0,src/d/actor/d_a_npc_wrestler.cpp,_ZZ31daNpcWrestler_releaseCutsceneUivE6handle
 027255E0,src/d/actor/d_a_obj_gra2.cpp,_ZL6s_sub2PvS_
+0291BFB4,,_ZN11dEvt_info_cC1Ev
+0249D1D0,,_ZN23daBaseNpc_moveBgActor_cC2Ev
+0249B3FC,,_ZN18daBaseNpc_path_cC1Ev
+0249B158,,_ZN18daBaseNpc_acMngr_cC1Ev
