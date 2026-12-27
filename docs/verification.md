@@ -70,6 +70,7 @@ Our clang is changed to do the same (`tools/ghsclang/ghs-layout.patch`), so that
 - `a[i]` of an array variable with one element reads element 0. Other constant tables are read, not folded into the code. The square of a constant is worked out by the compiler.
 - The difference of two pointers is divided as any other number: the compiler does not rely on it having no remainder.
 - A reference may be null after all: code that asks for it is kept.
+- `p->~T()` with an inline destructor does nothing when `p` is null.
 - In an inline function a local `static` array or class object with a constant value gets it when the code first runs, behind a guard word; in other functions it is plain data.
 - Values may stay in registers over a call to a function of the same file that is known not to touch them.
 

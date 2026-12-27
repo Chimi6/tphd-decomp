@@ -316,7 +316,7 @@ index d642d46..060e6b7 100644
        getLangOpts().getGC() != LangOptions::NonGC) {
      LV.setNonGC(!E->isOBJCGCCandidate(getContext()));
 diff --git a/clang/lib/CodeGen/CGExprCXX.cpp b/clang/lib/CodeGen/CGExprCXX.cpp
-index 1769ab0..751d70d 100644
+index 1769ab0..e46a6ee 100644
 --- a/clang/lib/CodeGen/CGExprCXX.cpp
 +++ b/clang/lib/CodeGen/CGExprCXX.cpp
 @@ -11,6 +11,7 @@
@@ -335,7 +335,27 @@ index 1769ab0..751d70d 100644
  using namespace clang;
  using namespace CodeGen;
  
-@@ -616,7 +618,9 @@ void CodeGenFunction::EmitCXXConstructExpr(const CXXConstructExpr *E,
+@@ -403,9 +405,19 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
+ 
+       QualType ThisTy =
+           IsArrow ? Base->getType()->getPointeeType() : Base->getType();
++      // GHS: an inline destructor looks whether there is an object at all.
++      llvm::BasicBlock *Done = nullptr;
++      if (ghs::on(getContext()) && IsArrow && Dtor->isInlined()) {
++        llvm::BasicBlock *Call = createBasicBlock("dtor.notnull");
++        Done = createBasicBlock("dtor.end");
++        Builder.CreateCondBr(Builder.CreateIsNull(This.getPointer(*this)), Done, Call);
++        EmitBlock(Call);
++      }
+       EmitCXXDestructorCall(GD, Callee, This.getPointer(*this), ThisTy,
+                             /*ImplicitParam=*/nullptr,
+                             /*ImplicitParamTy=*/QualType(), CE, CallOrInvoke);
++      if (Done)
++        EmitBlock(Done);
+     }
+     return RValue::get(nullptr);
+   }
+@@ -616,7 +628,9 @@ void CodeGenFunction::EmitCXXConstructExpr(const CXXConstructExpr *E,
    // constructor, as can be the case with a non-user-provided default
    // constructor, emit the zero initialization now, unless destination is
    // already zeroed.
@@ -346,7 +366,7 @@ index 1769ab0..751d70d 100644
      switch (E->getConstructionKind()) {
      case CXXConstructionKind::Delegating:
      case CXXConstructionKind::Complete:
-@@ -965,7 +969,7 @@ static llvm::Value *EmitCXXNewAllocSize(CodeGenFunction &CGF,
+@@ -965,7 +979,7 @@ static llvm::Value *EmitCXXNewAllocSize(CodeGenFunction &CGF,
      // If we had any possibility of dynamic overflow, make a select to
      // overwrite 'size' with an all-ones value, which should cause
      // operator new to throw.
@@ -355,7 +375,7 @@ index 1769ab0..751d70d 100644
        size = CGF.Builder.CreateSelect(
            hasOverflow, llvm::Constant::getAllOnesValue(CGF.SizeTy), size);
    }
-@@ -1566,10 +1570,32 @@ static void EnterNewDeleteCleanup(CodeGenFunction &CGF, const CXXNewExpr *E,
+@@ -1566,10 +1580,32 @@ static void EnterNewDeleteCleanup(CodeGenFunction &CGF, const CXXNewExpr *E,
    CGF.initFullExprCleanup();
  }
  
@@ -388,7 +408,7 @@ index 1769ab0..751d70d 100644
    // 1. Build a call to the allocation function.
    FunctionDecl *allocator = E->getOperatorNew();
  
-@@ -1704,7 +1730,7 @@ llvm::Value *CodeGenFunction::EmitCXXNewExpr(const CXXNewExpr *E) {
+@@ -1704,7 +1740,7 @@ llvm::Value *CodeGenFunction::EmitCXXNewExpr(const CXXNewExpr *E) {
    // function is allowed to return null (because it has a non-throwing
    // exception spec or is the reserved placement new) and we have an
    // interesting initializer will be running sanitizers on the initialization.
@@ -397,7 +417,7 @@ index 1769ab0..751d70d 100644
                     (!allocType.isPODType(getContext()) || E->hasInitializer() ||
                      sanitizePerformTypeCheck());
  
-@@ -2124,6 +2150,25 @@ void CodeGenFunction::EmitCXXDeleteExpr(const CXXDeleteExpr *E) {
+@@ -2124,6 +2160,25 @@ void CodeGenFunction::EmitCXXDeleteExpr(const CXXDeleteExpr *E) {
      }
    }
  
