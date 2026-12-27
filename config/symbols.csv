@@ -6164,3 +6164,10 @@ address,file,name
 10134538,src/d/actor/d_a_boomerang.cpp,_ZGVZN13daBoomerang_c9setEffectEvE13effScaleGrass
 0239827C,src/d/actor/d_a_e_wb.cpp,_ZL15e_wb_saku_checkP10e_wb_class
 023980E4,src/d/actor/d_a_e_wb.cpp,_ZL19e_wb_saku_check_subP10e_wb_classs
+02C2A640,,_ZN10Z2SoundMgr12setFilterOffEP8JAISound
+02C2A874,,_ZN10Z2SoundMgr14resetFilterAllEv
+02C299F8,,_ZN10Z2SoundMgr17pauseAllGameSoundEb
+02C29E80,,_ZN10Z2SoundMgr6mixOutEv
+1012DC50,,_ZN7Z2Param17DARK_SE_FILTER_ONE
+1012DC51,,_ZN7Z2Param31DARK_SE_LOW_PASS_FILTER_SETTINGE
+1012DC52,,_ZN7Z2Param29SYSTEM_SE_USE_DARK_SE_SETTINGE

@@ -1,3 +1,4 @@
+#include "Z2AudioCS/Z2AudioCS.h"
 #include "Z2AudioLib/Z2SeMgr.h"
 #include "Z2AudioLib/Z2Audience.h"
 #include "Z2AudioLib/Z2Calc.h"
@@ -131,6 +132,99 @@ bool Z2SeMgr::seStart(JAISoundID soundID, const Vec* posPtr, u32 param_2, s8 rev
             setMultiTriggerSE(soundID, const_cast<Vec*>(posPtr), reverb);
             return false;
         }
+    }
+
+    // HD: some sounds come from the GamePad, instead of the television or together with it
+    s32 coreSpeaker = -1;
+    bool coreSpeakerOnly = true;
+    switch (soundID) {
+    case Z2SE_NAVI_FLY:
+        if (!Z2GetSceneMgr()->isSceneExist()) {
+            return false;
+        }
+        if (wii_field_0x68 && wii_field_0x68->getID() == Z2SE_NAVI_FLY) {
+            return false;
+        }
+        Z2GetSoundStarter()->startSound(soundID, &wii_field_0x68, NULL);
+        break;
+    case Z2SE_NAVI_RETURN:
+        if (!Z2GetSceneMgr()->isSceneExist()) {
+            return false;
+        }
+        if (wii_field_0x68 && (wii_field_0x68->getID() == Z2SE_NAVI_FLY
+                               || wii_field_0x68->getID() == Z2SE_NAVI_RETURN)) {
+            return false;
+        }
+        Z2GetSoundStarter()->startSound(soundID, &wii_field_0x68, NULL);
+        break;
+    case Z2SE_NAVI_CALLVOICE: {
+        f32 random = Z2Calc::getRandom_0_1();
+        if (random < 0.33f) {
+            coreSpeaker = Z2CS_MIDNA_LAUGH_B;
+        } else if (random < 0.66f) {
+            coreSpeaker = Z2CS_MIDNA_LAUGH_C;
+        } else {
+            coreSpeaker = Z2CS_MIDNA_LAUGH_A;
+        }
+        break;
+    }
+    case Z2SE_FILE_SELECT_SUB:
+        coreSpeaker = Z2CS_CURSOR_OPTION;
+        break;
+    case Z2SE_SY_MAP_DPD_HOLD_ON:
+        coreSpeaker = Z2CS_MAP_HOLD_ON;
+        break;
+    case Z2SE_SY_MAP_DPD_HOLD_OFF:
+        coreSpeaker = Z2CS_MAP_HOLD_OFF;
+        break;
+    case Z2SE_DPD_SCREEN_IN:
+        coreSpeaker = Z2CS_DPD_SCREEN_IN;
+        break;
+    case Z2SE_DPD_SCREEN_OUT:
+        coreSpeaker = Z2CS_DPD_SCREEN_OUT;
+        break;
+    case Z2SE_AL_HAWK_EYE_PUTON:
+        coreSpeaker = Z2CS_HAWKEYE_PUTON;
+        break;
+    case Z2SE_AL_HAWK_EYE_PUTOFF:
+        coreSpeaker = Z2CS_HAWKEYE_PUTOFF;
+        break;
+    case Z2SE_AL_COPYROD_CATCH:
+        coreSpeaker = Z2CS_COPYROD_CATCH;
+        break;
+    case Z2SE_TITLE_ENTER:
+        coreSpeaker = Z2CS_TITLE_ENTER;
+        coreSpeakerOnly = false;
+        break;
+    case Z2SE_SYS_ERROR:
+        coreSpeaker = Z2CS_SYS_ERROR;
+        coreSpeakerOnly = false;
+        break;
+    case Z2SE_SY_CURSOR_OK:
+        coreSpeaker = Z2CS_CURSOR_OK;
+        coreSpeakerOnly = false;
+        break;
+    case Z2SE_SY_TALK_CURSOR_OK:
+        coreSpeaker = Z2CS_TALK_OK;
+        coreSpeakerOnly = false;
+        break;
+    case Z2SE_SY_ITEM_SET_B:
+        coreSpeaker = Z2CS_ITEMSET_B;
+        coreSpeakerOnly = false;
+        break;
+    case Z2SE_SY_ITEM_SET_X:
+    case Z2SE_SY_ITEM_SET_Y:
+        coreSpeaker = Z2CS_ITEMSET;
+        coreSpeakerOnly = false;
+        break;
+    case Z2SE_SY_CONTINUE_OK:
+        coreSpeaker = Z2CS_CONTINUE_OK;
+        coreSpeakerOnly = false;
+        break;
+    }
+
+    if (coreSpeaker >= 0 && Z2AudioCS::start(coreSpeaker, 0) != NULL && coreSpeakerOnly) {
+        return false;
     }
 
     switch (soundID) {
@@ -362,6 +456,23 @@ bool Z2SeMgr::seStartLevel(JAISoundID soundID, const Vec* posPtr, u32 param_2, s
             setLevObjSE(soundID, const_cast<Vec*>(posPtr), reverb);
             return false;
         }
+    }
+
+    // HD: the zoom of the hawkeye comes from the GamePad
+    s32 coreSpeaker = -1;
+    switch (soundID) {
+    case Z2SE_AL_HAWK_EYE_ZOOMIN:
+        coreSpeaker = Z2CS_HAWKEYE_ZOOMIN;
+        break;
+    case Z2SE_AL_HAWK_EYE_ZOOMOUT:
+        coreSpeaker = Z2CS_HAWKEYE_ZOOMOUT;
+        break;
+    }
+
+    if (Z2GetSceneMgr()->isSceneExist() && coreSpeaker >= 0
+        && Z2AudioCS::startLevel(coreSpeaker, 0) != NULL)
+    {
+        return false;
     }
 
     switch (soundID) {
