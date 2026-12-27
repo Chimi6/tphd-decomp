@@ -10903,7 +10903,7 @@ address,file,name
 02B9F2E0,,_ZN12JUTException19setPostUserCallbackEPFvtP9OSContextmmE
 02ADAE98,,_Z17mDoDvdErr_ThdInitv
 02AEE7CC,,_Z24mDoMch_IsProgressiveModev
-1012C014,,_ZN12JKRDvdRipper14sSZSBufferSizeE
+1012C014,,_ZN16JKRDvdAramRipper14sSZSBufferSizeE
 1012B888,,_ZN9JFWSystem11CSetUpParam10maxStdHeapsE
 1012B88C,,_ZN9JFWSystem11CSetUpParam11sysHeapSizeE
 1012B890,,_ZN9JFWSystem11CSetUpParam11fifoBufSizeE
@@ -10912,7 +10912,7 @@ address,file,name
 1012B8AC,,_ZN9JFWSystem11CSetUpParam10renderModeE
 1012B870,,_ZN9JFWSystem10systemHeapE
 1012BE5C,,_ZN7JKRAram14sSZSBufferSizeE
-1012C038,,_ZN16JKRDvdAramRipper14sSZSBufferSizeE
+1012C038,,_ZN12JKRDvdRipper14sSZSBufferSizeE
 02917A84,,_ZN18dDlst_shadowPoly_c4drawEv
 02918CE8,,_ZN21dDlst_shadowControl_c9imageDrawEPA4_f
 02919718,,_ZN12dDlst_list_cC2Ev
