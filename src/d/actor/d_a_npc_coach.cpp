@@ -1903,7 +1903,7 @@ void daNpcCoach_c::calcHorsePath() {
         // HD: Midna has something to say when it happens for the second time
         mKargoAttackNum++;
         if (mKargoAttackNum == 2) {
-            // the number of her text (6015) goes into a private member that has no name yet
+            daPy_py_c::getMidnaActor()->setFlowID(6015);
             fopAcM_orderTalkEvent(dComIfGp_getPlayer(0), daPy_py_c::getMidnaActor(), 0, 0);
         }
 
@@ -2081,7 +2081,12 @@ void daNpcCoach_c::create_init() {
 
     initCoachBlazing();
     initCoachPosition(current.pos, shape_angle);
-    initBaseMtx();
+    setHorseMtx();
+    setHarnessMtx();
+    setCoachMtx();
+    setDriverMtx();
+    setYeliaMtx();
+    fopAcM_SetMtx(this, mChHorse.mpModelMorf->getModel()->getBaseTRMtx());
     initCollision();
 
     if (getPathID() != 0xFF) {
@@ -2141,11 +2146,6 @@ void daNpcCoach_c::create_init() {
     daNpcCoach_num++;
 }
 
-void daNpcCoach_c::initBaseMtx() {
-    setBaseMtx();
-    fopAcM_SetMtx(this, mChHorse.mpModelMorf->getModel()->getBaseTRMtx());
-}
-
 void daNpcCoach_c::setHarnessMtx() {
     mDoMtx_stack_c::transS(current.pos);
     mDoMtx_stack_c::YrotM(mChHarness.field_0x700.y);
@@ -2155,14 +2155,6 @@ void daNpcCoach_c::setHarnessMtx() {
     MTXCopy(mDoMtx_stack_c::get(), mChHarness.mMtx);
     mChHarness.field_0x6a0->Move();
     mChHarness.mHarnessModel->calc();
-}
-
-void daNpcCoach_c::setBaseMtx() {
-    setHorseMtx();
-    setHarnessMtx();
-    setCoachMtx();
-    setDriverMtx();
-    setYeliaMtx();
 }
 
 void daNpcCoach_c::initCoachBlazing() {

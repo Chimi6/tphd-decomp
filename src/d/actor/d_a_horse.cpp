@@ -1545,7 +1545,7 @@ void daHorse_c::setStickData() {
             m_padStickAngleY = 0;
         }
 
-        m_padStickRelAngle = (s16)(current.angle.y - 0x8000) - dCam_getControledAngleY(dComIfGp_getCamera(dComIfGp_getPlayerCameraID(0)));
+        m_padStickRelAngle = (s16)(shape_angle.y - 0x8000) - dCam_getControledAngleY(dComIfGp_getCamera(dComIfGp_getPlayerCameraID(0)));
     } else if (checkStateFlg0(FLG0_UNK_10000000)) {
         setStickCallMove();
     } else if (checkStateFlg0(FLG0_RODEO_MODE)) {
@@ -1637,9 +1637,9 @@ void daHorse_c::setMoveAnime(f32 i_morf) {
     f32 var_f31;
     f32 ratio;
     if (speedF >= 0.0f) {
-        var_f31 = speedF * (1.0f / m_normalMaxSpeedF);
+        var_f31 = speedF / m_normalMaxSpeedF;
     } else {
-        var_f31 = speedF * (1.0f / m_hio->m.max_backward_speed);
+        var_f31 = speedF / m_hio->m.max_backward_speed;
     }
 
     if (var_f31 < m_hio->m.walk_to_fastwalk_rate) {
