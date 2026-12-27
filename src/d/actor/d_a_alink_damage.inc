@@ -1992,7 +1992,7 @@ int daAlink_c::procCoLavaReturnInit(BOOL i_isSandReturn) {
         dComIfGp_particle_set(dPa_RM(ID_ZI_S_YOGANSHIBUKI_A), &particle_pos, &tevStr, NULL, NULL);
         dComIfGp_particle_set(dPa_RM(ID_ZI_S_YOGANSHIBUKI_B), &particle_pos, &tevStr, NULL, NULL);
         field_0x32cc = 4;
-        field_0x3198 = 8;
+        field_0x3198 = 2;  // HD: less damage
     }
 
     field_0x3080 = 0;

@@ -4503,6 +4503,9 @@ void daAlink_c::playerInit() {
         dComIfGs_setItem(SLOT_18, dItemNo_TKS_LETTER_e);
     }
 
+    mSightDepth = 0xFFFFFF;
+    mAimCursor.set(&mSight, 0, 0, 0);
+
     u16 i;
     dCcD_Cyl* tgCyl = mTgCyls;
     dCcD_Cyl* windTgCyl = mWindTgCyls;
@@ -4607,7 +4610,7 @@ void daAlink_c::playerInit() {
 
     mZ2Link.init(&current.pos, &eyePos, &field_0x3720);
     mZ2Link.initKantera(&mKandelaarFlamePos);
-    mZ2Link.setKanteraState(0);
+    mZ2Link.initGhostLantern(&mGhostLanternTipPos);
     mProcID = PROC_MAX;
 
     m_swordBlur.m_blurTex = (ResTIMG*)dComIfG_getObjectRes(l_arcName, dRes_ID_ALINK_BTI_BLUR_e);
@@ -4705,6 +4708,7 @@ void daAlink_c::playerInit() {
     field_0x3108 = shape_angle.y;
 
     field_0x2f20.setOldPosP(&field_0x3624, &field_0x3630);
+    field_hd_0x2f90.setOldPosP(&mGhostLanternTipOld, &mGhostLanternTipOld2);
     field_0x2fc3 = 10;
 
     mMagneBootsPlight.mPosition = current.pos;
@@ -10052,7 +10056,8 @@ void daAlink_c::setNormalSpeedF(f32 i_speed, f32 i_deceleration) {
     }
 
     f32 temp_f30;
-    if ((checkUpperReadyThrowAnime() && mLinkAcch.ChkGroundHit() && field_0x2f8c == 1)
+    // HD: also while walking in the first person view
+    if (((mProcID == PROC_SUBJECTIVITY || checkUpperReadyThrowAnime()) && mLinkAcch.ChkGroundHit() && field_0x2f8c == 1)
         || ((checkRoomOnly()
             || checkCopyRodControllAnime()
             || checkGrabSlowMoveActor()
@@ -10422,8 +10427,10 @@ void daAlink_c::setSpeedAndAngleAtn() {
 }
 
 int daAlink_c::checkRequestTalkActor(dAttList_c* i_attList, fopAc_ac_c* i_actor) {
+    // HD: two more kinds of attention
     if (i_attList != NULL &&
-        (i_attList->mType == fopAc_attn_SPEAK_e || (i_attList->mType == fopAc_attn_TALK_e && mTargetedActor == i_actor)))
+        (((i_attList->mType == fopAc_attn_TALK_e || i_attList->mType == fopAc_attn_UNK_4) && mTargetedActor == i_actor) ||
+         i_attList->mType == fopAc_attn_SPEAK_e || i_attList->mType == fopAc_attn_UNK_10))
     {
         return true;
     }
@@ -11500,15 +11507,8 @@ bool daAlink_c::checkSwordTwirlAction() {
     return true;
 }
 
+// HD: no items in the air
 BOOL daAlink_c::checkUpperItemActionFly() {
-    if (checkBowAndSlingItem(mEquipItem)) {
-        checkUpperItemActionBowFly();
-    } else if (mEquipItem == dItemNo_BOOMERANG_e) {
-        checkUpperItemActionBoomerangFly();
-    } else if (mEquipItem == dItemNo_COPY_ROD_e) {
-        checkUpperItemActionCopyRodFly();
-    }
-
     return checkCanoeJumpRide();
 }
 
@@ -18940,7 +18940,7 @@ int daAlink_c::execute() {
             }
 
             // HD: the sight is a cursor that is only listed while it is seen
-            if (mDemo.getDemoMode() != daPy_demo_c::DEMO_UNK_0_e && mDemo.getDemoMode() < daPy_demo_c::DEMO_UNK_38_e) {
+            if (mMode != 0 && mMode < 0x26) {
                 dCsr_mng_c::entryCsr(&mAimCursor);
                 field_hd_0x3422 = 0;
                 mSight.mHideFlag = true;

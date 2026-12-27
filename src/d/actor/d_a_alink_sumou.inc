@@ -541,15 +541,15 @@ int daAlink_c::procSumouActionInit(BOOL i_isDoTrigger, BOOL i_isPunchTrigger, in
 
     mDoMtx_stack_c::transS(current.pos);
     mDoMtx_stack_c::YrotM(shape_angle.y);
-    mProcVar3.field_0x300e = 0x82;
+    mProcVar3.field_0x300e = 0x83;
 
     if (mMode == 0x19) {
-        dComIfGp_setAdvanceDirection(1);
+        dComIfGp_setAdvanceDirection(g_mapNotMirrored ? 1 : 4);
         mProcVar4.field_0x3010 = shape_angle.y - 0x2800;
         field_0x2f98 = 2;
     } else if (mMode == 0x1A) {
         field_0x2f98 = 3;
-        dComIfGp_setAdvanceDirection(4);
+        dComIfGp_setAdvanceDirection(g_mapNotMirrored ? 4 : 1);
         mProcVar4.field_0x3010 = shape_angle.y + 0x2800;
     } else if (i_isDoTrigger) {
         setDoStatusEmphasys(BUTTON_STATUS_GRAB);
@@ -644,9 +644,9 @@ int daAlink_c::procSumouAction() {
     }
 
     if (field_0x2f98 == 2) {
-        dComIfGp_setAdvanceDirection(1);
+        dComIfGp_setAdvanceDirection(g_mapNotMirrored ? 1 : 4);
     } else if (field_0x2f98 == 3) {
-        dComIfGp_setAdvanceDirection(4);
+        dComIfGp_setAdvanceDirection(g_mapNotMirrored ? 4 : 1);
     }
 
     mProcVar2.field_0x300c++;

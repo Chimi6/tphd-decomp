@@ -150,7 +150,18 @@ int daAlink_c::procSpinnerReady() {
 }
 
 void daAlink_c::setSpinnerStatus(u8 i_status, u8 i_flag) {
-    dComIfGp_setDoStatus(i_status, i_flag);
+    // HD: shown at the button that has the spinner
+    if (dComIfGp_getSelectItem(0) == dItemNo_SPINNER_e) {
+        dComIfGp_setXStatusForce(i_status, i_flag);
+    }
+
+    if (dComIfGp_getSelectItem(1) == dItemNo_SPINNER_e) {
+        dComIfGp_setRStatusForce(i_status, i_flag);
+    }
+
+    if (dComIfGp_getSelectItem(2) == dItemNo_SPINNER_e) {
+        dComIfGp_setYStatusForce(i_status, i_flag);
+    }
 }
 
 int daAlink_c::procSpinnerWaitInit() {
@@ -211,7 +222,7 @@ int daAlink_c::procSpinnerWait() {
             mProcVar3.field_0x300e = shape_angle.y;
         }
     } else {
-        if (checkSetItemTrigger(dItemNo_SPINNER_e) || swordSwingTrigger() || itemSetBtn == 2) {
+        if (doTrigger() || swordSwingTrigger() || itemSetBtn == MAX_SELECT_ITEM) {
             if (swordSwingTrigger()) {
                 swordEquip(0);
             }
@@ -221,6 +232,11 @@ int daAlink_c::procSpinnerWait() {
         }
 
         daPy_frameCtrl_c* frameCtrl = mUnderFrameCtrl;
+        // HD: the do button gets on and off, and the fourth slot counts as used
+        setDoStatus(BUTTON_STATUS_GET_OFF);
+        if (dComIfGp_getSelectItem(3) == dItemNo_SPINNER_e) {
+            mUseButtonFlags |= (u8)(1 << 3);
+        }
         dMeter2Info_onDirectUseItem(itemSetBtn);
 
         if (spinner->checkPathMoveNow() == NULL) {
@@ -230,6 +246,7 @@ int daAlink_c::procSpinnerWait() {
             seStartOnlyReverbLevel(Z2SE_AL_SPINNER_RAIL);
             setSpinnerStatus(BUTTON_STATUS_UNK_101, BUTTON_STATUS_FLAG_NONE);
         }
+        itemTrigger();  // HD: marks the item's button as used
 
         mNormalSpeed = spinner->speedF;
         current.angle.y = spinner->current.angle.y;

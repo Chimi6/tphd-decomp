@@ -560,8 +560,9 @@ void daAlink_c::offWolfEyeUp() {
     }
 }
 
+// HD: the first item slot
 BOOL daAlink_c::wolfSenseTrigger() {
-    return itemTriggerCheck(BTN_X);
+    return itemSlotTrigger(0);
 }
 
 void daAlink_c::setWolfSenceStatus(u8 i_status) {
@@ -3996,9 +3997,9 @@ int daAlink_c::procWolfHowlDemoInit() {
             current.angle.y = shape_angle.y;
 
             if (yobikusa_p->getType() == 0) {
-                field_0x3198 = 0x100;
+                field_0x3198 = 0x101;
             } else if (yobikusa_p->getType() == 1) {
-                field_0x3198 = 0xEE;
+                field_0x3198 = 0xEF;
             }
         } else if (name == fpcNm_TAG_HOWL_e) {
             mZ2WolfHowlMgr.setCorrectCurve(static_cast<daTag_Howl_c*>(mPriActorOwn)->getCurveID());
