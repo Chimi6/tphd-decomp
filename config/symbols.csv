@@ -16079,3 +16079,4 @@ address,file,name
 028A2A60,src/d/actor/d_a_tag_lv2prchk.cpp,_ZN15daTagLv2PrChk_c11actionCheckEv
 10163F48,,_ZN8daYkgr_c6m_pathE
 10163F44,,_ZN8daYkgr_c10m_aim_rateE
+10119E58,,_ZN13daPasserMng_c9mGroupTblE
