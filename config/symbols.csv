@@ -16229,3 +16229,17 @@ address,file,name
 1012C150,,_ZN14JUTDirectPrint9sFontDataE
 1012C250,,_ZN14JUTDirectPrint10sFontData2E
 02B9E8D8,,_ZN14JUTDirectPrint8printSubEttPKcP13__va_list_tagb
+02BEBB94,,_Z18cAPICPad_isConnectm
+02BDBC6C,,GXSetZTexture
+101AD808,,_ZN10JUTGamePad10mPadStatusE
+02BEA72C,,_Z20TextSjis_fromUnicodet
+02BEA794,,_Z16TextSjis_convertPcPKcm
+02BEA8D0,,_Z12TextSjis_getPKc
+100C4534,,TextSjis_pairs
+1012CD0C,src/RVL_Wrap/text/TextSjis.cpp,_ZL9sBufferNo
+1028DB40,src/RVL_Wrap/text/TextSjis.cpp,_ZL7sBuffer
+02BEBD30,,_Z16cAPICPad_X_STICKm
+02BEBD44,,_Z16cAPICPad_Y_STICKm
+02B9D210,,_ZNK10JUTConsole13getLineOffsetEv
+1012B4EC,src/m_Do/m_Do_main.cpp,_ZZL13Debug_consolemE18console_position_x
+1012B4F0,src/m_Do/m_Do_main.cpp,_ZZL13Debug_consolemE18console_position_y
