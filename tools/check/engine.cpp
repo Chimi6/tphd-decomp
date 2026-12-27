@@ -294,7 +294,7 @@ struct Machine {
         if (link || leaves(t)) {
             if (sideB && pc >= 0x03000000 && (r[4] != 3 || og[4].kind) && dtors.count(t)) r[4] = 2;  // of a base or a member: the hidden argument our compiler leaves out
             if (link) lr = pc + 4;
-            bool run = expand.count(t) || startup && (func_size.count(t) || local.count(t));
+            const auto second = alias.find(t); bool run = expand.count(second != alias.end() ? second->second : t) || startup && (func_size.count(t) || local.count(t));
             if (run) { if (frames.size() > 24) { fault = "deep recursion"; return false; } u32 s = local.count(t) ? local.at(t) : func_size.count(t) ? func_size[t] : 0x1000;
                 if (link) frames.push_back({pc + 4, t, s}); else if (frames.empty()) { lo = t; size = s; } else { frames.back().lo = t; frames.back().size = s; } pc = t; return true; }
             u32 back = lr; if (startup) { auto b = builtins.find(t); u32 keep = r[3]; if (b != builtins.end()) builtin(b->second); r[3] = b != builtins.end() ? keep : 0; f[1] = {0, 0}; } else call(t, indirect); if (!fault.empty()) return false; if (link) { pc += 4; return true; } return ret(back); }
