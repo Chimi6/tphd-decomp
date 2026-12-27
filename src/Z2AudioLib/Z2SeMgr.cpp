@@ -1055,6 +1055,49 @@ void Z2SeMgr::processSeFramework() {
     }
 
     mMultiTriggerSeCount = 0;
+
+    // HD: the hum of the flying pointer follows its speed over the last three frames
+    if (Z2GetSceneMgr()->isSceneExist()
+        && (!wii_field_0x68 || wii_field_0x68->getID() == Z2SE_NAVI_POINTER_MOVE))
+    {
+        f32 speed = wii_field_0x70 + wii_field_0x74 + wii_field_0x78;
+        if (speed > 0.05f) {
+            u32 port = Z2Calc::getParamByExp(speed, 3.0f, 0.05f, 0.4f, 1.0f, 10.0f,
+                                             Z2Calc::CURVE_NEGATIVE);
+            f32 pitch = Z2Calc::getParamByExp(speed, 0.05f, 3.0f, 0.4f, 1.0f, 1.05f,
+                                              Z2Calc::CURVE_POSITIVE);
+            f32 volume = Z2Calc::getParamByExp(speed, 0.05f, 3.0f, 0.4f, 0.3f, 1.0f,
+                                               Z2Calc::CURVE_NEGATIVE);
+            if (port > 10) {
+                port = 10;
+            }
+            if (pitch > 1.05f) {
+                pitch = 1.05f;
+            }
+            if (volume > 1.0f) {
+                volume = 1.0f;
+            }
+
+            if (wii_field_0x68) {
+                wii_field_0x68->updateLifeTime(1);
+                Z2GetSoundStarter()->setPortData(&wii_field_0x68, 6, port, -1);
+                wii_field_0x68->getAuxiliary().movePitch(pitch, 0);
+                wii_field_0x68->getAuxiliary().moveVolume(volume, 0);
+                wii_field_0x68->getAuxiliary().movePan(wii_field_0x6c, 0);
+            } else {
+                Z2GetSoundStarter()->startSound(Z2SE_NAVI_POINTER_MOVE, &wii_field_0x68, NULL,
+                                                port, 0.0f, pitch, volume, wii_field_0x6c, -1.0f,
+                                                0);
+                if (wii_field_0x68) {
+                    wii_field_0x68->setLifeTime(1, false);
+                }
+            }
+        }
+    }
+    wii_field_0x78 = wii_field_0x74;
+    wii_field_0x74 = wii_field_0x70;
+    wii_field_0x70 = 0.0f;
+
     field_0x3c9 = 0;
     field_0x3ca = 0;
     field_0x3cb = 0;
