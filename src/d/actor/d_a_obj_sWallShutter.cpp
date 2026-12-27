@@ -6,12 +6,15 @@
 #include "d/dolzel_rel.h" // IWYU pragma: keep
 
 #include "d/actor/d_a_obj_sWallShutter.h"
+#include "d/d_hd_los.h"
+#include "d/d_hd_trial.h"
 #include "SSystem/SComponent/c_math.h"
 #include "d/d_com_inf_game.h"
 
-static char* l_resNameIdx[2] = {
-    "P_Rgate",
-    "SDGate",
+// HD: from the third on the walls of the Cave of Shadows
+static char* l_resNameIdx[10] = {
+    "P_Rgate",  "SDGate",   "losGate1", "SDGate",   "los_Maze",
+    "losGate5", "losGate1", "losGate2", "losGate3", "losGate4",
 };
 
 daSwShutter_HIO_c::daSwShutter_HIO_c() {
@@ -36,7 +39,7 @@ void daSwShutter_c::setBaseMtx() {
     mpModel->setBaseTRMtx(mDoMtx_stack_c::get());
 }
 
-static const int l_bmdIdx[2] = {4, 4};
+static const int l_bmdIdx[10] = {4, 4, 4, 4, 1, 4, 4, 4, 4, 4};
 
 int daSwShutter_c::CreateHeap() {
     J3DModelData* modelData =
@@ -50,7 +53,7 @@ int daSwShutter_c::CreateHeap() {
     return 1;
 }
 
-static const int l_dzbIdx[2] = {7, 7};
+static const int l_dzbIdx[10] = {7, 7, 7, 7, 2, 7, 7, 7, 7, 7};
 
 int daSwShutter_c::create() {
     fopAcM_ct(this, daSwShutter_c);
@@ -74,9 +77,23 @@ int daSwShutter_c::create() {
         field_0x5b0 = 0.0f;
 
         if (fopAcM_isSwitch(this, getSwBit())) {
-            current.pos.y += -450.0f;
+            if (getModelType() == TYPE_LOS_MAZE_e) {
+                current.pos.y -= -370.0f;
+            } else if (getModelType() == TYPE_LOS_GATE5_e) {
+                current.pos.y -= -450.0f;
+            } else if (getModelType() == TYPE_LOS_GATE4_e) {
+                current.pos.y -= -740.0f;
+            } else {
+                current.pos.y += -450.0f;
+            }
+
             init_modeMoveDownEnd();
         } else {
+            // HD: this one starts below and comes up
+            if (getModelType() == TYPE_LOS_GATE1_e) {
+                current.pos.y += -450.0f;
+            }
+
             mShakeRot.x = 0;
             mShakeRot.y = 0;
             mShakeRot.z = 0;
@@ -142,12 +159,39 @@ void daSwShutter_c::init_modeMoveDownInit() {
     mMaxAtten = l_HIO.mMaxAtten;
     mMinAtten = l_HIO.mMinAtten;
 
-    if (mModelType == TYPE_SUBDAN_e) {
-        dComIfGp_particle_set(0x8C73, &current.pos, &shape_angle, NULL);
-        dComIfGp_particle_set(0x8C74, &current.pos, &shape_angle, NULL);
-    } else {
+    if (dComIfG_getHdTrial() != NULL) {
+        // HD: the next room of the Cave of Shadows is loaded and shown from now on
+        int room_no = home.roomNo;
+        int next_room = dHdLos_getNextRoomNo(room_no);
+        if (next_room >= 0) {
+            dComIfGp_roomControl_offStatusFlag(next_room, 8);
+            roomRead_data_class* read = dComIfGp_getStage()->getRoom()->m_entries[room_no];
+            for (int i = 0; i < read->num; i++) {
+                if ((read->m_rooms[i] & 0x3F) == next_room) {
+                    read->m_rooms[i] = next_room | 0x80;
+                    break;
+                }
+            }
+        }
+    }
+
+    if (mModelType == TYPE_ROCKWALL_e) {
         dComIfGp_particle_set(0x8709, &current.pos, &shape_angle, NULL);
         dComIfGp_particle_set(0x870A, &current.pos, &shape_angle, NULL);
+    } else {
+        switch (mModelType) {
+        case TYPE_SUBDAN_e:
+        case TYPE_LOS_GATE1_e:
+        case 6:
+        case 7:
+        case 8:
+            dComIfGp_particle_set(0x8C73, &current.pos, &shape_angle, NULL);
+            dComIfGp_particle_set(0x8C74, &current.pos, &shape_angle, NULL);
+            break;
+        default:
+            mShakeStrength = 0.0f;
+            break;
+        }
     }
 
     mDoAud_seStart(Z2SE_OBJ_WALLSHUTTER_OPEN, &current.pos, 0,
@@ -163,28 +207,47 @@ void daSwShutter_c::modeMoveDownInit() {
 }
 
 void daSwShutter_c::init_modeMoveDown() {
-    fopAcM_SetSpeedF(this, l_HIO.mInitSpeed);
-
-    if (mModelType == TYPE_SUBDAN_e) {
-        dComIfGp_particle_set(0x8C77, &current.pos, &shape_angle, NULL);
+    if (mModelType == TYPE_LOS_GATE1_e) {
+        fopAcM_SetSpeedF(this, 13.6f);
     } else {
+        fopAcM_SetSpeedF(this, l_HIO.mInitSpeed);
+    }
+
+    if (mModelType == TYPE_ROCKWALL_e) {
         dComIfGp_particle_set(0x870D, &current.pos, &shape_angle, NULL);
+    } else if (hasDust()) {
+        dComIfGp_particle_set(0x8C77, &current.pos, &shape_angle, NULL);
     }
 
     mMode = MODE_MOVE_DOWN;
 }
 
 void daSwShutter_c::modeMoveDown() {
-    cLib_chaseF(&speedF, l_HIO.mMaxSpeed, l_HIO.mAcceleration);
-    f32 target_dist =
-        cLib_addCalc(&current.pos.y, home.pos.y + -450.0f, 1.0f, fopAcM_GetSpeedF(this), 1.0f);
-
-    if (mModelType == TYPE_SUBDAN_e) {
-        mEmitterID0 = dComIfGp_particle_set(mEmitterID0, 0x8C75, &current.pos, &shape_angle, NULL);
-        mEmitterID1 = dComIfGp_particle_set(mEmitterID1, 0x8C76, &current.pos, &shape_angle, NULL);
+    if (mModelType == TYPE_LOS_GATE1_e) {
+        cLib_chaseF(&speedF, l_HIO.mInitSpeed, l_HIO.mAcceleration);
     } else {
+        cLib_chaseF(&speedF, l_HIO.mMaxSpeed, l_HIO.mAcceleration);
+    }
+
+    f32 target_dist;
+    if (getModelType() == TYPE_LOS_GATE1_e) {
+        target_dist = cLib_addCalc(&current.pos.y, home.pos.y, 1.0f, fopAcM_GetSpeedF(this), 1.0f);
+    } else if (getModelType() == TYPE_LOS_MAZE_e) {
+        target_dist = cLib_addCalc(&current.pos.y, home.pos.y - -370.0f, 1.0f, fopAcM_GetSpeedF(this), 1.0f);
+    } else if (getModelType() == TYPE_LOS_GATE5_e) {
+        target_dist = cLib_addCalc(&current.pos.y, home.pos.y - -450.0f, 1.0f, fopAcM_GetSpeedF(this), 1.0f);
+    } else if (getModelType() == TYPE_LOS_GATE4_e) {
+        target_dist = cLib_addCalc(&current.pos.y, home.pos.y - -740.0f, 1.0f, fopAcM_GetSpeedF(this), 1.0f);
+    } else {
+        target_dist = cLib_addCalc(&current.pos.y, home.pos.y + -450.0f, 1.0f, fopAcM_GetSpeedF(this), 1.0f);
+    }
+
+    if (mModelType == TYPE_ROCKWALL_e) {
         mEmitterID0 = dComIfGp_particle_set(mEmitterID0, 0x870B, &current.pos, &shape_angle, NULL);
         mEmitterID1 = dComIfGp_particle_set(mEmitterID1, 0x870C, &current.pos, &shape_angle, NULL);
+    } else if (hasDust()) {
+        mEmitterID0 = dComIfGp_particle_set(mEmitterID0, 0x8C75, &current.pos, &shape_angle, NULL);
+        mEmitterID1 = dComIfGp_particle_set(mEmitterID1, 0x8C76, &current.pos, &shape_angle, NULL);
     }
 
     if (target_dist == 0.0f) {

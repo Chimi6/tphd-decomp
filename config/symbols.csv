@@ -4331,7 +4331,6 @@ address,file,name
 021CBC6C,src/d/actor/d_a_door_boss.cpp,_ZN9daBdoor_c10CreateHeapEv
 021D1A50,src/d/actor/d_a_door_dbdoor00.cpp,_ZN12daDbDoor00_c10CreateHeapEv
 021D2A28,src/d/actor/d_a_door_knob00.cpp,_ZN10daKnob20_c10CreateHeapEv
-021D4F00,src/d/actor/d_a_door_mbossL1.cpp,_ZN12daMBdoorL1_c10CreateHeapEv
 0229B25C,src/d/actor/d_a_e_kr.cpp,_GLOBAL__sub_I_d_a_e_kr.cpp
 022DDC48,src/d/actor/d_a_e_ph.cpp,_ZN8daE_PH_c6createEv
 023F1290,src/d/actor/d_a_e_yr.cpp,_GLOBAL__sub_I_d_a_e_yr.cpp
@@ -5246,7 +5245,7 @@ address,file,name
 0209EDDC,,_ZN9daAlink_c23checkUpSwimButtonAcceptEv
 02AFB104,,_ZN14dHdPadScreen_c22checkMetamorphoseTouchEv
 100D5E62,,l_isWarpTouch
-02AB7E2C,src/d/d_hd_los.cpp,_Z20dHdLos_getNextRoomNoi
+02AB7E2C,,_Z20dHdLos_getNextRoomNoi
 02AB7E60,src/d/d_hd_los.cpp,_Z20dHdLos_getPrevRoomNoi
 02AB88DC,src/d/d_hd_los.cpp,_Z15dHdLos_getFloori
 02ABAA94,src/d/d_hd_los.cpp,_ZL8setTablePv
@@ -11015,3 +11014,8 @@ address,file,name
 101390B4,src/d/actor/d_a_ni.cpp,_ZGVZL11play_cameraP8ni_classE16l_chickenControl
 101390B8,src/d/actor/d_a_ni.cpp,_ZZL11play_cameraP8ni_classE16l_chickenControl
 0248CCC4,src/d/actor/d_a_ni.cpp,_ZN13dInputState_c8getStickEv
+1012F780,src/d/actor/d_a_coach_fire.cpp,_ZGVZN13daCoachFire_c12initCcSphereEvE8ccSphSrc
+0290B71C,,_ZN19dComIfG_resLoader_cD1Ev
+021D4F00,src/d/actor/d_a_door_mbossL1.cpp,_ZL15CheckCreateHeapP10fopAc_ac_c
+026D2554,,_ZN15daObjBossWarp_c11appearAtEndEv
+0247C50C,,_ZN9daMidna_c16cancelTagWaitPosEv
