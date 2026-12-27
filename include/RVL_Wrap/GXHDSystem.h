@@ -91,6 +91,27 @@ void GXHD_restoreContext();
 GX2DepthBuffer* GXHD_getDepthBuffer();
 void GXHD_drawColorCopy(GX2ColorBuffer* i_src, GX2Texture* i_dst, bool i_mirror, int);
 
+/* one group of a model's triangles as a buffer of vertices, made from its display list or loaded with the model */
+struct GXHD_Shape {
+    /* 0x00 */ void* vertices;
+    /* 0x04 */ u16 stride;
+    /* 0x06 */ u16 vertexNum;
+    /* 0x08 */ void* indices;
+    /* 0x0C */ u32 field_0x0C[2];
+    /* 0x14 */ u16 mtxMode;
+    /* 0x18 */ u32 field_0x18[2];
+    /* 0x20 */ const void* arrays[12];  // where the vertices came from: position to the last texture coordinate
+    /* 0x50 */ u8 isValid;
+    /* 0x51 */ u8 isLoaded;  // the memory belongs to the file
+};
+
+/* the shape of a display list, NULL: it cannot be drawn like that */
+GXHD_Shape* GXHD_getShape(const void* i_displayList, u32 i_size);
+void GXHD_matrixIndex(u8 i_id);
+
+/* whether an address is one that the texture cache gave out in place of a picture */
+bool GXHD_isImageKey(const void* i_key);
+
 /* the textures and their modes that GX2 has now */
 extern GX2Texture* GXHD_boundTexture[8];
 extern u32 GXHD_boundTexMode[8];
