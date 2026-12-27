@@ -10307,13 +10307,8 @@ address,file,name
 102818BC,,GXHD_noTextureMode
 102818C0,,GXHD_targetTextureMode
 102818C4,,GXHD_noTexture
-10134578,src/d/actor/d_a_b_bh.cpp,_ZL5l_HIO
-10134574,src/d/actor/d_a_b_bh.cpp,_ZL2bh
 10134594,src/d/actor/d_a_b_bq.cpp,_ZL5l_HIO
 10134590,src/d/actor/d_a_b_bq.cpp,_ZL13data_805BAD70
-101345D0,src/d/actor/d_a_b_dr.cpp,_ZL5l_HIO
-10134F4C,src/d/actor/d_a_b_zant.cpp,_ZL5l_HIO
-1013528C,src/d/actor/d_a_do.cpp,_ZL5l_HIO
 10134640,src/d/actor/d_a_b_dre.cpp,_ZN12_GLOBAL__N_19s_LinkPosE
 10134644,src/d/actor/d_a_b_dre.cpp,_ZN12_GLOBAL__N_19s_HeadPosE
 02889A30,src/d/actor/d_a_set_bgobj.cpp,_ZN12daSetBgObj_c6DeleteEv
@@ -10331,7 +10326,7 @@ address,file,name
 02892510,src/d/actor/d_a_swhit0.cpp,_ZN10daSwhit0_c4drawEv
 025E9050,src/d/actor/d_a_npc_post.cpp,_ZN12daNpc_Post_c10CreateHeapEv
 025E95D8,src/d/actor/d_a_npc_post.cpp,_ZN12daNpc_Post_c6createEv
-025E9E34,src/d/actor/d_a_npc_post.cpp,_ZN12daNpc_Post_c6DeleteEv
+025E9E34,src/d/actor/d_a_npc_post.cpp,_ZN12daNpc_Post_cD1Ev
 025E9454,src/d/actor/d_a_npc_post.cpp,_ZN12daNpc_Post_c5resetEv
 025E8A78,src/d/actor/d_a_npc_post.cpp,_ZN8daNpcT_c10initializeEv
 025EC920,src/d/actor/d_a_npc_pouya.cpp,_ZN8daNpcT_c10initializeEv
