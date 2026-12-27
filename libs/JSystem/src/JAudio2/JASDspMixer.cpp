@@ -87,7 +87,7 @@ JASDspMixer::JASDspMixer() {
     mDetune = NULL;
     field_0x70 = 0;
     OSInitMutex(&mMutex);
-    // enough for the highest pitch: 16 samples for each one that comes out
+    // 1280 samples: a pitch above about 0xF900 would write past the end
     mSourceBuffer = (s16*)JKRHeap::alloc(JASDSP_SUBFRAME_BYTES * 16, 0, JASDram);
     mWorkBuffer = (s16*)JKRHeap::alloc(FIR_HISTORY * 2 + JASDSP_SUBFRAME_BYTES, 0, JASDram);
     mBuses = new (JASDram, 0) JASDspBuses();

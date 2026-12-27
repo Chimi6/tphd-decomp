@@ -8122,3 +8122,15 @@ address,file,name
 1012B784,libs/JSystem/src/JAudio2/JASReport.cpp,_ZL10sLineCount
 1012B788,libs/JSystem/src/JAudio2/JASReport.cpp,_ZL4sTop
 10192DE0,libs/JSystem/src/JAudio2/JASReport.cpp,_ZL6sMutex
+02B0B478,,_ZN13JASDSPChannel16getLowestChannelEi
+02B0BA88,,_ZN13JASDSPChannel22getLowestActiveChannelEv
+02B0C030,,_ZN6JASDsp8TChannel10initFilterEv
+02B0C130,,_ZN6JASDsp8TChannel18replyFinishRequestEv
+02B0C3D0,,_ZN6JASDsp8TChannel5flushEv
+02B0C410,,_ZN6JASDsp14setFilterTableEPsS0_m
+02B0C52C,,_ZN6JASDsp11releaseHaltEm
+02B0C58C,,_ZN6JASDsp12getDSPHandleEi
+02B060B8,,_ZN8JAISound4asSeEv
+02B060C0,,_ZN8JAISound5asSeqEv
+02B060C8,,_ZN8JAISound8asStreamEv
+02BACFFC,,_ZN24JASMemPool_MultiThreadedI10JASChannelED2Ev
