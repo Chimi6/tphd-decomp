@@ -26,17 +26,25 @@
 | `written` | no difference found, but some instructions never ran |
 | `verified` | no difference found, and every instruction ran on both sides, in runs that were compared to the end (a jump that never ran does not count: it does nothing by itself) |
 
+Also not counted is code that can never run, which one of the two compilers left in: asking for memory in the constructor of
+a member (its address is never null), null tests of a pointer that was used on every way before, the `delete` at the end of a
+destructor that is not the deleting one, `x > 32767` for a 16-bit number, and "the words differ but the letters do not" for a
+text that fills its last word.
+
 What is one function in our source can be several in the original: its compiler kept constructors and long helpers apart.
 A function without a name that is called from one place only is run as a part of its caller. It is listed as `NAME.part`,
 and it is `verified` when the caller was found equal and every instruction of the part ran.
 
 ## How far to trust it
 
-It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 95.9 % of 6,294
+It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 95.2 % of 9,462
 mistakes were noticed (a sample of 60 files). The rest that was looked at mostly changed something that is not compared,
 see below, or something that makes no difference, such as leaving out the call of an empty function.
 
-Not compared: the contents of a buffer on the stack that the callee may write to (it could be uninitialised), and the
+Random numbers never make a valid collision mesh, so `tools/check/scenes.py` builds some for the functions that search one.
+It found two names that were swapped although both functions had been equal in every run that ended early.
+
+Not compared: bytes that the original copies without ever having set them (gaps in structs), the contents of a buffer on the stack that the callee may write to (it could be uninitialised), and the
 number of arguments of indirect calls. The buffer for a returned struct is compared only at the end. An argument that the called function never reads may differ too,
 and so may one that the original passes without ever having set it. Paired loads work for floats and the four integer formats the game sets up; its other formats are not supported.
 
@@ -62,7 +70,9 @@ Our clang is changed to do the same (`tools/ghsclang/ghs-layout.patch`), so that
 - `new X(...)` works out the arguments before it asks for memory, also checks a given place for null, and has the constructor
   ask for the memory itself. An array with a constructor or destructor starts with 8 bytes: its size in bytes and `~count`.
 - A struct of 8 bytes or less without a copy constructor of its own is returned in registers. Any other class is returned
-  through a hidden argument after `this`.
+  through a hidden argument: before `this` if the class can be
+  copied bit by bit, after it if not.
+- A function's result is made in a variable of its own and copied to its place at the end, also a result without a name.
 - A float becomes a small integer by way of `int`.
 - A destructor leaves out storing its class's own table when its body is empty, but always stores those of second bases.
 - `delete p` for a class whose destructor is neither virtual nor inline is one call: the destructor gets a 3, checks for null
