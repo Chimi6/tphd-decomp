@@ -284,6 +284,7 @@ void J3DModel::calcDiffTexMtx() {
             J3DTexMtx* texMtxNode = texGenBlock->getTexMtx(j);
             J3DTexMtxObj* texMtxObj = shapePacket->getTexMtxObj();
             if (texMtxNode != NULL && texMtxObj != NULL) {
+                // HD copies from the address of a pointer to the matrix here, so it gets what is on the stack
                 texMtxObj->setMtx(j, texMtxNode->getMtx());
             }
         }

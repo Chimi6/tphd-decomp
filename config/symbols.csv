@@ -10835,3 +10835,4 @@ address,file,name
 02BD71D0,src/RVL_Wrap/gx/GXDisplayList.cpp,_ZL9setTexGenmm
 02B56A64,,_ZN11J3DDeformer6deformEP15J3DVertexBuffert
 02B56950,,_ZN11J3DDeformer6deformEP15J3DVertexBuffertPf
+02B7D1EC,,_Z19J3DPSMtxArrayConcatPA4_fS0_S0_m
