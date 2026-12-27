@@ -5104,7 +5104,8 @@ int daAlink_c::procWolfTagJumpInit(fopAc_ac_c* i_tag) {
         field_0x37c8 = *tag->getLockPos();
 
         cXyz sp14 = field_0x37c8 - current.pos;
-        f32 temp_f31 = tag->getLandArea() / sp14.absXZ();
+        f32 temp_f31 = sp14.absXZ();
+        temp_f31 = tag->getLandArea() / temp_f31;
 
         field_0x37c8.x -= sp14.x * temp_f31;
         field_0x37c8.z -= sp14.z * temp_f31;
