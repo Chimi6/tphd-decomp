@@ -8153,3 +8153,5 @@ address,file,name
 1011A5C0,src/d/actor/d_a_spinner.cpp,_ZZN11daSpinner_c13checkPathMoveEvE12initSideOld1
 10135084,src/d/actor/d_a_crod.cpp,_ZGVZN8daCrod_c7executeEvE17shootInitLocalPos
 100D8EF8,src/d/actor/d_a_crod.cpp,_ZZN8daCrod_c7executeEvE17shootInitLocalPos
+1011A220,src/d/actor/d_a_player.cpp,_ZZN14daPy_anmHeap_c8loadDataEtE7arcName
+1011A25C,,_ZN20daPy_boomerangMove_c12m_dropAngleYE
