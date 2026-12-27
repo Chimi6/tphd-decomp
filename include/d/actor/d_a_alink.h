@@ -1630,6 +1630,7 @@ public:
     BOOL spActionTrigger();
     static BOOL midnaTalkTrigger();
     BOOL swordSwingTrigger();
+    BOOL fishingRodTrigger();
     void setItemActionButtonStatus(u8 i_status);
     BOOL itemActionTrigger();
     void setStickData();
@@ -2220,6 +2221,7 @@ public:
     int procFmChainStrongPull();
     void setWallGrabStatus(u8 i_status, u8 i_flag);
     int getWallGrabStatus();
+    void setDoStatusChain(u8 i_status);
     BOOL wallGrabTrigger();
     BOOL wallGrabButton();
     int setPushPullKeepData(dBgW_Base::PushPullLabel i_label, BOOL);
@@ -4497,7 +4499,7 @@ public:
     /* 0x0341C */ u8 mAimStartTimer;  // from here to 0x3457: new in HD
     /* 0x0341D */ u8 mSpinDirection;  // of the turned stick: 2 is none
     /* 0x0341E */ u8 field_hd_0x341e;
-    /* 0x0341F */ u8 field_hd_0x341f;
+    /* 0x0341F */ u8 mWallPullTimer;
     /* 0x03420 */ u8 field_hd_0x3420;
     /* 0x03421 */ u8 mDpdFarFlg;
     /* 0x03422 */ u8 field_hd_0x3422;

@@ -2392,7 +2392,8 @@ address,file,name
 0206F544,,_ZN9daAlink_c14transAnimeProcEP4cXyzff
 0206FBD4,,_ZN9daAlink_c12setFootSpeedEv
 0206FF18,,_ZN9daAlink_c15setIceSlipSpeedEv
-020709EC,,_ZN9daAlink_c15setPolygonSpeedEv
+020709EC,,_ZN9daAlink_c12setWindSpeedEv
+020701F4,,_ZN9daAlink_c15setPolygonSpeedEv
 02070F1C,,_ZN9daAlink_c27checkOctaIealSpecialCollectEv
 0207151C,,_ZN9daAlink_c7posMoveEv
 02072B60,,_ZN9daAlink_c23checkWolfBarrierWallHitER13cBgS_PolyInfo
@@ -2423,7 +2424,8 @@ address,file,name
 0207BA60,,_ZN9daAlink_c15wolfFootBgCheckEv
 0207C568,,_ZN9daAlink_c16setWolfTailAngleEv
 0207C818,,_ZN9daAlink_c19checkWolfUseAbilityEv
-0207C8E8,,_ZN9daAlink_c15setCollisionPosEv
+0207C8E8,,_ZN9daAlink_c19setWolfCollisionPosEv
+0207CBF0,,_ZN9daAlink_c15setCollisionPosEv
 0207CF70,,_ZN9daAlink_c18setWolfAtCollisionEv
 0207D1C4,,_ZN14daAlink_blur_c9traceBlurEPK4cXyzS2_s
 0207D2B4,,_ZN9daAlink_c12decSwordBlurEv
@@ -5929,3 +5931,10 @@ address,file,name
 10182A84,src/m_Do/m_Do_graphic.cpp,_ZL15l_linearSampler
 1012B324,src/m_Do/m_Do_graphic.cpp,_ZL17l_effectDrawCount
 1012B329,src/m_Do/m_Do_graphic.cpp,_ZL20l_isEffectBufferUsed
+02070908,,_ZN9daAlink_c17checkWindWallRateERK4cXyz
+02050000,,_ZN9daAlink_c18checkNewItemChangeEh
+029359A0,,_ZN12dEyeHL_mng_c6removeEP8dEyeHL_c
+0204FEB4,,_ZN9daAlink_c17fishingRodTriggerEv
+101342FC,src/d/actor/d_a_alink.cpp,_ZGVZN9daAlink_c17fishingRodTriggerEvE11fishing_rod
+10134300,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c17fishingRodTriggerEvE11fishing_rod
+020441A4,,_ZN9daAlink_c20checkInsectActorNameEP10fopAc_ac_c

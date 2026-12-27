@@ -529,6 +529,7 @@ public:
     };
 
     enum daPy_ERFLG2 {
+        ERFLG2_UNK_400 = 0x400,  // new in HD
         ERFLG2_UNK_200 = 0x200,  // new in HD
         ERFLG2_UNK_100 = 0x100,
         ERFLG2_PORTAL_WARP_MIDNA_ATN_KEEP = 0x80,
