@@ -335,7 +335,9 @@ public:
     void onTagWaitPos(const cXyz* param_0) {
         mTagWaitPos = *param_0;
         onStateFlg0(FLG0_TAG_WAIT);
+        offStateFlg1(FLG1_UNK_2000);
     }
+    void cancelTagWaitPos();  // HD: new, the name is ours
 
     void offTagWaitPos() {
         offStateFlg0((daMidna_FLG0)(FLG0_NO_HAIR_LEAD | FLG0_PORTAL_OBJ_CALL | FLG0_TAG_WAIT));
