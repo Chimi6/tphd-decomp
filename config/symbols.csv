@@ -1806,7 +1806,7 @@ address,file,name
 02AC9858,,_Z18dTimer_isReadyFlagv
 02AC98B8,,_ZN21dDlst_TimerScrnDraw_c13setTimerColorEN8JUtility6TColorE
 1002F5C8,,_ZN8daMyna_c7mCcDSphE
-0247F6F8,,_ZL15jntNodeCallBackP8J3DJointi
+0247F6F8,src/d/actor/d_a_myna.cpp,_ZL15jntNodeCallBackP8J3DJointi
 0247F740,,_ZN8daMyna_c9setBtpAnmEP16J3DAnmTexPatternP12J3DModelDatafi
 0247F764,,_ZN8daMyna_c10createHeapEv
 0247FB1C,,_ZN8daMyna_c16getTrnsfrmKeyAnmEPc
@@ -8362,3 +8362,4 @@ address,file,name
 025028B4,src/d/actor/d_a_npc_fguard.cpp,_ZL18createHeapCallBackP10fopAc_ac_c
 025E7628,src/d/actor/d_a_npc_passer2.cpp,_ZL18createHeapCallBackP10fopAc_ac_c
 028A77A8,src/d/actor/d_a_tag_msg.cpp,_ZL18createHeapCallBackP10fopAc_ac_c
+024C9FE4,src/d/actor/d_a_npc_cd2.cpp,_ZL15jntNodeCallBackP8J3DJointi
