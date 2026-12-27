@@ -15280,3 +15280,6 @@ address,file,name
 100E2440,src/d/actor/d_a_grass.cpp,l_mat2DL
 100E24E0,src/d/actor/d_a_grass.cpp,l_mat2Light4DL
 1008A864,,_ZTV8dCcD_Pnt
+026963C0,src/d/actor/d_a_npc_zelR.cpp,_ZN12daNpc_ZelR_c5resetEv
+0269645C,src/d/actor/d_a_npc_zelR.cpp,_ZN12daNpc_ZelR_c7ExecuteEv
+02695B10,src/d/actor/d_a_npc_zelR.cpp,_ZN8daNpcT_c10initializeEv
