@@ -248,7 +248,7 @@ index 39b8e50..866ab01 100644
    llvm::Instruction *VTable = Builder.CreateLoad(VTablePtrSrc, "vtable");
    TBAAAccessInfo TBAAInfo = CGM.getTBAAVTablePtrAccessInfo(VTableTy);
 diff --git a/clang/lib/CodeGen/CGDecl.cpp b/clang/lib/CodeGen/CGDecl.cpp
-index e84e05e..a3d5877 100644
+index e84e05e..bd4798a 100644
 --- a/clang/lib/CodeGen/CGDecl.cpp
 +++ b/clang/lib/CodeGen/CGDecl.cpp
 @@ -10,6 +10,7 @@
@@ -259,7 +259,19 @@ index e84e05e..a3d5877 100644
  #include "CGBlocks.h"
  #include "CGCXXABI.h"
  #include "CGCleanup.h"
-@@ -395,6 +396,10 @@ CodeGenFunction::AddInitializerToStaticVarDecl(const VarDecl &D,
+@@ -363,6 +364,11 @@ CodeGenFunction::AddInitializerToStaticVarDecl(const VarDecl &D,
+   ConstantEmitter emitter(*this);
+   llvm::Constant *Init = emitter.tryEmitForInitializer(D);
+ 
++  // GHS: in inline functions a local static array or class object, plain structs too, gets its value when the code first runs, behind a guard.
++  if (ghs::on(getContext()) && getLangOpts().CPlusPlus && Init && !Init->isNullValue() && !D.isConstexpr() && HaveInsertPoint())
++    if (isa_and_nonnull<FunctionDecl>(CurFuncDecl) && cast<FunctionDecl>(CurFuncDecl)->isInlined() && (D.getType()->isArrayType() || D.getType()->getAsCXXRecordDecl()))
++      Init = nullptr;
++
+   // If constant emission failed, then this should be a C++ static
+   // initializer.
+   if (!Init) {
+@@ -395,6 +401,10 @@ CodeGenFunction::AddInitializerToStaticVarDecl(const VarDecl &D,
  
    GV->setConstant(
        D.getType().isConstantStorage(getContext(), true, !NeedsDtor));
