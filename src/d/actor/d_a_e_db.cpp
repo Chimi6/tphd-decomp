@@ -1599,7 +1599,7 @@ static void e_db_e_dead(e_db_class* i_this) {
             fopAcM_onActor(actor);
 
             u8 swbit = (fopAcM_GetParam(actor) & 0xFF000000) >> 0x18;
-            if (swbit != 0xFF) {
+            if (i_this->arg0 != 3 && swbit != 0xFF) {
                 dComIfGs_onSwitch(swbit, fopAcM_GetRoomNo(actor));
             }
         }

@@ -2268,7 +2268,7 @@ void daB_TN_c::executeChaseH() {
     case ACTION2_103_e:
         mPlayerDistance = 3.0f;
 
-        if ((u8)checkBck(BCK_TNA_WALK)) {
+        if (checkBck(BCK_TNA_WALK)) {
             mPlayerDistance = 10.0f;
         }
 
@@ -3123,7 +3123,7 @@ void daB_TN_c::initChaseL(int param_1) {
         break;
 
     case ACTION2_4_e:
-        if ((u8)checkBck(BCK_TNB_WAIT_B_1) == 0) {
+        if (checkBck(BCK_TNB_WAIT_B_1) == 0) {
             setBck(BCK_TNB_WAIT_B_1, 2, 10.0f, 1.0f);
         }
 
@@ -3134,7 +3134,7 @@ void daB_TN_c::initChaseL(int param_1) {
         break;
 
     case ACTION2_5_e:
-        if ((u8)checkBck(BCK_TNB_WAIT_B_2) == 0) {
+        if (checkBck(BCK_TNB_WAIT_B_2) == 0) {
             setBck(BCK_TNB_WAIT_B_2, 2, 10.0f, 1.0f);
         }
 
@@ -3513,7 +3513,7 @@ void daB_TN_c::executeChaseL() {
         cLib_addCalcAngleS(&shape_angle.y, mPlayerAngleY, 4, 0x400, 16);
         current.angle.y = shape_angle.y + 0x8000;
 
-        if ((u8)checkBck(BCK_TNB_JUMP_B_1)) {
+        if (checkBck(BCK_TNB_JUMP_B_1)) {
             if (mpModelMorf2->checkFrame(4.0f)) {
                 speedF = 50.0f;
                 speed.y = 19.0f;

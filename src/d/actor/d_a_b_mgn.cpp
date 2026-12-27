@@ -757,7 +757,10 @@ void daB_MGN_c::calcBloodMove() {
 
         case 1: {
             mDoMtx_stack_c::copy(mpMgnModelMorf->getModel()->getAnmMtx(JNT_BACKBONE1));
-            mDoMtx_stack_c::transM(cM_rndFX(10.0f) + 200.0f, cM_rndFX(10.0f) + -150.0f, cM_rndFX(10.0f));
+            f32 rnd_y = cM_rndFX(10.0f);
+            f32 rnd_z = cM_rndFX(10.0f);
+            f32 rnd_x = cM_rndFX(10.0f);
+            mDoMtx_stack_c::transM(rnd_x + 200.0f, rnd_y + -150.0f, rnd_z);
             mDoMtx_stack_c::multVecZero(&mBloodEffPos[i]);
 
             field_0x710[i].set(speed.x / 2, 0.0f, speed.z / 2);

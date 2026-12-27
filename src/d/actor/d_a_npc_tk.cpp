@@ -710,7 +710,7 @@ void daNPC_TK_c::executePerch() {
         initPerchDemo(unkInt2);
     }
 
-    if ((u8)executePerchDemo(unkInt2)) {
+    if (executePerchDemo(unkInt2)) {
         dComIfGp_evmng_cutEnd(staffId);
     }
 }

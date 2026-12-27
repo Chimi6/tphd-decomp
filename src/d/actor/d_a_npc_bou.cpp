@@ -185,7 +185,7 @@ void daNpc_Bou_HIO_c::genMessage(JORMContext* ctx) {
 #endif
 
 int daNpc_Bou_c::create() {
-    static int const heapSize[6] = {15696, 15696, 15696, 15696, 15696, 0};
+    static int const heapSize[6] = {15696, 15696, 0, 15696, 15696, 0};
     daNpcT_ct(this, daNpc_Bou_c, l_faceMotionAnmData, l_motionAnmData,
                        l_faceMotionSequenceData, 4, l_motionSequenceData, 4,
                        l_evtList, l_resNameList
