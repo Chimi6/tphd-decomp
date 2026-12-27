@@ -10987,3 +10987,4 @@ address,file,name
 0299E2A8,,_ZN19dDlst_KanteraIcon_c4drawEv
 0291E4F0,src/d/d_event_data.cpp,_ZL16dEvDt_Next_Stageii
 02AA7C68,,_ZN12dSv_memBit_c9clearTboxEv
+02BF40DC,,_Z26cM3d_Cross_LinSph_CrossPosRK8cM3dGSphRK8cM3dGLinP3VecS6_
