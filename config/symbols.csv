@@ -16054,3 +16054,4 @@ address,file,name
 10135B54,src/d/actor/d_a_e_gi.cpp,_ZZN8daE_GI_c15PushButtonCountEvE12l_escapeGrab
 02BEBD80,,_Z20dHdPad_getStickAnglei
 0225D05C,src/d/actor/d_a_e_gi.cpp,_ZN13dInputState_c8getStickEv
+024C0210,src/d/actor/d_a_npc_bou.cpp,_ZN22daNpcT_MotionSeqMngr_c5setNoEifii
