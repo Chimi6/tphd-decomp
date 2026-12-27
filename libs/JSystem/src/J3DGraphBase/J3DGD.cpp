@@ -357,6 +357,13 @@ void J3DGDSetTexImgPtrRaw(GXTexMapID id, u32 image_ptr_raw) {
     J3DGDWriteBPCmd((J3DGDTexImage3Ids[id] << 24) | image_ptr_raw);
 }
 
+/* HD: commands that do nothing keep the list at its old length; the name is ours */
+void J3DGDWriteFiller(u32 i_num) {
+    for (; i_num != 0; i_num--) {
+        J3DGDWriteBPCmd(0x5A000000);
+    }
+}
+
 void J3DGDSetTexTlut(GXTexMapID id, u32 tmem_addr, GXTlutFmt format) {
     J3DGDWriteBPCmd(BP_TEX_TLUT((tmem_addr - 0x80000) >> 9, format, J3DGDTexTlutIds[id]));
 }

@@ -283,6 +283,19 @@ u16 getTexNoReg(void* pDL) {
 // HD: not written yet. HD makes a texture object of the graphics layer (GXInitTexObj, GXInitTexObjLOD) while the
 // display list is made, puts only that object's number in the place of the image address (-1: no texture) and fills
 // the rest of the old commands' place. The image itself is found by that number when the list is run.
+extern "C" u32 GXHD_findTexture(const void* i_texObj);
+void J3DGDWriteFiller(u32 i_num);
+
+/* bytes in the display list: address, size and two words for the filter; what a palette needed as well */
+enum { TEX_DL_SIZE = 20, TLUT_DL_SIZE = 35, BP_CMD_SIZE = 5, NO_TEXTURE = 0xFFFFFFFF };
+
+static inline void setTexObjLOD(GXTexObj* i_texObj, const ResTIMG* i_timg) {
+    GXInitTexObjLOD(i_texObj, (GXTexFilter)i_timg->minFilter, (GXTexFilter)i_timg->magFilter,
+                    (s8)i_timg->minLOD * 0.125f, (s8)i_timg->maxLOD * 0.125f, i_timg->LODBias * 0.01f,
+                    i_timg->biasClamp != 0, i_timg->doEdgeLOD != 0, (GXAnisotropy)i_timg->maxAnisotropy);
+}
+
+// HD: the layer makes its texture when the material is made. The display list only says which one it is.
 void loadTexNo(u32 param_0, const u16& texNo) {
     ResTIMG* resTIMG = j3dSys.getTexture()->getResTIMG(texNo);
     J3D_ASSERT_NULLPTR(462, resTIMG != NULL);
@@ -290,16 +303,36 @@ void loadTexNo(u32 param_0, const u16& texNo) {
     J3DSys::sTexCoordScaleTable[param_0].field_0x00 = (u16)resTIMG->width;
     J3DSys::sTexCoordScaleTable[param_0].field_0x02 = (u16)resTIMG->height;
 
-    GDOverflowCheck(0x14);
-    J3DGDSetTexImgPtr(GXTexMapID(param_0), (u8*)resTIMG + resTIMG->imageOffset);
-    J3DGDSetTexImgAttr(GXTexMapID(param_0), resTIMG->width, resTIMG->height, GXTexFmt(resTIMG->format & 0x0f));
-    J3DGDSetTexLookupMode(GXTexMapID(param_0), GXTexWrapMode(resTIMG->wrapS), GXTexWrapMode(resTIMG->wrapT), GXTexFilter(resTIMG->minFilter), GXTexFilter(resTIMG->magFilter), resTIMG->minLOD * 0.125f, resTIMG->maxLOD * 0.125f, resTIMG->LODBias * 0.01f, resTIMG->biasClamp, resTIMG->doEdgeLOD, GXAnisotropy(resTIMG->maxAnisotropy));
-
-    if (resTIMG->indexTexture == true) {
-        GXTlutSize tlutSize = resTIMG->numColors > 16 ? GX_TLUT_256 : GX_TLUT_16;
-        GDOverflowCheck(0x14);
-        J3DGDLoadTlut((u8*)resTIMG + resTIMG->paletteOffset, (param_0 << 13) + 0xf0000, tlutSize);
-        J3DGDSetTexTlut(GXTexMapID(param_0), (param_0 << 13) + 0xf0000, GXTlutFmt(resTIMG->colorFormat));
+    // an offset inside the header: the picture (or its palette) is missing
+    if (resTIMG->imageOffset < (s32)sizeof(ResTIMG) ||
+        (resTIMG->indexTexture && resTIMG->paletteOffset < (s32)sizeof(ResTIMG)))
+    {
+        u32 size = TEX_DL_SIZE + (resTIMG->indexTexture ? TLUT_DL_SIZE : 0);
+        GDOverflowCheck(size);
+        J3DGDSetTexImgPtrRaw(GXTexMapID(param_0), NO_TEXTURE);
+        J3DGDWriteFiller(size / BP_CMD_SIZE - 1);
+    } else if (!resTIMG->indexTexture) {
+        GXTexObj texObj;
+        GXInitTexObj(&texObj, (u8*)resTIMG + resTIMG->imageOffset, resTIMG->width, resTIMG->height,
+                     (GXTexFmt)resTIMG->format, (GXTexWrapMode)resTIMG->wrapS, (GXTexWrapMode)resTIMG->wrapT,
+                     resTIMG->mipmapCount > 1);
+        setTexObjLOD(&texObj, resTIMG);
+        GDOverflowCheck(TEX_DL_SIZE);
+        J3DGDSetTexImgPtrRaw(GXTexMapID(param_0), GXHD_findTexture(&texObj));
+        J3DGDWriteFiller(TEX_DL_SIZE / BP_CMD_SIZE - 1);
+    } else {
+        GXTlutObj tlutObj;
+        GXInitTlutObj(&tlutObj, (u8*)resTIMG + resTIMG->paletteOffset, (GXTlutFmt)resTIMG->colorFormat,
+                      resTIMG->numColors);
+        GXLoadTlut(&tlutObj, param_0);
+        GXTexObj texObj;
+        GXInitTexObjCI(&texObj, (u8*)resTIMG + resTIMG->imageOffset, resTIMG->width, resTIMG->height,
+                       (GXCITexFmt)resTIMG->format, (GXTexWrapMode)resTIMG->wrapS, (GXTexWrapMode)resTIMG->wrapT,
+                       resTIMG->mipmapCount > 1, param_0);
+        setTexObjLOD(&texObj, resTIMG);
+        GDOverflowCheck(TEX_DL_SIZE + TLUT_DL_SIZE);
+        J3DGDSetTexImgPtrRaw(GXTexMapID(param_0), GXHD_findTexture(&texObj));
+        J3DGDWriteFiller((TEX_DL_SIZE + TLUT_DL_SIZE) / BP_CMD_SIZE - 1);
     }
 }
 

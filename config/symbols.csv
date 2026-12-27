@@ -10749,3 +10749,5 @@ address,file,name
 02BD76B0,,GXHD_readPrimitive
 100AEDE6,,j3dDefaultNumChans
 1012BB70,,_ZN13J3DDrawBuffer8entryNumE
+02B64B30,,_Z16J3DGDWriteFillerm
+02B74D18,,_ZN14J3DShapePacket9drawDepthEv

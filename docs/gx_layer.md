@@ -95,7 +95,26 @@ A picture is written as plain rows of pixels, then GX2 copies it into its own or
 - When the HOME menu comes to the front, the layer waits for the drawing to end and remembers the time. `GXHD_getTime` is the clock without these pauses.
 
 ## Models
-Display lists are not run at each draw. The first time, `GXHD_getShape` turns one into a buffer of triangles with float vertices and keeps it by the address of the list (4096 places). It is made again when the arrays are other ones. Shapes that come finished with a .gtx file (`GMX2`) are registered like the textures.
+Display lists of vertices are not run at each draw. The first time, `GXHD_getShape` turns one into a buffer of triangles with float vertices and keeps it by the address of the list (4096 places). It is made again when the arrays are other ones. Shapes that come finished with a .gtx file (`GMX2`) are registered like the textures.
+
+### Display lists
+`GXCallDisplayList` (`src/RVL_Wrap/gx/GXDisplayList.cpp`) looks at the first byte:
+- 0x80 or higher: vertices. `GXHD_getShape` finds or makes the shape, `GXHD_drawShape` draws it with one call.
+- Otherwise it is a list of settings, such as those of a material. The commands for the GameCube's registers are read one by one and given to the setters of the layer (these four readers, 0x02BD6270-0x02BD8860, are not written yet). Fog and indirect matrices are spread over several registers and are set at the end.
+- Lists of materials do not hold the address of a picture. `loadTexNo` asks for the texture when the material is made and writes its number; the commands for size, filter and palette are filled up with commands that do nothing, so the lists keep their old length. A picture without data gets the number 0xFFFFFFFF.
+
+### A shape (`J3DShape`)
+A shape has one or more matrix groups, each with up to ten matrices and a display list. There are two ways to draw it, `setArrayAndBindPipeline` chooses:
+
+| Case | Matrices | Draws |
+|---|---|---|
+| the first mesh (`J3DShapeMesh`, from the .gtx file) says that its vertices choose a matrix | the groups are loaded one after the other, each time all ten matrices are copied into one block of 0x1E0 bytes a group (words byte-swapped), which is given to `GXHD_setMatrixBlock` | one, with the first group's display list as the key |
+| all others | loaded before each group | one a group |
+
+- Buffer 0 holds the vertices of the shape. Buffer 1 (`GXHD_setInstanceArray`) has two uses: the parts of each instance (next section), or, for a model that the processor bends, new positions (12 bytes) or positions and normals (24 bytes) for each vertex. In the second case another fetch shader takes these from buffer 1.
+- `drawFast` and `simpleDrawCache` leave buffer 1 alone while several models are drawn at once.
+- `J3DShapeDraw::addTexMtxIndexInDL` no longer writes a longer display list. It sets two bits for the texture coordinate in the shape: the vertices' matrix number then counts for the coordinate too.
+- `drawMesh` draws the meshes only, without display lists and with the material that is set already.
 
 ### Many models at once
 When a material's shape comes from several models (`J3DMatPacket::draw` with more than one shape packet), its models only differ in colours and fog (`mDiffFlag` 0x11000084) and the shape has no matrix of its own per vertex, all are drawn with one call. Each instance has in this order, in big-endian memory that lives for one frame:
