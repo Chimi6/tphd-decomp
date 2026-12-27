@@ -6,6 +6,7 @@
 #include "d/actor/d_a_alink.h"
 #include "d/actor/d_a_suspend.h"
 #include "d/d_com_inf_game.h"
+#include "d/d_hd_los.h"
 #include "d/d_lib.h"
 #include "d/d_map_path_dmap.h"
 #include "d/d_map_path_fmap.h"
@@ -2252,6 +2253,13 @@ static int dStage_mecoInfoInit(dStage_dt_c* i_stage, void* i_data, int param_2, 
         pd = NULL;
     }
 #endif
+    // HD: the floors of the Cave of Shadows take turns in the three blocks
+    if (g_hdLosActive) {
+        for (int i = 0; i < pd->m_num; i++) {
+            pd->field_0x4[i].m_blockID = dHdLos_getFloor(pd->field_0x4[i].m_roomNo) % 3;
+        }
+    }
+
     i_stage->setMemoryConfig(pd);
 
     if (pd != NULL) {

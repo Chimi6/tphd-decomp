@@ -11790,9 +11790,19 @@ static int camera_draw(camera_process_class* i_this) {
     j3dSys.setViewMtx(process->view.viewMtx);
     cMtx_inverse(process->view.viewMtx, process->view.invViewMtx);
 
-    Z2GetAudience()->setAudioCamera(process->view.viewMtx, process->view.lookat.eye, process->view.lookat.center,
-                                    process->view.fovy, process->view.aspect, getComStat(0x80), camera_id,
-                                    false);
+    if (!g_mapNotMirrored) {
+        // HD: what is on the left is heard on the right
+        Mtx mirroredMtx;
+        mDoMtx_stack_c::scaleS(-1.0f, 1.0f, 1.0f);
+        cMtx_concat(mDoMtx_stack_c::get(), process->view.viewMtx, mirroredMtx);
+        Z2GetAudience()->setAudioCamera(mirroredMtx, process->view.lookat.eye, process->view.lookat.center,
+                                        process->view.fovy, process->view.aspect, getComStat(0x80), camera_id,
+                                        false);
+    } else {
+        Z2GetAudience()->setAudioCamera(process->view.viewMtx, process->view.lookat.eye, process->view.lookat.center,
+                                        process->view.fovy, process->view.aspect, getComStat(0x80), camera_id,
+                                        false);
+    }
 
     dBgS_GndChk gndchk;
     gndchk.OnWaterGrp();
