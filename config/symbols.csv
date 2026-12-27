@@ -7244,3 +7244,4 @@ address,file,name
 029375D8,,_ZN16dFile_select3D_c9animePlayEv
 0294A6F0,,_ZN14dFile_amiibo_c4drawEv
 0294AB58,,_ZN14dFile_amiibo_c6setNumEP13dFigureData_cb
+029F69CC,,_ZN9dMq_HIO_cD0Ev

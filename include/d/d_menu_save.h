@@ -503,7 +503,7 @@ public:
     /* 0x024E */ u8 mEndStatus;
     /* 0x024F */ u8 mUseType;
     /* 0x0250 */ u8 mWaitTimer;
-    /* 0x0251 */ u8 field_0x1be;
+    /* 0x0251 */ u8 mAmiiboTimer;  // HD: new
     /* 0x0252 */ u8 field_0x1bf;
     /* 0x0253 */ u8 field_0x1c0;
     /* 0x0254 */ void (dMenu_save_c::*mpErrFunc)();

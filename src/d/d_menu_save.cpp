@@ -572,7 +572,7 @@ bool dMenu_save_c::_open() {
         ((J2DTextBox*)mpNoYesTxt[0]->getPanePtr())->setString(message);
         mAmiiboPane->hide();
         mpAmiibo->field_0x0 = 0;
-        mWaitTimer = 50;
+        mAmiiboTimer = 50;
         field_hd_0x106c = (int)mSaveSel.Scr->search(MULTI_CHAR('w_mg_n'))->getTranslateY();
 
         if (func_02003148()->mMaxLife > 0) {

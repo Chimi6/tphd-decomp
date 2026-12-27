@@ -396,7 +396,7 @@ void dMeterButton_c::draw() {
                     (dComIfGp_getDoStatus() == 0x3B || dComIfGp_getDoStatus() == 0x3F ||
                      dComIfGp_getDoStatus() == 0x40) &&
                     dMeter2Info_isBlinkButton(1)) ||
-                   (mShowButton[i] == BUTTON_HD_e && dComIfGp_getAStatus() == 0x3A &&
+                   (mShowButton[i] == BUTTON_HD_e && g_dComIfG_gameInfo.play.mItemInfo.mHdStatus == 0x3A &&
                     dMeter2Info_isBlinkButton(2)))
         {
             var_r22 = 1;
@@ -408,6 +408,7 @@ void dMeterButton_c::draw() {
         if (field_0x314[i] > 0.0f) {
             bool var_r3 = true;
             CPaneMgr* pane = NULL;
+            bool hasPane = true;
 
             switch (mShowButton[i]) {
             case BUTTON_A_e:
@@ -481,14 +482,19 @@ void dMeterButton_c::draw() {
                 pane = mpButtonBin;
                 break;
             default:
+                hasPane = false;
                 var_r3 = false;
                 break;
             }
 
             Vec vtx;
-            if (pane != NULL) {
+            if (hasPane) {
                 vtx = pane->getGlobalVtxCenter(true, 0);
             }
+
+            // HD: the wide picture moves the buttons towards the sides, the flash follows
+            f32 middle = (mDoGph_gInf_c::getMinXF() + (f32)mDoGph_gInf_c::getMaxX()) * 0.5f;
+            vtx.x = (vtx.x - middle) * mDoGph_gInf_c::getInvScale() + middle;
 
             if (var_r3) {
                 if (var_r22) {
@@ -2220,6 +2226,7 @@ bool dMeterButton_c::isFastSet(int param_0) {
         (dComIfGp_isNunSetFlag(1) && mShowButton[param_0] == BUTTON_TATE_e) ||
         (dComIfGp_isNunZSetFlag(1) && mShowButton[param_0] == BUTTON_NUNZ_e) ||
         (dComIfGp_isNunCSetFlag(1) && mShowButton[param_0] == BUTTON_NUNC_e) ||
+        ((g_dComIfG_gameInfo.play.mItemInfo.mHdSetFlag & 1) && mShowButton[param_0] == BUTTON_HD_e) ||
         (dComIfGp_isBottleSetFlag(1) && mShowButton[param_0] == BUTTON_BIN_e))
     {
         return true;
