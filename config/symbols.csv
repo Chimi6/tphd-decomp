@@ -16026,3 +16026,5 @@ address,file,name
 028B60C8,,_ZN8daTbox_c11checkNormalEv
 02A5546C,,_ZN19jmessage_tReference12calcDistanceEv
 02C04764,,_ZN9Z2SpotMicC2Ev
+0274D018,,_ZN8daItem_c9initScaleEv
+0274D2AC,,_ZN8daItem_c9initAngleEv
