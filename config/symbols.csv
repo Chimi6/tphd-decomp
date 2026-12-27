@@ -10846,3 +10846,4 @@ address,file,name
 02A9FE38,,_ZN18dPa_modelEcallBack9drawAfterEP14JPABaseEmitter
 0299E448,,_ZN15dKantera_icon_cD2Ev
 0299E2A8,,_ZN19dDlst_KanteraIcon_c4drawEv
+0291E4F0,src/d/d_event_data.cpp,_ZL16dEvDt_Next_Stageii
