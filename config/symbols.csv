@@ -6211,3 +6211,8 @@ address,file,name
 02C365DC,src/Z2AudioLib/Z2SoundObjMgr.cpp,PSVECMag
 02C0B014,,_ZN11Z2EnvSeBaseC2EP3Vec
 02C0B718,,_ZN14Z2EnvSeAutoPanC2Ev
+02C30FE4,,_ZN11Z2StatusMgr22processHeartGaugeSoundEv
+02C30654,,_ZN11Z2StatusMgr11processTimeEv
+02B0430C,,_ZN8JAISeMgr6newSe_Eim
+02B03E48,,_ZNK16JAISeCategoryMgr22JAISeMgr_acceptsNewSe_Em
+02B0DF10,,_ZN17JASGenericMemPool5allocEm
