@@ -74,6 +74,7 @@ Our clang is changed to do the same (`tools/ghsclang/ghs-layout.patch`), so that
   copied bit by bit, after it if not.
 - A function's result is made in a variable of its own and copied to its place at the end, also a result without a name.
 - A float becomes a small integer by way of `int`.
+- A pointer to a virtual member function counts the destructor as one slot, as a direct call does.
 - A destructor leaves out storing its class's own table when its body is empty, but always stores those of second bases.
 - `delete p` for a class whose destructor is neither virtual nor inline is one call: the destructor gets a 3, checks for null
   and frees the memory itself.
@@ -83,6 +84,32 @@ Our clang is changed to do the same (`tools/ghsclang/ghs-layout.patch`), so that
 - `p->~T()` with an inline destructor does nothing when `p` is null.
 - In an inline function a local `static` array or class object with a constant value gets it when the code first runs, behind a guard word; in other functions it is plain data.
 - Values may stay in registers over a call to a function of the same file that is known not to touch them.
+- `new T()` of a class with virtual functions but no constructor of its own clears the memory before the constructors of its
+  bases and members run, if these make a call (6 cases, no exception). It does not without the `()`, with a heap, an
+  alignment or a place after `new`, or for a class without virtual functions.
+- The two sides of an operator are not always worked out from left to right, see the next section.
+
+### Which side of an operator comes first
+
+Counted in the original: every place where our source has a call on one side and reads a member on the other, the calls match
+one to one and the read is found on one side of the call only. A call of an inline function counts if it makes a real call.
+
+| Source | Order in the original | For | Against |
+|---|---|---|---|
+| `x + f()`, `x - f()`, `x * f()`, also with a longer expression around the call | the call, then `x` | 272 | 8 |
+| `x == f()`, `x < f()` | the call, then `x` | 94 | 6 |
+| `p->getX() == f()`, `getX` being inline and only returning a member | `p`, the call, then the member | 12 | 8 |
+| `p->getX() + f()`, the same with `this` | the call, then the member | 16 | 2 |
+| `(x + 5) + f()` | as written | 50 | 19 |
+| `f() + (x + 5)`, only for `+` | the sum, then the call | 9 | 0 |
+| `f() - (x + 5)`, `f() < (x + 5)` | as written | 60 | 0 |
+| `f()->x = y` | the call, then `y` | 78 | 1 |
+| `x += f()` | the call, then `x` | 56 | 7 |
+
+`x` is a variable or member, also if it is turned into another integer type or pointer. For an integer that becomes a float
+the count is 9 to 9: no rule was found, our compiler keeps the order of the source there. The object of a call may be read before or after
+its arguments (`p->q->f(g())`: 312 after, 120 before); the checker accepts both. Not done, too few cases: in
+`(a - x) / (f() / y)` the original makes the call first (5 of 5, in two files).
 
 ## Which function is which
 

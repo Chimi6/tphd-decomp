@@ -14,7 +14,7 @@ if [ ! -d llvm ]; then
     git -C llvm sparse-checkout set clang/lib/AST clang/lib/CodeGen clang/lib/Sema clang/tools/driver
 fi
 git -C llvm checkout -q .
-rm -f llvm/clang/lib/CodeGen/GhsLayout.h
+rm -f llvm/clang/lib/CodeGen/GhsLayout.h llvm/clang/lib/CodeGen/GhsOrder.h
 git -C llvm apply "$here/ghs-layout.patch"
 cat > main.cpp <<'X'
 #include "llvm/Support/InitLLVM.h"
