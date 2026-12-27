@@ -101,13 +101,15 @@ one to one and the read is found on one side of the call only. A call of an inli
 | `p->getX() == f()`, `getX` being inline and only returning a member | `p`, the call, then the member | 12 | 8 |
 | `p->getX() + f()`, the same with `this` | the call, then the member | 16 | 2 |
 | `(x + 5) + f()` | as written | 50 | 19 |
-| `f() + (x + 5)`, only for `+` | the sum, then the call | 9 | 0 |
+| `f() + (x + 5)`, only for `+` and if `f` is not inline | the sum, then the call | 9 | 0 |
 | `f() - (x + 5)`, `f() < (x + 5)` | as written | 60 | 0 |
 | `f()->x = y` | the call, then `y` | 78 | 1 |
 | `x += f()` | the call, then `x` | 56 | 7 |
 
 `x` is a variable or member, also if it is turned into another integer type or pointer. For an integer that becomes a float
-the count is 9 to 9: no rule was found, our compiler keeps the order of the source there. The object of a call may be read before or after
+the count is 9 to 9: no rule was found, our compiler keeps the order of the source there, as it does for a pointer turned into
+an integer (2 to 0). A member that the statement before has just written is not read again after the call: give the value a
+variable of its own in the source. The object of a call may be read before or after
 its arguments (`p->q->f(g())`: 312 after, 120 before); the checker accepts both. Not done, too few cases: in
 `(a - x) / (f() / y)` the original makes the call first (5 of 5, in two files).
 

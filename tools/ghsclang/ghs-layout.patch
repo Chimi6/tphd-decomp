@@ -791,10 +791,10 @@ index 0000000..7aa4d23
 +} // namespace ghs
 diff --git a/clang/lib/CodeGen/GhsOrder.h b/clang/lib/CodeGen/GhsOrder.h
 new file mode 100644
-index 0000000..a398271
+index 0000000..9d0b29f
 --- /dev/null
 +++ b/clang/lib/CodeGen/GhsOrder.h
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,112 @@
 +// The order in which the Green Hills compiler works out the two sides of an operator when one of them makes a call.
 +// The rules and how often the game follows them: docs/verification.md.
 +#pragma once
@@ -842,7 +842,8 @@ index 0000000..a398271
 +      return true;
 +  return false;
 +}
-+// E without parentheses and conversions; one between integers and floats is real work and stays.
++// E without parentheses and conversions; one between integers and floats is real work and stays, and one from a
++// pointer to an integer is not seen through either.
 +inline const clang::Expr *bare(const clang::Expr *E, bool AnyCast = false) {
 +  using namespace clang;
 +  for (;;) {
@@ -852,7 +853,8 @@ index 0000000..a398271
 +      E = Full->getSubExpr();
 +    else if (!Cast || Cast->getCastKind() == CK_LValueToRValue ||
 +             (!AnyCast && (Cast->getCastKind() == CK_IntegralToFloating ||
-+                           Cast->getCastKind() == CK_FloatingToIntegral)))
++                           Cast->getCastKind() == CK_FloatingToIntegral ||
++                           Cast->getCastKind() == CK_PointerToIntegral)))
 +      return E;
 +    else
 +      E = Cast->getSubExpr();
@@ -885,9 +887,10 @@ index 0000000..a398271
 +      return Order::RightFirst;  // x + f()
 +    if (accessor(L))
 +      return Order::ReadLast;    // p->getX() == f(): p, the call, then the member
-+  } else if (E->getOpcode() == BO_Add && isa<CallExpr>(bare(L, true)) && makesCall(L) &&
-+             isa<BinaryOperator>(bare(R)) && !R->isEvaluatable(C)) {
-+    return Order::RightFirst;    // f() + (x + 5)
++  } else if (const auto *Call = dyn_cast<CallExpr>(bare(L, true));
++             Call && E->getOpcode() == BO_Add && !inlineBody(Call->getDirectCallee()) &&
++             makesCall(L) && isa<BinaryOperator>(bare(R)) && !R->isEvaluatable(C)) {
++    return Order::RightFirst;    // f() + (x + 5), f not inline
 +  }
 +  return Order::Source;
 +}
