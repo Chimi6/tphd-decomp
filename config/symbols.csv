@@ -6164,3 +6164,5 @@ address,file,name
 10134538,src/d/actor/d_a_boomerang.cpp,_ZGVZN13daBoomerang_c9setEffectEvE13effScaleGrass
 0239827C,src/d/actor/d_a_e_wb.cpp,_ZL15e_wb_saku_checkP10e_wb_class
 023980E4,src/d/actor/d_a_e_wb.cpp,_ZL19e_wb_saku_check_subP10e_wb_classs
+100E49BC,src/d/actor/d_a_midna.cpp,_ZL11l_eyeOffset
+100E49C8,src/d/actor/d_a_midna.cpp,_ZL18l_headCenterOffset

@@ -2334,8 +2334,9 @@ void daMidna_c::setAnm() {
         face_anm = ANM_NONE;
     }
 
+    BOOL hair_only = checkHairOnlyAnime(face_anm);
     if (
-        checkHairOnlyAnime(face_anm) ||
+        hair_only ||
         (mpModel != NULL && !checkStateFlg0(FLG0_NO_DRAW) &&
         (sVar4 != mBckHeap[1].getIdx() || face_anm != ANM_NONE ||
         (face_anm == ANM_NONE && checkStateFlg0(FLG0_UNK_800000))))
@@ -2346,7 +2347,7 @@ void daMidna_c::setAnm() {
             mJntNo = JNT_HEAD;
         } else {
             setFaceAnime(m_anmDataTable[face_anm].mResID, 0xffff);
-            if (checkHairOnlyAnime(face_anm)) {
+            if (hair_only) {
                 mJntNo = JNT_CHIN;
                 mFaceBckTimer = 20;
             } else {
@@ -3385,7 +3386,7 @@ int daMidna_c::draw() {
 
     if (checkNoDrawState() ||
         (!checkStateFlg1((daMidna_FLG1)(FLG1_SHADOW_MODEL_DRAW_DEMO_FORCE | FLG1_UNK_1))
-            && daAlink_getAlinkActorClass()->checkPlayerNoDraw()
+            && link->checkPlayerNoDraw()
             && !checkStateFlg0((daMidna_FLG0)(FLG0_TAG_WAIT | FLG0_UNK_100))))
     {
         return 1;
