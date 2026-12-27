@@ -81,7 +81,8 @@ static s16 mRollPlus;
 static s16 mRollDemoFlag;
 static s16 mHollDemoFlag;
 
-static int mArg0Check(e_po_class* i_this, s16 param_1) {
+// only reads, so that calls in a row can be merged
+__attribute__((pure)) static int mArg0Check(e_po_class* i_this, s16 param_1) {
     if (param_1 != 0xFF) {
         return (param_1 == i_this->mArg0 ? 1 : 0);
     }
@@ -1128,13 +1129,6 @@ static void e_po_dead(e_po_class* i_this) {
             camera_player->mCamera.Start();
             camera_player->mCamera.SetTrimSize(0);
             dComIfGp_event_reset();
-            dComIfGs_addPohSpiritNum();
-#if !PLATFORM_SHIELD
-            if (dComIfGs_getPohSpiritNum() == 0x14) {
-                /* dSv_event_flag_c::F_0457 - Castle Town - Revived cat */
-                dComIfGs_onEventBit(dSv_event_flag_c::saveBitLabels[457]);
-            }
-#endif
             daPy_getPlayerActorClass()->cancelOriginalDemo();
         } else if (mArg0Check(i_this, 0) != 0) {
             if (!fopAcM_isSwitch(a_this, 0x22)) {
@@ -1221,7 +1215,13 @@ static void e_po_dead(e_po_class* i_this) {
         break;
 
     case 50:
+        // HD: the soul counts as soon as it is taken
+        dComIfGs_addPohSpiritNum();
         i_this->field_0x75C = -1;
+        if (dComIfGs_getPohSpiritNum() == 0x14) {
+            /* dSv_event_flag_c::F_0457 - Castle Town - Revived cat */
+            dComIfGs_onEventBit(dSv_event_flag_c::saveBitLabels[457]);
+        }
         fopAcM_createDisappear(a_this, &a_this->current.pos, 8, 3, 0xFF);
         i_this->mType += 1;
 
@@ -1229,7 +1229,7 @@ static void e_po_dead(e_po_class* i_this) {
         if (dComIfGp_event_runCheck()) {
             if (a_this->eventInfo.checkCommandDemoAccrpt()) {
                 if (dComIfGp_getEventManager().endCheck(i_this->field_0x762) != 0) {
-                    dComIfGp_event_reset();
+                    i_this->mType = 52;
                 } else {
                     if (strcmp(dComIfGp_getEventManager().getRunEventName(), "DEFAULT_GETITEM") ==
                             0 &&
@@ -1242,21 +1242,6 @@ static void e_po_dead(e_po_class* i_this) {
                     }
                 }
             }
-        } else if (i_this->field_0x75B != 0) {
-            if (dComIfGp_getEvent()->isOrderOK()) {
-                if (!a_this->eventInfo.checkCommandDemoAccrpt()) {
-                    fopAcM_orderPotentialEvent(a_this, 2, -1, 0);
-                    a_this->eventInfo.onCondition(dEvtCnd_CANDEMO_e);
-                    i_this->field_0x838 = *fopCamM_GetEye_p(camera);
-                    i_this->field_0x844 = *fopCamM_GetCenter_p(camera);
-                    i_this->mType = 30;
-                } else {
-                    camera_player->mCamera.Stop();
-                    camera_player->mCamera.SetTrimSize(3);
-                    a_this->attention_info.flags &= ~fopAc_AttnFlag_UNK_0x400000;
-                    i_this->mType = 3;
-                }
-            }
         } else {
             if (i_this->field_0x75C == -1) {
                 i_this->field_0x75C = fopAcM_createItemForPresentDemo(&a_this->current.pos, 0xE0, 0,
@@ -1266,6 +1251,23 @@ static void e_po_dead(e_po_class* i_this) {
                 i_this->field_0x762 =
                     dComIfGp_getEventManager().getEventIdx(a_this, "DEFAULT_GETITEM", 0xFF);
                 fopAcM_orderOtherEventId(a_this, i_this->field_0x762, 0xFF, 0xFFFF, 6, 1);
+            }
+        }
+        break;
+
+    case 52:
+        if (dComIfGp_getEvent()->isOrderOK()) {
+            if (!a_this->eventInfo.checkCommandDemoAccrpt()) {
+                fopAcM_orderPotentialEvent(a_this, 2, -1, 0);
+                a_this->eventInfo.onCondition(dEvtCnd_CANDEMO_e);
+                i_this->field_0x838 = *fopCamM_GetEye_p(camera);
+                i_this->field_0x844 = *fopCamM_GetCenter_p(camera);
+                i_this->mType = 30;
+            } else {
+                camera_player->mCamera.Stop();
+                camera_player->mCamera.SetTrimSize(3);
+                a_this->attention_info.flags &= ~fopAc_AttnFlag_UNK_0x400000;
+                i_this->mType = 3;
             }
         }
         break;
@@ -1953,8 +1955,10 @@ static void e_po_holl_demo(e_po_class* i_this) {
                 i_this->field_0x844.set(mKcenterInit_dt[4]);
                 i_this->field_0x838.set(mKeyeInit_dt[4]);
                 camera_player->mCamera.Set(i_this->field_0x844, i_this->field_0x838);
-            }
-            if (mArg0Check(i_this, 7) != 0 || mArg0Check(i_this, 0xA) != 0) {
+                if (mArg0Check(i_this, 7) != 0 || mArg0Check(i_this, 0xA) != 0) {
+                    mHollDemoFlag += 1;
+                }
+            } else if (mArg0Check(i_this, 0xA) != 0) {
                 mHollDemoFlag += 1;
             }
             i_this->mType = 16;

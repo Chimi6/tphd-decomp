@@ -714,8 +714,8 @@ static void mf_swim(mg_fish_class* i_this) {
     cXyz delta;
     switch (i_this->mActionPhase) {
     case 0: {
-        i_this->mNextPos.x =  i_this->actor.home.pos.x + cM_rndFX(1000.0f);
-        i_this->mNextPos.z =  i_this->actor.home.pos.z + cM_rndFX(1000.0f);
+        i_this->mNextPos.x = cM_rndFX(1000.0f) + i_this->actor.home.pos.x;
+        i_this->mNextPos.z = cM_rndFX(1000.0f) + i_this->actor.home.pos.z;
         if (i_this->field_0x624[2] == 0) {
             i_this->mNextPos.y = i_this->mSurfaceY;
             i_this->mActionPhase = 2;
@@ -829,9 +829,14 @@ static void mf_swim_p(mg_fish_class* i_this) {
 
         i_this->mActionPhase = 1;
     case 1:
-        i_this->mNextPos.x = swim_path[i_this->mCurSwimStep].pos.x + cM_rndFX(200.0f);
-        i_this->mNextPos.y = swim_path[i_this->mCurSwimStep].pos.y + cM_rndFX(40.0f);
-        i_this->mNextPos.z = swim_path[i_this->mCurSwimStep].pos.z + cM_rndFX(200.0f);
+        {
+            PathNode* node = &swim_path[i_this->mCurSwimStep];
+            i_this->mNextPos.x = cM_rndFX(200.0f) + node->pos.x;
+            node = &swim_path[i_this->mCurSwimStep];
+            i_this->mNextPos.y = cM_rndFX(40.0f) + node->pos.y;
+            node = &swim_path[i_this->mCurSwimStep];
+            i_this->mNextPos.z = cM_rndFX(200.0f) + node->pos.z;
+        }
 
         i_this->mActionPhase = 2;
     case 2: {
@@ -869,8 +874,8 @@ static void mf_swim_s(mg_fish_class* i_this) {
 
     switch (i_this->mActionPhase) {
     case 0:
-        i_this->mNextPos.x = i_this->actor.home.pos.x + cM_rndFX(1000.0f);
-        i_this->mNextPos.z = i_this->actor.home.pos.z + cM_rndFX(1000.0f);
+        i_this->mNextPos.x = cM_rndFX(1000.0f) + i_this->actor.home.pos.x;
+        i_this->mNextPos.z = cM_rndFX(1000.0f) + i_this->actor.home.pos.z;
         if (i_this->field_0x5ec < 10000.0f && i_this->field_0x624[2] == 0) {
             i_this->mNextPos.y = i_this->mSurfaceY;
             i_this->mActionPhase = 2;
@@ -1076,9 +1081,7 @@ static void ri_swim(mg_fish_class* i_this) {
     f32 maxStep = 0.01f;
     switch (i_this->mActionPhase) {
     case 0: {
-        s16 foo = cM_rndFX(8000.0f);
-        foo += i_this->actor.shape_angle.y + 0x8000;
-        mDoMtx_YrotS(*calc_mtx, foo);
+        mDoMtx_YrotS(*calc_mtx, (s16)(i_this->actor.shape_angle.y + 0x8000 + (s16)cM_rndFX(8000.0f)));
         offsetToNext.x = 0.0f;
         offsetToNext.y = 0.0f;
         offsetToNext.z = cM_rndF(150.0f) + 300.0f;
@@ -1780,7 +1783,8 @@ static void mf_hit(mg_fish_class* i_this) {
     if (i_this->mDistToPlayer < 200.0f &&
         i_this->actor.current.pos.y > i_this->mSurfaceY - 50.0f * i_this->mJointScale)
     {
-        if ((mDoCPd_c::m_cpadInfo[0].mPressedButtonFlags & 0x100) != 0) {
+        static dInputAction_c l_grabFish("GrabFish");
+        if (l_grabFish.get()->checkHold()) {
             i_this->field_0x624[4] = 60;
         }
         if (i_this->field_0x624[4] == 0) {
@@ -1822,7 +1826,7 @@ static void mf_hit(mg_fish_class* i_this) {
             pvVar5->field_0xf5c = 0.5f;
         } else if (i_this->field_0x624[2] != 0) {
             pvVar5->field_0x100f = 1;
-            if ((mDoCPd_c::m_cpadInfo[0].mPressedButtonFlags & 0x100) != 0) {
+            if (l_grabFish.get()->checkHold()) {
                 didCatch = true;
             }
         }
@@ -2214,7 +2218,8 @@ static void mf_catch(mg_fish_class* i_this) {
     cLib_addCalc2(&i_this->field_0x740,
         200.0f, 0.05f, 100.0f);
 
-    for (s32 i = 0; i <= i_this->mNumJoints; i++) {
+    s32 joint_num = i_this->mNumJoints;
+    for (s32 i = 0; i <= joint_num; i++) {
         if (i == 0) {
             i_this->jointYaws1[i] = 0;
         } else {
@@ -2531,7 +2536,8 @@ static s32 mf_esa_catch(mg_fish_class* i_this) {
         }
         jointYaw = i_this->field_0x740 * cM_ssin(i_this->mBobTimer * jointYaw);
         cLib_addCalc2(&i_this->field_0x740, target, 0.05f, 100.0f);
-        for (s32 i = 0; i <= i_this->mNumJoints; i++) {
+        s32 joint_num = i_this->mNumJoints;
+        for (s32 i = 0; i <= joint_num; i++) {
             if (i == 0) {
                 i_this->jointYaws1[i] = 0;
             } else {
@@ -3009,12 +3015,12 @@ static void action(mg_fish_class* i_this) {
                 (ZREG_F(10) + -9000.0f);
         }
     } else {
-        f32 unkFloat0 = -1000.0f * i_this->field_0x5d4 * i_this->field_0x660;
         ANGLE_ADD(i_this->jointYaws2[1], i_this->field_0x5d4 * 2500.0f / i_this->mJointScale);
         if (i_this->mGedouKind >= GEDOU_KIND_BG) {
             i_this->jointYaws2[1] += 2000;
         }
-        i_this->jointYaws2[0] = unkFloat0 * cM_ssin(i_this->jointYaws2[1]);
+        i_this->jointYaws2[0] =
+            cM_ssin(i_this->jointYaws2[1]) * (i_this->field_0x5d4 * -1000.0f * i_this->field_0x660);
     }
 
     cMtx_YrotS(*calc_mtx, i_this->actor.current.angle.y);
@@ -3076,7 +3082,8 @@ static void action(mg_fish_class* i_this) {
                 f32 scalar = XREG_F(15) + 0.04f;
                 i_this->actor.current.pos.x += ccMoveP->x * scalar;
                 i_this->actor.current.pos.z += ccMoveP->z * scalar;
-                for (s32 i = 0; i <= i_this->mNumJoints; i++) {
+                s32 joint_num = i_this->mNumJoints;
+                for (s32 i = 0; i <= joint_num; i++) {
                     i_this->mJointTranslations[i].x += ccMoveP->x * scalar;
                     i_this->mJointTranslations[i].z += ccMoveP->z * scalar;
                 }
