@@ -446,7 +446,7 @@ void daE_DT_c::damage_check() {
             if (mAtInfo.mAttackPower <= 1) {
                 mDamageTimer = 10;
             }
-            mTongueCcSph[0].ClrTgHit();
+            mTongueCcSph[0].dCcD_GObjInf::ClrTgHit();
 
             BOOL bVar1 = false;
             if (player->getSwordAtUpTime() != 0 || player->getCutCount() >= 4
