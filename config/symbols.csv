@@ -7057,3 +7057,7 @@ address,file,name
 100E25AC,src/d/actor/d_a_grass.cpp,_ZZN15dGrass_packet_c4drawEvE16l_vtxAttrFmtList
 02BD9698,,GXSetVtxDescv
 02BD9774,,GXSetVtxAttrFmtv
+02BA741C,,_ZN5JAISeC1EP8JAISeMgrP19JAISoundStrategyMgrIS_Em
+02BA7FF8,,_ZN6JAISeqC1EP9JAISeqMgrP19JAISoundStrategyMgrIS_E
+02B06540,,_ZN8JAISoundC2Ev
+02B058AC,,_ZN9JAISeqMgr4stopEm

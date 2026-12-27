@@ -40,9 +40,7 @@ public:
 
 private:
     /* 0x004 */ JAISeMgr seMgr_;
-    u8 field_hd_0x724[0x4];  // HD: not named yet, the place is only known roughly
     /* 0x728 */ JAISeqMgr seqMgr_;
-    u8 field_hd_0x79c[0x4];  // HD: not named yet, the place is only known roughly
     /* 0x79C */ JAIStreamMgr streamMgr_;
     /* 0x80C */ JAISoundID soundID_;
 };  // Size: 0x810
