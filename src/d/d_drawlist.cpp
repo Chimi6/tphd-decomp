@@ -4,6 +4,8 @@
 #include "JSystem/J2DGraph/J2DGrafContext.h"
 #include "JSystem/J2DGraph/J2DScreen.h"
 #include "JSystem/J3DGraphBase/J3DDrawBuffer.h"
+#include "JSystem/J3DGraphBase/J3DMaterial.h"
+#include <gf/GFGeometry.h>
 #include "SSystem/SComponent/c_bg_s_shdw_draw.h"
 #include "SSystem/SComponent/c_math.h"
 #include "d/d_com_inf_game.h"
@@ -1831,12 +1833,62 @@ void dDlst_list_c::drawXluDrawList(J3DDrawBuffer* pDrawBuf) {
     pDrawBuf->draw();
 }
 
+/* HD: while the picture is mirrored, the items of the menus are drawn with their other sides */
+void dDlst_drawMirroredItem(J3DDrawBuffer* i_buffer) {
+    if (g_mapNotMirrored) {
+        return;
+    }
+
+    for (u16 i = 0; i < i_buffer->getEntryTableSize(); i++) {
+        for (J3DPacket* packet = i_buffer->mpBuffer[i]; packet != NULL; packet = packet->getNextPacket()) {
+            if (packet->getUserArea() == NULL) {
+                packet->draw();
+                continue;
+            }
+
+            J3DMatPacket* matPacket = (J3DMatPacket*)packet;
+            J3DMaterial* material = matPacket->getMaterial();
+            u32 texGenNum = material->getTexGenBlock()->getTexGenNum();
+            u8 colorChanNum = material->getColorBlock()->getColorChanNum();
+            u8 tevStageNum = material->getTevBlock()->getTevStageNum();
+            u8 indTexStageNum = material->getIndBlock()->getIndTexStageNum();
+
+            material->load();
+            matPacket->callDL();
+
+            J3DShapePacket* shapePacket = matPacket->getShapePacket();
+            shapePacket->getShape()->loadPreDrawSetting();
+            do {
+                if (shapePacket->getDisplayListObj() != NULL) {
+                    shapePacket->getDisplayListObj()->callDL();
+                }
+                GFSetGenMode2(texGenNum, colorChanNum, tevStageNum, indTexStageNum, GX_CULL_FRONT);
+                shapePacket->drawFast();
+                shapePacket = (J3DShapePacket*)shapePacket->getNextPacket();
+            } while (shapePacket != NULL);
+            J3DShape::resetVcdVatCache();
+        }
+    }
+}
+
 void dDlst_list_c::drawOpaListItem3d() {
-    drawOpaDrawList(mDrawBuffers[DB_OPA_LIST_ITEM3D]);
+    if (!g_mapNotMirrored) {
+        J3DShape::resetVcdVatCache();
+        j3dSys.setDrawModeOpaTexEdge();
+        dDlst_drawMirroredItem(mDrawBuffers[DB_OPA_LIST_ITEM3D]);
+    } else {
+        drawOpaDrawList(mDrawBuffers[DB_OPA_LIST_ITEM3D]);
+    }
 }
 
 void dDlst_list_c::drawXluListItem3d() {
-    drawXluDrawList(mDrawBuffers[DB_XLU_LIST_ITEM3D]);
+    if (!g_mapNotMirrored) {
+        J3DShape::resetVcdVatCache();
+        j3dSys.setDrawModeXlu();
+        dDlst_drawMirroredItem(mDrawBuffers[DB_XLU_LIST_ITEM3D]);
+    } else {
+        drawXluDrawList(mDrawBuffers[DB_XLU_LIST_ITEM3D]);
+    }
 }
 
 int dDlst_list_c::set(dDlst_base_c**& p_start, dDlst_base_c**& p_end, dDlst_base_c* p_newDlst) {

@@ -12,7 +12,45 @@
 #include "d/d_com_inf_game.h"
 #include <gf/GFGeometry.h>
 #include <gf/GFLight.h>
+#include "m_Do/m_Do_gx2.h"
 #include "m_Do/m_Do_lib.h"
+
+enum {
+    GX2_COMPARE_NEVER = 0,
+    GX2_COMPARE_EQUAL = 2,
+    GX2_STENCIL_KEEP = 0,
+    GX2_STENCIL_ZERO = 1,
+    GX2_STENCIL_INCR_CLAMP = 3,
+    GX2_CLEAR_DEPTH = 1 << 0,
+    GX2_CLEAR_STENCIL = 1 << 1,
+};
+
+extern "C" {
+void GX2SetStencilMask(u8 frontMask, u8 frontWriteMask, u8 frontRef, u8 backMask, u8 backWriteMask, u8 backRef);
+void GX2SetDepthStencilControl(u32 depthTest, u32 depthWrite, u32 depthCompare, u32 stencilTest,
+                               u32 backfaceStencil, u32 frontFunc, u32 frontZPass, u32 frontZFail,
+                               u32 frontFail, u32 backFunc, u32 backZPass, u32 backZFail, u32 backFail);
+void GX2ClearDepthStencilEx(GX2DepthBuffer*, f32 depth, u8 stencil, u32 mode);
+/* the depth buffer of the main picture */
+GX2DepthBuffer* GXHD_getDepthBuffer();
+/* sets the layer's own state again after a direct GX2 call that changes it */
+void GXHD_restoreContext();
+}
+
+void JMAVECLerp(const Vec* i_a, const Vec* i_b, Vec* o_out, f32 i_rate);
+
+/* HD: how far a point is from a quad: across the floor from its box, in height from its lower edge */
+static f32 calcQuadDistance(const cXyz* i_pos, const dMirror_box_c* i_box) {
+    f32 x0 = i_box->min.x - i_pos->x;
+    f32 z0 = i_box->min.z - i_pos->z;
+    f32 y = i_pos->y - i_box->min.y;
+    f32 x1 = i_pos->x - i_box->max.x;
+    f32 z1 = i_pos->z - i_box->max.z;
+    f32 dist = fabsf(y) + (x0 >= 0.0f ? x0 : 0.0f);
+    dist += z0 >= 0.0f ? z0 : 0.0f;
+    dist += x1 >= 0.0f ? x1 : 0.0f;
+    return dist + (z1 >= 0.0f ? z1 : 0.0f);
+}
 
 static BOOL daMirror_c_createHeap(fopAc_ac_c* i_this) {
     return ((daMirror_c*)i_this)->createHeap();
@@ -22,8 +60,12 @@ static char* l_arcName = "Mirror";
 
 static char* l_arcName2 = "MR-Table";
 
+static u8 l_emptyImage[0x20] ATTRIBUTE_ALIGN(32);
+
 dMirror_packet_c::dMirror_packet_c() {
     mQuadCount = 1;
+    // HD: an empty texture: only glass with a texture of its own gets a real one
+    GXInitTexObj(&mTexObj, l_emptyImage, 0, 0, GX_TF_RGBA8, GX_REPEAT, GX_REPEAT, GX_FALSE);
     reset();
 }
 
@@ -35,37 +77,51 @@ void dMirror_packet_c::calcMinMax() {
     mMinVal.set(FLT_MAX, FLT_MAX, FLT_MAX);
     mMaxVal.set(-FLT_MAX, -FLT_MAX, -FLT_MAX);
 
-    // HD: over all quads of the glass
-    cXyz* quad = mQuad[0];
-    for (int i = 0; i < mQuadCount * 4; i++, quad++) {
-        f32 val = quad->x;
-        if (val < mMinVal.x) {
-            mMinVal.x = val;
+    // HD: a box for each quad of the glass and one around all of them
+    for (int i = 0; i < mQuadCount; i++) {
+        dMirror_box_c* box = &mBox[i];
+        box->min.set(FLT_MAX, FLT_MAX, FLT_MAX);
+        box->max.set(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+
+        for (int j = 0; j < 4; j++) {
+            const cXyz& pos = mQuad[i][j];
+            if (pos.x < box->min.x) {
+                box->min.x = pos.x;
+            }
+            if (pos.x > box->max.x) {
+                box->max.x = pos.x;
+            }
+            if (pos.y < box->min.y) {
+                box->min.y = pos.y;
+            }
+            if (pos.y > box->max.y) {
+                box->max.y = pos.y;
+            }
+            if (pos.z < box->min.z) {
+                box->min.z = pos.z;
+            }
+            if (pos.z > box->max.z) {
+                box->max.z = pos.z;
+            }
         }
 
-        val = quad->x;
-        if (val > mMaxVal.x) {
-            mMaxVal.x = val;
+        if (box->min.x < mMinVal.x) {
+            mMinVal.x = box->min.x;
         }
-
-        val = quad->y;
-        if (val < mMinVal.y) {
-            mMinVal.y = val;
+        if (box->max.x > mMaxVal.x) {
+            mMaxVal.x = box->max.x;
         }
-
-        val = quad->y;
-        if (val > mMaxVal.y) {
-            mMaxVal.y = val;
+        if (box->min.y < mMinVal.y) {
+            mMinVal.y = box->min.y;
         }
-
-        val = quad->z;
-        if (val < mMinVal.z) {
-            mMinVal.z = val;
+        if (box->max.y > mMaxVal.y) {
+            mMaxVal.y = box->max.y;
         }
-
-        val = quad->z;
-        if (val > mMaxVal.z) {
-            mMaxVal.z = val;
+        if (box->min.z < mMinVal.z) {
+            mMinVal.z = box->min.z;
+        }
+        if (box->max.z > mMaxVal.z) {
+            mMaxVal.z = box->max.z;
         }
     }
 }
@@ -79,8 +135,19 @@ int dMirror_packet_c::entryModel(J3DModel* i_model) {
     return 1;
 }
 
-void dMirror_packet_c::mirrorZdraw(f32* param_0, f32* param_1, f32 param_2, f32 param_3,
-                                   f32 param_4, f32 param_5, f32 param_6, f32 param_7) {
+void dMirror_packet_c::drawQuads(int i_count, u32 i_mask) {
+    GXBegin(GX_QUADS, GX_VTXFMT0, i_count * 4);
+    for (int i = 0; (i_mask >> i) != 0; i++) {
+        if (i_mask & (1 << i)) {
+            for (int j = 0; j < 4; j++) {
+                GXPosition3f32(mQuad[i][j].x, mQuad[i][j].y, mQuad[i][j].z);
+            }
+        }
+    }
+    GXEnd();
+}
+
+void dMirror_packet_c::mirrorZdraw(f32* i_projection) {
     GXSetNumChans(1);
     GXSetChanCtrl(GX_COLOR0, GX_FALSE, GX_SRC_REG, GX_SRC_REG, 0, GX_DF_NONE, GX_AF_NONE);
     GXSetNumTexGens(0);
@@ -106,36 +173,93 @@ void dMirror_packet_c::mirrorZdraw(f32* param_0, f32* param_1, f32 param_2, f32 
     GXLoadPosMtxImm(j3dSys.getViewMtx(), 0);
     GXSetCurrentMtx(0);
 
-    GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-    for (int i = 0; i < 4; i++) {
-        GXPosition3f32(mQuad[0][i].x, mQuad[0][i].y, mQuad[0][i].z);
-    }
-    GXEnd();
+    // HD: only the nearest quad is a mirror, together with those at the same height
+    int drawCount = 0;
+    u32 drawMask = 0;
+    if (mQuadCount > 1) {
+        f32 nearest = FLT_MAX;
+        for (int i = 0; i < mQuadCount; i++) {
+            f32 dist = calcQuadDistance(&dComIfGd_getView()->lookat.eye, &mBox[i]);
+            if (dist < nearest - 0.0001f) {
+                nearest = dist;
+                drawCount = 1;
+                drawMask = 1 << i;
+                for (int j = 0; j < mQuadCount; j++) {
+                    if (j != i && fabsf(mBox[i].min.y - mBox[j].min.y) < 0.0001f) {
+                        drawCount++;
+                        drawMask |= 1 << j;
+                    }
+                }
+            }
+        }
 
-    if (mViewScale.y > 0.0f) {
-        GXSetZMode(GX_ENABLE, GX_ALWAYS, GX_ENABLE);
+        if (drawCount != 0) {
+            drawQuads(drawCount, drawMask);
+        }
+    } else {
+        GXBegin(GX_QUADS, GX_VTXFMT0, mQuadCount * 4);
+        cXyz* quad = mQuad[0];
+        for (int i = 0; i < mQuadCount * 4; quad++, i++) {
+            GXPosition3f32(quad->x, quad->y, quad->z);
+        }
+        GXEnd();
+    }
+
+    if (mQuadCount > 1) {
+        // HD: the quads are marked in the stencil buffer, then the depth is cleared everywhere else
         GXSetColorUpdate(GX_DISABLE);
         GXSetAlphaUpdate(GX_DISABLE);
-        Mtx44 mtx;
-        C_MTXOrtho(mtx, param_1[1], param_1[1] + param_1[3], param_1[0], param_1[0] + param_1[2], 0,
-                   100.0f);
-        GXSetProjection(mtx, GX_ORTHOGRAPHIC);
+        GXSetNumChans(0);
+        GXSetNumTevStages(1);
+        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR_NULL);
+        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO);
+        GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+        GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
+        GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+        GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+        GXSetBlendMode(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+
+        GX2SetStencilMask(0xFF, 0xFF, 0, 0xFF, 0xFF, 0);
+        GX2SetDepthStencilControl(FALSE, FALSE, GX2_COMPARE_ALWAYS, TRUE, FALSE, GX2_COMPARE_ALWAYS,
+                                  GX2_STENCIL_INCR_CLAMP, GX2_STENCIL_INCR_CLAMP, GX2_STENCIL_KEEP,
+                                  GX2_COMPARE_NEVER, GX2_STENCIL_KEEP, GX2_STENCIL_KEEP,
+                                  GX2_STENCIL_KEEP);
+        if (drawCount != 0) {
+            drawQuads(drawCount, drawMask);
+        }
+
+        GX2SetDepthStencilControl(TRUE, TRUE, GX2_COMPARE_ALWAYS, TRUE, FALSE, GX2_COMPARE_EQUAL,
+                                  GX2_STENCIL_ZERO, GX2_STENCIL_ZERO, GX2_STENCIL_ZERO,
+                                  GX2_COMPARE_NEVER, GX2_STENCIL_KEEP, GX2_STENCIL_KEEP,
+                                  GX2_STENCIL_KEEP);
+        static const Mtx44 l_projection = {
+            {1.0f, 0.0f, 0.0f, 0.0f},
+            {0.0f, 1.0f, 0.0f, 0.0f},
+            {0.0f, 0.0f, 1.0f, 0.0f},
+            {0.0f, 0.0f, 0.0f, 1.0f},
+        };
+        GXSetProjection(l_projection, GX_ORTHOGRAPHIC);
         GXLoadPosMtxImm(mDoMtx_getIdentity(), 0);
-
-        param_3 -= 1.0f;
-        param_4 -= 1.0f;
-        param_5 += 1.0f;
-        param_6 += 1.0f;
-
         GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-        GXPosition3f32(param_3, param_4, -100.0f);
-        GXPosition3f32(param_5, param_4, -100.0f);
-        GXPosition3f32(param_5, param_6, -100.0f);
-        GXPosition3f32(param_3, param_6, -100.0f);
+        GXPosition3f32(-1.0f, 1.0f, 1.0f);
+        GXPosition3f32(1.0f, 1.0f, 1.0f);
+        GXPosition3f32(1.0f, -1.0f, 1.0f);
+        GXPosition3f32(-1.0f, -1.0f, 1.0f);
         GXEnd();
 
-        GXSetProjectionv(param_0);
-        GXSetZMode(1, GX_ALWAYS, 1);
+        GXSetProjectionv(i_projection);
+        GXSetColorUpdate(GX_ENABLE);
+        GXSetAlphaUpdate(GX_DISABLE);
+    } else if (mViewScale.y > 0.0f) {
+        // HD: the depth buffer is cleared directly
+        GX2DepthBuffer* depthBuffer = GXHD_getDepthBuffer();
+        GX2ClearDepthStencilEx(depthBuffer, depthBuffer->clearDepth, depthBuffer->clearStencil,
+                               GX2_CLEAR_DEPTH | GX2_CLEAR_STENCIL);
+        GXHD_restoreContext();
+
+        GXSetColorUpdate(GX_DISABLE);
+        GXSetAlphaUpdate(GX_DISABLE);
+        GXSetZMode(GX_ENABLE, GX_ALWAYS, GX_ENABLE);
         GXLoadPosMtxImm(j3dSys.getViewMtx(), 0);
 
         if (GXGetTexObjWidth(&mTexObj)) {
@@ -150,7 +274,7 @@ void dMirror_packet_c::mirrorZdraw(f32* param_0, f32* param_1, f32 param_2, f32 
             GXSetZCompLoc(GX_FALSE);
             GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
             GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_S8, 0);
-            GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+            GXBegin(GX_QUADS, GX_VTXFMT0, mQuadCount * 4);
 
             static s8 const l_texCoord[4][2] = {
                 {0x00, 0x00},
@@ -160,26 +284,22 @@ void dMirror_packet_c::mirrorZdraw(f32* param_0, f32* param_1, f32 param_2, f32 
             };
 
             cXyz* quad = mQuad[0];
-            const s8* texPtr = &l_texCoord[0][0];
-            for (int i = 0; i < 4; quad++, texPtr += 2, i++) {
+            for (int i = 0; i < mQuadCount * 4; quad++, i++) {
                 GXPosition3f32(quad->x, quad->y, quad->z);
-                GXTexCoord2s8(texPtr[0], texPtr[1]);
+                GXTexCoord2s8(l_texCoord[i & 3][0], l_texCoord[i & 3][1]);
             }
         } else {
-            GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+            GXBegin(GX_QUADS, GX_VTXFMT0, mQuadCount * 4);
             cXyz* quad = mQuad[0];
-            for (int i = 0; i < 4; quad++, i++) {
+            for (int i = 0; i < mQuadCount * 4; quad++, i++) {
                 GXPosition3f32(quad->x, quad->y, quad->z);
             }
         }
-
         GXEnd();
-    } else {
-        GXSetProjectionv(param_0);
-    }
 
-    GXSetColorUpdate(GX_ENABLE);
-    GXSetAlphaUpdate(GX_DISABLE);
+        GXSetColorUpdate(GX_ENABLE);
+        GXSetAlphaUpdate(GX_DISABLE);
+    }
 }
 
 void dMirror_packet_c::modelDraw(J3DModel* i_model, Mtx param_1) {
@@ -240,196 +360,196 @@ void dMirror_packet_c::modelDraw(J3DModel* i_model, Mtx param_1) {
 void dMirror_packet_c::mainDraw() {
     j3dSys.reinitGX();
 
-    cXyz sp19C[5];
-
-    Mtx sp16C;
-
-    f32 sp150[7];
-    GXGetProjectionv(sp150);
-
-    f32 sp138[6];
-    GXGetViewportv(sp138);
+    f32 projection[7];
+    GXGetProjectionv(projection);
 
     u32 scissor[4];
     GXGetScissor(&scissor[0], &scissor[1], &scissor[2], &scissor[3]);
 
-    f32 var_f31 = FLT_MAX;
-    f32 var_f30 = FLT_MAX;
-    f32 temp_f0 = -FLT_MAX;
-    f32 var_f29 = temp_f0;
-    f32 var_f28 = temp_f0;
-    f32 var_f27 = temp_f0;
+    f32 minX = FLT_MAX;
+    f32 minY = FLT_MAX;
+    f32 maxX = -FLT_MAX;
+    f32 maxY = -FLT_MAX;
 
-    f32 temp_f26 = scissor[0];
-    f32 temp_f25 = temp_f26 + scissor[2];
-    f32 temp_f24 = scissor[1];
-    f32 temp_f23 = temp_f24 + scissor[3];
-
-    int prjPosNum = 4;
+    f32 left = scissor[0];
+    f32 right = left + scissor[2];
+    f32 top = scissor[1];
+    f32 bottom = top + scissor[3];
 
     view_class* view = dComIfGd_getView();
-    f32 temp_f22 = -view->near;
-    cXyz* var_r21 = mQuad[0];
-    cXyz* var_r22 = sp19C;
-    int var_r23 = 0;
-    int var_r28 = 0;
-    for (int i = 0; i < 4; i++) {
-        cMtx_multVec(view->viewMtx, var_r21, var_r22);
-        if (var_r22->z >= temp_f22) {
-            var_r23++;
-        } else {
-            var_r28 = i;
+    f32 nearZ = -view->near;
+
+    // HD: all quads are cut off at the near plane, then the points are projected together
+    cXyz points[QUAD_MAX * 5];
+    int pointNum = 0;
+    for (int i = 0; i < mQuadCount; i++) {
+        cXyz corner[4];
+        for (int j = 0; j < 4; j++) {
+            cMtx_multVec(view->viewMtx, &mQuad[i][j], &corner[j]);
         }
 
-        var_r21++;
-        var_r22++;
+        bool behind = corner[3].z >= nearZ;
+        for (int j = 0; j < 4; j++) {
+            const cXyz& prev = corner[(j + 3) % 4];
+            if (corner[j].z < nearZ) {
+                if (behind) {
+                    JMAVECLerp(&prev, &corner[j], &points[pointNum++],
+                               (prev.z - nearZ) / (prev.z - corner[j].z));
+                }
+                points[pointNum++] = corner[j];
+                behind = false;
+            } else {
+                if (!behind) {
+                    JMAVECLerp(&prev, &corner[j], &points[pointNum++],
+                               (nearZ - prev.z) / (corner[j].z - prev.z));
+                }
+                behind = true;
+            }
+        }
     }
 
-    if (var_r23 < 4) {
-        if (var_r23 != 0) {
-            int var_r27 = -1;
+    if (pointNum == 0) {
+        return;
+    }
 
-            for (int i = 0; i < 4; i++) {
-                int temp_r5 = (var_r28 + 1) % 4;
-                if (var_r27 < 0) {
-                    if (sp19C[temp_r5].z >= temp_f22) {
-                        var_r27 = temp_r5;
-                    }
-                } else if (sp19C[temp_r5].z < temp_f22) {
-                    int temp_r29 = (var_r27 + 3) % 4;
-                    cXyz sp11C = sp19C[var_r27] - sp19C[temp_r29];
-                    f32 temp_f1 = sp11C.z;
-                    temp_f1 = (temp_f22 - sp19C[temp_r29].z) / temp_f1;
-                    sp11C *= temp_f1;
+    f32 tangent = tanf(MTXDegToRad(view->fovy * 0.5f));
+    view_port_class* view_port = dComIfGd_getViewport();
 
-                    JUT_ASSERT(0, 0 <= prjPosNum && prjPosNum < (4 + 1));
+    f32 x_orig;
+    f32 y_orig;
+    f32 width;
+    f32 height;
+    if (view_port->x_orig != 0.0f) {
+        x_orig = (((view_port->x_orig * 2.0f) + view_port->width) * 0.5f) - (FB_WIDTH / 2);
+        width = FB_WIDTH;
+    } else {
+        x_orig = view_port->x_orig;
+        width = view_port->width;
+    }
 
-                    sp19C[4] = sp19C[temp_r29] + sp11C;
+    if (view_port->y_orig != 0.0f) {
+        y_orig = (((view_port->y_orig * 2.0f) + view_port->height) * 0.5f) - (FB_HEIGHT / 2);
+        height = FB_HEIGHT;
+    } else {
+        y_orig = view_port->y_orig;
+        height = view_port->height;
+    }
 
-                    prjPosNum++;
+    cXyz* point = points;
+    for (int i = 0; i < pointNum; i++, point++) {
+        point->y = point->y / (point->z * tangent);
+        point->x = point->x / (view->aspect * (-point->z * tangent));
+        point->x = x_orig + ((1.0f + point->x) * (width * 0.5f));
+        point->y = y_orig + ((1.0f + point->y) * (height * 0.5f));
 
-                    sp11C = sp19C[var_r28] - sp19C[temp_r5];
-                    sp11C *= (temp_f22 - sp19C[temp_r5].z) / sp11C.z;
-                    sp19C[var_r28] = sp19C[temp_r5] + sp11C;
+        point->x = cLib_minMaxLimit<f32>(point->x, left, right);
+        point->y = cLib_minMaxLimit<f32>(point->y, top, bottom);
 
-                    for (int j = var_r27; j != var_r28; j = (j + 1) % 4) {
-                        sp19C[j] = sp19C[var_r28];
-                        temp_r29++;
-                    }
-                    break;
+        if (point->x < minX) {
+            minX = point->x;
+        }
+        if (point->x > maxX) {
+            maxX = point->x;
+        }
+        if (point->y < minY) {
+            minY = point->y;
+        }
+        if (point->y > maxY) {
+            maxY = point->y;
+        }
+    }
+
+    if (fabsf(maxX - minX) < 8.0f || fabsf(maxY - minY) < 8.0f) {
+        return;
+    }
+
+    if (GXHD_isMirror) {
+        f32 oldMinX = minX;
+        minX = FB_WIDTH - maxX;
+        maxX = FB_WIDTH - oldMinX;
+    }
+
+    GXSetScissor((u32)minX, (u32)minY, (u32)(maxX - minX), (u32)(maxY - minY));
+
+    // HD: a mirrored view for each quad
+    Mtx viewMtx[QUAD_MAX];
+    for (int i = 0; i < mQuadCount; i++) {
+        cXyz* quad = mQuad[i];
+        cXyz vec0 = quad[1] - quad[0];
+        cXyz vec1 = quad[2] - quad[1];
+        cXyz normal = vec0.outprod(vec1);
+        normal.normalizeZP();
+
+        f32 plane = (normal.x * quad[0].x) + (normal.y * quad[0].y) + (normal.z * quad[0].z);
+        f32 eyeDist = ((normal.x * view->lookat.eye.x) + (normal.y * view->lookat.eye.y) +
+                       (normal.z * view->lookat.eye.z)) -
+                      plane;
+        f32 centerDist = ((normal.x * view->lookat.center.x) + (normal.y * view->lookat.center.y) +
+                          (normal.z * view->lookat.center.z)) -
+                         plane;
+
+        cXyz eye = view->lookat.eye - (normal * (2.0f * eyeDist));
+        cXyz center = view->lookat.center - (normal * (2.0f * centerDist));
+
+        cXyz up(0.0f, 1.0f, 0.0f);
+        if (mViewScale.y > 0.0f) {
+            vec0 = eye - view->lookat.eye;
+            vec1 = vec0.outprod(view->lookat.up);
+            up = vec0.outprod(vec1);
+            up.normalizeZP();
+            up *= cXyz(-1.0f, -1.0f, -1.0f);
+        }
+
+        mDoMtx_lookAt(viewMtx[i], &eye, &center, &up, view->bank);
+        mDoMtx_stack_c::scaleS(mViewScale);
+        cMtx_concat(mDoMtx_stack_c::get(), viewMtx[i], viewMtx[i]);
+    }
+
+    J3DShape::resetVcdVatCache();
+
+    for (int i = 0; i < mModelCount; i++) {
+        int quadNo = 0;
+        // HD: an upright glass shows everything, on the floor each model belongs to the nearest quad
+        if (mQuadCount > 1 || !(mBox[0].max.y - mBox[0].min.y > 0.1f)) {
+            Mtx& modelMtx = mModels[i]->getBaseTRMtx();
+            cXyz pos(modelMtx[0][3], modelMtx[1][3], modelMtx[2][3]);
+            const cXyz& eye = view->lookat.eye;
+
+            f32 nearest = FLT_MAX;
+            quadNo = -1;
+            for (int j = 0; j < mQuadCount; j++) {
+                const dMirror_box_c& box = mBox[j];
+                if ((pos.x < box.min.x && eye.x < box.min.x) ||
+                    (pos.z < box.min.z && eye.z < box.min.z) ||
+                    (pos.x > box.max.x && eye.x > box.max.x) ||
+                    (pos.z > box.max.z && eye.z > box.max.z))
+                {
+                    continue;
                 }
 
-                var_r28 = temp_r5;
+                f32 dist = calcQuadDistance(&pos, &box);
+                if (dist < nearest) {
+                    nearest = dist;
+                    quadNo = j;
+                }
             }
         }
 
-        f32 aspect = view->aspect;
-        f32 temp_f0_2 = tanf(MTXDegToRad(view->fovy * 0.5f));
-        view_port_class* view_port = dComIfGd_getViewport();
-
-        f32 var_f3;
-        f32 var_f4;
-        f32 var_f5;
-        f32 var_f6;
-        if (view_port->x_orig != 0.0f) {
-            var_f3 = (((view_port->x_orig * 2.0f) + view_port->width) * 0.5f) - (FB_WIDTH / 2);
-            var_f5 = FB_WIDTH;
-        } else {
-            var_f3 = view_port->x_orig;
-            var_f5 = view_port->width;
+        if (quadNo >= 0) {
+            modelDraw(mModels[i], viewMtx[quadNo]);
         }
-
-        if (view_port->y_orig != 0.0f) {
-            var_f4 = (((view_port->y_orig * 2.0f) + view_port->height) * 0.5f) - (FB_HEIGHT / 2);
-            var_f6 = FB_HEIGHT;
-        } else {
-            var_f4 = view_port->y_orig;
-            var_f6 = view_port->height;
-        }
-
-        Vec* var_r3 = sp19C;
-        for (int i = 0; i < prjPosNum; i++) {
-            var_r3->y = (var_r3->y / (var_r3->z * temp_f0_2));
-            var_r3->x = (var_r3->x / (aspect * (-var_r3->z * temp_f0_2)));
-            var_r3->x = (var_f3 + ((1.0f + var_r3->x) * (var_f5 * 0.5f)));
-            var_r3->y = (var_f4 + ((1.0f + var_r3->y) * (var_f6 * 0.5f)));
-
-            var_r3->x = cLib_minMaxLimit<f32>(var_r3->x, temp_f26, temp_f25);
-            var_r3->y = cLib_minMaxLimit<f32>(var_r3->y, temp_f24, temp_f23);
-
-            if (var_r3->x < var_f31) {
-                var_f31 = var_r3->x;
-            }
-
-            if (var_r3->x > var_f29) {
-                var_f29 = var_r3->x;
-            }
-
-            if (var_r3->y < var_f30) {
-                var_f30 = var_r3->y;
-            }
-
-            if (var_r3->y > var_f28) {
-                var_f28 = var_r3->y;
-            }
-
-            if (var_r3->z > var_f27) {
-                var_f27 = var_r3->z;
-            }
-
-            var_r3++;
-        }
-
-        if (fabsf(var_f29 - var_f31) < 8.0f || fabsf(var_f28 - var_f30) < 8.0f) {
-            return;
-        }
-
-        GXSetScissor((u32)var_f31, (u32)var_f30, (u32)(var_f29 - var_f31),
-                     (u32)(var_f28 - var_f30));
-
-        cXyz sp110 = mQuad[0][1] - mQuad[0][0];
-        cXyz sp104 = mQuad[0][2] - mQuad[0][1];
-        cXyz spF8 = sp110.outprod(sp104);
-        spF8.normalizeZP();
-
-        f32 temp_f7 = (spF8.x * mQuad[0][0].x) + (spF8.y * mQuad[0][0].y) + (spF8.z * mQuad[0][0].z);
-        f32 temp_f22_4 =
-            ((spF8.z * view->lookat.center.z) +
-             ((spF8.x * view->lookat.center.x) + (spF8.y * view->lookat.center.y))) -
-            temp_f7;
-
-        cXyz spEC =
-            view->lookat.eye -
-            (spF8 * (2.0f * (((spF8.z * view->lookat.eye.z) +
-                              ((spF8.x * view->lookat.eye.x) + (spF8.y * view->lookat.eye.y))) -
-                             temp_f7)));
-        cXyz spE0 = view->lookat.center - (spF8 * (2.0f * temp_f22_4));
-
-        cXyz spD4(0.0f, 1.0f, 0.0f);
-        if (mViewScale.y > 0.0f) {
-            sp110 = spEC - view->lookat.eye;
-            sp104 = sp110.outprod(view->lookat.up);
-            spD4 = sp110.outprod(sp104);
-            spD4.normalizeZP();
-            spD4 *= cXyz(-1.0f, -1.0f, -1.0f);
-        }
-
-        mDoMtx_lookAt(sp16C, &spEC, &spE0, &spD4, view->bank);
-        mDoMtx_stack_c::scaleS(mViewScale);
-        mDoMtx_stack_c::concat(sp16C);
-        J3DShape::resetVcdVatCache();
-
-        for (int i = 0; i < mModelCount; i++) {
-            modelDraw(mModels[i], mDoMtx_stack_c::get());
-        }
-
-        j3dSys.reinitGX();
-        GXSetScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
-        mirrorZdraw(sp150, sp138, view->far, var_f31, var_f30, var_f29, var_f28, var_f27);
     }
+
+    j3dSys.reinitGX();
+    mirrorZdraw(projection);
+    GXSetScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
 }
 
 void dMirror_packet_c::draw() {
+    if (j3dSys.mDrawMode == 8) {
+        return;
+    }
+
     mDoLib_clipper::changeFar(dComIfGd_getView()->far);
     if (!mDoLib_clipper::clip(j3dSys.getViewMtx(), &mMaxVal, &mMinVal)) {
         mainDraw();
@@ -470,7 +590,18 @@ static int daMirror_create(daMirror_c* i_this) {
     return i_this->daMirror_c::create();
 }
 
+/* HD: two opposite corners of each of the six places */
+extern cXyz l_floorCorner[6][2];
+
 int daMirror_c::create() {
+    static cXyz const l_mirrorQuad[4] = {
+        cXyz(-50.0f, 100.0f, 0.0f),
+        cXyz(50.0f, 100.0f, 0.0f),
+        cXyz(50.0f, 0.0f, 0.0f),
+        cXyz(-50.0f, 0.0f, 0.0f),
+    };
+    static cXyz const l_mirrorLook(0.0f, 50.0f, 0.0f);
+
     if (getSw() != 0xFF && !fopAcM_isSwitch(this, getSw())) {
         return cPhs_COMPLEATE_e;
     }
@@ -507,6 +638,28 @@ int daMirror_c::create() {
         mPacket.getViewScale().set(-1.0f, 1.0f, 1.0f);
     } else {
         if (type == 1) {
+            if (strcmp(dComIfGp_getStartStageName(), "F_SP117") == 0 &&
+                dComIfGp_getStartStageRoomNo() == 2)
+            {
+                // HD: here the floor reflects in six places of its own
+                mPacket.getViewScale().set(1.0f, -1.0f, 1.0f);
+                mPacket.setQuadCount(6);
+                cXyz* quad = mPacket.getQuad();
+                for (int i = 0; i < 6; i++, quad += 4) {
+                    const cXyz& p0 = l_floorCorner[i][0];
+                    const cXyz& p1 = l_floorCorner[i][1];
+                    quad[0].set(p0.x, p0.y, p0.z);
+                    quad[1].set(p1.x, p0.y, p0.z);
+                    quad[2].set(p1.x, p0.y, p1.z);
+                    quad[3].set(p0.x, p0.y, p1.z);
+                }
+
+                m_myObj = this;
+                mPacket.calcMinMax();
+                mDoMtx_stack_c::multVec(&l_mirrorLook, &eyePos);
+                return cPhs_COMPLEATE_e;
+            }
+
             scale *= 10.0f;
             mPacket.getViewScale().set(1.0, -1.0, 1.0);
         } else {
@@ -529,18 +682,11 @@ int daMirror_c::create() {
         mDoMtx_stack_c::YrotM(shape_angle.y);
         mDoMtx_stack_c::XrotM(shape_angle.x);
         mDoMtx_stack_c::scaleM(scale.x, scale.y, scale.z);
-        static Vec const l_mirrorQuad[4] = {
-            {-50.0f, 100.0f, 0.0f},
-            {50.0f, 100.0f, 0.0f},
-            {50.0f, 0.0f, 0.0f},
-            {-50.0f, 0.0f, 0.0f},
-        };
         mDoMtx_stack_c::multVecArray(l_mirrorQuad, mPacket.getQuad(), 4);
     }
 
     m_myObj = this;
     mPacket.calcMinMax();
-    static const Vec l_mirrorLook = {0.0f, 50.0f, 0.0f};
     mDoMtx_stack_c::multVec(&l_mirrorLook, &eyePos);
     return cPhs_COMPLEATE_e;
 }

@@ -395,6 +395,7 @@ public:
     static f32 m_rotationY;
     static u32 m_frameNoMsg;
     static s32 m_mode;
+    static int m_staffRollFrame;  // HD
     static u32 m_status;
     static u16 m_branchType;
     static const u8* m_branchData;
