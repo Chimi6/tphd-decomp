@@ -103,6 +103,17 @@ struct GXHD_ShaderKey : GXHD_KeyHeader {
     /* 0x1A0 */ u8 instance;  // bits: what each instance has of its own
 };
 
+/* the parts of an instance, in this order; GXHD_ShaderKey::instance */
+enum GXHD_InstanceFlag {
+    GXHD_INSTANCE_MATRIX = 0x01,  // 3 x 4 numbers
+    GXHD_INSTANCE_AMBIENT = 0x02,  // the ambient colour, 4 bytes
+    GXHD_INSTANCE_TEV_PREV = 0x04,  // a TEV register, 4 x 16 bits
+    GXHD_INSTANCE_TEV_REG0 = 0x08,
+    GXHD_INSTANCE_TEV_REG1 = 0x10,
+    GXHD_INSTANCE_TEV_REG2 = 0x20,
+    GXHD_INSTANCE_FOG = 0x40,  // colour in 4 bytes, 4 numbers, the last is not used
+};
+
 struct GXHD_LightObj {
     /* 0x00 */ u32 field_0x00[3];
     /* 0x0C */ GXColor color;
@@ -209,6 +220,11 @@ extern u8 GXHD_shaderReady;
 int GXHD_getOption(int i_no);
 void GXHD_flushState(int i_normal, int i_colors, int i_texCoords, int i_mtxMode, int);
 void GXHD_countDraw(int i_kind);
+/* what every instance has of its own: a list with one entry each, and which of GXHD_InstanceFlag an entry holds */
+void GXHD_setInstanceArray(const void* i_array, u32 i_stride);
+void GXHD_setInstancing(u32 i_flags, u32 i_num);
+void GXHD_setPolygonOffsetEnable(BOOL i_front, BOOL i_back);
+void GX2SetPolygonOffset(f32 frontOffset, f32 frontScale, f32 backOffset, f32 backScale, f32 clamp);
 void* GXHD_allocFrame(u32 size, u32 align);
 GX2Texture* GXHD_getTexture(const void* i_texObj);
 /* the four by four matrix that GXSetProjectionv's numbers stand for */

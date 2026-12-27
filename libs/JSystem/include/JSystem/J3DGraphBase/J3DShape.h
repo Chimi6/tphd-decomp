@@ -118,8 +118,8 @@ enum J3DShpFlag {
  */
 struct J3DShapeMesh {
     /* 0x00 */ void* mVtx;
-    /* 0x04 */ u16 mVtxCount;
-    /* 0x06 */ u16 mStride;
+    /* 0x04 */ u16 mStride;
+    /* 0x06 */ u16 mVtxCount;
     /* 0x08 */ void* mIndex;
     /* 0x0C */ u32 mIndexCount;
     /* 0x10 */ u32* mVtxSource;     // which old vertex each new one comes from
@@ -182,6 +182,13 @@ public:
     void show() { offFlag(J3DShpFlag_Visible); }
     void hide() { onFlag(J3DShpFlag_Visible); }
 
+    bool hasPNMTXIdx() const { return mHasPNMTXIdx; }
+    J3DShapeMesh* getMesh(u16 i_no) const { return mMesh[i_no]; }
+    // HD: vertices worked out for this frame, with the size of one
+    void setMeshVtx(u16 i_no, void* i_vtx, u32 i_stride) {
+        mMeshVtx[i_no] = i_vtx;
+        mMeshVtxStride[i_no] = i_stride;
+    }
     void setCurrentViewNoPtr(u32* pViewNoPtr) {
         J3D_ASSERT_NULLPTR(584, pViewNoPtr != NULL);
         mCurrentViewNo = pViewNoPtr;
@@ -244,7 +251,7 @@ private:
     // HD: null until the ready-made meshes are attached; one entry for each matrix group
     /* 0x64 */ J3DShapeMesh** mMesh;
     /* 0x68 */ void** mMeshVtx;       // vertices worked out anew (deformed models), in place of the mesh's own
-    /* 0x6C */ u32* mMeshVtxCount;
+    /* 0x6C */ u32* mMeshVtxStride;
 };
 
 #endif /* J3DSHAPE_H */

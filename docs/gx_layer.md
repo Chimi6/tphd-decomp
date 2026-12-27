@@ -13,8 +13,8 @@ The game still draws with GX. A layer of its own (`RVL_Wrap` in the original's p
 | 0x02BDDD04-0x02BE0544 | `GXHDCopy`, `GXHDScreen` (start, frame, the two screens, memory for one frame), `GXHDShape`, `GXHDTimer`, `GXHDCapture` (pictures for the HOME menu) |
 | 0x02BE02C4-0x02BE2098 | `GXHDShader`: loads the shaders and finds them |
 | 0x02BE2098-0x02BE427C | `GXHDState`: picks the shader, fills the uniform blocks, binds the textures |
-| 0x02BE427C-0x02BE4B88 | memory, the picture buffers of both screens (not written yet: only calls of the console's libraries) |
-| 0x02BE4B88-0x02BE727C | pictures in GX's formats become GX2 textures (not written yet) |
+| 0x02BE427C-0x02BE4D7C | `GXHDMemory`: start of GX2, the picture buffers of both screens, the two fast heaps (`GXHDPageHeap`, 0x02BEAAFC-0x02BEADA0), waiting for the display |
+| 0x02BE4D7C-0x02BE727C | `GXHDConvert`: pictures in GX's formats become GX2 textures |
 | 0x02BE727C-0x02BE8404 | `GXHDTexture` (which texture stands for which picture), `GXHDPack` (.pack and .gtx files) |
 | 0x02BE8404 on | not looked at in detail; from 0x02BEA000 on the `SSystem` classes |
 
@@ -62,15 +62,62 @@ All words are byte-swapped, all matrices are rows of four floats. The blocks lie
 ## Textures
 - A `GXTexObj` keeps address, size, format and filter. The layer finds the texture by the address (32-byte steps) in a table of 4096.
 - .gtx files come with the game's archives. When one is loaded, its textures are registered for the addresses of the pictures that they replace. Their size can be larger than the one in the `GXTexObj`.
-- Pictures without a .gtx are converted once from GX's format, with their palette. This code is only looked at from outside so far.
+- Pictures without a .gtx are converted once from GX's format, with their palette (next section).
 - Destinations of `GXCopyTex` are buffers that GX2 can draw into. `GXHD_allocImageKey` gives out addresses from 0xC0000000 on that are only names for such pictures: there is no memory behind them.
 - The filter becomes a GX2 sampler when it changes. Textures that move others by whole texels keep a filter of their own.
 
+### What is done to each format
+A picture is written as plain rows of pixels, then GX2 copies it into its own order. Nothing is scaled or compressed.
+
+| GX format | GX2 format | Read as | What happens |
+|---|---|---|---|
+| I4 | R8 | r r r r | a shade 0-15 is multiplied by 17 |
+| I8 | R8 | r r r r | only the order of the pixels |
+| IA4 | R4 G4 | r r r g | only the order of the pixels: low bits are the shade, high bits alpha |
+| IA8 | R8 G8 | r r r g | the two bytes change places: shade first |
+| RGB565 | R5 G6 B5 | as it is | red and blue change places, the 16 bits are stored with the low byte first |
+| RGB5A3 | R8 G8 B8 A8 | as it is | the bits move to the top of each byte and the low bits stay 0: opaque colours end at 248, colours with alpha at 240, alpha itself at 224 |
+| RGBA8 | R8 G8 B8 A8 | as it is | the two halves of a block (alpha and red, green and blue) are put together |
+| CMPR | BC1 | as it is | stays compressed: 8 x 8 blocks are split into 4 x 4, the bytes of both colours are swapped, the four pixels of each row are turned round |
+| C4, C8, C14X2 | the palette's: IA8 as R8 G8 (r r r g), RGB565 as R5 G6 B5, RGB5A3 as R8 G8 B8 A8 | as the palette | every pixel is replaced by its colour, there are no palettes afterwards |
+
+- Alpha of I4 and I8 is the shade itself, as on the GameCube.
+- The missing low bits of RGB5A3 are a loss of the original game: full white comes out slightly darker (248 of 255). A port that fills them would be brighter than the Wii U.
+- Smaller versions of a picture are taken over only when the filter uses them (`GX_NEAR_MIP_NEAR` and up): the number is the highest level of detail + 1, at most as many as the longer side has halvings. Each side stops at 1 pixel, for CMPR at 4.
+- A picture with a palette is converted with the palette that is loaded at that moment. The texture is found by the address of the picture alone, so another palette later does not change it.
+- Z formats and unknown ones are not converted. They, and names without a picture, give a texture of 64 x 64 with grey and blue squares.
+- Buffers for `GXCopyTex` are R8 for I4 and I8, R8 G8 for IA4 and IA8, R5 G6 B5 for RGB565 and R8 G8 B8 A8 for RGB5A3, RGBA8 and CMPR.
+
+## Memory
+- The console's fast memory (32 MB) and the part that belongs to the program in front (40 MB) are each given out in pages of 4 KB, first gap first. The colour and depth buffers are in the fast memory, the two pictures of each screen that are shown in the other.
+- Everything else, also converted textures, comes from the normal heap.
+- Two pictures a screen are used in turn, and a new one is shown at every second refresh: 30 a second. At most one finished picture waits.
+- When the HOME menu comes to the front, the layer waits for the drawing to end and remembers the time. `GXHD_getTime` is the clock without these pauses.
+
 ## Models
 Display lists are not run at each draw. The first time, `GXHD_getShape` turns one into a buffer of triangles with float vertices and keeps it by the address of the list (4096 places). It is made again when the arrays are other ones. Shapes that come finished with a .gtx file (`GMX2`) are registered like the textures.
+
+### Many models at once
+When a material's shape comes from several models (`J3DMatPacket::draw` with more than one shape packet), its models only differ in colours and fog (`mDiffFlag` 0x11000084) and the shape has no matrix of its own per vertex, all are drawn with one call. Each instance has in this order, in big-endian memory that lives for one frame:
+
+| Flag | Bytes | What |
+|---|---|---|
+| 0x01 | 0x30 | position matrix (always) |
+| 0x02 | 4 | ambient colour, if the first channel is lit and does not take it from the vertices |
+| 0x04, 0x08, 0x10, 0x20 | 8 each | TEV registers PREV, 0, 1, 2, four 16-bit numbers; only those that a stage reads |
+| 0x40 | 0x14 | fog: colour, then three numbers for the formula and an unused one (always) |
+
+A second lit channel makes this impossible: then the models are drawn one after the other. Everything else (textures, constant colours) comes from the first model.
+
+Models that the processor bends get their positions (and normals) in a new buffer for each frame, `J3DDeformData::makeMeshVtx`.
 
 ## Screens
 - The television's picture is 1920 x 1080 with depth, the GamePad's 854 x 480 without depth.
 - Places and sizes in GX calls are for 640 x 456 and are scaled, unless option 0 is set.
 - `GXHD_copyDepth` makes the depth a texture. Three copies are used in turn, so that the processor can read an old one without waiting.
 - Two frames of memory (10 MB each) are used in turn for vertices and uniform blocks.
+
+## Files on the disc
+`src/RVL_Wrap/dvd/DVDRegister.cpp` (the other DVD calls, 0x02BD2CC8 and 0x02BD31EC-0x02BD4E10, are not written yet).
+- The GameCube's DVD calls run on the console's file system, below `/vol/content`. Paths are looked up in a register of 16384 places (large and small letters are the same), filled from lists that come with the game: one with path and size of every file, one with packed size, size and path of the compressed files, one with the files that stay in memory.
+- Compressed files are zlib or gzip. They can only be read from their start.

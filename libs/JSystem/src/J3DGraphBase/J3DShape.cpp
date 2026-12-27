@@ -35,7 +35,7 @@ void J3DShape::initialize() {
     mHasPNMTXIdx = false;
     mMesh = NULL;
     mMeshVtx = NULL;
-    mMeshVtxCount = NULL;
+    mMeshVtxStride = NULL;
 }
 
 void J3DShape::addTexMtxIndexInDL(GXAttr attr, u32 valueBase) {
