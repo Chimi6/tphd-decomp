@@ -5555,7 +5555,6 @@ address,file,name
 02B89544,,_ZN10JKRArchiveC2Ev
 02BE8300,,GXHD_isImageKey
 02BDFA7C,,GXHD_removeShape
-02C57408,,MEMFreeToDefaultHeap
 02B962E0,,_ZN7JKRHeap10copyMemoryEPvS0_m
 02B8A134,,_ZN10JKRArchive9removeGtxEPNS_12SDIFileEntryE
 10198A98,libs/JSystem/src/JKernel/JKRDvdRipper.cpp,_ZL6szpBuf
@@ -7095,3 +7094,6 @@ address,file,name
 0290A3E8,,_ZN14dComIfG_play_c8itemInitEv
 028D7154,,_ZN14dBrightCheck_c4drawEv
 029378B4,,_ZN14dFile_select_cC1EP10JKRArchive
+02AB5268,,_ZN12diff_model_cC2Ev
+02AB45E4,,_ZN12diff_model_c4initEv
+02AB4930,,_ZN15dSmplMdl_draw_cC2Ev

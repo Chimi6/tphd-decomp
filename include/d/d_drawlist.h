@@ -64,7 +64,10 @@ public:
     J2DScreen* getScreen() { return &mScreen; }
 
     void setPos(u64 param_1, f32 param_2, f32 param_3) {
-        
+        J2DPane* pane = getPane(param_1);
+        if (pane != NULL) {
+            pane->translate(param_2, param_3);
+        }
     }
 
     void setBlackColor(u64 i_tag, JUtility::TColor i_color);

@@ -70,7 +70,10 @@ void dComIfG_play_c::itemInit() {
     dMeter2Info_Initialize();
 
     JKRExpHeap* heap = mItemInfo.mExpHeap2D;
-    memset(&mItemInfo.mMsgObjectClass, 0, 300);
+    // HD: the language and the region stay too
+    u8 language = mItemInfo.mLanguage;
+    u32 region = mItemInfo.mRegion;
+    memset(&mItemInfo, 0, 0x138);
     mItemInfo.mExpHeap2D = heap;
     mItemInfo.mOxygen = 600;
     mItemInfo.mNowOxygen = 600;
@@ -84,6 +87,8 @@ void dComIfG_play_c::itemInit() {
     mItemInfo.field_0x4f4c = 7;
 
     mItemInfo.mNowVibration = dComIfGs_getOptVibration();
+    mItemInfo.mRegion = region;
+    mItemInfo.mLanguage = language;
 #if DEBUG
     g_mwHIO.init();
     g_mwHIO.setArrowFlag(true);
