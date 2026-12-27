@@ -4322,9 +4322,9 @@ address,file,name
 02186A94,src/d/actor/d_a_b_yo.cpp,_ZN8daB_YO_c10CreateHeapEv
 021B2A50,src/d/actor/d_a_crod.cpp,_ZN8daCrod_c6createEv
 021BD870,src/d/actor/d_a_demo00.cpp,_ZN10daDemo00_c7executeEv
-021CBC6C,src/d/actor/d_a_door_boss.cpp,_ZN9daBdoor_c10CreateHeapEv
-021D1A50,src/d/actor/d_a_door_dbdoor00.cpp,_ZN12daDbDoor00_c10CreateHeapEv
-021D2A28,src/d/actor/d_a_door_knob00.cpp,_ZN10daKnob20_c10CreateHeapEv
+021CBC6C,src/d/actor/d_a_door_boss.cpp,_ZL15CheckCreateHeapP10fopAc_ac_c
+021D1A50,src/d/actor/d_a_door_dbdoor00.cpp,_ZL15CheckCreateHeapP10fopAc_ac_c
+021D2A28,src/d/actor/d_a_door_knob00.cpp,_ZL15CheckCreateHeapP10fopAc_ac_c
 0229B25C,src/d/actor/d_a_e_kr.cpp,_GLOBAL__sub_I_d_a_e_kr.cpp
 022DDC48,src/d/actor/d_a_e_ph.cpp,_ZN8daE_PH_c6createEv
 023F1290,src/d/actor/d_a_e_yr.cpp,_GLOBAL__sub_I_d_a_e_yr.cpp
@@ -4386,8 +4386,8 @@ address,file,name
 027D4454,,_ZN12daObjStair_c9create1stEv
 027E5A00,src/d/actor/d_a_obj_picture.cpp,_ZL25daObjPicture_c_createHeapP10fopAc_ac_c
 027E5A04,,_ZN14daObjPicture_c10createHeapEv
-0282AE74,src/d/actor/d_a_obj_swBallB.cpp,_ZN14daObjSwBallB_c10CreateHeapEv
-0282C1DC,src/d/actor/d_a_obj_swBallC.cpp,_ZN14daObjSwBallC_c10CreateHeapEv
+0282AE74,src/d/actor/d_a_obj_swBallB.cpp,_ZL15CheckCreateHeapP10fopAc_ac_c
+0282C1DC,src/d/actor/d_a_obj_swBallC.cpp,_ZL15CheckCreateHeapP10fopAc_ac_c
 02836858,src/d/actor/d_a_obj_swpush.cpp,_ZN11daObjSwpush5Act_c11Mthd_CreateEv
 028381A0,src/d/actor/d_a_obj_swpush2.cpp,_ZN12daObjSwpush25Act_c11Mthd_CreateEv
 028381A4,src/d/actor/d_a_obj_swpush2.cpp,_ZN12daObjSwpush25Act_c11Mthd_DeleteEv
@@ -4406,7 +4406,7 @@ address,file,name
 028A94B0,src/d/actor/d_a_tag_myna_light.cpp,_ZN17daTag_MynaLight_c7ExecuteEv
 028ACD68,src/d/actor/d_a_tag_shop_item.cpp,_ZN16daTag_ShopItem_c6createEv
 028ACFBC,src/d/actor/d_a_tag_shop_item.cpp,_ZN16daTag_ShopItem_c7ExecuteEv
-028AF244,src/d/actor/d_a_tag_statue_evt.cpp,_ZN13daTagStatue_c10CreateHeapEv
+028AF244,src/d/actor/d_a_tag_statue_evt.cpp,_ZL15CheckCreateHeapP10fopAc_ac_c
 02A92BAC,src/d/d_ovlp_fade3.cpp,_ZL13dOvlpFd3_DrawP10dOvlpFd3_c
 02B9E298,libs/JSystem/src/JUtility/JUTDirectPrint.cpp,_ZN14JUTDirectPrint5startEv
 020D4430,src/d/actor/d_a_alldie.cpp,_ZN10daAlldie_c6createEv
@@ -4450,7 +4450,7 @@ address,file,name
 027FEFC4,src/d/actor/d_a_obj_scannon.cpp,_ZN11daSCannon_c10createHeapEv
 02806688,src/d/actor/d_a_obj_sekizoa.cpp,_ZN15daObj_Sekizoa_c6createEv
 0281E648,src/d/actor/d_a_obj_stick.cpp,_ZN13daObj_Stick_c6createEv
-02829C78,src/d/actor/d_a_obj_swBallA.cpp,_ZN14daObjSwBallA_c10CreateHeapEv
+02829C78,src/d/actor/d_a_obj_swBallA.cpp,_ZL15CheckCreateHeapP10fopAc_ac_c
 0282A290,src/d/actor/d_a_obj_swBallA.cpp,_ZN14daObjSwBallA_c6createEv
 028375B0,src/d/actor/d_a_obj_swpush2.cpp,_ZN12daObjSwpush25Act_c12Mthd_ExecuteEv
 0286F8BC,src/d/actor/d_a_obj_wind_stone.cpp,_ZL18daWindStone_DeleteP13daWindStone_c
@@ -16081,3 +16081,10 @@ address,file,name
 10163F44,,_ZN8daYkgr_c10m_aim_rateE
 10119E58,,_ZN13daPasserMng_c9mGroupTblE
 027C4854,src/d/actor/d_a_obj_mato.cpp,_ZN11daObjMATO_c10CreateHeapEv
+021CBAA4,src/d/actor/d_a_door_boss.cpp,_ZN9daBdoor_c10CreateHeapEv
+021D18AC,src/d/actor/d_a_door_dbdoor00.cpp,_ZN12daDbDoor00_c10CreateHeapEv
+021D2820,src/d/actor/d_a_door_knob00.cpp,_ZN10daKnob20_c10CreateHeapEv
+02829B34,src/d/actor/d_a_obj_swBallA.cpp,_ZN14daObjSwBallA_c10CreateHeapEv
+0282AD30,src/d/actor/d_a_obj_swBallB.cpp,_ZN14daObjSwBallB_c10CreateHeapEv
+0282C098,src/d/actor/d_a_obj_swBallC.cpp,_ZN14daObjSwBallC_c10CreateHeapEv
+028AF09C,src/d/actor/d_a_tag_statue_evt.cpp,_ZN13daTagStatue_c10CreateHeapEv
