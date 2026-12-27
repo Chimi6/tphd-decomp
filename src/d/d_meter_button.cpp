@@ -6,6 +6,7 @@
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/d_meter_button.h"
+#include "d/d_timer.h"
 #include "d/d_map_gx.h"
 #include "JSystem/J2DGraph/J2DGrafContext.h"
 #include "d/actor/d_a_player.h"
@@ -1661,8 +1662,14 @@ void dMeterButton_c::updateButton() {
         set_parent_pos = true;
     }
 
-    if (mMeterSubContent != dMeter2Info_getMeterClass()->getSubContents()) {
-        mMeterSubContent = dMeter2Info_getMeterClass()->getSubContents();
+    // HD: a floating message counts as a content of its own
+    u8 sub_content = 3;
+    if (!dMeter2Info_isFloatingMessageVisible()) {
+        sub_content = dMeter2Info_getMeterClass()->getSubContents();
+    }
+
+    if (mMeterSubContent != sub_content) {
+        mMeterSubContent = sub_content;
         if (mMeterSubContent == 1) {
             parent_y_offset = -25.0f;
         } else {
@@ -1672,23 +1679,14 @@ void dMeterButton_c::updateButton() {
         set_parent_offset = true;
     }
 
-    if (strcmp(dComIfGp_getStartStageName(), "F_SP00") == 0 &&
-        (dComIfG_play_c::getLayerNo(0) == 4 || dComIfG_play_c::getLayerNo(0) == 5))
-    {
+    // HD: every timer moves the buttons, not only those of certain stages
+    if (dTimer_isVisible()) {
         parent_y_offset = -25.0f;
         set_parent_offset = true;
     }
-    #if !DEBUG
-    else if (strcmp(dComIfGp_getStartStageName(), "R_SP161") == 0 &&
-               dComIfGs_isOneZoneSwitch(14, -1))
-    {
-        parent_y_offset = -25.0f;
-        set_parent_offset = true;
-    }
-    #endif
 
     if (dMeter2Info_getMeterClass()->getSubContents() == 4) {
-        parent_scale_factor = 0.8f;
+        parent_scale_factor = 0.9f;
     }
 
     if (dComIfGp_getSButtonStatus() == 0x43 || dComIfGp_getSButtonStatus() == 0x4D) {
@@ -1966,11 +1964,6 @@ void dMeterButton_c::updateButton() {
         mButtonBinPosX = g_drawHIO.mEmpButton.mBottleIconPosX;
         mButtonBinPosY = g_drawHIO.mEmpButton.mBottleIconPosY;
         paneTrans(mpButtonBin, field_0x330[BUTTON_BIN_e] + (mButtonXPosX + mButtonTransX[BUTTON_BIN_e]), mButtonBinPosY, 0xFF);
-    }
-
-    if (mButtonBinScale != g_drawHIO.mEmpButton.mBottleIconScale) {
-        mButtonBinScale = g_drawHIO.mEmpButton.mBottleIconScale;
-        mpButtonBin->scale(mButtonBinScale, mButtonBinScale);
     }
 
     if (mpViewChange != NULL) {
