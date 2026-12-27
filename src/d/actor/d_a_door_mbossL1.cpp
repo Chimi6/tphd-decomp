@@ -972,6 +972,7 @@ int daMBdoorL1_c::openProc() {
     if (type == DOOR_TYPE_0) {
         if (mBckAnms[0]->getFrame() == 17.0f) {
             dComIfGp_getVibration().StartShock(4, 15, cXyz(0.0f, 1.0f, 0.0f));
+            type = getDoorType();
         }
     } else {
         if (type == DOOR_TYPE_1 && mBckAnms[0]->getFrame() == 17.0f) {
@@ -980,11 +981,11 @@ int daMBdoorL1_c::openProc() {
             case 4:
             case 6:
                 dComIfGp_getVibration().StartShock(4, 15, cXyz(0.0f, 1.0f, 0.0f));
+                type = getDoorType();
                 break;
             }
         }
     }
-    type = getDoorType();
     if (type == DOOR_TYPE_0) {
         if (mBckAnms[0]->getFrame() == 18.0f) {
             mDoAud_seStart(Z2SE_OBJ_WOOD_DOOR_ROLLOPEN, &current.pos, 0,
