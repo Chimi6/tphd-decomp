@@ -2,6 +2,7 @@
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/d_menu_save.h"
+#include "d/d_los_record.h"
 #include "JSystem/JKernel/JKRExpHeap.h"
 #include "JSystem/JKernel/JKRMemArchive.h"
 #include <cstdio>
@@ -473,7 +474,7 @@ void dMenu_save_c::screenSet() {
     mpAmiibo = new dFile_amiibo_c(mpArchive);
     mpAmiibo->setBasePane(mAmiiboPane);
     mpReport = new dLos_record_c(mpArchive, 0);
-    mpReport->mBasePane = mReportPane;
+    mpReport->setBasePane(mReportPane);
     mpReport->mpAmiibo = mpAmiibo;
     mpDialog = new dHdDialog_c(2, 4, -77.5f, 433.5f);
 
@@ -3343,6 +3344,42 @@ void dMenu_save_c::amiiboOpen() {
     }
 }
 
+void dMenu_save_c::amiiboSelect() {
+    bool isBack = dMw_B_TRIGGER();
+    bool isSelected = errYesNoSelect(1, 0);
+
+    if (isSelected && mYesNoCursor == CURSOR_YES) {
+        yesnoMenuMoveAnmInitSet(2099, 2089, 0);
+        amiiboMoveAnmInitSet(4010, 4000);
+        mMenuProc = PROC_AMIIBO_LOAD;
+    } else if ((isSelected && mYesNoCursor == CURSOR_NO) || isBack) {
+        if (isBack) {
+            mDoAud_seStart(Z2SE_SY_CURSOR_CANCEL, NULL, 0, 0);
+        }
+        yesnoMenuMoveAnmInitSet(2099, 2089, 0);
+        amiiboMoveAnmInitSet(4010, 4000);
+        mMenuProc = PROC_AMIIBO_CLOSE;
+    }
+}
+
+void dMenu_save_c::amiiboLoad() {
+    bool yesnoAnmComplete = yesnoMenuMoveAnm();
+    bool amiiboAnmComplete = amiiboMoveAnm();
+
+    if (yesnoAnmComplete == true && amiiboAnmComplete == true) {
+        char message[64];
+        fopMsgM_messageGet(message, 7);
+        ((J2DTextBox*)mpNoYesTxt[1]->getPanePtr())->setString(message);
+        fopMsgM_messageGet(message, 8);
+        ((J2DTextBox*)mpNoYesTxt[0]->getPanePtr())->setString(message);
+
+        mMenuProc = PROC_MEMCARD_CHECK;
+        if (mIsPopHeader) {
+            mAmiiboTitlePane->hide();
+        }
+    }
+}
+
 void dMenu_save_c::reportOpen() {
     bool headerTxtChanged = headerTxtChangeAnm();
     bool amiiboAnmComplete = amiiboMoveAnm();
@@ -3350,6 +3387,56 @@ void dMenu_save_c::reportOpen() {
 
     if (headerTxtChanged == true && amiiboAnmComplete == true && reportAnmComplete == true) {
         mMenuProc = PROC_REPORT_WAIT;
+    }
+}
+
+void dMenu_save_c::reportWait() {
+    mpReport->move();
+
+    if (mpReport->mMode == dLos_record_c::MODE_END) {
+        acceptTxtSet(0x40C);
+
+        // the new record takes the place of the old one
+        dSv_losRecord_c& record = g_dComIfG_gameInfo.info.getSavedata().getTagUse().mLosRecord;
+        dHdTrial_c* trial = dComIfG_getHdTrial();
+        record.mTime = dComIfG_getTimerNowTimeMs();
+        record.mDamage = trial->mDamage;
+        record.mFloor = dHdLos_getFloor(dComIfGs_getRestartRoomNo());
+        record.mLife = dComIfGs_getLife();
+        record.mMaxLife = dComIfGs_getMaxLife();
+        record.mCombo = trial->mWolfLockHitNum;
+        for (int i = 0; i < 3; i++) {
+            record.mFigureNum[i] = dLos_record_c::getFigureNum(i);
+        }
+
+        if (mpReport->isNewRecord()) {
+            yesnoMenuMoveAnmInitSet(2089, 2099, 0);
+            mpReport->setMessage(0x4ED);
+            mMenuProc = PROC_REPORT_CURSOR_SHOW;
+        } else {
+            mpReport->showCloseButton();
+            mMenuProc = PROC_REPORT_SELECT;
+        }
+    }
+}
+
+void dMenu_save_c::reportSelect() {
+    bool isAccept = dMw_A_TRIGGER();
+    bool isBack = dMw_B_TRIGGER();
+
+    CPaneMgr pane(mpReport->getCloseButton(), 0, NULL);
+    Vec pos = pane.getGlobalVtxCenter(true, 0);
+    mSelIcon->setAlphaRate(1.0f);
+    mSelIcon->setPos(pos.x - 1.5f, pos.y - 1.5f, mpReport->getCloseButton(), true);
+    mSelIcon->setParam(0.82f, 0.7f, 0.03f, 0.7f, 0.7f);
+
+    if (isAccept || isBack) {
+        if (dMeter2Info_getMenuWindowClass()->isSaveRequest()) {
+            dataWrite();
+        }
+        mDoAud_seStart(Z2SE_SY_CONTINUE_OK, NULL, 0, 0);
+        dComIfGs_gameStart();
+        mMenuProc = PROC_SAVE_WAIT;
     }
 }
 
@@ -3368,6 +3455,26 @@ void dMenu_save_c::reportCursorShow() {
     if (yesnoMenuMoveAnm() == true) {
         yesnoCursorShow();
         mMenuProc = PROC_REPORT_QUESTION;
+    }
+}
+
+void dMenu_save_c::reportQuestion() {
+    if (errYesNoSelect(0, 1)) {
+        if (!dMeter2Info_getMenuWindowClass()->isSaveRequest()) {
+            mEndStatus = 1;
+            mSaveStatus = 3;
+            mMenuProc = PROC_SAVE_WAIT;
+        } else if (mYesNoCursor == CURSOR_NO) {
+            mDoAud_seStart(Z2SE_SY_CURSOR_CANCEL, NULL, 0, 0);
+            yesnoMenuMoveAnmInitSet(2099, 2089, 0);
+            mpReport->clearMessage();
+            mMenuProc = PROC_REPORT_CANCEL;
+        } else {
+            mDoAud_seStart(Z2SE_SY_CURSOR_OK, NULL, 0, 0);
+            yesnoMenuMoveAnmInitSet(2099, 2089, 0);
+            mpReport->clearMessage();
+            mMenuProc = PROC_REPORT_SEND;
+        }
     }
 }
 
@@ -3451,10 +3558,10 @@ static int l_reportCallback(dHdDialog_c* i_dialog, void* i_save) {
 
 void dMenu_save_c::reportSend() {
     if (yesnoMenuMoveAnm() == true) {
-        const u8* record = g_dComIfG_gameInfo.info.getSavedata().getTagUse().field_0x140;
-        dHdNfp_getQuickStart()->mLevel = record[6];
-        dHdNfp_getQuickStart()->mLife = record[7];
-        dHdNfp_getQuickStart()->mMaxLife = record[12];
+        const dSv_losRecord_c& record = g_dComIfG_gameInfo.info.getSavedata().getTagUse().mLosRecord;
+        dHdNfp_getQuickStart()->mLevel = record.mFloor;
+        dHdNfp_getQuickStart()->mLife = record.mLife;
+        dHdNfp_getQuickStart()->mMaxLife = record.mMaxLife;
         mpDialog->setType(5);
         mpDialog->setCallback(l_reportCallback, this);
         mpDialog->setWriteData(dHdNfp_WRITE_RECORD_e, dHdFigure_getTagId());
@@ -3470,6 +3577,25 @@ void dMenu_save_c::reportCursorShow2() {
     if (yesnoMenuMoveAnm() == true) {
         yesnoCursorShow();
         mMenuProc = PROC_REPORT_QUESTION2;
+    }
+}
+
+void dMenu_save_c::reportQuestion2() {
+    bool isBack = dMw_B_TRIGGER();
+    bool isSelected = errYesNoSelect(0, 1);
+
+    if (isBack || (isSelected && mYesNoCursor == CURSOR_NO)) {
+        mDoAud_seStart(Z2SE_SY_CURSOR_CANCEL, NULL, 0, 0);
+        yesnoMenuMoveAnmInitSet(2099, 2089, 0);
+        mpReport->clearMessage();
+        backTxtSet(0);
+        mMenuProc = PROC_REPORT_ACCEPT;
+    } else if (isSelected) {
+        mDoAud_seStart(Z2SE_SY_CURSOR_OK, NULL, 0, 0);
+        mWaitTimer = 0;
+        dataWrite();
+        mMenuProc = PROC_SAVE_WAIT;
+        dComIfGs_gameStart();
     }
 }
 

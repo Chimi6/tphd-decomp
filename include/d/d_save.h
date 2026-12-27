@@ -933,6 +933,18 @@ struct dSv_tagId_s {
 };  // Size: 0xB
 
 /* HD: new. Which figures were used today */
+// HD: new, what the player reached in the Cave of Shadows. dLos_record_c shows it, and the figure keeps a part of it
+struct dSv_losRecord_c {
+    /* 0x0 */ int mTime;  // in milliseconds
+    /* 0x4 */ s16 mDamage;  // in quarters of a heart
+    /* 0x6 */ s8 mFloor;
+    /* 0x7 */ s8 mLife;  // no record yet while it is 0
+    /* 0x8 */ s8 mCombo;  // the most enemies that one attack of the wolf has hit
+    /* 0x9 */ s8 mFigureNum[3];  // how often each kind of figure helped
+    /* 0xC */ s8 mMaxLife;
+    /* 0xD */ u8 field_0xd[3];
+};  // Size: 0x10
+
 class dSv_tagUse_c {
 public:
     enum { ENTRY_MAX = 10 };
@@ -947,7 +959,8 @@ public:
     };  // Size: 0x20
 
     /* 0x000 */ entry_s mEntry[ENTRY_MAX];
-    /* 0x140 */ u8 field_0x140[0x20];
+    /* 0x140 */ dSv_losRecord_c mLosRecord;
+    /* 0x150 */ u8 field_0x150[0x10];
     /* 0x160 */ u8 mExplained[3];  // which of the messages about them were shown
     /* 0x163 */ u8 field_0x163[5];
 };  // Size: 0x168

@@ -39,7 +39,7 @@ public:
     // the names of these are ours
     void setHeart(int i_life, int i_maxLife);
     void setLevel(int i_level);
-    bool moveLife(int i_life, int i_maxLife, bool i_isForce);
+    bool moveLife(int i_life, int i_maxLife, BOOL i_isForce);
     void setLifeDiff(int i_diff);
     void setNewRecord(bool i_isNew);
     void showHomeMark(bool i_isShow);
