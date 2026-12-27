@@ -14,6 +14,7 @@
 #include "d/d_demo.h"
 #include "d/d_meter2_info.h"
 #include "m_Do/m_Do_controller_pad.h"
+#include "m_Re/m_Re_controller_pad.h"
 #include "SSystem/SComponent/c_math.h"
 #include "Z2AudioLib/Z2Instances.h"
 #include "JSystem/JAudio2/JAUSectionHeap.h"
@@ -2013,7 +2014,7 @@ int daHorse_c::setSpeedAndAngle() {
 
     // HD: with L held the horse can be steered while Link aims, except with the boomerang
     if (player->checkHorseSubjectivity() &&
-        (!dComIfG_getHoldL(PAD_1) || dComIfGp_checkPlayerStatus0(0, 0x2000) || player->mEquipItem == dItemNo_BOOMERANG_e))
+        (!mReCPd::getHoldZ1(PAD_1) || dComIfGp_checkPlayerStatus0(0, 0x2000) || player->mEquipItem == dItemNo_BOOMERANG_e))
     {
         if (speedF < 0.0f) {
             var_r28 = checkHorseNoMove(FALSE);
