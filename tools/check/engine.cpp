@@ -598,6 +598,20 @@ void check(const Fn& fn, int runs, bool verbose) {
                     if (op == 31 && (i >> 1 & 0x3FF) == 444 && A == reg && D == (int)(i >> 11 & 31)) { reg = D; continue; }
                     if (op == 18 && reg < 13) return false; if ((op < 32 && op != 18 && op != 16 && op != 11 && op != 10 && (D == reg || A == reg)) || (op >= 32 && op < 36 && D == reg) || (op >= 40 && op < 44 && D == reg) || op == 46) return false; }
                 return false; };
+            // the registers an instruction changes; those it uses as an address
+            auto changes = [](u32 i) -> u32 { int op = i >> 26, D = i >> 21 & 31, A = i >> 16 & 31; const u32 d = 1u << D, a = 1u << A;
+                if ((op == 18 || op == 16 || op == 19) && i & 1) return 0x1FF9; if (op == 7 || op == 8 || (op >= 12 && op < 16) || (op >= 32 && op < 36) || (op >= 40 && op < 44)) return d;
+                if (op >= 20 && op < 30) return a; if (op == 46) return ~0u << D; if (op == 31) { int x = i >> 1 & 0x3FF; return x == 0 || x == 32 ? 0 : x == 444 ? a : a | d; } return 0; };
+            auto address = [](u32 i) -> u32 { int op = i >> 26, A = i >> 16 & 31; return ((op >= 32 && op < 58) || op == 60 || op == 61) && A ? 1u << A : 0; };
+            vector<u32> known; bool table = false;  // before each instruction: the registers that were used as an address on every way there, and not changed since
+            auto sure = [&](u32 p, int reg) {
+                if (known.empty()) { const u32 k = n / 4; known.assign(k, ~0u); known[0] = 0; vector<bool> led(k); led[0] = true;
+                    for (int first = 1, more = 1; more; first = 0) { more = 0; for (u32 j = 0; j < k; j++) { const u32 at = lo + 4 * j, i = m.fetch(at); const int op = i >> 26; table |= (i & 0xFC0007FF) == 0x4C000420;
+                            u32 out = known[j] | address(i); const int D = i >> 21 & 31, A = i >> 16 & 31; const bool copy = (op == 31 && (i >> 1 & 0x3FF) == 444 && D == (int)(i >> 11 & 31) && out >> D & 1) || (op == 14 && A && (int16_t)i >= 0 && out >> A & 1); out &= ~changes(i); if (copy) out |= 1u << (op == 14 ? D : A);
+                            auto to = [&](u32 x) { if (x < lo || x >= lo + n) return; u32& y = known[(x - lo) / 4]; led[(x - lo) / 4] = true; if (y & ~out) { y &= out; more = 1; } };
+                            if (op == 18 && !(i & 1)) { to(at + ((s32)(i << 6) >> 6 & ~3)); continue; } if (op == 16 && !(i & 1)) to(at + (int16_t)(i & 0xFFFC)); if (op == 19 && !(i & 1) && (i >> 21 & 20) == 20 && ((i >> 1 & 0x3FF) == 16 || (i >> 1 & 0x3FF) == 528)) continue; to(at + 4); }
+                        if (first) for (u32 j = 0; j < k; j++) if (!led[j] && known[j]) known[j] = 0, more = 1; } }
+                return !table && (known[(p - lo) / 4] >> reg & 1); };
             auto differs = [&](u32 p, int reg) {  // is the register at p equal to another one that is not zero?
                 int other = -1; for (int k = 0; k < 14 && p > lo && !joins.count(p); k++) { p -= 4; u32 i = m.fetch(p), next = m.fetch(p + 4) & 0xFFFF0000; int op = i >> 26, D = i >> 21 & 31, A = i >> 16 & 31, B = i >> 11 & 31;
                     if (other < 0 && op == 31 && (i & 0x7FE) == 64 && D == 0 && next == 0x40820000 && (A == reg || B == reg)) { other = A == reg ? B : A; continue; }
@@ -614,11 +628,16 @@ void check(const Fn& fn, int runs, bool verbose) {
                 // "if (x > 32767)" for a halfword
                 if (p >= lo + 12 && s.count(p - 4) && (i & 0xFC1FFFFF) == 0x38007FFF && (m.fetch(p - 4) & 0xFFFF0000) == 0x40810000) { bool half = false; for (int k = 2; k < 4; k++) half |= (m.fetch(p - 4 * k) & 0xFFE0FFFF) == 0x2C007FFF; if (half) { c++; continue; } }
                 // a null test of what was used as an address before, or of what equals something that is not zero
-                if (p >= lo + 12 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x40820000) { bool dead = false; for (u32 q = p - 8; q > p - 20 && q >= lo; q -= 4) { u32 x = m.fetch(q); if (x >> 26 == 16) break; if ((x & 0xFFE0FFFF) == 0x2C000000) { dead = used(q, x >> 16 & 31) || differs(q, x >> 16 & 31); break; } if ((x & 0xFC0007FF) == 0x7C000379 && (x >> 21 & 31) == (x >> 11 & 31)) { dead = used(q, x >> 21 & 31); break; } }
+                if (p >= lo + 12 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x40820000) { bool dead = false; for (u32 q = p - 8; q > p - 20 && q >= lo; q -= 4) { u32 x = m.fetch(q); if (x >> 26 == 16) break; if ((x & 0xFFE0FFFF) == 0x2C000000 || (x & 0xFFE0FFFF) == 0x28000000) { dead = used(q, x >> 16 & 31) || sure(q, x >> 16 & 31) || differs(q, x >> 16 & 31); break; } if ((x & 0xFC0007FF) == 0x7C000379 && (x >> 21 & 31) == (x >> 11 & 31)) { dead = used(q, x >> 21 & 31) || sure(q, x >> 21 & 31); break; } }
                     if (dead) { p = block(p) - 4; continue; } }
                 // two texts whose words differ but whose letters are equal: not when the constant one fills its last word
                 if (p >= lo + 60 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x40820000 && (m.fetch(p - 8) & 0xFFE0FFFF) == 0x2C000000 && (m.fetch(p - 12) & 0xFC0007FF) == 0x7C000050) { bool whole = false; for (int k = 20; k < 40; k++) whole |= Machine::whole_words.count(p - 4 * k) > 0;
                     if (whole) { while (p < lo + n && !s.count(p)) { c++; p += 4; } p -= 4; continue; } }
+                // the same where only one "jump if zero" leads here
+                if (p > lo && (m.fetch(p - 4) & 0xFC000003) == 0x48000000) { u32 from = 0; int ways = 0; for (u32 q = lo; q < lo + n; q += 4) { u32 x = m.fetch(q); if ((x >> 26 == 16 && !(x & 3) && q + (int16_t)x == p) || (x >> 26 == 18 && !(x & 3) && q + ((s32)(x << 6) >> 6) == p)) { ways++; from = q; } }
+                    if (ways == 1 && s.count(from) && (m.fetch(from) & 0xFFFF0000) == 0x41820000) { bool dead = false; for (u32 q = from - 4; q >= lo && q + 20 > from; q -= 4) { u32 x = m.fetch(q); if (x >> 26 == 16 || x >> 26 == 18) break; if ((x & 0xFFE0FFFF) != 0x2C000000 && (x & 0xFFE0FFFF) != 0x28000000) continue;
+                            const u32 reg = x >> 16 & 31; u32 kept = 0; for (u32 y = q; y < from; y += 4) kept |= changes(m.fetch(y)); dead = used(q, reg) || sure(q, reg) || (sure(from, reg) && !(kept >> reg & 1)); bool letters = false; for (int k = 1; k < 8 && !dead; k++) letters |= q >= lo + 4 * k && (m.fetch(q - 4 * k) & 0xFC0007FE) == 0x7C000050 && (m.fetch(q - 4 * k) >> 21 & 31) == reg; if (letters) for (int k = 20; k < 46; k++) dead |= Machine::whole_words.count(from - 4 * k) > 0; break; }
+                        if (dead) { p = block(p) - 4; continue; } } }
                 // the end of a destructor, "if (flags & 1) delete this", belongs to the deleting one
                 if (p >= lo + 12 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x41820000 && (fn.name.ends_with("D1Ev") || fn.name.ends_with("D2Ev"))) { bool flag = false; for (int k = 2; k < 5; k++) { u32 x = m.fetch(p - 4 * k); flag |= x >> 26 == 21 && (x & 0xFFFF) == 0x07FF; }
                     u32 q = p; while (q < p + 12 && q < lo + n && !s.count(q) && (m.fetch(q) & 0xFC000003) != 0x48000001) q += 4;
