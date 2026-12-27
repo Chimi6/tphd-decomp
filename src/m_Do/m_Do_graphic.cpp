@@ -7,6 +7,7 @@
 
 #include "JSystem/J2DGraph/J2DOrthoGraph.h"
 #include "JSystem/J2DGraph/J2DPrint.h"
+#include "JSystem/J3DGraphBase/J3DDrawBuffer.h"
 #include "JSystem/JAWExtSystem/JAWExtSystem.h"
 #include "JSystem/JFramework/JFWSystem.h"
 #include "JSystem/JParticle/JPADrawInfo.h"
@@ -26,6 +27,10 @@
 #include "f_op/f_op_camera_mng.h"
 #include "m_Do/m_Do_controller_pad.h"
 #include "m_Do/m_Do_graphic.h"
+#include "m_Do/m_Do_hd_system.h"
+#include "m_Do/m_Do_gx2.h"
+#include "d/d_map_gx.h"
+#include "d/d_hd_screen.h"
 #include "m_Do/m_Do_machine.h"
 #include "m_Do/m_Do_main.h"
 #include "d/d_debug_viewer.h"
@@ -281,42 +286,163 @@ u8 mDoGph_gInf_c::mFade;
 
 bool mDoGph_gInf_c::mAutoForcus;
 
+// HD: the pictures that blooms and blurs are made in: half as large as the screen
+#define HALF_BUFFER_WIDTH 480
+#define HALF_BUFFER_HEIGHT 270
+static void* l_halfBufferKey[2];
+static GXTexObj l_halfBufferObj[2];
+
+// HD: particles and other see-through things are drawn into a buffer of their own, half as wide and half
+// as high as the television's picture, and then laid over it
+#define EFFECT_BUFFER_WIDTH 960
+#define EFFECT_BUFFER_HEIGHT 540
+static GX2Texture l_effectTexture;
+static GX2ColorBuffer l_effectColorBuffer;
+static GX2DepthBuffer l_effectDepthBuffer;
+static GX2Sampler l_pointSampler;
+static GX2Sampler l_linearSampler;
+// how many draws there had been when the effects began
+static int l_effectDrawCount;
+// whether the depth of this frame has been copied
+static u8 l_isDepthCopied;
+// whether the buffer still has the effects that have been laid over the picture
+static u8 l_isEffectBufferUsed;
+
+static void initColorBuffer(GX2ColorBuffer* i_buffer, u32 i_width, u32 i_height, u32 i_format, u32 i_aa) {
+    i_buffer->surface.dim = GX2_SURFACE_DIM_TEXTURE_2D;
+    i_buffer->surface.width = i_width;
+    i_buffer->surface.height = i_height;
+    i_buffer->surface.depth = 1;
+    i_buffer->surface.mipLevels = 1;
+    i_buffer->surface.format = i_format;
+    i_buffer->surface.aa = i_aa;
+    i_buffer->surface.mipmaps = NULL;
+    i_buffer->surface.tileMode = GX2_TILE_MODE_DEFAULT;
+    i_buffer->surface.swizzle = 0;
+    i_buffer->viewMip = 0;
+    i_buffer->viewFirstSlice = 0;
+    i_buffer->viewNumSlices = 1;
+    GX2CalcSurfaceSizeAndAlignment(&i_buffer->surface);
+    GX2InitColorBufferRegs(i_buffer);
+}
+
+static void initDepthBuffer(GX2DepthBuffer* i_buffer, u32 i_width, u32 i_height, u32 i_format, u32 i_aa) {
+    i_buffer->surface.dim = GX2_SURFACE_DIM_TEXTURE_2D;
+    i_buffer->surface.width = i_width;
+    i_buffer->surface.height = i_height;
+    i_buffer->surface.depth = 1;
+    i_buffer->surface.mipLevels = 1;
+    i_buffer->surface.format = i_format;
+    i_buffer->surface.aa = i_aa;
+    if (i_format == GX2_SURFACE_FORMAT_UNORM_R24_X8 || i_format == GX2_SURFACE_FORMAT_FLOAT_D24_S8) {
+        i_buffer->surface.use = GX2_SURFACE_USE_DEPTH_BUFFER;
+    } else {
+        i_buffer->surface.use = GX2_SURFACE_USE_DEPTH_BUFFER | GX2_SURFACE_USE_TEXTURE;
+    }
+    i_buffer->surface.tileMode = GX2_TILE_MODE_DEFAULT;
+    i_buffer->surface.swizzle = 0;
+    i_buffer->viewMip = 0;
+    i_buffer->viewFirstSlice = 0;
+    i_buffer->viewNumSlices = 1;
+    i_buffer->hiZPtr = NULL;
+    i_buffer->hiZSize = 0;
+    i_buffer->clearDepth = 1.0f;
+    i_buffer->clearStencil = 0;
+    GX2CalcSurfaceSizeAndAlignment(&i_buffer->surface);
+    GX2InitDepthBufferRegs(i_buffer);
+}
+
+static void initTexture(GX2Texture* i_texture, u32 i_width, u32 i_height, u32 i_depth, u32 i_mipNum,
+                        u32 i_format, u32 i_dim) {
+    // which part of a texel red, green, blue and alpha come from (4: always 0, 5: always 1), by format
+    enum { R = 0x00040405, RG = 0x00010405, RGB = 0x00010205, RGBA = 0x00010203, ABGR = 0x03020100, NONE = 0x04040405 };
+    static const u32 l_compMap[] = {
+        NONE, R,    RG,   NONE, NONE, R,    R,    RG,   RGB,  RGB,  RGBA, RGBA,
+        ABGR, R,    R,    RG,   RG,   NONE, NONE, NONE, NONE, NONE, RGB,  NONE,
+        NONE, RGBA, RGBA, ABGR, RG,   RG,   RG,   RGBA, RGBA, NONE, RGBA, RGBA,
+    };
+
+    i_texture->surface.dim = i_dim;
+    i_texture->surface.width = i_width;
+    i_texture->surface.height = i_height;
+    i_texture->surface.depth = i_depth;
+    i_texture->surface.mipLevels = i_mipNum;
+    i_texture->surface.format = i_format;
+    i_texture->surface.aa = 0;
+    i_texture->surface.use = GX2_SURFACE_USE_TEXTURE;
+    i_texture->surface.tileMode = GX2_TILE_MODE_DEFAULT;
+    i_texture->surface.swizzle = 0;
+    i_texture->viewFirstMip = 0;
+    i_texture->viewNumMips = i_mipNum;
+    i_texture->viewFirstSlice = 0;
+    i_texture->viewNumSlices = i_depth;
+    i_texture->compMap = l_compMap[i_format & 0x3F];
+    GX2CalcSurfaceSizeAndAlignment(&i_texture->surface);
+    GX2InitTextureRegs(i_texture);
+}
+
 void mDoGph_gInf_c::create() {
-    #if PLATFORM_WII || PLATFORM_SHIELD
     VISetTrapFilter(0);
-    #endif
 
-    #if PLATFORM_GCN
-    JFWDisplay::createManager(JKRHeap::getCurrentHeap(), JUTXfb::UNK_2, true);
-    #else
-    JFWDisplay::createManager(JKRHeap::getRootHeap2(), JUTXfb::UNK_2, true);
-    #endif
-
+    JFWDisplay::createManager(NULL, JKRHeap::getRootHeap2(), JUTXfb::UNK_2, true);
     JFWDisplay::getManager()->setDrawDoneMethod(JFWDisplay::UNK_METHOD_1);
 
     JUTFader* faderPtr = new JUTFader(0, 0, JUTVideo::getManager()->getRenderMode()->fbWidth,
                                       JUTVideo::getManager()->getRenderMode()->efbHeight,
                                       JUtility::TColor(0, 0, 0, 0));
-    JUT_ASSERT(352, faderPtr != NULL);
     setFader(faderPtr);
     JFWDisplay::getManager()->setFader(faderPtr);
     JUTProcBar::getManager()->setVisibleHeapBar(false);
     JUTProcBar::getManager()->setVisible(false);
     JUTDbPrint::getManager()->setVisible(false);
 
-    #if PLATFORM_WII || PLATFORM_SHIELD
-    m_fullFrameBufferTimg = createTimg(FB_WIDTH, FB_HEIGHT, 6);
-    JUT_ASSERT(366, m_fullFrameBufferTimg != NULL);
-    m_fullFrameBufferTex = (char*)m_fullFrameBufferTimg + sizeof(ResTIMG);
-    #endif
+    for (int i = 0; i < 2; i++) {
+        l_halfBufferKey[i] = GXHD_allocImageKey(HALF_BUFFER_WIDTH * HALF_BUFFER_HEIGHT * 4);
+        GXInitTexObj(&l_halfBufferObj[i], l_halfBufferKey[i], HALF_BUFFER_WIDTH, HALF_BUFFER_HEIGHT,
+                     GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+        GXInitTexObjLOD(&l_halfBufferObj[i], GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, GX_FALSE, GX_FALSE,
+                        GX_ANISO_1);
+        GXHD_getImage(GX_TF_RGBA8, HALF_BUFFER_WIDTH, HALF_BUFFER_HEIGHT, l_halfBufferKey[i], 1);
+    }
 
-    mFrameBufferTimg = createTimg(FB_WIDTH / 2, FB_HEIGHT / 2, 6);
-    JUT_ASSERT(374, mFrameBufferTimg != NULL);
+    l_effectColorBuffer.surface.use = GX2_SURFACE_USE_TEXTURE | GX2_SURFACE_USE_COLOR_BUFFER;
+    initColorBuffer(&l_effectColorBuffer, EFFECT_BUFFER_WIDTH, EFFECT_BUFFER_HEIGHT,
+                    GX2_SURFACE_FORMAT_UNORM_R8_G8_B8_A8, 0);
+    initDepthBuffer(&l_effectDepthBuffer, EFFECT_BUFFER_WIDTH, EFFECT_BUFFER_HEIGHT,
+                    GX2_SURFACE_FORMAT_UNORM_R24_X8, 0);
+    u32 hiz_size = 0;
+    u32 hiz_align = 0;
+    GX2CalcDepthBufferHiZInfo(&l_effectDepthBuffer, &hiz_size, &hiz_align);
+    l_effectColorBuffer.surface.image =
+        GXHD_allocMem(l_effectColorBuffer.surface.imageSize, l_effectColorBuffer.surface.alignment);
+    l_effectDepthBuffer.surface.image =
+        GXHD_allocMem(l_effectDepthBuffer.surface.imageSize, l_effectDepthBuffer.surface.alignment);
+    l_effectDepthBuffer.hiZPtr = GXHD_allocMem(hiz_size, hiz_align);
+    GX2InitDepthBufferHiZEnable(&l_effectDepthBuffer, l_effectDepthBuffer.hiZPtr != NULL);
+
+    // the same memory as a texture
+    initTexture(&l_effectTexture, EFFECT_BUFFER_WIDTH, EFFECT_BUFFER_HEIGHT, 1, 1,
+                GX2_SURFACE_FORMAT_UNORM_R8_G8_B8_A8, GX2_SURFACE_DIM_TEXTURE_2D);
+    l_effectTexture.surface.image = l_effectColorBuffer.surface.image;
+    l_effectTexture.surface.mipmaps =
+        l_effectTexture.surface.mipLevels > 1 ?
+            (u8*)l_effectTexture.surface.image + l_effectTexture.surface.mipLevelOffset[0] :
+            NULL;
+
+    mFrameBufferTimg = createTimg(EFFECT_BUFFER_WIDTH, EFFECT_BUFFER_HEIGHT, GX_TF_RGBA8);
     mFrameBufferTex = (char*)mFrameBufferTimg + sizeof(ResTIMG);
+    GXHD_getImage(GX_TF_RGBA8, EFFECT_BUFFER_WIDTH, EFFECT_BUFFER_HEIGHT, mFrameBufferTex, 1);
 
-    mZbufferTimg = createTimg(FB_WIDTH / 2, FB_HEIGHT / 2, 3);
-    JUT_ASSERT(381, mZbufferTimg != NULL);
+    mZbufferTimg = createTimg(EFFECT_BUFFER_WIDTH, EFFECT_BUFFER_HEIGHT, GX_TF_IA8);
     mZbufferTex = (char*)mZbufferTimg + sizeof(ResTIMG);
+    GXHD_getImage(GX_TF_IA8, EFFECT_BUFFER_WIDTH, EFFECT_BUFFER_HEIGHT, mZbufferTex, 0);
+
+    GX2InitSampler(&l_pointSampler, GX2_TEX_CLAMP_CLAMP, GX2_TEX_XY_FILTER_POINT);
+    GX2InitSamplerXYFilter(&l_pointSampler, GX2_TEX_XY_FILTER_POINT, GX2_TEX_XY_FILTER_POINT, 0);
+    GX2InitSamplerZMFilter(&l_pointSampler, GX2_TEX_Z_FILTER_POINT, GX2_TEX_MIP_FILTER_NONE);
+    GX2InitSampler(&l_linearSampler, GX2_TEX_CLAMP_CLAMP, GX2_TEX_XY_FILTER_LINEAR);
+    GX2InitSamplerXYFilter(&l_linearSampler, GX2_TEX_XY_FILTER_LINEAR, GX2_TEX_XY_FILTER_LINEAR, 0);
+    GX2InitSamplerZMFilter(&l_linearSampler, GX2_TEX_Z_FILTER_POINT, GX2_TEX_MIP_FILTER_NONE);
 
     J2DPrint::setBuffer(0x400);
     mBlureFlag = false;
@@ -325,13 +451,11 @@ void mDoGph_gInf_c::create() {
     mBackColor = g_clearColor;
     mFadeColor = g_clearColor;
 
-    #if PLATFORM_WII || PLATFORM_SHIELD
     if (SCGetAspectRatio() == 0) {
         offWide();
     } else {
         onWide();
     }
-    #endif
 
     VISetBlack(TRUE);
 }
@@ -1097,8 +1221,6 @@ static void trimming(view_class* param_0, view_port_class* param_1) {
         GXPosition3s16(0, FB_HEIGHT, -5);
         GXEnd();
     }
-    GXSetScissor(param_1->scissor.x_orig, param_1->scissor.y_orig, param_1->scissor.width,
-                 param_1->scissor.height);
 }
 
 void mDoGph_drawFilterQuad(s8 param_0, s8 param_1) {
@@ -1116,9 +1238,14 @@ void mDoGph_drawFilterQuad(s8 param_0, s8 param_1) {
 
 void mDoGph_gInf_c::bloom_c::create() {
     if (m_buffer == NULL) {
-        u32 size = GXGetTexBufferSize(FB_WIDTH / 2, FB_HEIGHT / 2, 6, GX_FALSE, 0);
-        m_buffer = mDoExt_getArchiveHeap()->alloc(size, -32);
-        JUT_ASSERT(1621, m_buffer != NULL);
+        // HD: always the same picture
+        m_buffer = l_halfBufferKey[0];
+        GX2InitSampler(&mPointSampler, GX2_TEX_CLAMP_CLAMP, GX2_TEX_XY_FILTER_POINT);
+        GX2InitSamplerXYFilter(&mPointSampler, GX2_TEX_XY_FILTER_POINT, GX2_TEX_XY_FILTER_POINT, 0);
+        GX2InitSamplerZMFilter(&mPointSampler, GX2_TEX_Z_FILTER_POINT, GX2_TEX_MIP_FILTER_NONE);
+        GX2InitSampler(&mLinearSampler, GX2_TEX_CLAMP_CLAMP, GX2_TEX_XY_FILTER_LINEAR);
+        GX2InitSamplerXYFilter(&mLinearSampler, GX2_TEX_XY_FILTER_LINEAR, GX2_TEX_XY_FILTER_LINEAR, 0);
+        GX2InitSamplerZMFilter(&mLinearSampler, GX2_TEX_Z_FILTER_POINT, GX2_TEX_MIP_FILTER_NONE);
 
         mEnable = false;
         mMode = 0;
@@ -1130,10 +1257,7 @@ void mDoGph_gInf_c::bloom_c::create() {
 }
 
 void mDoGph_gInf_c::bloom_c::remove() {
-    if (m_buffer != NULL) {
-        mDoExt_getArchiveHeap()->free(m_buffer);
-        m_buffer = NULL;
-    }
+    m_buffer = NULL;
     mMonoColor.a = 0;
 }
 
@@ -1322,31 +1446,17 @@ static void retry_captue_frame(view_class* param_0, view_port_class* param_1, in
     UNUSED(param_0);
     UNUSED(param_2);
 
-    s16 x_orig = (int)param_1->x_orig & 0xFFFFFFF8;
-    s16 y_orig = (int)param_1->y_orig & 0xFFFFFFF8;
-    s16 y_orig_pos = y_orig < 0 ? 0 : y_orig;
-    s16 width = (int)param_1->width & 0xFFFFFFF8;
-    s16 height = (int)param_1->height & 0xFFFFFFF8;
-    void* tex = (void*)mDoGph_gInf_c::getFrameBufferTex();
-    u16 var_r24;
-    u16 var_r23;
+    s16 x_orig = (int)param_1->x_orig & ~7;
+    s16 y_orig = (int)param_1->y_orig & ~7;
+    s16 width = (int)param_1->width & ~7;
+    s16 height = (int)param_1->height & ~7;
 
     if (!dComIfGp_isPauseFlag()) {
-        if (y_orig < 0) {
-            height += y_orig;
-            y_orig = -y_orig >> 1;
-            tex = (char*)tex + GXGetTexBufferSize(FB_WIDTH / 2, y_orig,
-                                                  mDoGph_gInf_c::getFrameBufferTimg()->format,
-                                                  GX_FALSE, 0);
-        }
-
-        var_r24 = width >> 1;
-        var_r23 = height >> 1;
-        GXSetTexCopySrc(x_orig, y_orig_pos, width, height);
-        GXSetTexCopyDst(var_r24, var_r23, (GXTexFmt)mDoGph_gInf_c::getFrameBufferTimg()->format, GX_TRUE);
-        GXCopyTex(tex, GX_FALSE);
-        GXPixModeSync();
-        GXInvalidateTexAll();
+        // HD: the picture knows its size
+        ResTIMG* timg = mDoGph_gInf_c::getFrameBufferTimg();
+        GXSetTexCopySrc(x_orig, y_orig, width, height);
+        GXSetTexCopyDst(timg->width, timg->height, (GXTexFmt)timg->format, GX_TRUE);
+        GXCopyTex(mDoGph_gInf_c::getFrameBufferTex(), GX_FALSE);
     }
 }
 
@@ -1545,47 +1655,290 @@ static void drawItem3D() {
     j3dSys.reinitGX();
 }
 
+// HD: the layer that runs GX on top of GX2
+extern int GXHD_fetchMode;
+extern int GXHD_fetchOption;
+extern "C" {
+// where the following is drawn: 0 television, 1 GamePad, 2 a buffer of our own
+void GXHD_setDrawScreen(int i_screen);
+// both screens show the same picture
+void GXHD_copyScreen();
+// left and right are swapped: the other sides of the triangles are culled
+void GXHD_setMirror(bool i_mirror);
+// makes a texture of the depth that has been drawn
+void GXHD_copyDepth();
+// draws the copied picture and its depth over the whole screen
+void GXHD_drawCopy();
+}
+int func_02BDE9B0();
+int dHd_getDrawScreen();
+bool func_02BDE9BC();
+void func_02005EA4();
+void func_02005EDC();
+void func_0200DB84();
+
+// HD: a variable that has another value for a while
+class mDoGph_setInt_c {
+public:
+    mDoGph_setInt_c(int& i_var, int i_value) : mpVar(&i_var), mOld(i_var) { i_var = i_value; }
+    ~mDoGph_setInt_c() { *mpVar = mOld; }
+
+private:
+    int* mpVar;
+    int mOld;
+};
+
+// HD: while particles and 2D are drawn
+struct mDoGph_fetchState_c {
+    mDoGph_fetchState_c() : mOption(GXHD_fetchOption, 0), mMode(GXHD_fetchMode, 3) {}
+
+    mDoGph_setInt_c mOption;
+    mDoGph_setInt_c mMode;
+};
+
+#define DRAW_PARTICLE(call)                                                                        \
+    {                                                                                              \
+        mDoGph_fetchState_c state;                                                                 \
+        call;                                                                                      \
+    }
+
+#define DRAW_LIST(call)                                                                            \
+    {                                                                                              \
+        mDoGph_setInt_c option(GXHD_fetchOption, 0);                                               \
+        call;                                                                                      \
+    }
+
+// HD: the menus switch it on: everything is then drawn into one buffer
+extern u8 g_isOneBuffer;
+// HD: everything that is drawn from now on goes into the effects' buffer
+static void setEffectBuffer() {
+    GX2SetColorBuffer(&l_effectColorBuffer, 0);
+    GX2SetDepthBuffer(&l_effectDepthBuffer);
+    GX2SetViewport(0.0f, 0.0f, l_effectColorBuffer.surface.width, l_effectColorBuffer.surface.height, 0.0f, 1.0f);
+    GX2SetScissor(0, 0, l_effectColorBuffer.surface.width, l_effectColorBuffer.surface.height);
+}
+
+// HD: makes the depth of the effects' buffer from the picture's
+static void drawCopiedDepth() {
+    int old_screen = dHd_getDrawScreen();
+    GXHD_setDrawScreen(2);
+    setEffectBuffer();
+    GX2SetColorControl(GX2_LOGIC_OP_COPY, 0, 0, 1);
+    GX2SetDepthOnlyControl(1, 1, GX2_COMPARE_ALWAYS);
+    GXHD_setShader(GXHD_getCopyShader(GXHD_copyShaders, 10));
+    GX2Invalidate(GX2_INVALIDATE_COLOR_BUFFER, GXHD_depthTexture.surface.image, GXHD_depthTexture.surface.imageSize);
+    GX2Invalidate(GX2_INVALIDATE_DEPTH_BUFFER, GXHD_depthTexture.surface.image, GXHD_depthTexture.surface.imageSize);
+    GX2Invalidate(GX2_INVALIDATE_TEXTURE, GXHD_depthTexture.surface.image, GXHD_depthTexture.surface.imageSize);
+    GX2SetPixelTexture(&GXHD_depthTexture, 0);
+    GX2SetPixelSampler(&l_pointSampler, 0);
+    GX2DrawEx(GX2_PRIMITIVE_TRIANGLES, 3, 0, 1);
+    GXHD_countDraw(8);
+    GXHD_setDrawScreen(old_screen);
+    l_isEffectBufferUsed = false;
+}
+
+// HD: starts drawing into the effects' buffer (the names of these two came from the wrong way round)
+void mDoGph_beginMainBuffer(BOOL i_force) {
+    if (i_force || !l_isDepthCopied) {
+        GXHD_copyDepth();
+        drawCopiedDepth();
+        l_isDepthCopied = true;
+    } else if (l_isEffectBufferUsed) {
+        GX2ClearColor(&l_effectColorBuffer, 0.0f, 0.0f, 0.0f, 1.0f);
+        GXHD_countDraw(8);
+    }
+
+    GXHD_setDrawScreen(0);
+    setEffectBuffer();
+    GXSetAlphaUpdate(GX_TRUE);
+    GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+    GXHD_setOption(2, 1);
+    l_effectDrawCount = GXHD_getDrawCount();
+    l_isEffectBufferUsed = false;
+}
+
+// HD: lays the effects over the picture, and goes on drawing into the picture
+void mDoGph_beginEffectBuffer() {
+    if (GXHD_getDrawCount() != l_effectDrawCount) {
+        // one triangle that covers the screen
+        static const f32 l_texScale[4] = {0.5f, -0.5f, 0.5f, 0.5f};
+
+        GXHD_setDrawScreen(2);
+        GX2SetColorBuffer(&GXHD_mainColorBuffer, 0);
+        GX2SetViewport(0.0f, 0.0f, GXHD_mainColorBuffer.surface.width, GXHD_mainColorBuffer.surface.height, 0.0f, 1.0f);
+        GX2SetScissor(0, 0, GXHD_mainColorBuffer.surface.width, GXHD_mainColorBuffer.surface.height);
+        GX2SetColorControl(GX2_LOGIC_OP_COPY, 1, 0, 1);
+        GX2SetBlendControl(0, GX2_BLEND_ONE, GX2_BLEND_SRC_ALPHA, 0, 0, GX2_BLEND_ONE, GX2_BLEND_SRC_ALPHA, 0);
+        GX2SetTargetChannelMasks(7, 7, 7, 7, 7, 7, 7, 7);
+        GXHD_setShader(GXHD_getCopyShader(GXHD_copyShaders, 9));
+        GX2SetVertexUniformReg(0, 4, l_texScale);
+        GX2Invalidate(GX2_INVALIDATE_COLOR_BUFFER, l_effectTexture.surface.image, l_effectTexture.surface.imageSize);
+        GX2Invalidate(GX2_INVALIDATE_TEXTURE, l_effectTexture.surface.image, l_effectTexture.surface.imageSize);
+        GX2SetPixelTexture(&l_effectTexture, 0);
+        GX2SetPixelSampler(&l_linearSampler, 0);
+        GX2DrawEx(GX2_PRIMITIVE_TRIANGLES, 3, 0, 1);
+        GXHD_countDraw(8);
+        GX2Invalidate(GX2_INVALIDATE_COLOR_BUFFER, GXHD_mainColorBuffer.surface.image,
+                      GXHD_mainColorBuffer.surface.imageSize);
+        l_isEffectBufferUsed = true;
+    }
+
+    GXHD_setDrawScreen(0);
+    GXHD_setOption(2, 0);
+    GXSetAlphaUpdate(GX_FALSE);
+}
+
+// HD: what the shapes write, besides J3DSysDrawMode_OpaTexEdge and J3DSysDrawMode_Xlu
+enum {
+    DRAW_MODE_DEPTH_e = 8,
+    DRAW_MODE_ALPHA_e = 16,
+};
+
+// HD: the depth of the ground is drawn first, so that nothing behind it costs time later
+static void drawDepthFirst(view_class* i_view, view_port_class* i_port) {
+    GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
+    GXSetColorUpdate(GX_FALSE);
+    GXSetNumChans(0);
+    GXSetNumIndStages(0);
+    GXSetNumTexGens(0);
+    GXSetNumTevStages(1);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR_NULL);
+    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO);
+    GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
+    GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetBlendMode(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR);
+    GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+    GXSetFog(GX_FOG_NONE, 0.0f, 0.0f, 0.0f, 0.0f, g_clearColor);
+    GXSetFogRangeAdj(GX_DISABLE, 0, NULL);
+    GXSetCullMode(GX_CULL_BACK);
+    GXSetDither(GX_TRUE);
+
+    J3DShape::resetVcdVatCache();
+    j3dSys.mDrawMode = DRAW_MODE_DEPTH_e;
+    dComIfGd_getOpaListBG()->draw();
+    dComIfGd_getOpaListDarkBG()->draw();
+
+    // the black bars above and below, except where the camera keeps its own size
+    camera_process_class* camera = dComIfGp_getCamera(dComIfGp_getPlayerCameraID(0));
+    if ((camera == NULL || (camera->mCamera.mTrimSize != 0 && camera->mCamera.mTrimSize != 1)) &&
+        i_view != NULL && i_port != NULL)
+    {
+        s16 y_orig = (int)i_port->y_orig & ~7;
+        s16 y_orig_pos = y_orig < 0 ? 0 : y_orig;
+        if (y_orig_pos == 0 && (i_port->scissor.y_orig != i_port->y_orig ||
+                                i_port->scissor.height != i_port->height))
+        {
+            s32 sc_top = (int)i_port->scissor.y_orig;
+            s32 sc_bottom = i_port->scissor.y_orig + i_port->scissor.height;
+            GXSetZMode(GX_TRUE, GX_ALWAYS, GX_TRUE);
+            GXSetCullMode(GX_CULL_NONE);
+            Mtx44 ortho;
+            C_MTXOrtho(ortho, 0.0f, FB_HEIGHT, 0.0f, FB_WIDTH, 0.0f, 10.0f);
+            GXLoadPosMtxImm(cMtx_getIdentity(), 0);
+            GXClearVtxDesc();
+            GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
+            GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_S16, 0);
+            GXSetProjection(ortho, GX_ORTHOGRAPHIC);
+            GXSetCurrentMtx(0);
+            GXBegin(GX_QUADS, GX_VTXFMT0, 8);
+            GXPosition3s16(0, 0, 0);
+            GXPosition3s16(FB_WIDTH, 0, 0);
+            GXPosition3s16(FB_WIDTH, sc_top, 0);
+            GXPosition3s16(0, sc_top, 0);
+            GXPosition3s16(0, sc_bottom, 0);
+            GXPosition3s16(FB_WIDTH, sc_bottom, 0);
+            GXPosition3s16(FB_WIDTH, FB_HEIGHT, 0);
+            GXPosition3s16(0, FB_HEIGHT, 0);
+            GXEnd();
+            GXSetProjection(i_view->projMtx, GX_PERSPECTIVE);
+            J3DShape::resetVcdVatCache();
+        }
+    }
+
+    GXSetColorUpdate(GX_TRUE);
+}
+
+// HD: writes only the alpha of the invisible things
+static void drawInvisibleAlpha() {
+    static const GXColor l_color = {0xFF, 0xFF, 0xFF, 0xFF};
+
+    GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
+    GXSetColorUpdate(GX_FALSE);
+    GXSetNumChans(0);
+    GXSetNumIndStages(0);
+    GXSetNumTexGens(0);
+    GXSetNumTevStages(1);
+    GXSetTevColor(GX_TEVREG0, l_color);
+    GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR_NULL);
+    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO);
+    GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
+    GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GXSetBlendMode(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR);
+    GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
+    GXSetFog(GX_FOG_NONE, 0.0f, 0.0f, 0.0f, 0.0f, g_clearColor);
+    GXSetFogRangeAdj(GX_DISABLE, 0, NULL);
+    GXSetCullMode(GX_CULL_BACK);
+    GXSetDither(GX_TRUE);
+    GXSetAlphaUpdate(GX_TRUE);
+
+    j3dSys.mDrawMode = DRAW_MODE_ALPHA_e;
+    J3DShape::resetVcdVatCache();
+    dComIfGd_getXluListInvisible()->draw();
+
+    GXSetColorUpdate(GX_TRUE);
+    GXSetAlphaUpdate(GX_FALSE);
+}
+
+static bool isDarkOrFadeStage() {
+    return strcmp(dComIfGp_getStartStageName(), "F_SP127") == 0 || (mDoGph_gInf_c::isFade() & 0x80) != 0;
+}
+
 int mDoGph_Painter() {
-    #if DEBUG
-    drawHeapMap();
-    #endif
+    // the original does not set is_error when there is no viewer
+    bool is_error = false;
+    mDoHdErrorViewer_c* viewer = mDoHdErrorViewer_c::sInstance;
+    if (viewer != NULL) {
+        viewer->move();
+        is_error = viewer->isShown();
+    }
 
     dComIfGp_particle_calcMenu();
 
     JFWDisplay::getManager()->setFader(mDoGph_gInf_c::getFader());
     mDoGph_gInf_c::setClearColor(mDoGph_gInf_c::getBackColor());
     mDoGph_gInf_c::beginRender();
-
-    #if DEBUG
-    fapGm_HIO_c::startCpuTimer();
-    #endif
-
+    l_isDepthCopied = false;
     GXSetAlphaUpdate(GX_DISABLE);
     mDoGph_gInf_c::setBackColor(g_clearColor);
-
     j3dSys.drawInit();
     GXSetDither(GX_ENABLE);
 
     J2DOrthoGraph ortho(0.0f, 0.0f, FB_WIDTH, FB_HEIGHT, -1.0f, 1.0f);
-    ortho.setOrtho(mDoGph_gInf_c::getMinXF(), mDoGph_gInf_c::getMinYF(),
-                   mDoGph_gInf_c::getWidthF(), mDoGph_gInf_c::getHeightF(),
-                   -1.0f, 1.0f);
+    ortho.setOrtho(mDoGph_gInf_c::getMinXF(), mDoGph_gInf_c::getMinYF(), mDoGph_gInf_c::getWidthF(),
+                   mDoGph_gInf_c::getHeightF(), -1.0f, 1.0f);
     ortho.setPort();
-
-    #if DEBUG
-    captureScreenSetPort();
-    #endif
-
     dComIfGp_setCurrentGrafPort(&ortho);
+
+    // HD: the screen that does not have the game shows the last picture
+    if (func_02BDE9B0() || func_02BDE9BC()) {
+        GXHD_setDrawScreen(!func_02BDE9B0());
+        if (g_padScreen != NULL) {
+            g_padScreen->drawLogo();
+        }
+        if (is_error) {
+            mDoHdErrorViewer_c::sInstance->drawTV();
+        }
+        GXHD_copyScreen();
+        if (func_02BDE9B0()) {
+            GX2ClearColor(GXHD_getColorBuffer(), 0.0f, 0.0f, 0.0f, 0.0f);
+        }
+        GXHD_setDrawScreen(0);
+        ortho.setPort();
+    }
+
     dComIfGd_drawCopy2D();
-
-    #if DEBUG
-    // "↓↓↓↓↓↓↓↓↓↓ CPU time measuring start ↓↓↓↓↓↓↓↓↓↓"
-    fapGm_HIO_c::printCpuTimer("\n↓↓↓↓↓↓↓↓↓↓　ＣＰＵ時間計測開始　↓↓↓↓↓↓↓↓↓↓\n");
-
-    // "drawing up to 2D drawing for screen capture (Rendering)"
-    fapGm_HIO_c::stopCpuTimer("画面キャプチャー用２Ｄ描画まで（レンダリング）");
-    #endif
 
     if (dComIfGp_getWindowNum() != 0) {
         dDlst_window_c* window_p = dComIfGp_getWindow(0);
@@ -1593,23 +1946,11 @@ int mDoGph_Painter() {
         camera_process_class* camera_p = dComIfGp_getCamera(camera_id);
 
         if (camera_p != NULL) {
-            #if DEBUG
-            fapGm_HIO_c::startCpuTimer();
-            #endif
-
             dComIfGd_imageDrawShadow(camera_p->view.viewMtx);
 
-            #if DEBUG
-            // "drawing Shadow Texture (Rendering)"
-            fapGm_HIO_c::stopCpuTimer("影テクスチャー描画（レンダリング）");
-
-            fapGm_HIO_c::startCpuTimer();
-            #endif
-
             view_port_class* view_port = window_p->getViewPort();
-
+            view_port_class new_port;
             if (view_port->x_orig != 0.0f || view_port->y_orig != 0.0f) {
-                view_port_class new_port;
                 new_port.x_orig = 0.0f;
                 new_port.y_orig = 0.0f;
                 new_port.width = FB_WIDTH;
@@ -1617,528 +1958,332 @@ int mDoGph_Painter() {
                 new_port.near_z = view_port->near_z;
                 new_port.far_z = view_port->far_z;
                 new_port.scissor = view_port->scissor;
-
                 view_port = &new_port;
             }
 
-            #if DEBUG
-            captureScreenSetScissor(&view_port->scissor);
-            #endif
-
-            GXSetViewport(view_port->x_orig, view_port->y_orig, view_port->width,
-                          view_port->height, view_port->near_z, view_port->far_z);
-            GXSetScissor(view_port->x_orig, view_port->y_orig, view_port->width,
-                         view_port->height);
+            GXSetViewport(view_port->x_orig, view_port->y_orig, view_port->width, view_port->height,
+                          view_port->near_z, view_port->far_z);
+            GXSetScissor(view_port->x_orig, view_port->y_orig, view_port->width, view_port->height);
 
             JPADrawInfo draw_info(camera_p->view.viewMtx, camera_p->view.fovy, camera_p->view.aspect);
 
-            #if WIDESCREEN_SUPPORT
             if (mDoGph_gInf_c::isWideZoom()) {
-                Mtx44 sp140;
-                draw_info.getPrjMtx(sp140);
+                Mtx44 proj;
+                draw_info.getPrjMtx(proj);
 
-                sp140[0][0] *= 2.0f;
-                sp140[0][2] = 0.0f;
-                sp140[1][1] *= -2.0f;
-                sp140[1][2] = 0.0f;
-                sp140[2][2] = -2.0f;
-                mDoGph_gInf_c::setWideZoomProjection(sp140);
+                proj[0][0] *= 2.0f;
+                proj[0][2] = 0.0f;
+                proj[1][1] *= -2.0f;
+                proj[1][2] = 0.0f;
+                proj[2][2] = -2.0f;
+                mDoGph_gInf_c::setWideZoomProjection(proj);
 
-                sp140[0][0] *= 0.5f;
-                sp140[0][2] = (0.5f * sp140[0][2]) - 0.5f;
-                sp140[1][1] *= -0.5f;
-                sp140[1][2] = (-0.5f * sp140[1][2]) - 0.5f;
-                sp140[2][2] = 0.0f;
-                draw_info.setPrjMtx(sp140);
+                proj[0][0] *= 0.5f;
+                proj[0][2] = (0.5f * proj[0][2]) - 0.5f;
+                proj[1][1] *= -0.5f;
+                proj[1][2] = (-0.5f * proj[1][2]) - 0.5f;
+                proj[2][2] = 0.0f;
+                draw_info.setPrjMtx(proj);
             }
-            #endif
-
-            #if DEBUG
-            captureScreenPerspDrawInfo(draw_info);
-            #endif
 
             dComIfGp_setCurrentWindow(window_p);
             dComIfGp_setCurrentView(&camera_p->view);
             dComIfGp_setCurrentViewport(view_port);
             GXSetProjection(camera_p->view.projMtx, GX_PERSPECTIVE);
-            
-            #if DEBUG
-            captureScreenSetProjection(camera_p->view.projMtx);
-            #endif
-
-            PPCSync();
 
             j3dSys.setViewMtx(camera_p->view.viewMtx);
             dKy_setLight();
-            dComIfGd_drawOpaListSky();
-            dComIfGd_drawXluListSky();
+            GXHD_setMirror(!g_mapNotMirrored && g_mapMirrorOn);
+
+            // HD: a list that is drawn before everything, then the depth of the ground on its own
+            dComIfGd_drawOpaListFirst();
+            drawDepthFirst(&camera_p->view, view_port);
+
+            {
+                mDoGph_fetchState_c state;
+                dComIfGd_drawOpaListSky();
+                dComIfGd_drawXluListSky();
+            }
 
             GXSetClipMode(GX_CLIP_ENABLE);
-
-            #if DEBUG
-            // "drawing up to Background (Translucent) (Rendering)"
-            fapGm_HIO_c::stopCpuTimer("背景（半透明）描画まで（レンダリング）");
-
-            fapGm_HIO_c::startCpuTimer();
-            #endif
-
             dComIfGd_drawOpaListBG();
             dComIfGd_drawOpaListDarkBG();
             dComIfGd_drawOpaListMiddle();
 
-            if (fapGmHIO_getParticle()) {
-                dComIfGp_particle_drawFogPri0_B(&draw_info);
-            }
+            DRAW_PARTICLE(dComIfGp_particle_drawFogPri0_B(&draw_info))
+            DRAW_PARTICLE(dComIfGp_particle_drawNormalPri0_B(&draw_info))
 
-            if (fapGmHIO_getParticle()) {
-                dComIfGp_particle_drawNormalPri0_B(&draw_info);
-            }
-
-            #if DEBUG
-            // "drawing up to Terrain (Opaque)"
-            fapGm_HIO_c::stopCpuTimer("地形（不透明）描画２まで（レンダリング）");
-
-            fapGm_HIO_c::startCpuTimer();
-            #endif
-
-            dComIfGd_drawShadow(camera_p->view.viewMtx);
-
-            #if DEBUG
-            // "shadow drawing (Rendering)"
-            fapGm_HIO_c::stopCpuTimer("影描画（レンダリング）");
-
-            fapGm_HIO_c::startCpuTimer();
-            #endif
-
-            dComIfGd_drawOpaList();
-
-            if (DEBUG && g_kankyoHIO.navy.field_0x30d) {
-                if (dKy_darkworld_check() != TRUE) {
-                    dComIfGd_drawOpaListDark();
-                }
-            } else {
-                dComIfGd_drawOpaListDark();
-            }
-
-            dComIfGd_drawOpaListPacket();
-            
-            #if DEBUG
-            // "drawing up to special-use drawing (Opaque) except J3D (Rendering)"
-            fapGm_HIO_c::stopCpuTimer("Ｊ３Ｄ以外などの特殊用（不透明）描画まで（レンダリング）");
-
-            fapGm_HIO_c::startCpuTimer();
-            #endif
+            DRAW_LIST(dComIfGd_drawShadow(camera_p->view.viewMtx))
+            DRAW_LIST(dComIfGd_drawOpaList())
+            DRAW_LIST(dComIfGd_drawOpaListDark())
+            DRAW_LIST(dComIfGd_drawOpaListPacket())
 
             dComIfGd_drawXluListBG();
             dComIfGd_drawXluListDarkBG();
+            drawInvisibleAlpha();
 
-            if (fapGmHIO_getParticle()) {
-                dComIfGp_particle_drawFogPri0_A(&draw_info);
-                dComIfGp_particle_drawNormalPri0_A(&draw_info);
-            }
+            DRAW_PARTICLE(dComIfGp_particle_drawFogPri0_A(&draw_info))
+            DRAW_PARTICLE(dComIfGp_particle_drawNormalPri0_A(&draw_info))
 
-            #if DEBUG
-            // "drawing up to Terrain (Translucent)"
-            fapGm_HIO_c::stopCpuTimer("地形（半透明）描画２まで（レンダリング）");
-
-            fapGm_HIO_c::startCpuTimer();
-            #endif
-
-            dComIfGd_drawXluList();
-
-            if (DEBUG && g_kankyoHIO.navy.field_0x30d) {
-                if (dKy_darkworld_check() != TRUE) {
-                    dComIfGd_drawXluListDark();
-                }
-            } else {
-                dComIfGd_drawXluListDark();
-            }
-
-            #if DEBUG
-            // "drawing up to Object (Translucent)"
-            fapGm_HIO_c::stopCpuTimer("オブジェクト（半透明）描画２まで（レンダリング）");
-            #endif
+            DRAW_LIST(dComIfGd_drawXluList())
+            DRAW_LIST(dComIfGd_drawXluListDark())
 
             j3dSys.reinitGX();
             GXSetClipMode(GX_CLIP_ENABLE);
 
-#if DEBUG
-            if (dJcame_c::get()) {
-                dJcame_c::get()->show3D(camera_p->view.viewMtx);
+            if (!g_isOneBuffer) {
+                GXHD_copyDepth();
+                drawCopiedDepth();
+                l_isDepthCopied = true;
             }
-            if (dJprev_c::get()) {
-                dJprev_c::get()->show3D(camera_p->view.viewMtx);
-            }
-#endif
 
             if (!dComIfGp_isPauseFlag()) {
-                #if DEBUG
-                fapGm_HIO_c::startCpuTimer();
-                #endif
-
                 motionBlure(&camera_p->view);
-
-                #if DEBUG
-                // "blur filter (Rendering)"
-                fapGm_HIO_c::stopCpuTimer("ブラーフィルター（レンダリング）");
-
-                fapGm_HIO_c::startCpuTimer();
-                #endif
-
                 drawDepth2(&camera_p->view, view_port, dComIfGp_getCameraZoomForcus(camera_id));
                 GXInvalidateTexAll();
                 GXSetClipMode(GX_CLIP_ENABLE);
 
-                #if DEBUG
-                // "depth of field (Rendering)"
-                fapGm_HIO_c::stopCpuTimer("被写界深度フィルター（レンダリング）");
+                if (!g_isOneBuffer) {
+                    GXHD_drawCopy();
+                }
 
-                fapGm_HIO_c::startCpuTimer();
-                #endif
+                if (g_env_light.is_blure == 0) {
+                    DRAW_LIST(dComIfGd_drawOpaListInvisible())
+                    DRAW_LIST(dComIfGd_drawXluListInvisible())
+                }
 
-                if (!(DEBUG && g_kankyoHIO.navy.field_0x30d != 0 &&
-                      dKy_darkworld_check() == TRUE)) {
-                    if (g_env_light.is_blure == 0) {
-                        dComIfGd_drawOpaListInvisible();
-                        dComIfGd_drawXluListInvisible();
+                // HD: from here on particles are drawn into a smaller buffer
+                if (!g_isOneBuffer) {
+                    mDoGph_beginMainBuffer(FALSE);
+                }
+
+                DRAW_PARTICLE(dComIfGp_particle_drawFogPri4(&draw_info))
+                DRAW_PARTICLE(dComIfGp_particle_drawProjection(&draw_info))
+
+                {
+                    mDoGph_setInt_c option(GXHD_fetchOption, 0);
+                    if (!dComIfGd_getListZxlu()->isEmpty()) {
+                        if (!g_isOneBuffer) {
+                            mDoGph_beginEffectBuffer();
+                        }
+                        dComIfGd_drawListZxlu();
+                        if (!g_isOneBuffer) {
+                            mDoGph_beginMainBuffer(TRUE);
+                        }
                     }
                 }
-                
-
-                #if DEBUG
-                // "drawing up to projection (Translucent)"
-                fapGm_HIO_c::stopCpuTimer("投影用（半透明）描画まで（レンダリング）");
-
-                fapGm_HIO_c::startCpuTimer();
-                #endif
-
-                if (fapGmHIO_getParticle()) {
-                    dComIfGp_particle_drawFogPri4(&draw_info);
-                    dComIfGp_particle_drawProjection(&draw_info);
-                }
-
-                #if DEBUG
-                // "drawing up to projection particle (Rendering)"
-                fapGm_HIO_c::stopCpuTimer("投影パーティクル描画まで（レンダリング）");
-
-                fapGm_HIO_c::startCpuTimer();
-                #endif
-
-                dComIfGd_drawListZxlu();
-
-                #if DEBUG
-                // "drawing up to 2-draw Z-update translucent (Rendering)"
-                fapGm_HIO_c::stopCpuTimer("２度描きＺ更新半透明描画まで（レンダリング）");
-
-                fapGm_HIO_c::startCpuTimer();
-                #endif
 
                 GXSetClipMode(GX_CLIP_ENABLE);
-
-                if (DEBUG && g_kankyoHIO.navy.field_0x30d) {
-                    if (dKy_darkworld_check() != TRUE) {
-                        dComIfGd_drawOpaListFilter();
-                    }
-                } else {
-                    dComIfGd_drawOpaListFilter();
-                }
-
-                #if DEBUG
-                // "drawing up to filter draw (Rendering)"
-                fapGm_HIO_c::stopCpuTimer("フィルター用描画まで（レンダリング）");
-
-                fapGm_HIO_c::startCpuTimer();
-                #endif
-
+                dComIfGd_drawOpaListFilter();
                 GXSetClipMode(GX_CLIP_ENABLE);
 
-                if (fapGmHIO_getParticle()) {
-                    dComIfGp_particle_drawFogPri1(&draw_info);
-                    dComIfGp_particle_draw(&draw_info);
-                    dComIfGp_particle_drawFogPri2(&draw_info);
-                    dComIfGp_particle_drawFog(&draw_info);
-                    dComIfGp_particle_drawFogPri3(&draw_info);
-                    dComIfGp_particle_drawP1(&draw_info);
-                    dComIfGp_particle_drawDarkworld(&draw_info);
+                DRAW_PARTICLE(dComIfGp_particle_drawFogPri1(&draw_info))
+                DRAW_PARTICLE(dComIfGp_particle_draw(&draw_info))
+                DRAW_PARTICLE(dComIfGp_particle_drawFogPri2(&draw_info))
+                DRAW_PARTICLE(dComIfGp_particle_drawFog(&draw_info))
+                DRAW_PARTICLE(dComIfGp_particle_drawFogPri3(&draw_info))
+                DRAW_PARTICLE(dComIfGp_particle_drawP1(&draw_info))
+                DRAW_PARTICLE(dComIfGp_particle_drawDarkworld(&draw_info))
+
+                if (!g_isOneBuffer) {
+                    mDoGph_beginEffectBuffer();
                 }
-
-                #if DEBUG
-                // "drawing up to dark world particle (Rendering)"
-                fapGm_HIO_c::stopCpuTimer("闇世界でもカラーのパーティクル描画まで（レンダリング）");
-
-                fapGm_HIO_c::startCpuTimer();
-                #endif
 
                 retry_captue_frame(&camera_p->view, view_port, dComIfGp_getCameraZoomForcus(camera_id));
-
-                #if DEBUG
-                // "Frame Buffer capture 2nd time (Rendering)"
-                fapGm_HIO_c::stopCpuTimer("フレームバッファキャプチャー２回目（レンダリング）");
-
-                fapGm_HIO_c::startCpuTimer();
-                #endif
-
                 GXSetClipMode(GX_CLIP_ENABLE);
 
-                if (!(DEBUG && g_kankyoHIO.navy.field_0x30d != 0 &&
-                      dKy_darkworld_check() == TRUE)) {
-                    if (g_env_light.is_blure == 1) {
-                        dComIfGd_drawOpaListInvisible();
-                        dComIfGd_drawXluListInvisible();
-                    }
+                if (g_env_light.is_blure == 1) {
+                    DRAW_LIST(dComIfGd_drawOpaListInvisible())
+                    DRAW_LIST(dComIfGd_drawXluListInvisible())
                 }
 
-                if (fapGmHIO_getParticle()) {
-                    dComIfGp_particle_drawScreen(&draw_info);
+                if (!g_isOneBuffer) {
+                    mDoGph_beginMainBuffer(FALSE);
                 }
 
-                #if DEBUG
-                // "drawing up to full projection particle (Rendering)"
-                fapGm_HIO_c::stopCpuTimer("完全投影用パーティクル描画まで（レンダリング）");
-
-                fapGm_HIO_c::startCpuTimer();
-                #endif
-
+                DRAW_PARTICLE(dComIfGp_particle_drawScreen(&draw_info))
                 GXSetClipMode(GX_CLIP_ENABLE);
+                DRAW_LIST(dComIfGd_drawIndScreen())
 
-                dComIfGd_drawIndScreen();
+                if (!g_isOneBuffer) {
+                    mDoGph_beginEffectBuffer();
+                }
 
                 if (strcmp(dComIfGp_getStartStageName(), "F_SP124") == 0) {
-                    retry_captue_frame(&camera_p->view, view_port,
-                                       dComIfGp_getCameraZoomForcus(camera_id));
+                    retry_captue_frame(&camera_p->view, view_port, dComIfGp_getCameraZoomForcus(camera_id));
                 }
 
                 GXSetViewport(0.0f, 0.0f, FB_WIDTH, FB_HEIGHT, 0.0f, 1.0f);
 
-                Mtx m2;
-                Mtx44 m;
-                C_MTXPerspective(m, AREG_F(8) + 60.0f, mDoGph_gInf_c::getAspect(), 1.0f, 100000.0f);
-                GXSetProjection(m, GX_PERSPECTIVE);
-                cXyz sp38c(0.0f, 0.0f, AREG_F(7) + -2.0f);
-                cXyz sp398(0.0f, 1.0f, 0.0f);
-
-                cMtx_lookAt(m2, &sp38c, &cXyz::Zero, &sp398, 0);
-                j3dSys.setViewMtx(m2);
+                Mtx view_mtx;
+                Mtx44 proj_mtx;
+                C_MTXPerspective(proj_mtx, 60.8f, mDoGph_gInf_c::getAspect(), 1.0f, 100000.0f);
+                GXSetProjection(proj_mtx, GX_PERSPECTIVE);
+                cXyz eye(0.0f, 0.0f, -2.0f);
+                cXyz up(0.0f, 1.0f, 0.0f);
+                cMtx_lookAt(view_mtx, &eye, &cXyz::Zero, &up, 0);
+                j3dSys.setViewMtx(view_mtx);
                 dComIfGd_drawXluList2DScreen();
 
                 j3dSys.setViewMtx(camera_p->view.viewMtx);
                 GXSetProjection(camera_p->view.projMtx, GX_PERSPECTIVE);
-
-                #if DEBUG
-                // "drawing up to full projection screen (Rendering)"
-                fapGm_HIO_c::stopCpuTimer("完全投影用スクリーン描画まで（レンダリング）");
-
-                fapGm_HIO_c::startCpuTimer();
-                #endif
-
                 j3dSys.reinitGX();
 
-                if ((g_env_light.camera_water_in_status || !strcmp(dComIfGp_getStartStageName(), "D_MN08")))
+                if (g_env_light.camera_water_in_status ||
+                    !strcmp(dComIfGp_getStartStageName(), "D_MN08"))
                 {
-                    u8 enable = mDoGph_gInf_c::getBloom()->getEnable();
-                    GXColor color = *mDoGph_gInf_c::getBloom()->getMonoColor();
-                    if (color.a != 0 || enable) {
+                    if (mDoGph_gInf_c::getBloom()->getMonoColor()->a != 0 ||
+                        mDoGph_gInf_c::getBloom()->getEnable())
+                    {
                         retry_captue_frame(&camera_p->view, view_port,
                                            dComIfGp_getCameraZoomForcus(camera_id));
                     }
                 }
 
-                #if DEBUG
-                // "Frame Buffer capture 3rd time (Rendering)"
-                fapGm_HIO_c::stopCpuTimer("※フレームバッファキャプチャー３回目（レンダリング）");
-
-                fapGm_HIO_c::startCpuTimer();
-                #endif
-
                 mDoGph_gInf_c::getBloom()->draw();
+
                 j3dSys.setViewMtx(camera_p->view.viewMtx);
                 GXSetProjection(camera_p->view.projMtx, GX_PERSPECTIVE);
-
-                #if DEBUG
-                if (g_kankyoHIO.navy.field_0x30d != 0 && dKy_darkworld_check() == TRUE) {
-                    dComIfGd_drawOpaListDark();
-                    dComIfGd_drawXluListDark();
-                    retry_captue_frame(&camera_p->view, view_port,
-                                       dComIfGp_getCameraZoomForcus(camera_id));
-                    dComIfGd_drawOpaListInvisible();
-                    dComIfGd_drawXluListInvisible();
-                    dComIfGd_drawOpaListFilter();
-                }
-                #endif
-
                 dComIfGd_drawOpaList3Dlast();
 
-                #if DEBUG
-                // "saturation add filter (Rendering)"
-                fapGm_HIO_c::stopCpuTimer("飽和加算フィルター（レンダリング）");
-
-                fapGm_HIO_c::startCpuTimer();
-                #endif
-
-                if (fapGmHIO_getParticle()) {
-                    #if WIDESCREEN_SUPPORT
-                    if (mDoGph_gInf_c::isWideZoom()) {
-                        ortho.setOrtho(0.0f, 0.0f, FB_WIDTH_BASE, FB_HEIGHT_BASE, 100000.0f, -100000.0f);
-                    } else
-                    #endif
-                    {
-                        ortho.setOrtho(mDoGph_gInf_c::getMinXF(), mDoGph_gInf_c::getMinYF(),
-                                       mDoGph_gInf_c::getWidthF(), mDoGph_gInf_c::getHeightF(),
-                                       100000.0f, -100000.0f);
-                    }
-                    ortho.setPort();
-
-                    Mtx m3;
-                    MTXTrans(m3, FB_WIDTH_BASE / 2, FB_HEIGHT_BASE / 2, 0.0f);
-                    JPADrawInfo draw_info2(m3, 0.0f, FB_HEIGHT_BASE, 0.0f, FB_WIDTH_BASE);
-                    dComIfGp_particle_draw2Dgame(&draw_info2);
+                if (mDoGph_gInf_c::isWideZoom()) {
+                    ortho.setOrtho(0.0f, 0.0f, FB_WIDTH_BASE, FB_HEIGHT_BASE, 100000.0f, -100000.0f);
+                } else {
+                    ortho.setOrtho(mDoGph_gInf_c::getMinXF(), mDoGph_gInf_c::getMinYF(),
+                                   mDoGph_gInf_c::getWidthF(), mDoGph_gInf_c::getHeightF(), 100000.0f,
+                                   -100000.0f);
                 }
+                ortho.setPort();
+
+                Mtx trans_mtx;
+                MTXTrans(trans_mtx, FB_WIDTH_BASE / 2, FB_HEIGHT_BASE / 2, 0.0f);
+                JPADrawInfo draw_info2D(trans_mtx, 0.0f, FB_HEIGHT_BASE, 0.0f, FB_WIDTH_BASE);
+                DRAW_PARTICLE(dComIfGp_particle_draw2Dgame(&draw_info2D))
 
                 trimming(&camera_p->view, view_port);
 
-                if (strcmp(dComIfGp_getStartStageName(), "F_SP127") != 0 &&
-                    (mDoGph_gInf_c::isFade() & 0x80) == 0)
-                {
+                if (!isDarkOrFadeStage()) {
                     mDoGph_gInf_c::calcFade();
                 }
-
-                #if DEBUG
-                // "color fade draw (Rendering)"
-                fapGm_HIO_c::stopCpuTimer("カラーフェード描画（レンダリング）");
-                #endif
             }
         }
     }
 
-    #if DEBUG
-    fapGm_HIO_c::startCpuTimer();
-    #endif
-
-    #if PLATFORM_WII
-    if (g_rvlEnableExtraFramebufferCopy) {
-        GXSetTexCopySrc(0, 0, FB_WIDTH, FB_HEIGHT);
-        GXSetTexCopyDst(FB_WIDTH, FB_HEIGHT, (GXTexFmt)mDoGph_gInf_c::m_fullFrameBufferTimg->format, 0);
-        GXCopyTex(mDoGph_gInf_c::m_fullFrameBufferTex, 0);
-        GXPixModeSync();
-        GXInvalidateTexAll();
-
-        mDoLib_setResTimgObj(mDoGph_gInf_c::m_fullFrameBufferTimg, &mDoGph_gInf_c::m_fullFrameBufferTexObj, 0, NULL);
-        GXLoadTexObj(&mDoGph_gInf_c::m_fullFrameBufferTexObj, GX_TEXMAP0);
-
-        GXSetNumChans(0);
-        GXSetNumIndStages(0);
-        GXSetNumTexGens(1);
-        GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x3C);
-        GXSetNumTevStages(1);
-        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_TEXC);
-        GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_ENABLE, GX_TEVPREV);
-        GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
-        GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_ENABLE, GX_TEVPREV);
-        GXSetZCompLoc(GX_ENABLE);
-        GXSetZMode(GX_DISABLE, GX_ALWAYS, GX_DISABLE);
-        GXSetBlendMode(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR);
-        GXSetAlphaCompare(GX_ALWAYS, 0, GX_AOP_OR, GX_ALWAYS, 0);
-        GXSetFog(GX_FOG_NONE, 0.0f, 0.0f, 0.0f, 0.0f, g_clearColor);
-        GXSetFogRangeAdj(GX_DISABLE, 0, NULL);
-        GXSetCullMode(GX_CULL_NONE);
-        GXSetDither(GX_ENABLE);
-        
-        Mtx44 mtx;
-        MTXOrtho(mtx, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 10.0f);
-        GXSetProjection(mtx, GX_ORTHOGRAPHIC);
-        GXLoadPosMtxImm(cMtx_getIdentity(), GX_PNMTX0);
-        GXSetCurrentMtx(0);
-        GXClearVtxDesc();
-        GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-        GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_S8, 0);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_S8, 0);
-        mDoGph_drawFilterQuad(1, 1);
-    }
-    #endif
-
+    GXHD_setMirror(false);
     GXSetClipMode(GX_CLIP_ENABLE);
     dDlst_list_c::calcWipe();
     j3dSys.reinitGX();
 
-    ortho.setOrtho(mDoGph_gInf_c::getMinXF(), mDoGph_gInf_c::getMinYF(),
-                   mDoGph_gInf_c::getWidthF(), mDoGph_gInf_c::getHeightF(),
-                   100000.0f, -100000.0f);
+    ortho.setOrtho(mDoGph_gInf_c::getMinXF(), mDoGph_gInf_c::getMinYF(), mDoGph_gInf_c::getWidthF(),
+                   mDoGph_gInf_c::getHeightF(), 100000.0f, -100000.0f);
     ortho.setPort();
 
-    #if DEBUG
-    captureScreenSetPort();
-    #endif
+    Mtx old_view_mtx;
+    cMtx_copy(j3dSys.getViewMtx(), old_view_mtx);
+    Mtx trans_mtx;
+    MTXTrans(trans_mtx, FB_WIDTH_BASE / 2, FB_HEIGHT_BASE / 2, 0.0f);
+    JPADrawInfo draw_info(trans_mtx, 0.0f, FB_HEIGHT_BASE, 0.0f, FB_WIDTH_BASE);
 
-    if (fapGmHIO_get2Ddraw()) {
-        Mtx m4;
-        cMtx_copy(j3dSys.getViewMtx(), m4);
+    if (!dComIfGp_isPauseFlag()) {
+        DRAW_PARTICLE(dComIfGp_particle_draw2Dback(&draw_info))
+    }
+    DRAW_PARTICLE(dComIfGp_particle_draw2DmenuBack(&draw_info))
 
-        Mtx m5;
-        MTXTrans(m5, FB_WIDTH_BASE / 2, FB_HEIGHT_BASE / 2, 0.0f);
+    ortho.setPort();
+    DRAW_PARTICLE(dComIfGd_draw2DOpa())
+    drawItem3D();
+    ortho.setPort();
 
-        JPADrawInfo draw_info3(m5, 0.0f, FB_HEIGHT_BASE, 0.0f, FB_WIDTH_BASE);
+    if (g_isOneBuffer) {
+        GXHD_copyDepth();
+        GXHD_drawCopy();
+    }
 
-        if (!dComIfGp_isPauseFlag()) {
-            dComIfGp_particle_draw2Dback(&draw_info3);
+    DRAW_PARTICLE(dComIfGd_draw2DOpaTop())
+    DRAW_LIST(dComIfGd_draw2DXlu())
+
+    if (!dComIfGp_isPauseFlag()) {
+        DRAW_PARTICLE(dComIfGp_particle_draw2Dfore(&draw_info))
+    }
+
+    j3dSys.setViewMtx(trans_mtx);
+    DRAW_PARTICLE(dComIfGd_drawListCursor())
+
+    if (isDarkOrFadeStage()) {
+        mDoGph_gInf_c::calcFade();
+    }
+
+    DRAW_PARTICLE(dComIfGp_particle_draw2DmenuFore(&draw_info))
+    j3dSys.setViewMtx(old_view_mtx);
+    func_02005EA4();
+
+    // HD: the GamePad's screen
+    if (is_error) {
+        if (func_02BDE9B0()) {
+            mDoHdErrorViewer_c::sInstance->drawPad();
+        } else {
+            mDoHdErrorViewer_c::sInstance->drawTV();
         }
+    }
 
-        dComIfGp_particle_draw2DmenuBack(&draw_info3);
+    {
+        mDoGph_fetchState_c state;
+        GXHD_setDrawScreen(1);
+        ortho.setOrtho(mDoGph_gInf_c::getMinXF(), mDoGph_gInf_c::getMinYF(), mDoGph_gInf_c::getWidthF(),
+                       mDoGph_gInf_c::getHeightF(), -1.0f, 1.0f);
         ortho.setPort();
-
-        dComIfGd_draw2DOpa();
-        drawItem3D();
-        ortho.setPort();
-
-        #if DEBUG
-        captureScreenSetPort();
-        #endif
-
-        dComIfGd_draw2DOpaTop();
-        dComIfGd_draw2DXlu();
-
-        if (!dComIfGp_isPauseFlag()) {
-            dComIfGp_particle_draw2Dfore(&draw_info3);
+        if (g_padScreen != NULL) {
+            g_padScreen->draw();
         }
-
-#if DEBUG || PLATFORM_WII
-        j3dSys.setViewMtx(m5);
-        dComIfGd_drawListCursor();
-#endif
-
-        if (strcmp(dComIfGp_getStartStageName(), "F_SP127") == 0 || (mDoGph_gInf_c::isFade() & 0x80) != 0)
-        {
-            mDoGph_gInf_c::calcFade();
+        func_02005EDC();
+        if (is_error && !func_02BDE9B0()) {
+            mDoHdErrorViewer_c::sInstance->drawPad();
         }
-
-        dComIfGp_particle_draw2DmenuFore(&draw_info3);
-        j3dSys.setViewMtx(m4);
-
-#if PLATFORM_WII
-        if(dHomeButton_c::lbl_8053A724) {
-            darwFilter(g_blackColor);
-        }
-#endif
+        GXHD_setDrawScreen(0);
     }
 
-    #if DEBUG
-    if (dJcame_c::get()) {
-        dJcame_c::get()->show2D();
-    }
-    if (dJprev_c::get()) {
-        dJprev_c::get()->show2D();
-    }
-    // "drawing up to 2D-fore particle (Rendering)"
-    fapGm_HIO_c::stopCpuTimer("２Ｄ前（？）パーティクル描画まで（レンダリング）");
-    JAWExtSystem::draw();
-    #endif
-
+    func_0200DB84();
     mDoGph_gInf_c::endRender();
-
-    #if WIDESCREEN_SUPPORT
     mDoGph_gInf_c::offWideZoom();
-    #endif
+    return 1;
+}
+
+// HD: only the system's error, on both screens
+int mDoGph_PainterError() {
+    // the original does not set is_error when there is no viewer
+    bool is_error = false;
+    mDoHdErrorViewer_c* viewer = mDoHdErrorViewer_c::sInstance;
+    if (viewer != NULL) {
+        viewer->move();
+        is_error = viewer->isShown();
+    }
+
+    if (func_02BDE9B0() || func_02BDE9BC()) {
+        GXHD_setDrawScreen(!func_02BDE9B0());
+        if (is_error) {
+            mDoHdErrorViewer_c::sInstance->drawTV();
+        }
+        GXHD_copyScreen();
+        if (func_02BDE9B0()) {
+            GX2ClearColor(GXHD_getColorBuffer(), 0.0f, 0.0f, 0.0f, 0.0f);
+        }
+        GXHD_setDrawScreen(0);
+    }
+
+    if (is_error) {
+        if (func_02BDE9B0()) {
+            mDoHdErrorViewer_c::sInstance->drawPad();
+        } else {
+            mDoHdErrorViewer_c::sInstance->drawTV();
+        }
+    }
+
+    mDoGph_setInt_c option(GXHD_fetchOption, 0);
+    GXHD_setDrawScreen(1);
+    if (is_error && !func_02BDE9B0()) {
+        mDoHdErrorViewer_c::sInstance->drawPad();
+    }
+    GXHD_setDrawScreen(0);
     return 1;
 }
 

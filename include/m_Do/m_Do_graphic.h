@@ -1,6 +1,7 @@
 #ifndef M_DO_M_DO_GRAPHIC_H
 #define M_DO_M_DO_GRAPHIC_H
 
+#include "m_Do/m_Do_gx2.h"
 #include "JSystem/JFramework/JFWDisplay.h"
 #include "m_Do/m_Do_mtx.h"
 #include "d/d_input_action.h"
@@ -56,6 +57,8 @@ public:
         /* 0x0B */ u8 mBlureSize;
         /* 0x0C */ u8 mBlureRatio;
         /* 0x10 */ void* m_buffer;
+        /* 0x14 */ GX2Sampler mPointSampler;   // HD
+        /* 0x20 */ GX2Sampler mLinearSampler;  // HD
     };
 
     #if PLATFORM_WII || PLATFORM_SHIELD

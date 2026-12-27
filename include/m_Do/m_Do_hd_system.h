@@ -30,8 +30,16 @@ public:
     static void create();
     static void remove();
     void show(u32 i_errorCode, void* i_client, int, int);
+    void move();
+    void drawTV();
+    void drawPad();
+    bool isShown() { return mIsShown != 0; }
 
     static mDoHdErrorViewer_c* sInstance;
+
+private:
+    /* 0x0000 */ u8 field_0x0[0x21A8];
+    /* 0x21A8 */ int mIsShown;
 };
 
 // The console's settings for the sound: 0 mono, 1 stereo, 2 surround

@@ -103,6 +103,8 @@ struct Machine {
 
     Machine(const Input& i, bool b, u32 l, u32 s, const std::set<u32>& e) : in(i), sideB(b), lo(l), size(s), expand(e) {}
 
+    bool unset = false;  // compared a register that nothing has been put into: any way would be right
+    static bool never_set(u32 v) { return v >= 0xBAD0000E && v <= 0xBAD0001F; }  // r14-r31 as start() leaves them
     bool null_write = false;  // wrote through null: the game never gets here
     bool retry = false;  // the input has to change: see "bools"
     bool startup = false;  // the program is starting: untouched memory is zero, and every call is really made
@@ -190,7 +192,7 @@ struct Machine {
         float fr = u2f(res(5, f2u(nice(mix(h + 3))))); f[1] = {fr, fr}; of[1] = {}; of[1].kind = 5; of[1].a = n; of[1].flt = true; wrote = 0; }
 
     // --- compares and steering
-    void icmp(int c, s64 a, s64 b, Origin l, Origin o) { cr[c] = a < b ? 8 : a > b ? 4 : 2; Cmp& q = cmp[c]; q = {}; q.type = 1; q.il = a; q.ir = b; q.l = l; q.r = o; }
+    void icmp(int c, s64 a, s64 b, Origin l, Origin o) { if (!sideB && (never_set((u32)a) || never_set((u32)b))) unset = true; cr[c] = a < b ? 8 : a > b ? 4 : 2; Cmp& q = cmp[c]; q = {}; q.type = 1; q.il = a; q.ir = b; q.l = l; q.r = o; }
     void rec(u32 v, Origin l) { icmp(0, (s32)v, 0, l, {}); }
     bool give(const Origin& o, s64 v, Want& w, bool flt, double fv, int side = 0) {  // side: the value may also lie further away in this direction
         if (!o.kind || o.kind == 8) return false;
@@ -510,15 +512,16 @@ void check(const Fn& fn, int runs, bool verbose) {
                         continue; } }
                 if (b.loose) { skipped++; faults["read past a table"]++; break; }
                 if (a.null_write) { skipped++; faults["wrote through null"]++; repair(true); break; }
+                if (a.unset) { skipped++; faults["compared an unset register"]++; goto aim; }  // from here on other ways can still be found
                 if (a.nan || b.nan) { skipped++; faults["compared not-a-number"]++; break; }
                 if (in.mutate) { if (!order++) other = d.text; break; }
                 why = d.text + " (seed " + std::to_string(in.seed) + ")"; if (verbose) { printf("  forced:"); for (auto& [k, v] : in.set) printf(" %d:%08X=%08X", k.kind, k.a, v); printf("\n  calls of the original:"); for (auto& c : a.calls) printf(" %08X", c.target); printf("\n  calls of ours:        "); for (auto& c : b.calls) printf(" %08X", c.target); printf("\n"); }
                 goto fail; }
-            else if (b.loose || a.null_write || a.nan || b.nan) {  // a difference would not have counted either
-                excused++; faults[a.null_write ? in.solid ? "equal, but wrote through null in spite of objects" : "equal, but wrote through null" : b.loose ? "equal, but read past a table" : "equal, but not-a-number"]++; if (a.null_write) repair(true); break; }
+            else if (b.loose || a.null_write || a.unset || a.nan || b.nan) {  // a difference would not have counted either
+                excused++; faults[a.null_write ? in.solid ? "equal, but wrote through null in spite of objects" : "equal, but wrote through null" : a.unset ? "equal, but compared an unset register" : b.loose ? "equal, but read past a table" : "equal, but not-a-number"]++; if (a.null_write) repair(true); if (a.unset) goto aim; break; }
             else { ok++; }
             if (!cut && b.fault.empty()) { sa.insert(s1.begin(), s1.end()); sb.insert(s2.begin(), s2.end()); ea.insert(f1.begin(), f1.end()); eb.insert(f2.begin(), f2.end()); if (size_t n = sa.size() + sb.size() + ea.size() + eb.size(); n > have_run) { have_run = n; gained = work; } }  // only what was really compared
-            for (int s : {0, 1}) for (auto [at, way] : s ? f2 : f1) if (way == 0 || way == 1) if (Goal g{s, {at, !way}}; !(s ? eb : ea).count(g.second)) { auto& q = near[g]; if (q.size() < 4) { q.push_back(in); q.back().mutate = false; } }
+            aim: for (int s : {0, 1}) for (auto [at, way] : s ? f2 : f1) if (way == 0 || way == 1) if (Goal g{s, {at, !way}}; !(s ? eb : ea).count(g.second)) { auto& q = near[g]; if (q.size() < 4) { q.push_back(in); q.back().mutate = false; } }
             for (auto* m : {&a, &b}) for (auto& w : m->wants) { if (w.more.empty() && image_at(w.value)) continue; /* an address of the program: another one on the other side */ Goal g{m == &b, w.edge}; if ((m == &a ? ea : eb).count(w.edge) || attempts[g] >= TRIES * 2) continue; attempts[g]++; Input n = in; n.mutate = false; if (w.more.empty()) n.set[w.key] = w.value; else for (auto& [k, v] : w.more) n.set[k] = v; goals[g].push_back(n);
                 if (attempts[g] == 1 && queue.size() < 2000) for (u32 k = 1; k <= 2; k++) { n.seed = in.seed + 1000000 * k; queue.push_back(n); } }
             break; } }

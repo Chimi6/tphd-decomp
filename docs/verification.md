@@ -32,8 +32,9 @@ and it is `verified` when the caller was found equal and every instruction of th
 
 ## How far to trust it
 
-It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 96.4 % of 5,436
-mistakes were noticed (60 files). Most of the rest changed something that is not compared, see below.
+It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 95.7 % of 9,984
+mistakes were noticed (two samples of 60 files). The rest that was looked at mostly changed something that is not compared,
+see below, or something that makes no difference, such as leaving out the call of an empty function.
 
 Not compared: the contents of a buffer on the stack that the callee may write to (it could be uninitialised), and the
 number of arguments of indirect calls. The buffer for a returned struct is compared only at the end. An argument that the called function never reads may differ too. Paired loads work for floats and the four integer formats the game sets up; its other formats are not supported.

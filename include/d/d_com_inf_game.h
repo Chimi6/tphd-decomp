@@ -4914,6 +4914,22 @@ inline void dComIfGd_drawOpaListFilter() {
     g_dComIfG_gameInfo.drawlist.drawOpaListFilter();
 }
 
+inline void dComIfGd_drawOpaListFirst() {  // HD
+    g_dComIfG_gameInfo.drawlist.drawOpaListFirst();
+}
+
+inline J3DDrawBuffer* dComIfGd_getOpaListDarkBG() {
+    return g_dComIfG_gameInfo.drawlist.getOpaListDarkBG();
+}
+
+inline J3DDrawBuffer* dComIfGd_getXluListInvisible() {
+    return g_dComIfG_gameInfo.drawlist.getXluListInvisible();
+}
+
+inline J3DDrawBuffer* dComIfGd_getListZxlu() {
+    return g_dComIfG_gameInfo.drawlist.getListZxlu();
+}
+
 inline void dComIfGd_drawIndScreen() {
     g_dComIfG_gameInfo.drawlist.drawOpaListP0();
 }

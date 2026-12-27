@@ -377,6 +377,7 @@ public:
 #if VERSION > VERSION_GCN_JPN
         DB_LIST_CURSOR,
 #endif
+        DB_LIST_FIRST,  // HD: drawn before everything else
         DB_LIST_MAX,
     };
 
@@ -389,6 +390,10 @@ public:
     void setWindow(dDlst_window_c* window) { mWindow = window; }
     void setViewport(view_port_class* port) { mViewport = port; }
     J3DDrawBuffer* getOpaList() { return mDrawBuffers[DB_OPA_LIST]; }
+    J3DDrawBuffer* getOpaListDarkBG() { return mDrawBuffers[DB_OPA_LIST_DARK_BG]; }
+    J3DDrawBuffer* getXluListInvisible() { return mDrawBuffers[DB_XLU_LIST_INVISIBLE]; }
+    J3DDrawBuffer* getListZxlu() { return mDrawBuffers[DB_LIST_Z_XLU]; }
+    void drawOpaListFirst() { drawOpaDrawList(mDrawBuffers[DB_LIST_FIRST]); }
     J3DDrawBuffer* getOpaListFilter() { return mDrawBuffers[DB_LIST_FILTER]; }
     J3DDrawBuffer* getOpaListP0() { return mDrawBuffers[DB_LIST_P0]; }
     J3DDrawBuffer* getOpaListPacket() { return mDrawBuffers[DB_OPA_LIST_PACKET]; }
@@ -508,8 +513,8 @@ public:
 
 private:
     /* 0x00000 */ J3DDrawBuffer* mDrawBuffers[DB_LIST_MAX];
-    /* 0x00054 */ dDlst_base_c* mpCopy2DDrawLists[5];  // HD: one more
-    /* 0x00064 */ dDlst_base_c** mpCopy2DStart;
+    /* 0x0005C */ dDlst_base_c* mpCopy2DDrawLists[4];
+    /* 0x0006C */ dDlst_base_c** mpCopy2DStart;
     /* 0x00068 */ dDlst_base_c** mpCopy2DEnd;
     /* 0x0006C */ dDlst_base_c* mp2DOpaTopDrawLists[16];
     /* 0x000AC */ dDlst_base_c** mp2DOpaTopStart;

@@ -25,7 +25,7 @@ from rpx import R_REL24, ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 49  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 50  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport", "_Z9JUTReportiiPKcz", "printf",
             "__cxa_atexit"}  # debug messages, and destructors the game never gets to: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen", "strchr", "strncmp", "strncpy", "memcmp"}  # done by the engine itself: often built into the caller
@@ -277,7 +277,16 @@ class Types:
             return None
         if re.search(r"tag: DW_TAG_(pointer|reference)_type", text):
             to = self.field(node, "baseType")
-            return self.size(to), "DW_TAG_const_type" in self.meta.get(to, ""), "DIFlagArtificial" in text
+            const, row = "DW_TAG_const_type" in self.meta.get(to, ""), to
+            for _ in range(4):
+                if not self.meta.get(row or "", "").startswith("!DIDerivedType"):
+                    break
+                row = self.field(row, "baseType")
+            size = self.size(to)
+            if size == 16 and "DW_TAG_array_type" in self.meta.get(row or "", ""):  # a matrix: the type names only its first row
+                size = 48
+                const = const or "DW_TAG_const_type" in self.meta.get(self.field(row, "baseType") or "", "")
+            return size, const, "DIFlagArtificial" in text
         return self.pointee(self.field(node, "baseType"), depth + 1)
 
     @staticmethod
@@ -1192,8 +1201,8 @@ def main():
                     print("learned:", {n: f"{x:08X}" for n, x in bind.items()})
     if a.all is not None:
         old = os.path.join(ROOT, "build", "results.csv")
-        if os.path.exists(old):  # what this sweep did not touch stays
-            rows += [tuple(r.values()) for r in csv.DictReader(open(old)) if r["file"] not in set(files)]
+        if os.path.exists(old):  # files outside the pattern stay; a file that is no longer checked goes
+            rows += [tuple(r.values()) for r in csv.DictReader(open(old)) if not re.search(a.all, r["file"])]
         with open(os.path.join(ROOT, "build", "results.csv"), "w", newline="") as f:
             w = csv.writer(f, lineterminator="\n")
             w.writerow(("address", "file", "name", "state", "text"))

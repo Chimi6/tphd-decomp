@@ -239,3 +239,12 @@ void J3DDrawBuffer::drawTail() const {
         }
     }
 }
+
+bool J3DDrawBuffer::isEmpty() const {
+    for (u32 i = 0; i < mEntryTableSize; i++) {
+        if (mpBuffer[i] != NULL) {
+            return false;
+        }
+    }
+    return true;
+}
