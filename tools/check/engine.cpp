@@ -199,7 +199,7 @@ struct Machine {
         int back = sideB || s == sigs.end() ? 0 : s->second.back;  // 1: nothing, 2: a float, 3: a word, 4: two words, 5: the object of a constructor, 6: r3 as it was
         if (back == 0 || back >= 3) { r[3] = narrow(res(3, in.solid ? object(h) : plausible(mix(h + 1))), less);
             if (target >= 0x02B95D94 && target <= 0x02B95DCC && r[3] && (r[3] < HEAP || r[3] >= 0x70000000 || r[3] & 3)) r[3] = object(h);  /* operator new: an object or null */ og[3] = {}; og[3].kind = 3; og[3].a = n; og[3].raw = r[3]; if (s != sigs.end() && ((s->second.back == 5 && c.r[0]) || s->second.back == 6)) { r[3] = c.r[0]; og[3] = {}; } }
-        if (back == 0 || back == 4) { r[4] = plausible(mix(h + 2)); og[4] = {}; }
+        if (back == 0 || back == 4) { r[4] = plausible(mix(h + 2)); if (r[4] == 3) r[4] = 5;  /* not the "free it too" of a destructor */ og[4] = {}; }
         if (back == 1 || back >= 3) { wrote = 0; return; }
         float fr = u2f(res(5, f2u(nice(mix(h + 3))))); f[1] = {fr, fr}; of[1] = {}; of[1].kind = 5; of[1].a = n; of[1].flt = true; wrote = 0; }
 
