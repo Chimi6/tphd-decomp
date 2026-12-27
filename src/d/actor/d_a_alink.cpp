@@ -12631,15 +12631,15 @@ int daAlink_c::checkNextAction(int param_0) {
                 || (checkBoomerangAnime() && (!checkBoomerangThrowAnime() || mProcID == PROC_BOOMERANG_SUBJECT))
                 || catch_keep || checkHookshotAnime() || checkCopyRodAnime() || checkIronBallAnime())
             {
-                f32 old_stick_value = mOldStickValue;
                 f32 stick_value = mStickValue;
+                f32 move_value = mMoveValue;
                 if (!lockonButton()) {
+                    mMoveValue = 0.0f;
                     mStickValue = 0.0f;
-                    mOldStickValue = 0.0f;
                 }
                 setSpeedAndAngleAtn();
-                mOldStickValue = old_stick_value;
                 mStickValue = stick_value;
+                mMoveValue = move_value;
             } else {
                 setSpeedAndAngleNormal();
             }
