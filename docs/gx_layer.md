@@ -129,6 +129,7 @@ What the readers do with the registers (all numbers in the list are big-endian):
 | | 0x1040-0x1047, 0x1050-0x1057 | texture coordinates: kind and source; second matrix and normalising |
 
 - All other registers (sizes, filters and palettes of textures, copies, viewport) are read over. The maps' settings on 0x80-0x9B and 0xA0-0xBB therefore have no effect.
+- The sources "tangent" and "binormal" of a texture coordinate change places: `J3DGDSetTexCoordGen` writes them as 4 and 3, the reader takes 4 for the binormal.
 - Vertices between settings are drawn one by one like the game's own (`GXBegin` to `GXHD_end`). Colours of 16 bits in them are left out: nothing is written for them.
 
 ### A shape (`J3DShape`)
