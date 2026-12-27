@@ -1138,7 +1138,8 @@ void daE_KK_c::action() {
         cLib_addCalcAngleS2(&field_0x758, angle, 8, 0x400);
         mAcchCir.SetWall(50.0f, 150.0f);  // HD
         mObjAcch.CrrPos(dComIfG_Bgsp());
-        if (mActionMode != 10) {
+        // HD: the way down is only looked for in the air
+        if (mActionMode != 10 && !mObjAcch.ChkGroundHit()) {
             dBgS_GndChk gndChk;
             cXyz position;
             position.set(current.pos);
@@ -1148,15 +1149,11 @@ void daE_KK_c::action() {
             if (position.y == -G_CM3D_F_INF) {
                 mTimer = 100;
                 setActionMode(10, 2);
-            } else {
-                if (field_0x760 - current.pos.y > 200.0f) {
-                    setActionMode(10, 2);
-                } else {
-                    if (mObjAcch.ChkGroundHit()) {
-                        field_0x760 = current.pos.y;
-                    }
-                }
             }
+        } else if (field_0x760 - current.pos.y > 200.0f) {
+            setActionMode(10, 2);
+        } else {
+            field_0x760 = current.pos.y;
         }
         mpMorfSO->play(0, dComIfGp_getReverb(fopAcM_GetRoomNo(this)));
     } else {

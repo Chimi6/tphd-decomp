@@ -929,14 +929,15 @@ int daMBdoorL1_c::openInit() {
         if (field_0x5df == 1) {
             acStack_3c.y += 0x7fff;
         }
-        if (getDoorType() == 0) {
+        int type = getDoorType();
+        if (type == 0) {
             for (int i = 0; i < 2; i++) {
                 dComIfGp_particle_set(
                     l_eff_id[i],
                     &current.pos, &acStack_3c, 0, 0xff, 0, fopAcM_GetRoomNo(this), NULL, NULL, NULL);
             }
         } else {
-            if (getDoorType() == 1) {
+            if (type == 1) {
                 for (u32 k = 0; k < 5; k++) {
                     switch (level) {
                     case 4: {
@@ -967,12 +968,13 @@ int daMBdoorL1_c::openInit() {
 
 int daMBdoorL1_c::openProc() {
     int rv = mBckAnms[0]->play();
-    if (getDoorType() == DOOR_TYPE_0) {
+    int type = getDoorType();
+    if (type == DOOR_TYPE_0) {
         if (mBckAnms[0]->getFrame() == 17.0f) {
             dComIfGp_getVibration().StartShock(4, 15, cXyz(0.0f, 1.0f, 0.0f));
         }
     } else {
-        if (getDoorType() == DOOR_TYPE_1 && mBckAnms[0]->getFrame() == 17.0f) {
+        if (type == DOOR_TYPE_1 && mBckAnms[0]->getFrame() == 17.0f) {
             switch(getNowLevel(this)) {
             case 3:
             case 4:
@@ -982,14 +984,15 @@ int daMBdoorL1_c::openProc() {
             }
         }
     }
-    if (getDoorType() == DOOR_TYPE_0) {
+    type = getDoorType();
+    if (type == DOOR_TYPE_0) {
         if (mBckAnms[0]->getFrame() == 18.0f) {
             mDoAud_seStart(Z2SE_OBJ_WOOD_DOOR_ROLLOPEN, &current.pos, 0,
                            dComIfGp_getReverb(fopAcM_GetRoomNo(this)));
         }
     } else {
 
-        if (getDoorType() == DOOR_TYPE_1 && mBckAnms[0]->getFrame() == 20.0f) {
+        if (type == DOOR_TYPE_1 && mBckAnms[0]->getFrame() == 20.0f) {
             u32 sfxId;
             if (getNowLevel(this) == 8) {
                 sfxId = Z2SE_OBJ_L8_SHTR_OP;
@@ -1011,9 +1014,10 @@ int daMBdoorL1_c::openEnd() {
 }
 
 int daMBdoorL1_c::closeInit() {
-    if (getDoorType() == 0) {
+    int type = getDoorType();
+    if (type == 0) {
         mDoAud_seStart(Z2SE_OBJ_WOOD_DOOR_ROLLCLOSE, &current.pos, 0, dComIfGp_getReverb(fopAcM_GetRoomNo(this)));
-    } else if (getDoorType() == 1) {
+    } else if (type == 1) {
         cXyz acStack_48(home.pos.x, home.pos.y + 200.0f,
                     home.pos.z);
         bool waterCheck = fopAcM_wt_c::waterCheck(&acStack_48);
@@ -1697,8 +1701,9 @@ int daMBdoorL1_c::Delete() {
     }
     dComIfG_resDelete(&mPhase1, getArcName());
     dComIfG_resDelete(&mPhase2, getAlwaysArcName());
-    if (getAnmArcName() != 0) {
-        dComIfG_resDelete(&mPhase3, getAnmArcName());
+    char* anmArcName = getAnmArcName();
+    if (anmArcName != 0) {
+        dComIfG_resDelete(&mPhase3, anmArcName);
     }
     return 1;
 }

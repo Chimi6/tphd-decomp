@@ -7335,3 +7335,10 @@ address,file,name
 021D545C,src/d/actor/d_a_door_mbossL1.cpp,_ZN12daMBdoorL1_c9createKeyEv
 021D55CC,src/d/actor/d_a_door_mbossL1.cpp,_ZN12daMBdoorL1_c10CreateInitEv
 021D58A4,src/d/actor/d_a_door_mbossL1.cpp,_ZN12daMBdoorL1_c6createEv
+0266B368,src/d/actor/d_a_npc_wrestler.cpp,_ZN15daNpcWrestler_c15sumouPunchShockEPv
+0266B570,src/d/actor/d_a_npc_wrestler.cpp,_ZN15daNpcWrestler_c20sumouPunchChaseShockEPv
+0266B1BC,src/d/actor/d_a_npc_wrestler.cpp,_ZN15daNpcWrestler_c16sumouLostBalanceEPv
+0266B844,src/d/actor/d_a_npc_wrestler.cpp,_ZN15daNpcWrestler_c17sumouPunchStaggerEPv
+0266BA28,src/d/actor/d_a_npc_wrestler.cpp,_ZN15daNpcWrestler_c16sumouTackleShockEPv
+0266BBD8,src/d/actor/d_a_npc_wrestler.cpp,_ZN15daNpcWrestler_c18sumouTackleStaggerEPv
+0266BF70,src/d/actor/d_a_npc_wrestler.cpp,_ZN15daNpcWrestler_c25sumouTackleStaggerReleaseEPv
