@@ -1382,7 +1382,7 @@ void dMsgObject_c::talkStartInit() {
             break;
         case 7:
             if (mStaffRollFlag) {
-                mpScrnDraw = new dMsgScrnStaffRoll_c();  // HD
+                mpScrnDraw = new dMsgScrnStaffWiiu_c();  // HD
                 break;
             }
             pData = new dMsgScrnStaff_c(((jmessage_tReference*)mpRenProc->getReference())->getArrange());
