@@ -5720,7 +5720,7 @@ address,file,name
 100D5710,src/d/actor/d_a_alink.cpp,_ZL18l_wolfLockHitCount
 100D570C,src/d/actor/d_a_alink.cpp,_ZL16l_wolfLockHitNum
 101340EC,src/d/actor/d_a_alink.cpp,_ZL18l_wolfLockHitActor
-028C2084,,_ZNK4dBgS9GetTriPntERK13cBgS_PolyInfoP4cXyzS4_S4_
+028C2084,,_ZNK4cBgS9GetTriPntERK13cBgS_PolyInfoP4cXyzS4_S4_
 0203B928,,_ZN9daAlink_c23cancelBowMoveRideNotAtnEv
 100D5700,src/d/actor/d_a_alink.cpp,_ZL19l_goatCatchDistance
 02046AD4,,_ZN9daAlink_c24procDungeonWarpReadyInitEi
@@ -11045,3 +11045,6 @@ address,file,name
 02C36944,,PSMTXConcatArray
 02BA7318,,_ZNK8JAISound10isStoppingEv
 02BA7AC4,,_ZN5JAISe10stopTrack_Ev
+02BF7254,,_Z19cM3d_3PlaneCrossPosRK8cM3dGPlaS1_S1_P3Vec
+1011D5A8,,_ZN7dDemo_c12m_branchTypeE
+1011D5AA,,_ZN7dDemo_c10m_branchIdE

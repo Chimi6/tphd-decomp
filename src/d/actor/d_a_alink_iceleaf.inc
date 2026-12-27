@@ -335,7 +335,7 @@ int daAlink_c::procBoardRideInit() {
     speed.y = 24.0;
     shape_angle.y = sp8.atan2sX_Z();
 
-    mNormalSpeed = 0.020833334f * (-gravity * sp8.absXZ());
+    mNormalSpeed = 0.020833334f * (sp8.absXZ() * -gravity);
     current.angle.y = shape_angle.y;
 
     field_0x3588 = l_waitBaseAnime;

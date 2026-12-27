@@ -4319,7 +4319,8 @@ f32 daAlink_c::getWolfRopeMoveSpeed() {
         frame = frameCtrl->getFrame();
     }
 
-    return mpHIO->mWolf.mWlRope.m.mMovementRate * frameCtrl->getRate() * cM_fsin(0.23271057f * frame);
+    f32 sin = cM_fsin(0.23271057f * frame);
+    return mpHIO->mWolf.mWlRope.m.mMovementRate * frameCtrl->getRate() * sin;
 }
 
 int daAlink_c::setWolfRopePosY() {
@@ -4352,8 +4353,8 @@ int daAlink_c::setWolfRopePosY() {
     } else if (ropeStartRate > 1.0f) {
         current.pos.y = ropeEndPos->y;
     } else {
-        current.pos.y = ((ropeStartPos->y + (ropeStartRate * ropeVec->y)) - 40.0f) -
-                        (10.0f * cM_fsin(M_PI * ropeStartRate));
+        f32 sin = cM_fsin(M_PI * ropeStartRate);
+        current.pos.y = ((ropeStartPos->y + (ropeStartRate * ropeVec->y)) - 40.0f) - (10.0f * sin);
     }
 
     return 0;
@@ -5122,7 +5123,7 @@ int daAlink_c::procWolfTagJumpInit(fopAc_ac_c* i_tag) {
     shape_angle.y = sp8.atan2sX_Z();
     current.angle.y = shape_angle.y;
     field_0x2fe4 = shape_angle.y;
-    mNormalSpeed = temp_f30 * (field_0x3480 * sp8.absXZ());
+    mNormalSpeed = temp_f30 * (sp8.absXZ() * field_0x3480);
 
     mProcVar0.field_0x3008 = (sp8.absXZ() / mNormalSpeed) - 1.0f;
     if (mProcVar0.field_0x3008 < 1) {
@@ -6107,8 +6108,8 @@ f32 daAlink_c::getWolfLieMoveSpeed() {
         var_f1 = frameCtrl_p->getFrame();
     }
 
-    return mpHIO->mWolf.mWlLie.m.mProneMoveRate * frameCtrl_p->getRate() *
-           cM_fsin(var_f1 * 0.20943952f);
+    f32 sin = cM_fsin(var_f1 * 0.20943952f);
+    return mpHIO->mWolf.mWlLie.m.mProneMoveRate * frameCtrl_p->getRate() * sin;
 }
 
 BOOL daAlink_c::checkMidnaDisappearMode() const {
@@ -7912,7 +7913,8 @@ int daAlink_c::procWolfDownAttackInit() {
     if (var_f0 < 0.0f) {
         mNormalSpeed = (var_f1 * gravity) / -temp_f3;
     } else {
-        mNormalSpeed = (var_f1 * gravity) / (-JMAFastSqrt(var_f0) - temp_f3);
+        f32 temp_f4 = -JMAFastSqrt(var_f0) - temp_f3;
+        mNormalSpeed = (var_f1 * gravity) / temp_f4;
     }
 
     mProcVar2.field_0x300c = 0;

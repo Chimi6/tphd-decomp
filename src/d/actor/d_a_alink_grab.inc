@@ -488,12 +488,13 @@ void daAlink_c::setCarryArmAngle(f32 param_0, f32 param_1) {
         field_0x312a[0].set(0, temp_r29, temp_r29);
         field_0x3136[0].set(0, 0, temp_r29);
 
-        field_0x312a[1].set(0, temp_r29 + (2000.0f * param_1), temp_r29 + (2000.0f * param_1));
+        f32 angle = 2000.0f * param_1;
+        field_0x312a[1].set(0, temp_r29 + angle, temp_r29 + angle);
         field_0x3136[1].set(0, 0, temp_r29 - (3500.0f * param_1));
 
         if (param_1 < 0.0f) {
             ANGLE_ADD(field_0x312a[0].z, 2500.0f * param_1);
-            ANGLE_ADD(field_0x3136[0].y, 2000.0f * param_1);
+            ANGLE_ADD(field_0x3136[0].y, angle);
         } else {
             ANGLE_ADD(field_0x3136[0].y, 4000.0f * param_1);
         }

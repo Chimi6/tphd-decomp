@@ -20,7 +20,8 @@ f32 daAlink_c::getCrawlMoveSpeed() {
         frame = frame_ctrl->getFrame();
     }
 
-    return (mpHIO->mCrouch.m.mCrawlMoveRate * frame_ctrl->getRate()) * cM_fsin(frame * 0.18479956686496735f);
+    f32 sin = cM_fsin(frame * 0.18479956686496735f);
+    return (mpHIO->mCrouch.m.mCrawlMoveRate * frame_ctrl->getRate()) * sin;
 }
 
 void daAlink_c::setCrawlMoveDirectionArrow() {

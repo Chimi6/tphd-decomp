@@ -5294,7 +5294,8 @@ void daAlink_c::setShapeAngleOnGround() {
         shape_angle.x = field_0x2ff0 * field_0x33cc;
     }
 
-    shape_angle.z = field_0x33cc * getGroundAngle(&mLinkAcch.m_gnd, (shape_angle.y - 0x4000));
+    s16 groundAngle = getGroundAngle(&mLinkAcch.m_gnd, (shape_angle.y - 0x4000));
+    shape_angle.z = field_0x33cc * groundAngle;
 
     if (mProcID == PROC_SLIDE) {
         mBodyAngle.x = -shape_angle.x;
@@ -8341,8 +8342,9 @@ daAlink_c::daAlink_FTANM daAlink_c::setFaceBasicTexture(daAlink_c::daAlink_FTANM
         i_ftanm = FTANM_WL_MABA01;
     }
 
-    setFaceBasicBtp(getFaceTexData(i_ftanm)->m_btpID);
-    setFaceBasicBtk(getFaceTexData(i_ftanm)->m_btkID);
+    const daAlink_FaceTexData texData = *getFaceTexData(i_ftanm);
+    setFaceBasicBtp(texData.m_btpID);
+    setFaceBasicBtk(texData.m_btkID);
     return i_ftanm;
 }
 
@@ -8366,8 +8368,9 @@ void daAlink_c::setFaceBasicAnime(daAlink_c::daAlink_ANM i_anm) {
 }
 
 void daAlink_c::setFacePriTexture(daAlink_c::daAlink_FTANM i_ftanm) {
-    setFacePriBtp(getFaceTexData(i_ftanm)->m_btpID);
-    setFacePriBtk(getFaceTexData(i_ftanm)->m_btkID);
+    const daAlink_FaceTexData texData = *getFaceTexData(i_ftanm);
+    setFacePriBtp(texData.m_btpID);
+    setFacePriBtk(texData.m_btkID);
 }
 
 void daAlink_c::setFacePriAnime(daAlink_c::daAlink_ANM i_anm) {
@@ -16556,7 +16559,8 @@ int daAlink_c::procFrontRollInit() {
 
     mNormalSpeed = speedF * mpHIO->mFrontRoll.m.mSpeedRate + mpHIO->mFrontRoll.m.mInitSpeed;
 
-    f32 max_speed = mpHIO->mFrontRoll.m.mInitSpeed + mpHIO->mMove.m.mMaxSpeed * mpHIO->mFrontRoll.m.mSpeedRate;
+    f32 max_speed = mpHIO->mMove.m.mMaxSpeed * mpHIO->mFrontRoll.m.mSpeedRate;
+    max_speed += mpHIO->mFrontRoll.m.mInitSpeed;
     if (mNormalSpeed > max_speed) {
         mNormalSpeed = max_speed;
     }
