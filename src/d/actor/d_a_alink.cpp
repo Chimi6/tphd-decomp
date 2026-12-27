@@ -5015,7 +5015,7 @@ int daAlink_c::create() {
         }
 
         holdAngle(FALSE);
-        field_0x30f0 = 0xFFFF;
+        mDoTriggerTimer = -1;
 
         setArcName(checkWolf());
         setOriginalHeap(&mpArcHeap, 0xA2800);
@@ -12860,6 +12860,7 @@ void daAlink_c::setItemAction() {
                 clearComboReserb();
             } else if (field_0x2fce == 0 && swordSwingTrigger()) {
                 onNoResetFlg2(FLG2_COMBO_RESERB);
+                field_hd_0x3444 = mSwordTrigger;
             }
 
             offNoResetFlg2(FLG2_UNK_4);
@@ -13296,7 +13297,7 @@ void daAlink_c::posMove() {
 
     BOOL eventRunning = checkEventRun();
     if (!checkEquipHeavyBoots() && mLinkAcch.ChkGroundHit() && !checkModeFlg(0x40) &&
-        !eventRunning)
+        !eventRunning && mProcID != PROC_BOOTS_EQUIP)
     {
         if (checkLv2MiddleBossBgRide(getMoveBGActorName(mLinkAcch.m_gnd, FALSE))) {
             cM3dGPla plane;
@@ -13361,11 +13362,8 @@ void daAlink_c::posMove() {
             if (checkZoraWearAbility() &&
                 mWaterY > current.pos.y + mpHIO->mSwim.m.mNormalBuoyancyWaterDepth)
             {
-                speed.y += mpHIO->mSwim.m.mZoraClothesBuoyancy;
-
-                if (speed.y < 0.0f) {
-                    speed.y = 0.0f;
-                }
+                // HD: floats without rising
+                speed.y = 0.0f;
             } else {
                 speed.y += mpHIO->mSwim.m.mBuoyancy;
             }
@@ -18319,6 +18317,13 @@ int daAlink_c::execute() {
 
     checkOxygenTimer();
 
+    // HD: the time until the spin attack is ready again
+    if (mCutTurnWaitTimer != 0 && mProcID != PROC_CUT_TURN && mProcID != PROC_HORSE_CUT_TURN &&
+        mProcID != PROC_BOARD_CUT_TURN && mProcID != PROC_WOLF_ROLL_ATTACK)
+    {
+        mCutTurnWaitTimer--;
+    }
+
     if (field_0x2fce != 0) {
         field_0x2fce--;
     }
@@ -18545,6 +18550,7 @@ int daAlink_c::execute() {
         }
 
         offNoResetFlg1(FLG1_UNK_20);
+        setRStatus(BUTTON_STATUS_NONE);
 
         if (checkWolf()) {
             checkWolfComboCnt();
@@ -19191,6 +19197,11 @@ int daAlink_c::execute() {
         onNoResetFlg2(FLG2_UNK_20000);
     } else {
         offNoResetFlg2(FLG2_UNK_20000);
+    }
+
+    // HD: after a turn on the spot in the water
+    if (checkEndResetFlg2(ERFLG2_UNK_400)) {
+        onEndResetFlg0(ERFLG0_UNK_800000);
     }
 
     mEndResetFlg1 = 0;

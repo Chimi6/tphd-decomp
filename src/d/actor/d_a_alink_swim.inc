@@ -218,6 +218,7 @@ void daAlink_c::setSpeedAndAngleSwim() {
         }
     }
 
+    bool stop = false;
     f32 var_f31;
     f32 var_f30;
     s16 temp_r29;
@@ -245,7 +246,14 @@ void daAlink_c::setSpeedAndAngleSwim() {
     } else if (!checkAttentionLock()) {
         if (checkInputOnR()) {
             temp_r29 = shape_angle.y;
-            if (checkNoResetFlg0(FLG0_SWIM_UP)) {
+            if (mNormalSpeed < 0.5f) {
+                // HD: turns at once while standing still in the water
+                onEndResetFlg2(ERFLG2_UNK_400);
+                setPlayerPosAndAngle((cXyz*)NULL, mMoveAngle, 1);
+            } else if (abs((s16)(mMoveAngle - shape_angle.y)) > 0x5000) {
+                // HD: a stick held backwards stops first
+                stop = true;
+            } else if (checkNoResetFlg0(FLG0_SWIM_UP)) {
                 cLib_addCalcAngleS(&shape_angle.y, mMoveAngle, mpHIO->mSwim.m.mTurnRate, mpHIO->mSwim.m.mMaxTurn, mpHIO->mSwim.m.mMinTurn);
             } else {
                 cLib_addCalcAngleS(&shape_angle.y, mMoveAngle, mpHIO->mSwim.m.mUnderwaterTurnRate, mpHIO->mSwim.m.mUnderwaterMaxTurn, mpHIO->mSwim.m.mUnderwaterMinTurn);
@@ -260,6 +268,11 @@ void daAlink_c::setSpeedAndAngleSwim() {
 
             var_f30 = 3.0f * var_f29 * cM_scos(shape_angle.y - temp_r29);
             cLib_addCalcAngleS(&current.angle.y, shape_angle.y, 2, 0x2000, 0x1000);
+
+            if (abs((s16)(shape_angle.y - temp_r29)) > 0x2000) {
+                m_oldFrameCalc->offOldFrameFlg();
+                m_oldFrameCalc->initOldFrameMorf(0.0f, 0, 0x23);
+            }
         } else {
             var_f30 = 0.0f;
         }
@@ -294,10 +307,13 @@ void daAlink_c::setSpeedAndAngleSwim() {
     }
 
     f32 var_f28;
-    if (mpHIO->mSwim.m.mForwardMaxSpeed < mNormalSpeed && !checkZoraWearAbility()) {
-        var_f28 = mpHIO->mSwim.m.mDashDeceleration;
-    } else {
+    if (stop) {
+        var_f30 = 0.0f;
+        var_f28 = 3.5f;
+    } else if (mpHIO->mSwim.m.mForwardMaxSpeed >= mNormalSpeed || checkZoraWearAbility()) {
         var_f28 = mpHIO->mSwim.m.mDeceleration;
+    } else {
+        var_f28 = mpHIO->mSwim.m.mDashDeceleration;
     }
 
     setNormalSpeedF(var_f30, var_f28);
