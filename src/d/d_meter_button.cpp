@@ -3584,7 +3584,7 @@ void dMeterButton_c::trans_button(int i_idx, f32 param_1) {
         f32 posX = 0.0f;
         f32 posY = 0.0f;
 
-        // HD: the text is on the right side of nearly all buttons
+        // HD: the text is on the right side of nearly all buttons. Some of them are not in every screen
         switch (button) {
         case BUTTON_A_e:
             pane = mpButtonA;
@@ -3635,21 +3635,25 @@ void dMeterButton_c::trans_button(int i_idx, f32 param_1) {
             break;
         case BUTTON_NUN_e:
             pane = mpButtonNun;
+            hasButton = pane != NULL;
             posX = mButtonNunPosX;
             posY = mButtonNunPosY;
             break;
         case BUTTON_REMO_e:
             pane = mpButtonRemo;
+            hasButton = pane != NULL;
             posX = mButtonRemoPosX;
             posY = mButtonRemoPosY;
             break;
         case BUTTON_REMO2_e:
             pane = mpButtonRemo2;
+            hasButton = pane != NULL;
             posX = mButtonRemo2PosX;
             posY = mButtonRemo2PosY;
             break;
         case BUTTON_AR_e:
             pane = mpButtonAR;
+            hasButton = pane != NULL;
             posX = mButtonARPosX;
             posY = mButtonARPosY;
             break;
@@ -3661,11 +3665,13 @@ void dMeterButton_c::trans_button(int i_idx, f32 param_1) {
             break;
         case BUTTON_REEL_e:
             pane = mpButtonReel;
+            hasButton = pane != NULL;
             posX = mButtonReelPosX;
             posY = mButtonReelPosY;
             break;
         case BUTTON_REEL2_e:
             pane = mpButtonReel2;
+            hasButton = pane != NULL;
             posX = mButtonReel2PosX;
             posY = mButtonReel2PosY;
             break;
@@ -3677,16 +3683,19 @@ void dMeterButton_c::trans_button(int i_idx, f32 param_1) {
             break;
         case BUTTON_TATE_e:
             pane = mpButtonTate;
+            hasButton = pane != NULL;
             posX = mButtonTatePosX;
             posY = mButtonTatePosY;
             break;
         case BUTTON_NUNZ_e:
             pane = mpButtonNunZ;
+            hasButton = pane != NULL;
             posX = mButtonNunZPosX;
             posY = mButtonNunZPosY;
             break;
         case BUTTON_NUNC_e:
             pane = mpButtonNunC;
+            hasButton = pane != NULL;
             posX = mButtonNunCPosX;
             posY = mButtonNunCPosY;
             break;
@@ -3697,6 +3706,7 @@ void dMeterButton_c::trans_button(int i_idx, f32 param_1) {
             break;
         case BUTTON_BIN_e:
             pane = mpButtonBin;
+            hasButton = pane != NULL;
             posX = mButtonBinPosX;
             posY = mButtonBinPosY;
             break;
@@ -3716,7 +3726,9 @@ void dMeterButton_c::trans_button(int i_idx, f32 param_1) {
             if (textPlace != TEXT_CENTER_e) {
                 transX += field_0x330[button];
             }
-            paneTrans(pane, transX, posY, 0xFF);
+            if (pane != NULL || (button != BUTTON_NURE_e && button != BUTTON_AB_e)) {
+                paneTrans(pane, transX, posY, 0xFF);
+            }
         }
 
         f32 textX = (field_0x38c * 0.5f) + (field_0x390 + (screenCenter - mTextCenterX[i_idx]));

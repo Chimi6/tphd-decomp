@@ -11002,3 +11002,11 @@ address,file,name
 02A89AE8,src/d/d_msg_unit.cpp,_ZN10dMsgUnit_cD0Ev
 02BEC388,src/SSystem/SComponent/c_bg_s_poly_info.cpp,_ZN13cBgS_PolyInfoD0Ev
 1009D5FC,,_ZTV15dMsgScrnStaff_c
+02AD8F44,,_Z18fpcNdRq_ChangeNodemP18process_node_classsPv
+02AD9094,,_Z18fpcNdRq_CreateNodemsPv
+02AD3524,src/f_op/f_op_camera.cpp,_Z15fopCam_IsDeleteP12camera_class
+02AD3578,src/f_op/f_op_camera.cpp,_Z13fopCam_DeleteP12camera_class
+02AD3FE4,src/f_op/f_op_msg.cpp,_ZL11fopMsg_DrawPv
+02AD3900,src/f_op/f_op_kankyo.cpp,_ZL10fopKy_DrawPv
+100A2FF8,,_ZN7dTres_c15typeToTypeGroupE
+1017B3D4,,_ZN7dTres_c17mTypeGroupListAllE
