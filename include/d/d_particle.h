@@ -266,8 +266,8 @@ private:
 
 class dPa_simpleData_c {
 public:
-    ~dPa_simpleData_c();
-    dPa_simpleData_c();
+    ~dPa_simpleData_c() {}
+    dPa_simpleData_c() {}
 
     cXyz mPosition;
     GXColor mPrmColor;
@@ -450,12 +450,7 @@ public:
     void levelAllForceOnEventMove() { mLevel.allForceOnEventMove(); }
 
     // TODO: MWCC isn't inlining this on Wii.
-    void levelExecute(u32 i_emitterID) {
-        level_c::emitter_c* emitter = mLevel.get(i_emitterID);
-        if (emitter != NULL) {
-            mLevel.execute(emitter);
-        }
-    }
+    void levelExecute(u32 i_emitterID);
 
     static void onStatus(u8 status) { mStatus |= status; }
     static void offStatus(u8 status) {

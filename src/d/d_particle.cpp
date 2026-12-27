@@ -795,10 +795,6 @@ JPABaseEmitter* dPa_simpleEcallBack::create(JPAEmitterManager* i_mng, u16 i_id, 
     return mEmitter;
 }
 
-dPa_simpleData_c::~dPa_simpleData_c() {}
-
-dPa_simpleData_c::dPa_simpleData_c() {}
-
 JPABaseEmitter* dPa_simpleEcallBack::createEmitter(JPAEmitterManager* i_mng) {
     u8 rm_id = dPa_control_c::getRM_ID(mID);
     JPAResourceManager* res_mgr = i_mng->getResourceManager(rm_id);
@@ -1558,14 +1554,12 @@ JPABaseEmitter* dPa_control_c::set(u8 i_groupID, u16 i_resID, cXyz const* i_pos,
         emitter->setGlobalScale(scale);
     }
 
-    #if DEBUG
     if ((userwork & 0xFF000000) == 0xFF000000) {
         JGeometry::TVec3<f32> scale;
         emitter->getGlobalParticleScale(scale);
         scale.x *= mDoGph_gInf_c::getScale();
         emitter->setGlobalScale(scale);
     }
-    #endif
 
     emitter->setGlobalAlpha(i_alpha);
 
@@ -1694,10 +1688,6 @@ JPABaseEmitter* dPa_control_c::setPoly(u16 i_resID, cBgS_PolyInfo& i_polyinfo, c
                      i_callback, param_8, &prmcolor, &envcolor, i_particleScale, ratio);
 }
 
-void dummy3() {
-    ((dPa_control_c*)NULL)->levelExecute(0);
-}
-
 bool dPa_control_c::newSimple(u16 i_resID, u8 i_groupID, u32* i_userwork) {
     if (mSimpleNum >= ARRAY_SIZE(mSimple)) {
         OSReport("\x1B[43;30m１エミッター登録数オーバー！！\n");
@@ -1711,6 +1701,13 @@ bool dPa_control_c::newSimple(u16 i_resID, u8 i_groupID, u32* i_userwork) {
 
     mSimpleNum++;
     return true;
+}
+
+void dPa_control_c::levelExecute(u32 i_emitterID) {
+    level_c::emitter_c* emitter = mLevel.get(i_emitterID);
+    if (emitter != NULL) {
+        mLevel.execute(emitter);
+    }
 }
 
 u32 dPa_control_c::setSimple(u16 i_resID, cXyz const* i_pos, dKy_tevstr_c const* i_tevstr,

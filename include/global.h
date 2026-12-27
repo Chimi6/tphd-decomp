@@ -190,15 +190,9 @@ using std::isnan;
 #endif
 #endif
 
-// Comparing a non-volatile reference type to NULL is tautological
-// and triggers a warning on modern compilers, but in some cases is
-// required to match the original assembly.
-#if defined(__MWERKS__) || defined(DECOMPCTX)
+// The game passes null for some references and tests for it. This needs -fno-delete-null-pointer-checks:
+// without it, a compiler may take the test as always true.
 #define IS_REF_NULL(r) (&(r) == NULL)
 #define IS_REF_NONNULL(r) (&(r) != NULL)
-#else
-#define IS_REF_NULL(r) (0)
-#define IS_REF_NONNULL(r) (1)
-#endif
 
 #endif

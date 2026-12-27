@@ -422,7 +422,7 @@ index 27b7423..ec6b92b 100644
      }
  
 diff --git a/clang/lib/CodeGen/CGExprScalar.cpp b/clang/lib/CodeGen/CGExprScalar.cpp
-index 6f7b7e7..f6dd50f 100644
+index 6f7b7e7..6a8fb02 100644
 --- a/clang/lib/CodeGen/CGExprScalar.cpp
 +++ b/clang/lib/CodeGen/CGExprScalar.cpp
 @@ -18,6 +18,7 @@
@@ -456,6 +456,15 @@ index 6f7b7e7..f6dd50f 100644
    if (const ImplicitCastExpr *ICE = dyn_cast<ImplicitCastExpr>(CE)) {
      // And that glvalue casts are never null.
      if (ICE->isGLValue())
+@@ -5012,7 +5022,7 @@ Value *ScalarExprEmitter::EmitSub(const BinOpInfo &op) {
+   // Otherwise, do a full sdiv. This uses the "exact" form of sdiv, since
+   // pointer difference in C is only defined in the case where both operands
+   // are pointing to elements of an array.
+-  return Builder.CreateExactSDiv(diffInChars, divisor, "sub.ptr.div");
++  return Builder.CreateSDiv(diffInChars, divisor, "sub.ptr.div");  // GHS: does not rely on the difference being a multiple
+ }
+ 
+ Value *ScalarExprEmitter::GetMaximumShiftAmount(Value *LHS, Value *RHS,
 diff --git a/clang/lib/CodeGen/CGRecordLayoutBuilder.cpp b/clang/lib/CodeGen/CGRecordLayoutBuilder.cpp
 index e9205c6..46b556f 100644
 --- a/clang/lib/CodeGen/CGRecordLayoutBuilder.cpp
