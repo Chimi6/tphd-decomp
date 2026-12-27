@@ -601,7 +601,7 @@ int daMirror_c::draw() {
         mDoExt_modelUpdateDL(mpModel);
     }
 
-    dComIfGd_getOpaListBG()->entryImm(&mPacket, 0);
+    dComIfGd_getOpaListMirror()->entryImm(&mPacket, 0);
     return 1;
 }
 

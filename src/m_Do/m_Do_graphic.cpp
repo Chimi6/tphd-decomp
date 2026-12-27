@@ -1864,7 +1864,7 @@ int mDoGph_Painter() {
             GXHD_setMirror(!g_mapNotMirrored && g_mapMirrorOn);
 
             // HD: a list that is drawn before everything, then the depth of the ground on its own
-            dComIfGd_drawOpaListFirst();
+            dComIfGd_drawOpaListMirror();
             drawDepthFirst(&camera_p->view, view_port);
 
             {

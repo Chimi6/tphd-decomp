@@ -68,6 +68,7 @@ public:
     void rotate(f32 offsetX, f32 offsetY, J2DRotateAxis axis, f32 angle);
     void rotate(f32 angle);
     void clip(const JGeometry::TBox2<f32>& bounds);
+    bool isOutOfScreen(f32 x, f32 y, f32 width, f32 height) const;  // HD: new
     void setBasePosition(J2DBasePosition position);
     void setInfluencedAlpha(bool arg1, bool arg2);
     Vec getGlbVtx(u8 arg1) const;

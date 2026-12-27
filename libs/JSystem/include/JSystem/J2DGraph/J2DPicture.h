@@ -173,10 +173,8 @@ public:
         return mWhite;
     }
     virtual J2DMaterial* getMaterial() const { return NULL; }
-    virtual void drawFullSet(f32, f32, f32, f32, Mtx*);
-    virtual void drawTexCoord(f32, f32, f32, f32, s16, s16, s16, s16, s16, s16, s16,
-                                             s16, Mtx*);
-    u8 getUsableTlut(u8);
+    virtual void drawFullSet(const Mtx);  // HD: draws all by itself, with the finished matrix
+    virtual u8 getUsableTlut(u8);
     virtual bool isUsed(ResTIMG const*);
     virtual bool isUsed(ResFONT const* param_0) { return J2DPane::isUsed(param_0); }
     virtual void rewriteAlpha() {}

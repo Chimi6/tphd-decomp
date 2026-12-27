@@ -1,7 +1,9 @@
 #include "JSystem/JSystem.h" // IWYU pragma: keep
 
 #include "JSystem/JKernel/JKRArchive.h"
+#include "JSystem/JKernel/JKRGtx.h"
 #include "JSystem/JKernel/JKRHeap.h"
+#include "m_Do/m_Do_hd_system.h"
 #include <cctype>
 #include <cstring>
 
@@ -290,6 +292,42 @@ const char* JKRArchive::CArcName::store(const char* name, char endChar) {
 
 // HD: called for a file that goes away, does nothing
 void JKRArchive::removeGtx(SDIFileEntry* entry) {}
+
+void JKRArchive::setGtx(SDIFileEntry* entry, void* data) {
+    int index = entry - mFiles;
+    if (mGtxTable == NULL || mGtxTable[index][0] == 0xFFFF) {
+        return;
+    }
+
+    mDoHdThreadBusy_c busy;
+    if (mDoHdThreadListener_c::sIsPause) {
+        mDoHdThreadListener_c::wait();
+    }
+    if (mDoHdThreadListener_c::sIsExit) {
+        return;
+    }
+
+    if (data == NULL) {
+        data = entry->data;
+    }
+
+    const u16* no = mGtxTable[index];
+    void** texKeys = &field_0x70[no[1]];
+    switch (*(u32*)data) {
+    case 'J3D2':
+        JKRGtxSetModel(texKeys, &field_0x78[no[2]], data, mGtxFiles[no[0]], mGtxFiles[no[0] + 1]);
+        break;
+    case 'FONT':
+        JKRGtxSetFont(texKeys, data, mGtxFiles[no[0]]);
+        break;
+    case 'RARC':
+        JKRGtxSetArchive(texKeys, &field_0x78[no[2]], data, &mGtxFiles[no[0]]);
+        break;
+    default:
+        JKRGtxSetTexture(texKeys, (ResTIMG*)data, mGtxFiles[no[0]]);
+        break;
+    }
+}
 
 void JKRArchive::setExpandSize(SDIFileEntry* fileEntry, u32 expandSize) {
     int index = fileEntry - mFiles;

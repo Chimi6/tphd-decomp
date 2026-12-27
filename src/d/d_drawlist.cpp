@@ -1384,7 +1384,7 @@ void dDlst_shadowSimple_c::set(cXyz* param_0, f32 param_1, f32 param_2, cXyz* pa
 }
 
 void dDlst_shadowControl_c::init() {
-    static u16 l_realImageSize[2] = {192, 64};
+    static u16 l_realImageSize[2] = {384, 128};  // HD: twice as large
     for (int i = 0; i < 2; i++) {
         u16 size = l_realImageSize[i];
 
@@ -1394,6 +1394,7 @@ void dDlst_shadowControl_c::init() {
                      GX_CLAMP, GX_DISABLE);
         GXInitTexObjLOD(&field_0x15eb0[i], GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, GX_FALSE,
                         GX_FALSE, GX_ANISO_1);
+        GXHD_getImage(GX_TF_RGB5A3, size, size, field_0x15ef0[i], 0);  // HD: the layer under GX makes it at once
     }
 }
 
@@ -1715,8 +1716,9 @@ static u16 const l_drawlistSize[] = {
     0x0001, 0x0001, 0x0001, 0x0080, 0x0001, 0x0001, 0x0001, 0x0080, 0x0100, 0x0001, 0x0100,
     0x0001, 0x0020, 0x0010, 0x0010, 0x0020, 0x0020, 0x0100, 0x0001, 0x0004, 0x0004,
     #if PLATFORM_WII || PLATFORM_SHIELD
-    0x0001
+    0x0001,
     #endif
+    0x0001,  // HD: the mirror's list
 };
 
 static u8 const l_nonSortId[] = {
@@ -1724,6 +1726,7 @@ static u8 const l_nonSortId[] = {
     #if PLATFORM_WII || PLATFORM_SHIELD
     0x15, //0x00, 0x00
     #endif
+    0x16,  // HD: the mirror's list
 };
 
 static const u8 l_zSortId[] = {

@@ -4781,6 +4781,11 @@ inline J3DDrawBuffer* dComIfGd_getOpaListBG() {
     return g_dComIfG_gameInfo.drawlist.getOpaListBG();
 }
 
+// HD: the mirror's packet is drawn before everything else
+inline J3DDrawBuffer* dComIfGd_getOpaListMirror() {
+    return g_dComIfG_gameInfo.drawlist.getOpaListMirror();
+}
+
 inline J3DDrawBuffer* dComIfGd_getOpaListDark() {
     return g_dComIfG_gameInfo.drawlist.getOpaListDark();
 }
@@ -4828,6 +4833,10 @@ inline void dComIfGd_entryZSortXluList(J3DPacket* i_packet, cXyz& param_1) {
 
 inline void dComIfGd_drawCopy2D() {
     g_dComIfG_gameInfo.drawlist.drawCopy2D();
+}
+
+inline void dComIfGd_drawOpaListMirror() {
+    g_dComIfG_gameInfo.drawlist.drawOpaListMirror();
 }
 
 inline void dComIfGd_drawOpaListSky() {
@@ -4912,10 +4921,6 @@ inline void dComIfGd_draw2DXlu() {
 
 inline void dComIfGd_drawOpaListFilter() {
     g_dComIfG_gameInfo.drawlist.drawOpaListFilter();
-}
-
-inline void dComIfGd_drawOpaListFirst() {  // HD
-    g_dComIfG_gameInfo.drawlist.drawOpaListFirst();
 }
 
 inline J3DDrawBuffer* dComIfGd_getOpaListDarkBG() {

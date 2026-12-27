@@ -22,6 +22,7 @@
 #include "m_Do/m_Do_ext.h"
 #include "m_Do/m_Do_main.h"
 #include "m_Do/m_Do_mtx.h"
+#include "d/d_map_gx.h"
 #include <cstdio>
 #include <cstring>
 
@@ -1048,9 +1049,9 @@ u32 mDoExt_adjustSolidHeap(JKRSolidHeap* i_heap) {
     }
     #endif
 
-    // this probably indicates that 0x80 is some constant, maybe from a sizeof(JKRSolidHeap)
+    // this probably indicates that it is some constant, maybe from a sizeof(JKRSolidHeap)
     // with alignment?
-    u32 r25 = 0x80;
+    u32 r25 = 0x90;  // HD: 0x80 before
     if (result >= r25) {
         return result - r25;
     }
@@ -2232,6 +2233,13 @@ void mDoExt_invJntPacket::draw() {
             JUT_ASSERT(5011, shapePkt != NULL);
             shapePkt->getShape()->loadPreDrawSetting();
 
+            // HD: the material's distance to what lies under it counts here too
+            const J3DPolygonOffset* offset = mesh->getPEBlock()->getPolygonOffset();
+            GXHD_setPolygonOffsetEnable(offset->field_0x00 != 0.0f && offset->field_0x04 != 0.0f,
+                                        offset->field_0x08 != 0.0f && offset->field_0x0c != 0.0f);
+            GX2SetPolygonOffset(offset->field_0x00, offset->field_0x04, offset->field_0x08,
+                                offset->field_0x0c, offset->field_0x10);
+
             do {
                 if (!shapePkt->getShape()->checkFlag(1)) {
                     if (shapePkt->getDisplayListObj() != NULL) {
@@ -2888,6 +2896,7 @@ void mDoExt_3DlineMat1_c::update(int param_0, f32 param_1, _GXColor& param_2, u1
     }
 }
 #include "assets/l_mat2DL__d_a_grass.h"
+l_mat2DL__d_a_grass(NULL)
 
 void mDoExt_3DlineMat2_c::setMaterial() {
     j3dSys.reinitGX();
@@ -2900,7 +2909,7 @@ void mDoExt_3DlineMat2_c::setMaterial() {
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_NRM, GX_NRM_XYZ, GX_S8, 6);
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
     dKy_GxFog_set();
-    GXCallDisplayList(NULL, 0x80); // DEBUG NONMATCHING - this is supposed to reference l_mat2DL
+    GXCallDisplayList(l_mat2DL, 0x80);
     GXLoadPosMtxImm(j3dSys.getViewMtx(), 0);
     GXLoadNrmMtxImm(cMtx_getIdentity(), 0);
 }
