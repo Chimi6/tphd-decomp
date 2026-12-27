@@ -5,6 +5,8 @@
 #include <revolution/os.h>
 #include "m_Do/m_Do_hd_fs.h"
 
+extern "C" void OSCoherencyBarrier();
+
 // the Wii U's event
 struct mDoHdEvent {
     /* 0x00 */ u8 field_0x0[0x24];
@@ -76,14 +78,25 @@ u32 mDoAud_getPadOutputMode();
 
 // whether the GamePad has the main sound
 bool mDoAud_isPadOutput();
-// The thread that talks to Miiverse. Only its size is known, nothing of the game needs it.
+// The thread that talks to Miiverse.
 class mDoHdMiiverse_c {
 public:
     mDoHdMiiverse_c();
     ~mDoHdMiiverse_c();
 
+    bool open();  // never does anything in this version
+    bool getError(int* o_code, bool i_clear);
+    bool isBusy() {
+        OSCoherencyBarrier();
+        return mState >= 1 && mState <= 2;
+    }
+
+    static mDoHdMiiverse_c* sInstance;
+
 private:
-    /* 0x000 */ u8 field_0x0[0x6e0];
+    /* 0x000 */ u8 field_0x0[0x6c4];
+    /* 0x6C4 */ volatile u32 mState;
+    /* 0x6C8 */ u8 field_0x6c8[0x18];
 };  // Size: 0x6E0
 
 void mDoAud_setPadOutput(bool i_on);

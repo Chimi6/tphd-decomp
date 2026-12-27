@@ -275,12 +275,10 @@ void mDoExt_modelTexturePatch(J3DModelData* i_modelData) {
         J3DTevBlock* tev = mat->getTevBlock();
         J3DDisplayListObj* dlObj = mat->getSharedDisplayListObj();
 
-        BOOL ret = OSDisableInterrupts();
         GDInitGDLObj(&J3DDisplayListObj::sGDLObj, dlObj->getDisplayList(0),
                      dlObj->getDisplayListSize());
         GDSetCurrent(&J3DDisplayListObj::sGDLObj);
         tev->patchTexNoAndTexCoordScale();
-        OSRestoreInterrupts(ret);
         GDSetCurrent(NULL);
     }
 }

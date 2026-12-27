@@ -8,6 +8,7 @@
 #include "d/d_lib.h"
 #include "d/d_debug_viewer.h"
 #include "d/d_event.h"
+#include "d/d_hd_pad.h"
 #include "d/d_path.h"
 #include "d/d_stage.h"
 #include "JSystem/JKernel/JKRAramArchive.h"
@@ -16,6 +17,7 @@
 #include "f_op/f_op_actor.h"
 #include "m_Do/m_Do_controller_pad.h"
 #include "RVL_Wrap/GXHDSystem.h"
+#include "SSystem/SComponent/c_API_controller_pad.h"
 
 static void dummy1(mDoExt_btkAnm* btk, cXyz& pos) {
     GXColor color;
@@ -89,19 +91,19 @@ void STControl::Yinit() {
 }
 
 f32 STControl::getValueStick() {
-    return mDoCPd_c::getStickValue(PAD_1);
+    return cAPICPad_VALUE_STICK(PAD_1);
 }
 
 s16 STControl::getAngleStick() {
-    return mDoCPd_c::getStickAngle(PAD_1);
+    return cAPICPad_ANGLE_STICK(PAD_1);
 }
 
 f32 CSTControl::getValueStick() {
-    return mDoCPd_c::getSubStickValue(PAD_1);
+    return dHdPad_getSubStickValue(PAD_1);
 }
 
 s16 CSTControl::getAngleStick() {
-    return mDoCPd_c::getSubStickAngle(PAD_1);
+    return dHdPad_getSubStickAngle(PAD_1);
 }
 
 u8 STControl::checkTrigger() {
