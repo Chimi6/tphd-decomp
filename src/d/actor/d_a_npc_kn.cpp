@@ -2475,12 +2475,6 @@ int daNpc_Kn_c::teach06_superJumpWait(void* param_0) {
                     mTargetPos = current.pos;
                     field_0x15bc = 0;
 
-                    BOOL is_lockon = FALSE;
-                    dAttention_c* attention_p = dComIfGp_getAttention();
-                    if (attention_p->LockonTruth()) {
-                        is_lockon = TRUE;
-                    }
-
                     if (checkCollisionSword() || field_0x15bd == 1) {
                         mEvtNo = 4;
                     } else {
