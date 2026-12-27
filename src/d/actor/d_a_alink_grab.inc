@@ -2278,17 +2278,6 @@ int daAlink_c::procGoatCatch() {
 
     cLib_addCalcAngleS(&shape_angle.x, sp8, 5, 0x2000, 0x400);
 
-    if (temp_r3 == NULL) {
-        if (!checkGoatStopGame()) {
-            cancelGoronThrowEvent();
-            endDemoMode();
-        } else {
-            offGoatStopGame();
-        }
-
-        return procWaitInit();
-    }
-
     if (!mLinkAcch.ChkGroundHit() && mProcVar5.field_0x3012 == 0 && (!checkMagneBootsOn() || !checkNoResetFlg0(FLG0_UNK_2000))) {
         setGoatStopGameFail(temp_r3);
         return 1;

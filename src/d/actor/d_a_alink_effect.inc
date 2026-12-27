@@ -2291,13 +2291,16 @@ BOOL daAlink_sight_c::checkTouchAim() {
 // HD: shows one of the pictures in the layout file
 void daAlink_sight_c::setCursor(int i_no) {
     int tens = i_no / 10;
-    u64 tag = MULTI_CHAR('lock_00') + (tens << 8) + (i_no - tens * 10);
+    int tens_chr = (tens + '0') << 8;
+    int ones_chr = (i_no - tens * 10) + '0';
+    u64 tag = ((u64)MULTI_CHAR('lock_') << 16) | (s64)tens_chr | (s64)ones_chr;
 
-    for (J2DPane* pane = mpBlo->getPane(MULTI_CHAR('lock_n'))->getFirstChildPane(); pane != NULL; pane = pane->getNextChildPane()) {
-        if (pane->mInfoTag == tag) {
-            pane->show();
+    JSUTree<J2DPane>* tree = mpBlo->getPane(MULTI_CHAR('lock_n'))->getFirstChild();
+    for (; tree != NULL; tree = tree->getNextChild()) {
+        if (tree->getObject()->mInfoTag == tag) {
+            tree->getObject()->show();
         } else {
-            pane->hide();
+            tree->getObject()->hide();
         }
     }
 }
@@ -2351,12 +2354,12 @@ void daAlink_sight_c::draw(f32 i_posX, f32 i_posY) {
 
     if (mLockFlag) {
         mLockCursor.setPos(i_posX, i_posY);
-        dComIfGd_set2DOpa(&mLockCursor);
+        dComIfGd_set2DXlu(&mLockCursor);
     } else {
         J2DPane* pane = mpBlo->getPane(MULTI_CHAR('lock_n'));
         pane->translate(i_posX, i_posY);
-        pane->rotate(mAngleZ * (360.0f / 65536.0f));
-        dComIfGd_set2DOpa(mpBlo);
+        pane->rotateZ(mAngleZ * (360.0f / 65536.0f));
+        dComIfGd_set2DXlu(mpBlo);
     }
 }
 

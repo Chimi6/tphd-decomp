@@ -185,7 +185,9 @@ void daAlink_c::changeWolf() {
 
     mDoExt_setCurrentHeap(current_heap);
 
-    dComIfGs_setTransformStatus(1);
+    if (dComIfG_getHdTrial() == NULL) {
+        dComIfGs_setTransformStatus(1);
+    }
     mpLinkModel->setUserArea((uintptr_t)this);
     changeModelDataDirectWolf(0);
     mEyeHL1.entry(field_0x064C, "wl_eye_Hilight");
@@ -355,7 +357,7 @@ void daAlink_c::changeLink(int param_0) {
     mpKanteraGlowBtk->searchUpdateMaterialID(modelData);
     modelData->entryTexMtxAnimator(mpKanteraGlowBtk);
 
-    mpGhostLanternModel = initModel(static_cast<J3DModelData*>(dComIfG_getObjectRes(mArcName, "ghost_lantern.bmd")), 0);
+    mpGhostLanternModel = initModelEnv(static_cast<J3DModelData*>(dComIfG_getObjectRes(mArcName, "ghost_lantern.bmd")), 0);
     mpGhostLanternModel->setBaseScale(cXyz(0.75f, 0.75f, 0.75f));
 
     modelData = static_cast<J3DModelData*>(dComIfG_getObjectRes(mArcName, "ef_ghost_lantern.bmd"));
@@ -457,12 +459,6 @@ void daAlink_c::changeLink(int param_0) {
     mpGhostLanternModel->setUserArea((uintptr_t)this);
     mpGhostLanternModel->getModelData()->getJointNodePointer(1)->setCallBack(daAlink_ghostLanternModelCallBack);
     mZ2Link.setLinkState(var_r27);
-
-#if VERSION != VERSION_SHIELD_DEBUG
-    if (checkHookshotReadyMaterialOffMode()) {
-        setHookshotReadyMaterial();
-    }
-#endif
 
     if (param_0) {
         fopAcM_SetMtx(this, mpLinkModel->getBaseTRMtx());
@@ -570,7 +566,8 @@ void daAlink_c::setWolfSenceStatus(u8 i_status) {
 }
 
 BOOL daAlink_c::wolfClawTrigger() {
-    return itemTriggerCheck(BTN_Y);
+    mUseButtonFlags |= (u8)BTN_Y;
+    return l_hotkeyMidAction.get()->checkTrig();
 }
 
 void daAlink_c::setWolfDigStatus(u8 i_flag) {
@@ -4004,6 +4001,10 @@ int daAlink_c::procWolfHowlDemoInit() {
         } else if (name == fpcNm_TAG_HOWL_e) {
             mZ2WolfHowlMgr.setCorrectCurve(static_cast<daTag_Howl_c*>(mPriActorOwn)->getCurveID());
         } else if (name == fpcNm_Obj_WindStone_e) {
+            if (dComIfG_getHdTrial() != NULL) {
+                mZ2WolfHowlMgr.setTrialSwitch(static_cast<daWindStone_c*>(mPriActorOwn)->getSwBit2(),
+                                              fopAcM_GetHomeRoomNo(mPriActorOwn));
+            }
             mZ2WolfHowlMgr.setCorrectCurve(static_cast<daWindStone_c*>(mPriActorOwn)->getTuneId());
             mProcVar0.field_0x3008 = static_cast<daWindStone_c*>(mPriActorOwn)->getNextSceneId();
             mProcVar4.field_0x3010 = 1;
@@ -4098,9 +4099,9 @@ int daAlink_c::procWolfHowlDemo() {
     } else if (field_0x347c > 1.5f) {
         field_0x347c -= 1.0f;
     } else {
-        bool isHowl = mDoCPd_c::getHoldA(PAD_1) != false;
-        if (mProcVar4.field_0x3010 != 0 && mProcVar2.field_0x300c != 0) {
-            isHowl = false;
+        bool isHowl = false;
+        if ((mProcVar4.field_0x3010 == 0 || mProcVar2.field_0x300c == 0) && l_howlingAction.get()->checkHold()) {
+            isHowl = true;
         }
 
         if (checkUnderMove0BckNoArcWolf(WANM_HOWL_SUCCESS)) {
@@ -4146,13 +4147,27 @@ int daAlink_c::procWolfHowlDemo() {
         }
 
         s16 var_r25 = mProcVar3.field_0x300e;
-        f32 stick_y = mDoCPd_c::getStickY(PAD_1);
+        f32 stick_y = l_howlingAction.get()->getStick().x;
+        if (stick_y > 1.0f) {
+            stick_y = 1.0f;
+        } else if (stick_y < -1.0f) {
+            stick_y = -1.0f;
+        }
         mProcVar3.field_0x300e = mZ2WolfHowlMgr.startWolfHowlSound(0.0f, stick_y, isHowl, 0.0f);
         s16 var_r26_2 = 0;
 
         if (mProcVar3.field_0x300e == -1 || isSkipEdge) {
             if (checkUnderMove0BckNoArcWolf(WANM_HOWL_END) || isSkipEdge) {
                 if (checkAnmEnd(frameCtrl_p) || isSkipEdge) {
+                    if (mZ2WolfHowlMgr.isTrial()) {
+                        mDoAud_taktModeMuteOff();
+                        dComIfGs_onSwitch(mZ2WolfHowlMgr.getTrialSwitch(),
+                                          mZ2WolfHowlMgr.getTrialRoomNo());
+                        resetSpecialEvent();
+                        procWolfServiceWaitInit(2);
+                        return 1;
+                    }
+
                     if (mProcVar0.mHowlExitID >= 0) {
                         dStage_changeScene(mProcVar0.mHowlExitID, 0.0f, 0, fopAcM_GetRoomNo(this),
                                            shape_angle.y, -1);
@@ -8708,9 +8723,17 @@ int daAlink_c::procWolfCargoCarry() {
 
     if (mProcVar2.field_0x300c != 0) {
         mCargoCarryAcKeep.setActor();
-        if (mCargoCarryAcKeep.getActor() == NULL || !checkCargoCarry()) {
+        if (!checkCargoCarry()) {
+            return checkNextActionWolf(0);
+        }
+
+        if (mCargoCarryAcKeep.getActor() == NULL) {
             offCargoCarry();
             return checkNextActionWolf(0);
+        }
+
+        if (dComIfG_play_c::getLayerNo(0) == 4) {
+            mUseButtonFlags |= (u8)BTN_B;
         }
 
         mDoMtx_stack_c::copy(((daKago_c*)mCargoCarryAcKeep.getActor())->getLegR3Mtx());

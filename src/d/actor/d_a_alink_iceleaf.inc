@@ -363,20 +363,6 @@ int daAlink_c::procBoardRide() {
 }
 
 int daAlink_c::procBoardWaitInit(fopAc_ac_c* i_boardActor) {
-    #if PLATFORM_GCN
-    if (mEquipItem != 0x103) {
-        deleteEquipItem(TRUE, TRUE);
-    } else {
-        offKandelaarModel();
-    }
-
-    freeGrabItem();
-
-    if (!checkBoardRide()) {
-        resetUpperAnime(UPPER_2, -1.0f);
-    }
-    #endif
-
     if (checkModeFlg(2) && i_boardActor == NULL) {
         return procBoardJumpInit(0.0f, TRUE);
     }
@@ -410,8 +396,19 @@ int daAlink_c::procBoardWaitInit(fopAc_ac_c* i_boardActor) {
     }
 
     mRideStatus = RIDETYPE_BOARD;
+
+    // HD: the camera goes back to its normal distance, and Link puts his item away
+    dCamera_c* camera = dCam_getBody();
+    if (camera != NULL) {
+        camera->resetGear();
+    }
+
     mProcVar5.field_0x3012 = 0;
     mProcVar1.field_0x300a = 0;
+
+    if (mEquipItem != dItemNo_NONE_e && mEquipItem != 0x103) {
+        allUnequip(FALSE);
+    }
     return 1;
 }
 

@@ -466,7 +466,7 @@ void daAlink_c::setHookshotSight() {
             mSight.offLockFlg();
         }
     } else {
-        mSight.offDrawFlg();
+        mSight.offLockFlg();
     }
 
     mHookTargetAcKeep.clearData();
@@ -881,7 +881,8 @@ void daAlink_c::setHookshotPos() {
     f32 return_speed;
     f32 shoot_speed;
     f32 max_length;
-    if (checkLv7BossRoom()) {
+    BOOL is_boss_room = checkLv7BossRoom();
+    if (is_boss_room) {
         return_speed = mpHIO->mItem.mHookshot.m.mBossReturnSpeed;
         shoot_speed = mpHIO->mItem.mHookshot.m.mBossShootSpeed;
         max_length = mpHIO->mItem.mHookshot.m.mBossMaxLength;
@@ -893,7 +894,7 @@ void daAlink_c::setHookshotPos() {
 
     if (mItemMode == HS_MODE_RETURN_e) {
         if (targetAc_p != NULL) {
-            if (checkLv7BossRoom()) {
+            if (is_boss_room) {
                 return_speed = mpHIO->mItem.mHookshot.m.mBossStickReturnSpeed;
             } else {
                 return_speed = mpHIO->mItem.mHookshot.m.mStickReturnSpeed;
@@ -960,6 +961,14 @@ void daAlink_c::setHookshotPos() {
         }
 
         field_0x301c = var_r28->x;
+
+        // HD: aims at the place that the cursor points to
+        if (mSight.field_0x80 <= 0 && !checkAttentionLock()) {
+            cXyz sight_vec = mSightPos - mHookshotTopPos;
+            field_0x301e = sight_vec.atan2sX_Z();
+            field_0x301c = sight_vec.atan2sY_XZ();
+        }
+
         mDoMtx_stack_c::ZXYrotS(field_0x301c, field_0x301e, 0);
         mDoMtx_stack_c::multVec(&cXyz::BaseZ, &mIronBallCenterPos);
 

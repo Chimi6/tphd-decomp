@@ -1389,6 +1389,8 @@ public:
         /* 0x15D */ PROC_GLARE,
         /* 0x15E */ PROC_HORSE_CALL_WAIT,
         /* 0x15F */ PROC_QUAKE_WAIT,
+        /* 0x160 */ PROC_BOSS_DOOR_WAIT,    // new in HD
+        /* 0x161 */ PROC_WOLF_HOWL_END,     // new in HD
 
         PROC_MAX,
     };
@@ -2030,6 +2032,7 @@ public:
     static BOOL checkSpecialNpc(fopAc_ac_c*);
     BOOL checkShieldAttackEmphasys();
     BOOL checkGuardActionChange();
+    BOOL checkShieldBashTarget();  // new in HD
     void stickArrowIncrement(int);
     void setArrowShieldActor(fopAc_ac_c*, int);
     BOOL checkWoodShieldEquipNotIronBall() const;
@@ -2826,6 +2829,10 @@ public:
     int procCoLookAround();
     int procBossAtnWaitInit();
     int procCoQuakeWaitInit();
+    int procBossDoorWaitInit();  // new in HD
+    int procBossDoorWait();
+    int procWolfHowlEndInit();   // new in HD
+    int procWolfHowlEnd();
     int procCoCaughtInit();
     int procLookUpInit();
     int procLookUp();
@@ -3604,10 +3611,7 @@ public:
     int getStartRoomNo() { return fopAcM_GetParam(this) & 0x3F; }
     bool checkFisingRodLure() const { return mEquipItem == 0x105; }
     BOOL doTrigger() const { return getDoAction()->get()->checkTrig(); }
-    BOOL swordTrigger() {
-        mUseButtonFlags |= (u8)BTN_B;
-        return mSwordTrigger;
-    }
+    BOOL swordTrigger();
     BOOL grassCancelTrigger() { return cancelTrigger(); }
     BOOL peepSubjectCancelTrigger() { return cancelTrigger(); }
     int getStartMode() { return (fopAcM_GetParam(this) >> 0xC) & 0x1F; }
@@ -4501,7 +4505,7 @@ public:
     /* 0x0341E */ u8 field_hd_0x341e;
     /* 0x0341F */ u8 mWallPullTimer;
     /* 0x03420 */ u8 field_hd_0x3420;
-    /* 0x03421 */ u8 mDpdFarFlg;
+    /* 0x03421 */ bool mDpdFarFlg;
     /* 0x03422 */ u8 field_hd_0x3422;
     /* 0x03423 */ u8 field_hd_0x3423[5];
     /* 0x03428 */ s16 field_hd_0x3428;
