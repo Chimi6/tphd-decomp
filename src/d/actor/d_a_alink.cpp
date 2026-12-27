@@ -4932,6 +4932,10 @@ int daAlink_c::setStartProcInit() {
 int daAlink_c::create() {
     fopAcM_ct(this, daAlink_c);
 
+    // HD: forget what the last player was doing with the item buttons
+    field_hd_0x304a = false;
+    mItemChangeType = 0;
+
     static BOOL bgWaitFlg = FALSE;
 
     u32 sceneMode = getLastSceneMode();
@@ -5009,6 +5013,9 @@ int daAlink_c::create() {
         if (!dComIfGp_getEventManager().dataLoaded()) {
             return cPhs_INIT_e;
         }
+
+        holdAngle(FALSE);
+        field_0x30f0 = 0xFFFF;
 
         setArcName(checkWolf());
         setOriginalHeap(&mpArcHeap, 0xA2800);
@@ -5385,6 +5392,8 @@ void daAlink_c::setIceSlipSpeed() {
 }
 
 void daAlink_c::setPolygonSpeed() {
+    static f32 slide_rate = 45.0f - 29.9f;
+
     offNoResetFlg3(daPy_FLG3(FLG3_UNK_1000 | FLG3_UNK_2000));
     if ((!checkEventRun() || checkNoResetFlg0(daPy_FLG0(FLG0_DEMO_STREAM_ACCEPT | FLG0_UNK_4000))) && !checkMagneBootsOn()) {
         cM3dGPla tripla;
@@ -5467,7 +5476,7 @@ void daAlink_c::setPolygonSpeed() {
                 maxSpeed = mpHIO->mSlide.m.mMaxClimbSpeed;
             }
 
-            f32 var_f28 = 0.016887419f * (temp_f27 * temp_f26);
+            f32 var_f28 = (0.255f * (temp_f27 * temp_f26)) / slide_rate;
             if (var_f28 > 1.0f) {
                 var_f28 = 1.0f;
             }
@@ -10546,7 +10555,7 @@ void daAlink_c::decideCommonDoStatus() {
             } else if (checkCutHeadState()) {
                 setDoStatusEmphasys(BUTTON_STATUS_HELM_SPLITTER);
             } else if (checkWolfSideStep()) {
-                setDoStatusEmphasys(BUTTON_STATUS_JUMP);
+                setDoStatus(BUTTON_STATUS_JUMP);
             } else {
                 if (mTargetedActor != NULL) {
                     if (fopAcM_GetName(mTargetedActor) == fpcNm_Tag_Wljump_e) {
@@ -10597,7 +10606,7 @@ void daAlink_c::decideCommonDoStatus() {
                     } else if (mEquipItem == 0x103 && checkCutHeadState()) {
                         setDoStatusEmphasys(BUTTON_STATUS_HELM_SPLITTER);
                     } else {
-                        setDoStatusEmphasys(BUTTON_STATUS_JUMP);
+                        setDoStatus(BUTTON_STATUS_JUMP);
                     }
                 } else if (!checkSmallUpperGuardAnime() && (mEquipItem == 0x103 || mEquipItem == 0x102)) {
                     if (mEquipItem == 0x102) {
@@ -10671,21 +10680,31 @@ void daAlink_c::decideCommonDoStatus() {
 }
 
 void daAlink_c::decideDoStatus() {
+    u8 pull_timer = mWallPullTimer;
+    mWallPullTimer = 0;
+
     if (!checkFmChainGrabAnime()) {
         if (checkNoResetFlg0(FLG0_UNK_1000000)) {
             setDoStatusEmphasys(BUTTON_STATUS_DRAW);
         }
 
         if (mTargetedActor == NULL && mAttList == NULL && checkResetFlg0(RFLG0_UNK_8)) {
-            setWallGrabStatus(BUTTON_STATUS_GRAB, BUTTON_STATUS_FLAG_EMPHASIS);
-
-            if (field_0x2f91 == 7 || field_0x2f91 == 8 || field_0x2f91 == 6 || field_0x2f91 == 9) {
-                setDoStatus(BUTTON_STATUS_UNK_32);
+            // HD: "pull" only after the stick was held away from the wall for some frames
+            if ((field_0x2f91 == 7 || field_0x2f91 == 8 || field_0x2f91 == 6 || field_0x2f91 == 9) &&
+                checkInputOnR() && cLib_distanceAngleS(mMoveAngle, field_0x306e) > 0x6800)
+            {
+                mWallPullTimer = pull_timer + 1;
+                if (mWallPullTimer > 6) {
+                    setDoStatus(BUTTON_STATUS_UNK_32);
+                    mWallPullTimer = 6;
+                    return;
+                }
             }
-            (void)0;
+
+            setWallGrabStatus(BUTTON_STATUS_GRAB, BUTTON_STATUS_FLAG_EMPHASIS);
         } else {
             if (searchFmChainPos()) {
-                setChainGrabStatus(BUTTON_STATUS_UNK_150);
+                setDoStatusChain(BUTTON_STATUS_UNK_150);
             } else if (mAttList != NULL) {
                 s16 actor_name = fopAcM_GetName(mPriActorOwn);
 
@@ -10736,7 +10755,11 @@ void daAlink_c::decideDoStatus() {
                             actor_name == fpcNm_E_YM_e)
                         {
                             onEndResetFlg1(ERFLG1_UNK_100000);
-                            if (mWolfEyeUp != 0) {
+                            // HD: in the first room of the sewers also without the senses
+                            if (mWolfEyeUp != 0 ||
+                                (!strcmp(dComIfGp_getStartStageName(), "R_SP107") &&
+                                 dComIfGp_getStartStageRoomNo() == 0))
+                            {
                                 setWolfDigStatus(BUTTON_STATUS_FLAG_EMPHASIS);
                             }
                         } else if (actor_name == fpcNm_TAG_HOWL_e ||
@@ -12342,6 +12365,12 @@ void daAlink_c::allUnequip(BOOL param_0) {
     field_0x2fde = 0xFF;
 }
 
+// HD: takes out the rod in the canoe
+BOOL daAlink_c::fishingRodTrigger() {
+    static dInputAction_c fishing_rod("FishingRod");
+    return fishing_rod.get()->checkTrig();
+}
+
 BOOL daAlink_c::checkItemChangeFromButton() {
     if (checkModeFlg(4)
         && !checkEquipAnime()
@@ -12367,11 +12396,12 @@ BOOL daAlink_c::checkItemChangeFromButton() {
             }
 
             swordEquip(TRUE);
-        } else if (checkCanoeRide()
+        } else if (!checkUpperReadyThrowAnime()
+                    && checkCanoeRide()
                     && !checkStageName("F_SP103")
                     && !checkCanoeSlider()
                     && !checkFisingRodLure()
-                    && swordTrigger())
+                    && fishingRodTrigger())
         {
             itemEquip(0x105);
         } else {
@@ -12391,10 +12421,8 @@ BOOL daAlink_c::checkItemChangeFromButton() {
             }
 
             if (dComIfGp_getDoStatus() == BUTTON_STATUS_PUT_AWAY && doTriggerKeep()) {
-                if (mEquipItem != dItemNo_KANTERA_e && checkNoResetFlg2(FLG2_UNK_1)) {
-                    offKandelaarModel();
-                } else if (mSwordFlourishTimer != 0 && mEquipItem == 0x103 &&
-                           !checkWoodSwordEquip() && !checkModeFlg(0x402))
+                if (mSwordFlourishTimer != 0 && mEquipItem == 0x103 &&
+                    !checkWoodSwordEquip() && !checkModeFlg(0x402))
                 {
                     return procSwordUnequipSpInit();
                 } else {
@@ -12888,7 +12916,7 @@ void daAlink_c::getBodyAngleXBasePos(cXyz* o_pos) {
 }
 
 s16 daAlink_c::getBodyAngleXAtnActor(int param_0) {
-    s16 var_r30;
+    s16 var_r30 = 0;
 
     if (mTargetedActor != NULL) {
         cXyz sp18;
@@ -12899,22 +12927,18 @@ s16 daAlink_c::getBodyAngleXAtnActor(int param_0) {
 
         spC.y -= 40.0f;
 
-        if (spC.abs() < 1.0f) {
-            var_r30 = 0;
-        } else {
+        if (spC.abs() >= 1.0f) {
             var_r30 = spC.atan2sY_XZ();
             if (param_0 != 0) {
                 var_r30 = cLib_minMaxLimit<s16>((s16)var_r30, mpHIO->mCut.m.mUnkBodyUpwards, mpHIO->mCut.m.mUnkBodyDownwards);
             } else {
                 var_r30 = cLib_minMaxLimit<s16>((s16)var_r30, -0x2000, 0x2000);
             }
-        }
-    } else {
-        var_r30 = 0;
-    }
 
-    if (checkNotItemSinkLimit() && var_r30 > 0) {
-        var_r30 = 0;
+            if (checkNotItemSinkLimit() && var_r30 > 0) {
+                var_r30 = 0;
+            }
+        }
     }
 
     return var_r30;
@@ -18212,12 +18236,16 @@ int daAlink_c::execute() {
     mUseButtonFlags = 0;
 
     setDoStatus(BUTTON_STATUS_NONE);
-    setRStatus(BUTTON_STATUS_NONE);
+    dComIfGp_setRStatus(BUTTON_STATUS_NONE, BUTTON_STATUS_FLAG_NONE);
     set3DStatus(BUTTON_STATUS_NONE, 0);
     setMidnaTalkStatus(BUTTON_STATUS_NONE);
+    dComIfGp_setXStatus(BUTTON_STATUS_NONE, BUTTON_STATUS_FLAG_NONE);
+    dComIfGp_setYStatus(BUTTON_STATUS_NONE, BUTTON_STATUS_FLAG_NONE);
+    dMeter2Info_offUseButton(METER2_USEBUTTON_B);
 
     if (checkWolf()) {
         setBStatus(BUTTON_STATUS_ATTACK);
+        dMeter2Info_onUseButton(METER2_USEBUTTON_B);
         setWolfDigStatus(BUTTON_STATUS_NONE);
 
         if (dComIfGs_isEventBit(dSv_event_flag_c::F_0550)) {
@@ -18230,6 +18258,9 @@ int daAlink_c::execute() {
             setBStatus(BUTTON_STATUS_UNK_79);
         } else if (checkSwordGet()) {
             setBStatus(BUTTON_STATUS_UNK_38);
+            if (!checkNotBattleStage() && !checkEndResetFlg1(ERFLG1_SWORD_TRIGGER_NON)) {
+                dMeter2Info_onUseButton(METER2_USEBUTTON_B);
+            }
         } else {
             setBStatus(BUTTON_STATUS_NONE);
         }
@@ -19015,19 +19046,20 @@ int daAlink_c::execute() {
             }
 
             if (!checkWolf()) {
-                u8 tmp;
-                for (u8 i = 0; i < 2; i++) {
-                    tmp = (i + 1) % 2;
-                    if (dComIfGp_getSelectItem(i) == dItemNo_EMPTY_BOTTLE_e && (mUseButtonFlags & (1 << i)) &&
-                        dComIfGp_getSelectItem(tmp) == dItemNo_EMPTY_BOTTLE_e)
-                    {
-                        mUseButtonFlags |= (u8)(1 << tmp);
+                // HD: all empty bottles of the four slots together
+                for (int i = 0; i < MAX_SELECT_ITEM; i++) {
+                    if (dComIfGp_getSelectItem(i) == dItemNo_EMPTY_BOTTLE_e && (mUseButtonFlags & (1 << i))) {
+                        for (int j = 0; j < MAX_SELECT_ITEM; j++) {
+                            if (j != i && dComIfGp_getSelectItem(j) == dItemNo_EMPTY_BOTTLE_e) {
+                                mUseButtonFlags |= (u8)(1 << j);
+                            }
+                        }
                     }
                 }
             }
 
-            for (int i = 0; i < 2; i++) {
-                if (!(mUseButtonFlags & (1 << i)) && !(field_0x2faf & (1 << i))) {
+            for (int i = 0; i < MAX_SELECT_ITEM; i++) {
+                if (i != 3 && !(mUseButtonFlags & (1 << i)) && !(field_0x2faf & (1 << i))) {
                     dMeter2Info_offUseButton(METER2_USEBUTTON_X << i);
                 }
             }
@@ -19059,7 +19091,7 @@ int daAlink_c::execute() {
                 if (mProcID != PROC_GRASS_WHISTLE_WAIT) {
                     setDoStatus(BUTTON_STATUS_NONE);
                 }
-                setRStatus(BUTTON_STATUS_NONE);
+                dComIfGp_setRStatus(BUTTON_STATUS_NONE, BUTTON_STATUS_FLAG_NONE);
             } else {
                 if (dComIfGp_getDoStatus() == BUTTON_STATUS_UNK_134 || dComIfGp_getDoStatus() == BUTTON_STATUS_UNK_139) {
                     setDoStatus(BUTTON_STATUS_ATTACK);
@@ -19119,14 +19151,20 @@ int daAlink_c::execute() {
                     } else if (grab_status == BUTTON_STATUS_UNK_150) {
                         setWallGrabStatus(BUTTON_STATUS_PICK_UP, checkChainEmphasys());
                     }
-                } else {
-                    if (grab_status == BUTTON_STATUS_UNK_150) {
-                        setWallGrabStatus(BUTTON_STATUS_GRAB, checkChainEmphasys());
-                    }
+                } else if (grab_status == BUTTON_STATUS_UNK_150) {
+                    setWallGrabStatus(BUTTON_STATUS_GRAB, checkChainEmphasys());
+                }
 
-                    if (dComIfGp_getRStatus() == BUTTON_STATUS_SHIELD_ATTACK && checkShieldAttackEmphasys() == 0) {
-                        setRStatus(BUTTON_STATUS_NONE);
+                // HD: the chain has a do status of its own
+                int chain_status = dComIfGp_getDoStatus();
+                if (chain_status == BUTTON_STATUS_UNK_150) {
+                    if (checkWolf()) {
+                        setDoStatusChain(BUTTON_STATUS_PICK_UP);
+                    } else {
+                        setDoStatusChain(BUTTON_STATUS_GRAB);
                     }
+                } else if (chain_status == BUTTON_STATUS_UNK_149) {
+                    setDoStatusChain(BUTTON_STATUS_LET_GO);
                 }
             }
 

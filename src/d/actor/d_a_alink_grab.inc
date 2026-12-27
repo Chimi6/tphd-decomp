@@ -1526,6 +1526,14 @@ int daAlink_c::procFmChainStrongPull() {
     return 1;
 }
 
+void daAlink_c::setDoStatusChain(u8 i_status) {
+    if (checkChainEmphasys() == BUTTON_STATUS_FLAG_EMPHASIS) {
+        setDoStatusEmphasys(i_status);
+    } else {
+        setDoStatus(i_status);
+    }
+}
+
 void daAlink_c::setWallGrabStatus(u8 i_status, u8 i_flag) {
     dComIfGp_setDoStatus(i_status, i_flag);  // HD: the do button grabs the wall
 }
