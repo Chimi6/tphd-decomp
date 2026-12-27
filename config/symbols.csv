@@ -16048,3 +16048,5 @@ address,file,name
 02C04764,,_ZN9Z2SpotMicC2Ev
 0274D018,,_ZN8daItem_c9initScaleEv
 0274D2AC,,_ZN8daItem_c9initAngleEv
+10140134,src/d/actor/d_a_npc_chat.cpp,_ZZN11daNpcChat_c12setAttentionEiE11a_eyeOfsTbl
+1014029C,src/d/actor/d_a_npc_chat.cpp,_ZGVZN11daNpcChat_c12setAttentionEiE11a_eyeOfsTbl
