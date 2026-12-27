@@ -374,9 +374,9 @@ void daCow_c::damage_check() {
         }
     }
 
-    mSph[0].ClrTgHit();
-    mSph[1].ClrTgHit();
-    mSph[2].ClrTgHit();
+    mSph[0].dCcD_GObjInf::ClrTgHit();
+    mSph[1].dCcD_GObjInf::ClrTgHit();
+    mSph[2].dCcD_GObjInf::ClrTgHit();
 }
 
 void daCow_c::setEnterCow20() {

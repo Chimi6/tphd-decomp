@@ -1470,7 +1470,7 @@ void daE_HZ_c::damage_check() {
     
     if (mAction != 1 || mMode < 4) {
         if (mSpheres[0].ChkTgHit() && mSpheres[0].GetTgHitObj()->ChkAtType(AT_TYPE_BOOMERANG)) {
-            mSpheres[0].ClrTgHit();
+            mSpheres[0].dCcD_GObjInf::ClrTgHit();
             if (mAction == ACTION_CHANCE) {
                 setActionMode(ACTION_WIND_CHANCE);
             } else if (mAction == ACTION_AWAY) {
@@ -1520,9 +1520,9 @@ void daE_HZ_c::damage_check() {
                         mDamageDeathTimer = KREG_S(8) + 10;
                     }
 
-                    mSpheres[1].ClrTgHit();
-                    mSpheres[2].ClrTgHit();
-                    mSpheres[3].ClrTgHit();
+                    mSpheres[1].dCcD_GObjInf::ClrTgHit();
+                    mSpheres[2].dCcD_GObjInf::ClrTgHit();
+                    mSpheres[3].dCcD_GObjInf::ClrTgHit();
 
                     if (mAction == ACTION_ATTACK) {
                         setActionMode(ACTION_HIDE);

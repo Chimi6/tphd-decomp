@@ -1168,7 +1168,7 @@ cXyz daNpc_ykW_c::getGoalPos() {
 
     result.y = 0.0f;
 
-    return result;
+    return cXyz(result);
 }
 
 int daNpc_ykW_c::orderGoIntoBossRoomEvt() {

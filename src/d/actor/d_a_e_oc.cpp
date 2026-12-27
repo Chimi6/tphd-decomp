@@ -629,9 +629,9 @@ int daE_OC_c::getCutType() {
 
 void daE_OC_c::offTgSph() {
     mSphs_cc[0].OffTgSetBit();
-    mSphs_cc[0].ClrTgHit();
+    mSphs_cc[0].dCcD_GObjInf::ClrTgHit();
     mSphs_cc[1].OffTgSetBit();
-    mSphs_cc[1].ClrTgHit();
+    mSphs_cc[1].dCcD_GObjInf::ClrTgHit();
 }
 
 void daE_OC_c::damage_check() {

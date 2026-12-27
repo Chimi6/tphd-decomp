@@ -913,7 +913,7 @@ void daNpc_Moi_c::setCollision() {
 
     for (int i = 0; i < 4; i++) {
         mCyl[i].ClrCoHit();
-        mCyl[i].ClrTgHit();
+        mCyl[i].dCcD_GObjInf::ClrTgHit();
     }
     mCyl2.ClrCoHit();
 }
