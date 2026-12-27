@@ -903,7 +903,7 @@ class dSv_savePoint_c {
 public:
     void init();
     void set(const char* i_stage, const cXyz* i_pos, s16 i_roomNo, s8 i_floorNo, s8 i_startLayer,
-             s16 i_startPoint, s8 i_layerNo);
+             s16 i_startPoint, int i_layerNo);
 
     /* 0x00 */ char mStageName[8];
     /* 0x08 */ f32 mPosX;

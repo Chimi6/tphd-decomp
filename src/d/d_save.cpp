@@ -1193,7 +1193,7 @@ void dSv_savePoint_c::init() {
 }
 
 void dSv_savePoint_c::set(const char* i_stage, const cXyz* i_pos, s16 i_roomNo, s8 i_floorNo,
-                          s8 i_startLayer, s16 i_startPoint, s8 i_layerNo) {
+                          s8 i_startLayer, s16 i_startPoint, int i_layerNo) {
     strcpy(mStageName, i_stage);
     mPosX = i_pos->x;
     mPosZ = i_pos->z;

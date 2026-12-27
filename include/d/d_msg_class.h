@@ -505,7 +505,11 @@ struct jmessage_tRenderingProcessor : public JMessage::TRenderingProcessor {
 
     void setTextInitOffsetPos(f32 offset) { mTextInitOffsetPos = offset; }
     void setOutFont(COutFont_c* font) { mpOutFont = font; }
-    void setCharInfoPtr(CharInfo_c* info) { mCharInfoPtr = info; }
+    void setCharInfoPtr(CharInfo_c* info) {
+        mCharInfoPtr = info;
+        // HD: the number of characters stands behind the 150 entries
+        mpCharInfoCnt = info != NULL ? (s16*)&info[150] : NULL;
+    }
 
     /* 0x038 */ COutFont_c* mpOutFont;
     /* 0x03C */ CharInfo_c* mCharInfoPtr;

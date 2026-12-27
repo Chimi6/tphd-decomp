@@ -324,7 +324,7 @@ private:
     /* 0x304 */ u8 mPanDirection;
     /* 0x305 */ bool field_0x305;
     /* 0x306 */ u8 mSpotNum;
-    /* 0x307 */ bool mIsWarpMap;
+    /* 0x307 */ u8 mIsWarpMap;
     /* 0x308 */ u8 mPortalNo;
     /* 0x309 */ u8 mTouchPortalNo;  // HD
     /* 0x30A */ bool mErrorSound;

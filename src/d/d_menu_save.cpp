@@ -60,7 +60,7 @@ void dMenu_save_setReturnPlace() {
     fopAc_ac_c* player = dComIfGp_getLinkPlayer();
     if (player != NULL) {
         s8 floor = dMapInfo_c::calcFloorNo(player->current.pos.y, true, player->current.roomNo);
-        s8 layer = dComIfG_play_c::getLayerNo(0);
+        int layer = dComIfG_play_c::getLayerNo(0);
         savePoint.set(dComIfGp_getStartStageName(), &player->current.pos, player->current.roomNo,
                       floor, dComIfGp_getStartStageLayer(), dComIfGp_getStartStagePoint(), layer);
     }
@@ -469,7 +469,7 @@ void dMenu_save_c::screenSet() {
     mAmiiboTitlePane = mSaveSel.Scr->search(MULTI_CHAR('a_title'));
     mReportPane = mSaveSel.Scr->search(MULTI_CHAR('losrpt_n'));
     mpAmiibo = new dFile_amiibo_c(mpArchive);
-    mpAmiibo->mBasePane = mAmiiboPane;
+    mpAmiibo->setBasePane(mAmiiboPane);
     mpReport = new dLos_record_c(mpArchive, 0);
     mpReport->mBasePane = mReportPane;
     mpReport->mpAmiibo = mpAmiibo;
@@ -575,7 +575,7 @@ bool dMenu_save_c::_open() {
         mAmiiboTimer = 50;
         field_hd_0x106c = (int)mSaveSel.Scr->search(MULTI_CHAR('w_mg_n'))->getTranslateY();
 
-        if (func_02003148()->mMaxLife > 0) {
+        if (func_02003148()->mLife > 0) {
             mAmiiboTitlePane->hide();
         } else {
             amiiboMoveAnmInitSet(4000, 4010);
@@ -2515,7 +2515,7 @@ void dMenu_save_c::selectDataMoveAnmInitSet(int param_0, int param_1) {
 
     field_0x74[mSelectedFile] = param_0;
     field_0x80 = param_1;
-    field_0x40->setFrame(field_0x74[mSelectedFile]);
+    field_0x40->setFrame(param_0);
 
     for (int i = 0; i < 5; i++) {
         mpSelData[i]->getPanePtr()->animationTransform();
