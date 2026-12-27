@@ -8363,3 +8363,5 @@ address,file,name
 025E7628,src/d/actor/d_a_npc_passer2.cpp,_ZL18createHeapCallBackP10fopAc_ac_c
 028A77A8,src/d/actor/d_a_tag_msg.cpp,_ZL18createHeapCallBackP10fopAc_ac_c
 024C9FE4,src/d/actor/d_a_npc_cd2.cpp,_ZL15jntNodeCallBackP8J3DJointi
+0235A8E8,src/d/actor/d_a_e_st.cpp,_ZL8anm_initP10e_st_classifhf
+02361760,src/d/actor/d_a_e_st.cpp,_ZL15e_st_g_s_damageP10e_st_class
