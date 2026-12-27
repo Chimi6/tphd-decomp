@@ -2,6 +2,7 @@
 #define D_D_HD_PAD_H
 
 #include <revolution/kpad.h>
+#include "m_Re/m_Re_controller_pad.h"
 #include "d/d_menu_window.h"  // dMw_A_TRIGGER, dMw_B_TRIGGER
 
 // HD: the menus ask for actions of the GamePad's layout by name instead of for buttons
@@ -25,8 +26,8 @@ f32 dHdPad_getSubStickValue(int i_pad);
 f32 dHdPad_getAnalogL(int i_pad);
 f32 dHdPad_getAnalogR(int i_pad);
 
-BOOL dHdPad_isMotionEnable(int i_pad);
-const Vec2& dHdPad_getMotion(int i_pad);
+inline BOOL dHdPad_isMotionEnable(int i_pad) { return mReCPd::chkDpdOk(i_pad); }
+inline const Vec2& dHdPad_getMotion(int i_pad) { return mReCPd::getDpdPlayBoxPos(i_pad); }
 
 void dHdPad_startRumble(const u16* i_wave, int i_isLoop);
 void dHdPad_stopRumble();
