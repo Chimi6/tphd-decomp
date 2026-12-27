@@ -16249,3 +16249,6 @@ address,file,name
 02BE9EA0,,OSRestart
 02BE9E9C,,OSShutdownSystem
 02BE9E60,,OSGetResetButtonState
+02AD5D50,,_Z18fopScnM_Managementv
+02AD53C8,,_Z19fopOvlpM_Managementv
+02AD3774,,_Z18fopCamM_Managementv
