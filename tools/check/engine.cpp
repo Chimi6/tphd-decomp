@@ -27,6 +27,7 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 using u8 = uint8_t; using u16 = uint16_t; using u32 = uint32_t; using u64 = uint64_t; using s32 = int32_t; using s64 = int64_t;
 using std::vector;
@@ -45,6 +46,7 @@ struct Sig { int g = -1, f = 0, less = 0, back = 0; u32 uses = 0xFFFF; char ret 
 std::unordered_map<u32, Sig> sigs;
 std::unordered_map<u32, u32> func_size;  // original functions
 std::unordered_map<u32, std::string> builtins;
+std::unordered_set<u32> dtors;  // destructors of the original that our code calls
 vector<std::pair<u32, u32>> gaps;  // between the data of our file
 std::set<u32> never;   // the allocator: stays a call, "new X" shows up as the constructor called without an object
 std::set<u32> always;  // library routines that count as a part of their caller
@@ -288,6 +290,7 @@ struct Machine {
         if (helper(t) || helper(pc)) { if (link) lr = pc + 4; pc = t; return true; }
         if (!link && !leaves(t)) { pc = t; return true; }
         if (link || leaves(t)) {
+            if (sideB && pc >= 0x03000000 && r[4] != 3 && dtors.count(t)) r[4] = 2;  // of a base or a member: the hidden argument our compiler leaves out
             if (link) lr = pc + 4;
             bool run = expand.count(t) || startup && (func_size.count(t) || local.count(t));
             if (run) { if (frames.size() > 24) { fault = "deep recursion"; return false; } u32 s = local.count(t) ? local.at(t) : func_size.count(t) ? func_size[t] : 0x1000;
@@ -579,6 +582,7 @@ int main(int argc, char** argv) {
         else if (k == "gap") { u32 a, n; s >> std::hex >> a >> n; gaps.push_back({a, n}); }
         else if (k == "local") { u32 a, n; s >> std::hex >> a >> n; locals[a] = n; }
         else if (k == "object") { u32 a, n; s >> std::hex >> a >> n; objects[a] = n; }
+        else if (k == "dtor") { u32 a; s >> std::hex >> a; dtors.insert(a); }
         else if (k == "builtin") { u32 a; std::string n; s >> std::hex >> a >> n; builtins[a] = n; }
         else if (k == "sig") { u32 a; Sig g; int r, z; s >> std::hex >> a >> std::dec >> g.g >> g.f >> g.less >> g.back >> g.uses; while (s >> r >> z) { if (r >= 200) { if (r < 232 || (r >= 300 && r < 332)) g.out.push_back({r, z}); } else if (r >= 100) g.in.push_back({r - 100, z}); else if (r < 32) g.out.push_back({r, z}); } sigs[a] = g; }
         else if (k == "fn") { Fn n; s >> n.name >> std::hex >> n.a >> n.sa >> n.b >> n.sb >> std::dec >> n.args >> n.ret >> n.retsize; if (n.args == "-") n.args = ""; fns.push_back(n); }

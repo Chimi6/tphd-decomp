@@ -635,6 +635,7 @@ class Unit:
             if top in whole and a not in whole and (n is None or self.address(n) != a):
                 lines.append(f"inline {a:X}")
         lines += [f"never {self.where[n]:X}" for n in NEVER if n in self.where]
+        lines += [f"dtor {a:X}" for n, a in self.where.items() if re.search("D[12]Ev$", n) and a < OURS]
         for n in RUNTIME:
             if n in self.where:
                 lines.append(f"builtin {self.where[n]:X} {n}")
@@ -1073,8 +1074,9 @@ def prepare():
     # named after its source: a run keeps its engine while the source is being changed
     ENGINE = os.path.join(WORK, "engine-" + hashlib.sha1(open(src, "rb").read()).hexdigest()[:10])
     if not os.path.exists(ENGINE):
-        subprocess.run(["g++", "-O2", "-std=c++20", src, "-o", ENGINE + ".new"], check=True)
-        os.replace(ENGINE + ".new", ENGINE)
+        new = f"{ENGINE}.new{os.getpid()}"  # several checks may start at once
+        subprocess.run(["g++", "-O2", "-std=c++20", src, "-o", new], check=True)
+        os.replace(new, ENGINE)
     rpx = Rpx()
     for s in ("text", "rodata", "data"):
         p = os.path.join(WORK, s + ".bin")
