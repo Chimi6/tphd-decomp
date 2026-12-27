@@ -494,6 +494,9 @@ extern u8 l_reset_requested;
 
 static bool l_isResetPressed;
 
+// HD: the name there
+extern "C" void __PPCHalt();
+
 void myExceptionCallback(u16, OSContext*, u32, u32) {
     u32 btnHold;
     u32 btnTrig;
@@ -509,7 +512,7 @@ void myExceptionCallback(u16, OSContext*, u32, u32) {
     if (manager == NULL) {
         // "Exception Manager doesn't exist\n"
         OSReport("例外マネージャがありません\n");
-        PPCHalt();
+        __PPCHalt();
     } else {
         manager->setTraceSuppress(0x80);
         if (mDoMain::developmentMode == 0) {
@@ -548,7 +551,7 @@ void myExceptionCallback(u16, OSContext*, u32, u32) {
                 JUTConsole* console = JFWSystem::getSystemConsole();
                 console->setOutput(JUTConsole::OUTPUT_OSREPORT | JUTConsole::OUTPUT_CONSOLE);
             } else {
-                PPCHalt();
+                __PPCHalt();
             }
         } else {
             // "Wait for 3 seconds\n"

@@ -69,7 +69,7 @@ int dMeterHakusha_c::_create() {
     mpButtonScreen = new J2DScreen();
     JUT_ASSERT(0, mpButtonScreen != NULL);
 
-    fg = mpButtonScreen->setPriority("zelda_game_image_hakusha_a_btn.blo", 0x20000,
+    fg = mpButtonScreen->setPriority("zelda_game_image_hakusha_a_btn_revo.blo", 0x20000,
                                      dComIfGp_getMain2DArchive());
     JUT_ASSERT(0, fg != false);
     dPaneClass_showNullPane(mpButtonScreen);
@@ -83,11 +83,8 @@ int dMeterHakusha_c::_create() {
     field_0x100 = g_drawHIO.mButtonAHorsePosX;
     field_0x104 = g_drawHIO.mButtonAHorsePosY;
 
-    if (strcmp(dComIfGp_getStartStageName(), "F_SP108") == 0) {
-        mpHakushaParent->paneTrans(g_drawHIO.mSpurBarPosX + 28.4f, g_drawHIO.mSpurBarPosY);
-    } else {
-        mpHakushaParent->paneTrans(g_drawHIO.mSpurBarPosX, g_drawHIO.mSpurBarPosY);
-    }
+    // HD: the same place in every stage
+    mpHakushaParent->paneTrans(g_drawHIO.mSpurBarPosX, g_drawHIO.mSpurBarPosY);
     mpHakushaParent->scale(g_drawHIO.mSpurBarScale, g_drawHIO.mSpurBarScale);
 
     mpButtonA->paneTrans(g_drawHIO.mButtonAHorsePosX, g_drawHIO.mButtonAHorsePosY);
@@ -277,11 +274,7 @@ void dMeterHakusha_c::updateHakusha() {
         field_0x100 = g_drawHIO.mButtonAHorsePosX;
         field_0x104 = g_drawHIO.mButtonAHorsePosY;
 
-        if (strcmp(dComIfGp_getStartStageName(), "F_SP108") == 0) {
-            mpHakushaParent->paneTrans(g_drawHIO.mSpurBarPosX + 28.4f, g_drawHIO.mSpurBarPosY);
-        } else {
-            mpHakushaParent->paneTrans(g_drawHIO.mSpurBarPosX, g_drawHIO.mSpurBarPosY);
-        }
+        mpHakushaParent->paneTrans(g_drawHIO.mSpurBarPosX, g_drawHIO.mSpurBarPosY);
         mpHakushaParent->scale(g_drawHIO.mSpurBarScale, g_drawHIO.mSpurBarScale);
 
         mpButtonA->paneTrans(g_drawHIO.mButtonAHorsePosX, g_drawHIO.mButtonAHorsePosY);
