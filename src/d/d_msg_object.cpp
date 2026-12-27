@@ -1299,7 +1299,7 @@ void dMsgObject_c::deleteProc() {
         field_0x4d1 = 0;
     }
     dDemo_c::getControl()->unsuspend(1);
-    if (field_0x4cb == 1) {
+    if (field_0x4cb != 0) {
         mDoAud_talkOut();
         field_0x4cb = 0;
     }
