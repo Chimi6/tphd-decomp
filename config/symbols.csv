@@ -15967,3 +15967,8 @@ address,file,name
 0282B2A0,,_ZN14daObjSwBallB_c6createEv
 026D2D7C,,_ZN15daObjBossWarp_c7_deleteEv
 02BAE8B4,,_ZN12JASSeqParser12cmdOpenTrackEP8JASTrackPm
+027FFB30,,_ZN11daSCannon_c9delEmtAllEv
+028ABD38,,_ZN14daTagRmbitSw_cC2Ev
+026E3D58,,_ZN12daObjCarry_c25resetIconPosForLightBallAEv
+026E4568,,_ZN12daObjCarry_c25resetIconPosForLightBallBEv
+028ABE20,,_Z19daTagRmbitSw_createP14daTagRmbitSw_c
