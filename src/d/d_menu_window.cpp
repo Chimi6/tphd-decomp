@@ -1132,8 +1132,8 @@ void dMw_c::save6_open_proc() {
         Z2GetSeqMgr()->bgmStreamStop(0);
         Z2GetSeqMgr()->bgmStreamPrepare(SAVE6_BGM);
         Z2GetSeqMgr()->bgmStreamPlay();
-        l_bgmVolume = Z2GetSoundMgr()->getSeqMgr()->getParams()->params_.mVolume;
-        Z2GetSoundMgr()->getSeqMgr()->getParams()->moveVolume(0.0f, 0);
+        l_bgmVolume = Z2GetSoundMgr()->getSeMgr()->getCategory(9)->getParams()->transition_.volume_.targetValue_;
+        Z2GetSoundMgr()->getSeMgr()->getCategory(9)->getParams()->moveVolume(0.0f, 0);
     }
 
     if (mpMenuSave->getSaveStatus() == 2) {
@@ -1150,7 +1150,7 @@ void dMw_c::save6_move_proc() {
     if ((mpMenuSave->getSaveStatus() == 3 || mpMenuSave->getSaveStatus() == 4) && mpMenuSave->getEndStatus() == 1) {
         mMenuProc = SAVE6_CLOSE;
         Z2GetSeqMgr()->bgmStreamStop(0);
-        Z2GetSoundMgr()->getSeqMgr()->getParams()->moveVolume(l_bgmVolume, 0);
+        Z2GetSoundMgr()->getSeMgr()->getCategory(9)->getParams()->moveVolume(l_bgmVolume, 0);
         if (l_oldBgm != -1) {
             Z2GetSeqMgr()->bgmStreamPrepare(l_oldBgm);
             Z2GetSeqMgr()->bgmStreamPlay();

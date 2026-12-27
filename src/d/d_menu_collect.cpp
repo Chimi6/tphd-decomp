@@ -37,8 +37,11 @@
 #include "m_Do/m_Do_mtx.h"
 #include "JSystem/J2DGraph/J2DAnmLoader.h"
 #include "JSystem/J2DGraph/J2DGrafContext.h"
+#include "d/d_menu_stamp.h"
 #include "d/d_menu_window.h"
 #include "JSystem/J3DGraphBase/J3DMaterial.h"
+
+bool g_menu3DModel;
 
 static dComIfG_inf_c::baseCsr_c* l_anmCsr;
 static dCsr_mng_c::csr_c* l_csr;
@@ -194,11 +197,23 @@ void dMenu_Collect2D_c::_create() {
     screenSet();
     initialize();
     setHIO(true);
+    g_menu3DModel = true;
 }
 
 void dMenu_Collect2D_c::_delete() {
     mpHeap->getTotalFreeSize();
+    g_menu3DModel = false;
     dMeter2Info_setCollectCursorPosXY(mCursorX, mCursorY);
+    if (l_bloObj != NULL) {
+        dCsr_mng_c::releaseObj(l_bloObj);
+        delete l_bloObj;
+        l_bloObj = NULL;
+    }
+    dCsr_mng_c::releaseCsr(l_csr);
+    delete l_csr;
+    l_csr = NULL;
+    delete l_anmCsr;
+    l_anmCsr = NULL;
     delete mpScreen;
     mpScreen = NULL;
     delete mpScreenIcon;
@@ -213,6 +228,8 @@ void dMenu_Collect2D_c::_delete() {
             mpButtonText[i] = NULL;
         }
     }
+    delete mpSaveLight;
+    delete mpOptionLight;
     delete mpDraw2DTop;
     mpDraw2DTop = NULL;
     delete mpBlackTex;
@@ -237,6 +254,11 @@ void dMenu_Collect2D_c::_delete() {
     if (mpLetterScrn) {
         delete mpLetterScrn;
         mpLetterScrn = NULL;
+        mpSubHeap->freeAll();
+    }
+    if (mpStampScrn) {
+        delete mpStampScrn;
+        mpStampScrn = NULL;
         mpSubHeap->freeAll();
     }
     if (mpFishingScrn) {
@@ -489,7 +511,6 @@ void dMenu_Collect2D_c::screenSet() {
         field_0x22d[0][3] = 0;
     }
     field_0x22d[2][3] = isSkillIconVisible();
-    field_0x22d[4][3] = isStampIconVisible();
     if (dComIfGs_getCollectSmell() != dItemNo_NONE_e) {
         field_0x22d[3][2] = 1;
     } else {
@@ -504,12 +525,13 @@ void dMenu_Collect2D_c::screenSet() {
     if (g_drawHIO.mLetterSelectScreen.mLetterNum > 0) {
         field_0x22d[3][3] = 1;
     } else {
-        if (dMeter2Info_getRecieveLetterNum()) {
+        if (dMeter2Info_getRecieveLetterNum() > 0) {
             field_0x22d[3][3] = 1;
         } else {
             field_0x22d[3][3] = 0;
         }
     }
+    field_0x22d[4][3] = isStampIconVisible();
     field_0x22d[0][4] = 1;
     field_0x22d[8][4] = 1;
     memset(field_0x184, 0, sizeof(field_0x184));
@@ -550,12 +572,15 @@ void dMenu_Collect2D_c::screenSet() {
     field_0x184[5][0] = 0x194;
     field_0x184[4][0] = 0x196;
     field_0x184[6][0] = 0x195;
-    if (dComIfGs_getRupeeMax() == WALLET_MAX) {
+    // HD: bigger wallets, and one more
+    if (dComIfGs_getRupeeMax() == 500) {
         field_0x184[0][2] = 0x199;
-    } else if (dComIfGs_getRupeeMax() == BIG_WALLET_MAX) {
+    } else if (dComIfGs_getRupeeMax() == 1000) {
         field_0x184[0][2] = 0x19a;
-    } else {
+    } else if (dComIfGs_getRupeeMax() == 2000) {
         field_0x184[0][2] = 0x19b;
+    } else {
+        field_0x184[0][2] = 0x19c;
     }
     if (dComIfGs_getArrowMax() == QUIVER_MAX) {
         field_0x184[1][2] = 0x1b9;
@@ -604,9 +629,12 @@ void dMenu_Collect2D_c::screenSet() {
     field_0x1d8[0][3] = 0x5b9;
     field_0x1d8[2][3] = 0x5b1;
     field_0x1d8[3][2] = dMsgObject_getSmellTypeMessageID() + 0x100;
-        /* dSv_event_flag_c::F_0456 - Castle Town - First time meeting with Jovani */
-    if (dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[456])) {
+    // HD: one more text for the soul number
+    if (dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[694])) {
         field_0x1d8[2][2] = 0x12d9;
+        /* dSv_event_flag_c::F_0456 - Castle Town - First time meeting with Jovani */
+    } else if (dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[456])) {
+        field_0x1d8[2][2] = 0x12d8;
     } else {
         field_0x1d8[2][2] = field_0x184[2][2] + 0x100;
     }
@@ -874,7 +902,7 @@ bool dMenu_Collect2D_c::touchMove() {
     } else if (tag == MULTI_CHAR('N_save')) {
         x = 0;
         y = 4;
-    } else if (tag == MULTI_CHAR('N_option')) {
+    } else if (tag == MULTI_CHAR('N_optio')) {
         x = 8;
         y = 4;
     } else if (tag == MULTI_CHAR('N_mset_p') && field_0x22d[8][1] != 0) {
@@ -955,15 +983,13 @@ void dMenu_Collect2D_c::cursorMove() {
                         if (mCursorY == 1) {
                             if (mCursorX <= 2) {
                                 mCursorX = 1;
-                            } else if (mCursorX == 5) {
-                                mCursorX = 4;
                             }
                         } else if (mCursorY == 0) {
                             if (mCursorX < 3) {
-                                mCursorX = 1;
+                                mCursorX = 3;
                                 mCursorY = 1;
                             } else if (mCursorX > 7) {
-                                mCursorX = 8;
+                                mCursorX = 7;
                                 mCursorY = 1;
                             }
                         } else if (mCursorY == 2 && mCursorX == 4) {
@@ -1592,6 +1618,12 @@ void dMenu_Collect2D_c::wait_init() {
     if (mpInsectScrn != NULL) {
         delete mpInsectScrn;
         mpInsectScrn = NULL;
+        mpSubHeap->freeAll();
+    }
+
+    if (mpStampScrn != NULL) {
+        delete mpStampScrn;
+        mpStampScrn = NULL;
         mpSubHeap->freeAll();
     }
 

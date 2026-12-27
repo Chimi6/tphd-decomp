@@ -1083,7 +1083,7 @@ void dMenu_save_c::saveGuide() {
 }
 
 void dMenu_save_c::memCardCheck() {
-    g_mDoMemCd_control.restoreNAND();
+    g_mDoMemCd_control.chekNANDFile();
     mMenuProc = PROC_NAND_STATE_CHECK;
 }
 
@@ -1258,7 +1258,7 @@ void dMenu_save_c::memCardErrGotoIPL() {
     field_0x21a1 = 1;
     mDoGph_gInf_c::startFadeIn(0);
     field_0x21a0 = 0;
-    mDoRst::onShutdown();
+    mDoRst::onReturnToMenu();
 }
 
 void dMenu_save_c::gameFileMakeSelInitSet() {
