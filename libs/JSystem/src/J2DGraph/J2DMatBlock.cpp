@@ -96,7 +96,7 @@ JUTPalette* J2DTevBlock::getPalette(u32) {
 J2DTevBlock1::J2DTevBlock1() {
     mTexture[0] = NULL;
     mUndeleteFlag = 0;
-    initialize();
+    J2DTevBlock1::initialize();
 }
 
 J2DTevBlock1::~J2DTevBlock1() {
@@ -398,7 +398,7 @@ J2DTevBlock2::J2DTevBlock2() {
     mTexture[0] = NULL;
     mTexture[1] = NULL;
     mUndeleteFlag = 0;
-    initialize();
+    J2DTevBlock2::initialize();
 }
 
 J2DTevBlock2::~J2DTevBlock2() {
@@ -835,7 +835,7 @@ J2DTevBlock4::J2DTevBlock4() {
     }
 
     mUndeleteFlag = 0;
-    initialize();
+    J2DTevBlock4::initialize();
 }
 
 J2DTevBlock4::~J2DTevBlock4() {
@@ -1279,7 +1279,7 @@ J2DTevBlock8::J2DTevBlock8() {
     }
 
     mUndeleteFlag = 0;
-    initialize();
+    J2DTevBlock8::initialize();
 }
 
 J2DTevBlock8::~J2DTevBlock8() {
@@ -1719,7 +1719,7 @@ J2DTevBlock16::J2DTevBlock16() {
     }
 
     mUndeleteFlag = 0;
-    initialize();
+    J2DTevBlock16::initialize();
 }
 
 J2DTevBlock16::~J2DTevBlock16() {

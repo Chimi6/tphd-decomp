@@ -120,7 +120,7 @@ void GXBegin(GXPrimitive i_type, GXVtxFmt i_fmt, u16 i_num) {
     GXHD_nowCnt = GXHD_vtxCnt[i_fmt];
     GXHD_nowType = GXHD_vtxType[i_fmt];
     GXHD_attrScale = GXHD_vtxScale[i_fmt];
-    GXHD_attrNow = mask != 0 ? __builtin_clz(mask) : 32;
+    GXHD_attrNow = GXHD_attrMask != 0 ? __builtin_clz(GXHD_attrMask) : 32;
 }
 
 /* GXEnd */
