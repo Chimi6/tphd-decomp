@@ -7,6 +7,7 @@
 #include "d/actor/d_a_suspend.h"
 #include "d/d_com_inf_game.h"
 #include "d/d_hd_los.h"
+#include "d/d_hd_trial.h"
 #include "d/d_lib.h"
 #include "d/d_map_path_dmap.h"
 #include "d/d_map_path_fmap.h"
@@ -2073,9 +2074,34 @@ static int dStage_roomReadInit(dStage_dt_c* i_stage, void* i_data, int param_2, 
     i_stage->setRoom(p_node);
 
     for (int i = 0; i < p_node->num; i++) {
-        if ((intptr_t)rtbl[i] < MEMORY_START) {
+        if ((uintptr_t)rtbl[i] < MEMORY_START) {
             rtbl[i] = (roomRead_data_class*)((intptr_t)rtbl[i] + (intptr_t)param_3);
             rtbl[i]->m_rooms = (u8*)((intptr_t)rtbl[i]->m_rooms + (intptr_t)param_3);
+        }
+    }
+
+    // HD: in the Cave of Shadows trial the rooms to load follow the line of rooms
+    if (dComIfG_getHdTrial() != NULL) {
+        for (int i = 0; i < p_node->num; i++) {
+            int next = dHdLos_getNextRoomNo(i);
+            int prev = dHdLos_getPrevRoomNo(i);
+            u8* rooms = rtbl[i]->m_rooms;
+            rooms[0] = (rooms[0] & 0xC0) | (i & 0x3F);
+            int num = 1;
+            if (next >= 0) {
+                int load = dComIfGs_isSwitch(i + 0x80, i) ? 0x80 : 0;
+                rtbl[i]->m_rooms[num++] = load | (next & 0x3F);
+            }
+            if (prev >= 0) {
+                rtbl[i]->m_rooms[num++] = 0x80 | (prev & 0x3F);
+            }
+            if (next < 0 && prev >= 0) {
+                int prevPrev = dHdLos_getPrevRoomNo(prev);
+                if (prevPrev >= 0) {
+                    rtbl[i]->m_rooms[num++] = 0x80 | (prevPrev & 0x3F);
+                }
+            }
+            rtbl[i]->num = num;
         }
     }
 
@@ -2277,6 +2303,40 @@ static int dStage_mecoInfoInit(dStage_dt_c* i_stage, void* i_data, int param_2, 
 static int dStage_stageKeepTresureInit(dStage_dt_c* i_stage, void* i_data, int entryNum,
                                        void* param_3) {
     dTres_c::list_class* tresure_p = (dTres_c::list_class*)((char*)i_data + 4);
+
+    // HD: four chests of these two stages are changed
+    if (strcmp(dComIfGp_getStartStageName(), "F_SP121") == 0 ||
+        strcmp(dComIfGp_getStartStageName(), "F_SP122") == 0)
+    {
+        dTres_c::data_s* data = (dTres_c::data_s*)tresure_p->mData;
+        for (int i = 0; i < entryNum; i++, data++) {
+            if (data->mType == 4 && data->mNo == 0xFF) {
+                switch (data->mSwBit) {
+                case 0x50:
+                    data->mType = 0xA;
+                    data->mSwBit = 0xFF;
+                    data->mArg1 = 9;
+                    break;
+                case 0x52:
+                    data->mType = 0xA;
+                    data->mSwBit = 0xFF;
+                    data->mArg1 = 10;
+                    break;
+                case 0x54:
+                    data->mType = 0xA;
+                    data->mSwBit = 0xFF;
+                    data->mArg1 = 11;
+                    break;
+                case 0x56:
+                    data->mType = 0xA;
+                    data->mSwBit = 0xFF;
+                    data->mArg1 = 12;
+                    break;
+                }
+            }
+        }
+    }
+
     dTres_c::addData(tresure_p, i_stage->getRoomNo());
     return 1;
 }
