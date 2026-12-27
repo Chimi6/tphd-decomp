@@ -150,14 +150,20 @@ def names():
         data = {n: a for n, a in data.items() if a not in found.values()}
         data.update(found)
     with open(os.path.join(ROOT, "config", "symbols.csv")) as f:
-        for r in csv.DictReader(f):
+        rows = list(csv.DictReader(f))
+        shared = collections.defaultdict(set)  # equal small functions became one in the original: each of their names stays
+        for r in rows:
+            if "D0Ev" not in r["name"]:
+                shared[int(r["address"], 16)].add(r["name"])
+        for r in rows:
             a = int(r["address"], 16)
             PINNED.update((r["name"], pair(r["name"])))
-            for n in [n for n, x in code.items() if x == a]:  # what we know beats what the matcher voted for
+            same = set() if "D0Ev" in r["name"] else shared[a]
+            for n in [n for n, x in code.items() if x == a and n not in same]:  # what we know beats what the matcher voted for
                 del code[n]
             for n in [n for n, x in HINTS.items() if x == a]:
                 del HINTS[n]
-            for n in [n for n, x in local.items() if x == a and n[1] != r["name"]]:
+            for n in [n for n, x in local.items() if x == a and n[1] != r["name"] and n[1] not in same]:
                 del local[n]
             if r["file"]:
                 local[r["file"], r["name"]] = a

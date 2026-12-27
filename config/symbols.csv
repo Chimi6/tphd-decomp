@@ -11128,3 +11128,5 @@ address,file,name
 021D4F00,src/d/actor/d_a_door_mbossL1.cpp,_ZL15CheckCreateHeapP10fopAc_ac_c
 026D2554,,_ZN15daObjBossWarp_c11appearAtEndEv
 0247C50C,,_ZN9daMidna_c16cancelTagWaitPosEv
+02AF8A74,src/m_Re/m_Re_controller_pad.cpp,_ZN6mReCPd12plusCalValueEv
+02AF8A94,src/m_Re/m_Re_controller_pad.cpp,_ZN6mReCPd13minusCalValueEv
