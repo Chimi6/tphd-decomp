@@ -232,6 +232,14 @@ dMsgScrn3Select_c::~dMsgScrn3Select_c() {
     delete mpScreen;
     mpScreen = NULL;
 
+    dCsr_mng_c::releaseObj(g_touchObj);
+    delete g_touchObj;
+    g_touchObj = NULL;
+
+    dCsr_mng_c::releaseCsr(g_touchCsr);
+    delete g_touchCsr;
+    g_touchCsr = NULL;
+
     delete mpAnmBck;
     mpAnmBck = NULL;
 
@@ -269,6 +277,9 @@ dMsgScrn3Select_c::~dMsgScrn3Select_c() {
         delete mpCursor_c[i];
         mpCursor_c[i] = NULL;
 
+        delete mpTouchArea[i];
+        mpTouchArea[i] = NULL;
+
         if (mpTmrSel_c[i] != NULL) {
             delete mpTmrSel_c[i];
             mpTmrSel_c[i] = NULL;
@@ -281,6 +292,9 @@ dMsgScrn3Select_c::~dMsgScrn3Select_c() {
 
         delete mpSelPo_c[i];
         mpSelPo_c[i] = NULL;
+
+        delete mpBtnOn_c[i];
+        mpBtnOn_c[i] = NULL;
     }
 }
 

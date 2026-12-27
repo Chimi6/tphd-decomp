@@ -23,6 +23,7 @@ u32 dHdPad_getHoldZ(int i_pad);
 f32 dHdPad_getSubStickX(int i_pad);
 f32 dHdPad_getSubStickY(int i_pad);
 f32 dHdPad_getSubStickValue(int i_pad);
+s16 dHdPad_getSubStickAngle(int i_pad);
 f32 dHdPad_getAnalogL(int i_pad);
 f32 dHdPad_getAnalogR(int i_pad);
 
