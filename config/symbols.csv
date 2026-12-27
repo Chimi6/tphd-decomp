@@ -7061,3 +7061,11 @@ address,file,name
 02BA7FF8,,_ZN6JAISeqC1EP9JAISeqMgrP19JAISoundStrategyMgrIS_E
 02B06540,,_ZN8JAISoundC2Ev
 02B058AC,,_ZN9JAISeqMgr4stopEm
+02910934,,_ZN7dDemo_c6removeEv
+02AC2CE8,src/d/d_s_room.cpp,_ZL19getResetArchiveBankiPPKh
+02AC3170,src/d/d_s_room.cpp,_ZL16resetArchiveBanki
+02AC3198,src/d/d_s_room.cpp,_ZL14setArchiveBanki
+02ABB004,,_ZN20dStage_roomControl_c10getArcBankEi
+02ABB018,,_ZN20dStage_roomControl_c16resetArchiveBankEi
+02922DE4,,_ZN16dEvent_manager_c8demoInitEv
+029097AC,,_Z19dComIfGp_ret_wp_seta
