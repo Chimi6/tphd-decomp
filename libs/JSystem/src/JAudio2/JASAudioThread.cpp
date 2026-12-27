@@ -62,9 +62,13 @@ void JASAudioThread::padDMACallback(AXDeviceFinalMixData* mix) {
     JASDriver::updatePadDac(mix);
 }
 
-// HD gets the message queue itself and puts the message in front of the others.
-void JASAudioThread::wakeCallback(void* thread) {
-    static_cast<JASAudioThread*>(thread)->sendMessageBlock((void*)AUDIOMSG_WAKE);
+#undef OSSendMessage
+extern "C" int OSSendMessage(OSMessageQueue* mq, void* msg, s32 flags);
+
+void JASAudioThread::wakeCallback(void* queue) {
+    OSMessageSlot slot;
+    slot.message = (void*)AUDIOMSG_WAKE;
+    OSSendMessage((OSMessageQueue*)queue, &slot, 3);
 }
 
 void* JASAudioThread::run() {
@@ -79,7 +83,7 @@ void* JASAudioThread::run() {
     JASPoolAllocObject_MultiThreaded<JASChannel>::newMemPool(0x48);
     OSSignalEvent(&sInitEvent);
 
-    mDoHdThreadListener_c listener(wakeCallback, this);
+    mDoHdThreadListener_c listener(wakeCallback, getMessageQueue());
     while (true) {
         u32 msg = (u32)waitMessageBlock();
         if (mDoHdThreadListener_c::sIsPause) {

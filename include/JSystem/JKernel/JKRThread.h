@@ -81,6 +81,7 @@ public:
     }
 
     void resume() { OSResumeThread(mThreadRecord); }
+    OSMessageQueue* getMessageQueue() { return &mMessageQueue; }
     BOOL sendMessage(OSMessage message) {
         return OSSendMessage(&mMessageQueue, message, OS_MESSAGE_NOBLOCK);
     }
