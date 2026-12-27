@@ -9,6 +9,9 @@
 #include "d/d_meter2_info.h"
 #include "f_op/f_op_msg_mng.h"
 #include "m_Do/m_Do_graphic.h"
+#include "m_Do/m_Do_Reset.h"
+#include "m_Do/m_Do_hd_system.h"
+#include "d/d_demo.h"
 #include "d/actor/d_a_midna.h"
 #include "d/actor/d_a_myna.h"
 #include "d/actor/d_a_obj_ss_base.h"
@@ -747,7 +750,7 @@ int dMsgFlow_c::getParam(u8* params) {
     return *(int*)params;
 }
 
-queryFunc dMsgFlow_c::mQueryList[53] = {
+queryFunc dMsgFlow_c::mQueryList[55] = {
     &dMsgFlow_c::query005, &dMsgFlow_c::query001, &dMsgFlow_c::query002, &dMsgFlow_c::query003,
     &dMsgFlow_c::query006, &dMsgFlow_c::query007, &dMsgFlow_c::query004, &dMsgFlow_c::query008,
     &dMsgFlow_c::query009, &dMsgFlow_c::query010, &dMsgFlow_c::query011, &dMsgFlow_c::query012,
@@ -761,7 +764,7 @@ queryFunc dMsgFlow_c::mQueryList[53] = {
     &dMsgFlow_c::query041, &dMsgFlow_c::query042, &dMsgFlow_c::query043, &dMsgFlow_c::query044,
     &dMsgFlow_c::query045, &dMsgFlow_c::query046, &dMsgFlow_c::query047, &dMsgFlow_c::query048,
     &dMsgFlow_c::query049, &dMsgFlow_c::query050, &dMsgFlow_c::query051, &dMsgFlow_c::query052,
-    &dMsgFlow_c::query053,
+    &dMsgFlow_c::query053, &dMsgFlow_c::query054, &dMsgFlow_c::query055,
 };
 
 #if DEBUG
@@ -1730,7 +1733,29 @@ u16 dMsgFlow_c::query053(mesg_flow_node_branch* i_flowNode_p, fopAc_ac_c* i_spea
     return ret;
 }
 
-eventFunc dMsgFlow_c::mEventList[43] = {
+// HD: whether all insects but the last are collected
+u16 dMsgFlow_c::query054(mesg_flow_node_branch* i_flowNode_p, fopAc_ac_c* i_speaker_p, int param_2) {
+    return dComIfGs_checkGetInsectNum() == 12;
+}
+
+// HD: how far the conversations about the Cave of Shadows are
+u16 dMsgFlow_c::query055(mesg_flow_node_branch* i_flowNode_p, fopAc_ac_c* i_speaker_p, int param_2) {
+    if (!dComIfGs_isEventBit(0x7001)) {
+        return 1;
+    }
+
+    if (dComIfGs_isEventBit(0x7001) && dComIfGs_isEventBit(0x5420) && !dComIfGs_isEventBit(0x7002)) {
+        return 2;
+    }
+
+    if (dComIfGs_isEventBit(0x7002) && dComIfGs_isEventBit(0x7101) && !dComIfGs_isEventBit(0x7004)) {
+        return 3;
+    }
+
+    return 0;
+}
+
+eventFunc dMsgFlow_c::mEventList[46] = {
     &dMsgFlow_c::event000, &dMsgFlow_c::event001, &dMsgFlow_c::event002, &dMsgFlow_c::event003,
     &dMsgFlow_c::event004, &dMsgFlow_c::event005, &dMsgFlow_c::event006, &dMsgFlow_c::event007,
     &dMsgFlow_c::event008, &dMsgFlow_c::event009, &dMsgFlow_c::event010, &dMsgFlow_c::event011,
@@ -1741,7 +1766,8 @@ eventFunc dMsgFlow_c::mEventList[43] = {
     &dMsgFlow_c::event028, &dMsgFlow_c::event029, &dMsgFlow_c::event030, &dMsgFlow_c::event031,
     &dMsgFlow_c::event032, &dMsgFlow_c::event033, &dMsgFlow_c::event034, &dMsgFlow_c::event035,
     &dMsgFlow_c::event036, &dMsgFlow_c::event037, &dMsgFlow_c::event038, &dMsgFlow_c::event039,
-    &dMsgFlow_c::event040, &dMsgFlow_c::event041, &dMsgFlow_c::event042,
+    &dMsgFlow_c::event040, &dMsgFlow_c::event041, &dMsgFlow_c::event042, &dMsgFlow_c::event043,
+    &dMsgFlow_c::event044, &dMsgFlow_c::event045,
 };
 
 int dMsgFlow_c::event000(mesg_flow_node_event* i_flowNode_p, fopAc_ac_c* i_speaker_p) {
@@ -2576,5 +2602,81 @@ int dMsgFlow_c::event041(mesg_flow_node_event* i_flowNode_p, fopAc_ac_c* i_speak
 }
 
 int dMsgFlow_c::event042(mesg_flow_node_event* i_flowNode_p, fopAc_ac_c* i_speaker_p) {
+    return 1;
+}
+
+// HD: new
+int dMsgFlow_c::event043(mesg_flow_node_event* i_flowNode_p, fopAc_ac_c* i_speaker_p) {
+    if (daPy_getPlayerActorClass() != NULL) {
+        daPy_getPlayerActorClass()->hd_020CDC48();
+    }
+
+    mTimer = 0;
+    return 1;
+}
+
+// HD: leaves the game, by way of Miiverse or with Midna's warp
+int dMsgFlow_c::event044(mesg_flow_node_event* i_flowNode_p, fopAc_ac_c* i_speaker_p) {
+    bool isReset = false;
+
+    if (getParam(i_flowNode_p->params) != 0) {
+        JUtility::TColor color = g_saftyWhiteColor;
+
+        if (mTimer == 0) {
+            mDoGph_gInf_c::startFadeOut(5);
+            mDoGph_gInf_c::setFadeColor(color);
+            mTimer = 20;
+            return 0;
+        }
+
+        if (mTimer == 20) {
+            if (mDoGph_gInf_c::getFader()->getStatus() == 0) {
+                mDoGph_gInf_c::startFadeIn(12);
+                mDoGph_gInf_c::setFadeColor(color);
+                mTimer = 19;
+            }
+            return 0;
+        }
+
+        if (mTimer == 19) {
+            if (mDoGph_gInf_c::getFader()->getStatus() != 1) {
+                return 0;
+            }
+
+            if (mDoHdMiiverse_c::sInstance->open()) {
+                mTimer = 18;
+                return 0;
+            }
+            isReset = true;
+        } else if (mTimer == 18 && mDoHdMiiverse_c::sInstance->isBusy() && !mDoHdErrorViewer_c::sInstance->isShown()) {
+            int code;
+            if (mDoHdMiiverse_c::sInstance->getError(&code, true)) {
+                mDoHdErrorViewer_c::sInstance->show(code, NULL, NULL, NULL);
+            } else {
+                isReset = true;
+            }
+        }
+    } else if (mTimer == 0) {
+        mDoAud_seStart(Z2SE_MDN_WARP_IN_TATE, NULL, 0, 0);
+        mDoAud_seStart(Z2SE_WOLF_WARP_OUT, NULL, 0, 0);
+        mTimer = 16;
+        return 0;
+    }
+
+    if (isReset || mTimer == 2) {
+        dComIfGp_setGameoverStatus(3);
+        mDoRst::onReset();
+        mTimer = 1;
+    } else if (mTimer >= 3 && mTimer < 18) {
+        mTimer--;
+    }
+
+    return 0;
+}
+
+// HD: holds the cutscene for some frames
+int dMsgFlow_c::event045(mesg_flow_node_event* i_flowNode_p, fopAc_ac_c* i_speaker_p) {
+    dDemo_c::m_control->suspend(getParam(i_flowNode_p->params));
+    mTimer = 0;
     return 1;
 }
