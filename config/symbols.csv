@@ -8165,7 +8165,6 @@ address,file,name
 1014B540,src/d/actor/d_a_e_ymb.cpp,_ZZN9daE_YMB_c19setRockDamageEffectEvE2sc
 10137A78,src/d/actor/d_a_e_zm.cpp,_ZL5l_HIO
 101377B0,src/d/actor/d_a_e_ymb.cpp,_ZZN9daE_YMB_c19setRockDamageEffectEvE2sc
-10137A7C,src/d/actor/d_a_e_zm.cpp,_ZL5l_HIO
 100E3240,src/d/actor/d_a_mant.cpp,_ZL10l_texCoord
 100E611C,src/d/actor/d_a_npc_besu.cpp,_ZL13l_resNameList
 100E60EC,src/d/actor/d_a_npc_besu.cpp,_ZL9l_bmdData
@@ -8251,7 +8250,6 @@ address,file,name
 10118754,src/d/actor/d_a_obj_treesh.cpp,_ZL9l_arcName
 101443E0,src/d/actor/d_a_obj_twGate.cpp,_ZL5l_HIO
 10119B94,src/d/actor/d_a_obj_zraMark.cpp,_ZL8l_arcIdx
-101443E4,src/d/actor/d_a_obj_twGate.cpp,_ZL5l_HIO
 10119B94,src/d/actor/d_a_obj_zraMark.cpp,_ZL9l_arcName
 10081F58,src/d/actor/d_a_obj_zraMark.cpp,_ZZN14daObjZraMark_c10setBaseMtxEvE10l_coOffset
 1011A59C,src/d/actor/d_a_spinner.cpp,_ZZN11daSpinner_c13checkPathMoveEvE13sideCheckVec1
@@ -8472,7 +8470,6 @@ address,file,name
 026911F8,src/d/actor/d_a_npc_zant.cpp,_ZN8daNpcT_c10initializeEv
 028AE504,src/d/actor/d_a_tag_smk_emt.cpp,_ZN13daTagSmkEmt_c6DeleteEv
 10136D18,src/d/actor/d_a_e_sg.cpp,_ZL11target_info
-10136D1C,src/d/actor/d_a_e_sg.cpp,_ZL11target_info
 101352B0,src/d/actor/d_a_do.cpp,_ZL11target_info
 100F4C44,src/d/actor/d_a_npc_grc.cpp,_ZN11daNpc_grC_c11mEvtCutListE
 100F4DBC,src/d/actor/d_a_npc_grd.cpp,_ZN11daNpc_Grd_c11mEvtCutListE
