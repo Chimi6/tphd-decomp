@@ -16050,3 +16050,7 @@ address,file,name
 0274D2AC,,_ZN8daItem_c9initAngleEv
 10140134,src/d/actor/d_a_npc_chat.cpp,_ZZN11daNpcChat_c12setAttentionEiE11a_eyeOfsTbl
 1014029C,src/d/actor/d_a_npc_chat.cpp,_ZGVZN11daNpcChat_c12setAttentionEiE11a_eyeOfsTbl
+10135B50,src/d/actor/d_a_e_gi.cpp,_ZGVZN8daE_GI_c15PushButtonCountEvE12l_escapeGrab
+10135B54,src/d/actor/d_a_e_gi.cpp,_ZZN8daE_GI_c15PushButtonCountEvE12l_escapeGrab
+02BEBD80,,_Z20dHdPad_getStickAnglei
+0225D05C,src/d/actor/d_a_e_gi.cpp,_ZN13dInputState_c8getStickEv
