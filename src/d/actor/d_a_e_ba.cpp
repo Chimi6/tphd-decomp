@@ -14,6 +14,8 @@
 #include "f_pc/f_pc_name.h"
 #include "f_op/f_op_actor_enemy.h"
 #include "d/d_item.h"
+#include "d/actor/d_a_mirror.h"
+#include "d/d_hd_los.h"
 
 class daE_BA_HIO_c {
 public:
@@ -61,6 +63,12 @@ static void anm_init(e_ba_class* i_this, int i_index, f32 i_morf, u8 i_attr, f32
 static int daE_BA_Draw(e_ba_class* i_this) {
     fopEn_enemy_c* a_this = &i_this->mEnemy;
     J3DModel* model = i_this->mpMorf->getModel();
+
+    // HD: shows in the mirror in the Cave of Shadows
+    if (model != NULL && g_hdLosActive != 0) {
+        daMirror_c::entry(model);
+    }
+
     g_env_light.settingTevStruct(0, &a_this->current.pos, &a_this->tevStr);
     g_env_light.setLightTevColorType_MAJI(model, &a_this->tevStr);
     i_this->mpMorf->entryDL();
