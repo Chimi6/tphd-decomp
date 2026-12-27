@@ -3,6 +3,7 @@
 
 #include <RVL_Wrap/GXHD.h>
 #include <m_Do/m_Do_gx2.h>
+#include <revolution/os.h>
 
 /*
  * HD: what the layer itself needs of the system (graphics library, memory) and what its files share.
@@ -27,8 +28,22 @@ enum {
     GX2_SCAN_TARGET_DRC = 4,
 
     GX2_INVALIDATE_ATTRIB = 0x41,
-    /* r, g, b and 1 */
+    GX2_INVALIDATE_CPU = 1 << 6,
+    GX2_INVALIDATE_CPU_TEXTURE = GX2_INVALIDATE_CPU | GX2_INVALIDATE_TEXTURE,
+
+    /* which channels of the texture are r, g, b and a; 4: always 0, 5: always 1 */
+    GX2_COMP_MAP_RRRR = 0x00000000,
+    GX2_COMP_MAP_RRRG = 0x00000001,
     GX2_COMP_MAP_RGB1 = 0x00010205,
+    GX2_COMP_MAP_NONE = 0x04040405,
+
+    /* plain rows of pixels, for copies by the graphics chip */
+    GX2_TILE_MODE_LINEAR_SPECIAL = 16,
+
+    GX2_SURFACE_FORMAT_UNORM_R8 = 0x01,
+    GX2_SURFACE_FORMAT_UNORM_R4_G4 = 0x02,
+    GX2_SURFACE_FORMAT_UNORM_R5_G6_B5 = 0x08,
+    GX2_SURFACE_FORMAT_UNORM_BC1 = 0x31,
 };
 
 /* what is in a compiled shader; only the parts that the layer reads */
@@ -62,6 +77,25 @@ struct GX2AttribStream {
     /* 0x14 */ u32 divisor;
     /* 0x18 */ u32 compMap;
     /* 0x1C */ u32 endianSwap;
+};
+
+/*
+ * A heap that gives out whole pages of 4 KB. One half word a page: how many pages the block or the gap that starts
+ * there has, the highest bit is set for a block that is in use.
+ */
+struct GXHD_PageHeap {
+    enum { PAGE_SIZE = 0x1000, IS_USED = 0x8000 };
+
+    GXHD_PageHeap();
+    void init(u32 i_start, u32 i_size);
+    void exit();
+    void* alloc(u32 i_size);
+    void free(void* i_mem);
+
+    /* 0x0 */ u32 start;
+    /* 0x4 */ u32 pageNum;
+    /* 0x8 */ u32 freeNum;
+    /* 0xC */ u16* pages;
 };
 
 /* a file of shaders that the layer uses for itself: copies, blur, light and depth effects */
@@ -127,6 +161,26 @@ void GX2CopyColorBufferToScanBuffer(const GX2ColorBuffer*, u32 target);
 void GX2SwapScanBuffers();
 void GX2Flush();
 void GX2DrawDone();
+void GX2Init(const u32* i_attributes);
+void GX2Shutdown();
+void GX2CalcTVSize(u32 mode, u32 format, u32 bufferNum, u32* o_size, u32* o_scale);
+void GX2CalcDRCSize(u32 mode, u32 format, u32 bufferNum, u32* o_size, u32* o_scale);
+void GX2SetTVBuffer(void*, u32 size, u32 mode, u32 format, u32 bufferNum);
+void GX2SetDRCBuffer(void*, u32 size, u32 mode, u32 format, u32 bufferNum);
+void GX2CalcColorBufferAuxInfo(const GX2ColorBuffer*, u32* o_size, u32* o_align);
+void GX2SetSwapInterval(u32);
+u32 GX2GetSwapInterval();
+void GX2GetSwapStatus(u32* o_swapNum, u32* o_flipNum, OSTime* o_lastFlip, OSTime* o_lastVsync);
+void GX2WaitForVsync();
+u32 GX2GetGPUTimeout();
+void GX2SetMiscParam(u32 no, u32 value);
+u32 GX2GetMiscParam(u32 no);
+void GX2PrintGPUStatus();
+void GX2RSetAllocator(void* (*i_alloc)(u32 flags, u32 size, u32 align), void (*i_free)(u32 flags, void*));
+u32 GX2RGetDebugOptions();
+u32 GX2TempGetResourceCount();
+void GX2TempDumpResources();
+void GX2CopySurface(const GX2Surface*, u32 srcLevel, u32 srcSlice, GX2Surface*, u32 dstLevel, u32 dstSlice);
 void GX2ConvertDepthBufferToTextureSurface(const GX2DepthBuffer*, GX2Surface*, u32 level, u32 slice);
 void GX2CopySurfaceEx(const GX2Surface*, u32 srcLevel, u32 srcSlice, GX2Surface*, u32 dstLevel, u32 dstSlice,
                       u32 numRects, const GX2Rect*, const GX2Point*);
@@ -157,6 +211,16 @@ extern void (*MEMFreeToDefaultHeap)(void*);
 void LCDealloc(void*);
 BOOL LCEnableDMA();
 void LCDisableDMA();
+u32 OSGetShutdownReason();
+void OSMemoryBarrier();
+void ProcUIRegisterCallback(u32 i_type, u32 (*i_callback)(void*), void* i_arg, u32 i_priority);
+/* a heap of the console: 0 is the fast memory, 1 the large one, 8 the one that only the program in front has */
+struct MEMExpHeap {
+    /* 0x00 */ u32 field_0x00[6];
+    /* 0x18 */ u8* start;
+    /* 0x1C */ u8* end;
+};
+MEMExpHeap* MEMGetBaseHeapHandle(u32 no);
 void* OSBlockSet(void*, u8 value, u32 size);
 
 void GXHD_freeMem(void* i_mem);
@@ -187,8 +251,14 @@ void GXHD_initCapture();
 void GXHD_exitCapture();
 void GXHD_beginCapture();
 void GXHD_capture(bool i_request);
-void GXHD_beginTextures(int);
+/* waits until at most i_num pictures have not been shown yet */
+void GXHD_waitForSwap(u32 i_num);
+/* the clock without the time that the game was not in front */
+OSTime GXHD_getTime();
 
+void GXHD_initColorBufferSurface(GX2ColorBuffer* o_buffer, u32 i_width, u32 i_height, u32 i_format, u32 i_aa);
+void GXHD_initColorBuffer(GX2ColorBuffer* o_buffer, u32 i_width, u32 i_height, u32 i_format, u32 i_aa);
+void GXHD_initDepthBuffer(GX2DepthBuffer* o_buffer, u32 i_width, u32 i_height, u32 i_format, u32 i_aa);
 void GXHD_restoreContext();
 GX2DepthBuffer* GXHD_getDepthBuffer();
 void GXHD_drawColorCopy(GX2ColorBuffer* i_src, GX2Texture* i_dst, bool i_mirror, int);

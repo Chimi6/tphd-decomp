@@ -194,7 +194,7 @@ void GXHD_setDrawScreen(int i_screen) {
 }
 
 void GXHD_beginFrame() {
-    GXHD_beginTextures(1);
+    GXHD_waitForSwap(1);
     GXHD_isInFrame = true;
     GXHD_beginCapture();
     GXHD_endTimer();
