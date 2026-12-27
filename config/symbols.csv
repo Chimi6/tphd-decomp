@@ -15972,3 +15972,5 @@ address,file,name
 026E3D58,,_ZN12daObjCarry_c25resetIconPosForLightBallAEv
 026E4568,,_ZN12daObjCarry_c25resetIconPosForLightBallBEv
 028ABE20,,_Z19daTagRmbitSw_createP14daTagRmbitSw_c
+0274D2C4,,_ZN8daItem_c10initActionEv
+028B59C4,,_ZN8daTbox_c12calcHeapSizeEv
