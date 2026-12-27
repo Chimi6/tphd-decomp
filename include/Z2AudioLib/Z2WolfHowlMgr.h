@@ -63,6 +63,13 @@ public:
 
     void setCorrectCurve(s8 curveID) { setCorrectData(curveID, NULL); }
     u32 getTimer() { return mTimer; }
+
+    // HD: the wind stone of the Cave of Shadows sets a switch at the end of the tune
+    void setTrialSwitch(u8 i_switch, s8 i_roomNo) {
+        field_0xc0 = 1;
+        mTrialSwitch = i_switch;
+        mTrialRoomNo = i_roomNo;
+    }
     u8 getReleaseTimer() { return mReleaseTimer; }
     u8 getCorrectCurveID() { return mCorrectCurveID; }
 
@@ -96,8 +103,8 @@ private:
     /* 0xBD */ s8 field_0xbd;
     /* 0xBE */ u16 mFullScore;
     /* 0xC0 */ u8 field_0xc0;  // HD: new
-    /* 0xC1 */ u8 field_0xc1;  // HD: new
-    /* 0xC2 */ u8 field_0xc2;  // HD: new
+    /* 0xC1 */ u8 mTrialSwitch;  // HD: new
+    /* 0xC2 */ s8 mTrialRoomNo;  // HD: new
 };
 
 #endif /* Z2WOLFHOWLMGR_H */

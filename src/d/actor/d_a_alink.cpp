@@ -13920,6 +13920,9 @@ int daAlink_c::startRestartRoom(u32 i_mode, int param_1, int i_dmgAmount, BOOL i
             }
 
             setLastSceneDamage(i_dmgAmount, &i_mode);
+            if (dComIfG_getHdTrial() != NULL) {
+                dComIfG_getHdTrial()->mIsKeep = true;
+            }
             dStage_restartRoom(setParamData(dComIfGs_getRestartRoomNo(), start_mode, param_1, 0), i_mode, 0);
 
             if (mProcID != PROC_DEAD) {

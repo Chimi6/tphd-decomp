@@ -142,8 +142,8 @@ Z2WolfHowlMgr::Z2WolfHowlMgr() : JASGlobalInstance(true) {
     field_0xbb = 0;
     mNowLineScore = 0;
     field_0xc0 = 0;
-    field_0xc1 = 0;
-    field_0xc2 = 0;
+    mTrialSwitch = 0;
+    mTrialRoomNo = 0;
 
     for (u8 i = 0; i < 20; i++) {
         field_0x92[i] = 0;

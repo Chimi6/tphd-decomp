@@ -256,10 +256,6 @@ int daAlink_c::procGrassWhistleWait() {
             resetSpecialEvent();
             procWaitInit();
         }
-    } else {
-        #if VERSION != VERSION_SHIELD_DEBUG
-        setGrassCancelStatus(BUTTON_STATUS_NONE);
-        #endif
     }
 
     return 1;

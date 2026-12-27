@@ -881,7 +881,8 @@ void daAlink_c::setHookshotPos() {
     f32 return_speed;
     f32 shoot_speed;
     f32 max_length;
-    if (checkLv7BossRoom()) {
+    BOOL is_boss_room = checkLv7BossRoom();
+    if (is_boss_room) {
         return_speed = mpHIO->mItem.mHookshot.m.mBossReturnSpeed;
         shoot_speed = mpHIO->mItem.mHookshot.m.mBossShootSpeed;
         max_length = mpHIO->mItem.mHookshot.m.mBossMaxLength;
@@ -893,7 +894,7 @@ void daAlink_c::setHookshotPos() {
 
     if (mItemMode == HS_MODE_RETURN_e) {
         if (targetAc_p != NULL) {
-            if (checkLv7BossRoom()) {
+            if (is_boss_room) {
                 return_speed = mpHIO->mItem.mHookshot.m.mBossStickReturnSpeed;
             } else {
                 return_speed = mpHIO->mItem.mHookshot.m.mStickReturnSpeed;

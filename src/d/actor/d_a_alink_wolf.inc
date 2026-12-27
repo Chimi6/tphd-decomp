@@ -4001,6 +4001,10 @@ int daAlink_c::procWolfHowlDemoInit() {
         } else if (name == fpcNm_TAG_HOWL_e) {
             mZ2WolfHowlMgr.setCorrectCurve(static_cast<daTag_Howl_c*>(mPriActorOwn)->getCurveID());
         } else if (name == fpcNm_Obj_WindStone_e) {
+            if (dComIfG_getHdTrial() != NULL) {
+                mZ2WolfHowlMgr.setTrialSwitch(static_cast<daWindStone_c*>(mPriActorOwn)->getSwBit2(),
+                                              fopAcM_GetHomeRoomNo(mPriActorOwn));
+            }
             mZ2WolfHowlMgr.setCorrectCurve(static_cast<daWindStone_c*>(mPriActorOwn)->getTuneId());
             mProcVar0.field_0x3008 = static_cast<daWindStone_c*>(mPriActorOwn)->getNextSceneId();
             mProcVar4.field_0x3010 = 1;
@@ -4095,9 +4099,9 @@ int daAlink_c::procWolfHowlDemo() {
     } else if (field_0x347c > 1.5f) {
         field_0x347c -= 1.0f;
     } else {
-        bool isHowl = mDoCPd_c::getHoldA(PAD_1) != false;
-        if (mProcVar4.field_0x3010 != 0 && mProcVar2.field_0x300c != 0) {
-            isHowl = false;
+        bool isHowl = false;
+        if ((mProcVar4.field_0x3010 == 0 || mProcVar2.field_0x300c == 0) && l_howlingAction.get()->checkHold()) {
+            isHowl = true;
         }
 
         if (checkUnderMove0BckNoArcWolf(WANM_HOWL_SUCCESS)) {
@@ -4143,7 +4147,12 @@ int daAlink_c::procWolfHowlDemo() {
         }
 
         s16 var_r25 = mProcVar3.field_0x300e;
-        f32 stick_y = mDoCPd_c::getStickY(PAD_1);
+        f32 stick_y = l_howlingAction.get()->getStick().x;
+        if (stick_y > 1.0f) {
+            stick_y = 1.0f;
+        } else if (stick_y < -1.0f) {
+            stick_y = -1.0f;
+        }
         mProcVar3.field_0x300e = mZ2WolfHowlMgr.startWolfHowlSound(0.0f, stick_y, isHowl, 0.0f);
         s16 var_r26_2 = 0;
 
