@@ -7069,3 +7069,5 @@ address,file,name
 101387A4,src/d/actor/d_a_horse.cpp,_ZZN13daHorseRein_c10setReinPosEiE11decNeckRate
 101387A0,src/d/actor/d_a_horse.cpp,_ZGVZN13daHorseRein_c10setReinPosEiE11decNeckRate
 1012F95C,src/d/actor/d_a_npc_coach.cpp,_ZGVZN12daNpcCoach_c9reinsDrawEvE7l_color
+0269A6B8,src/d/actor/d_a_npc_zra.cpp,_ZN11daNpc_zrA_c19getMultiNoFromParamEv
+0269A68C,src/d/actor/d_a_npc_zra.cpp,_ZN11daNpc_zrA_c21getMultiModeFromParamEv
