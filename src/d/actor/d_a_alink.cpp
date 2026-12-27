@@ -11504,15 +11504,8 @@ bool daAlink_c::checkSwordTwirlAction() {
     return true;
 }
 
+// HD: no items in the air
 BOOL daAlink_c::checkUpperItemActionFly() {
-    if (checkBowAndSlingItem(mEquipItem)) {
-        checkUpperItemActionBowFly();
-    } else if (mEquipItem == dItemNo_BOOMERANG_e) {
-        checkUpperItemActionBoomerangFly();
-    } else if (mEquipItem == dItemNo_COPY_ROD_e) {
-        checkUpperItemActionCopyRodFly();
-    }
-
     return checkCanoeJumpRide();
 }
 

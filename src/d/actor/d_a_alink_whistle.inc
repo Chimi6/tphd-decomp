@@ -132,7 +132,7 @@ int daAlink_c::procGrassWhistleWaitInit(int param_0, int param_1, int param_2, s
         mKeepItem = dItemNo_NONE_e;
 
         if (param_0 == 0) {
-            field_0x3198 = 0x100;
+            field_0x3198 = 0x101;
             field_0x32cc = 0x535;
         } else {
             field_0x3198 = -1;
@@ -196,7 +196,7 @@ int daAlink_c::procGrassWhistleWait() {
             if (tk_p != NULL) {
                 fopAcM_OnStatus(tk_p, 0x800);
 
-                if (field_0x3198 == 0x100) {
+                if (field_0x3198 == 0x101) {
                     tk_p->setEvent();
                     tk_p->setHawkPath(mProcVar3.field_0x300e);
                 }

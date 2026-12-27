@@ -2738,25 +2738,26 @@ int daAlink_c::procHorseRun() {
             mProcVar3.field_0x300e--;
         }
 
+        // HD: weaker pulls with a wider limit, and the mirrored map swaps left and right
         if (horse->checkRodeoLeft()) {
             if (mProcVar3.field_0x300e != 0) {
-                S16_SUB(mProcVar5.field_0x3012, 150);
+                S16_SUB(mProcVar5.field_0x3012, 87);
             } else {
-                S16_SUB(mProcVar5.field_0x3012, 600);
+                S16_SUB(mProcVar5.field_0x3012, 350);
             }
 
             if (mProcVar2.field_0x300c == 0) {
-                set3DStatus(BUTTON_STATUS_HOLD_ON, 4);
+                set3DStatus(BUTTON_STATUS_HOLD_ON, g_mapNotMirrored ? 4 : 1);
             }
         } else {
             if (mProcVar3.field_0x300e != 0) {
-                S16_ADD(mProcVar5.field_0x3012, 150);
+                S16_ADD(mProcVar5.field_0x3012, 87);
             } else {
-                S16_ADD(mProcVar5.field_0x3012, 600);
+                S16_ADD(mProcVar5.field_0x3012, 350);
             }
 
             if (mProcVar2.field_0x300c == 0) {
-                set3DStatus(BUTTON_STATUS_HOLD_ON, 1);
+                set3DStatus(BUTTON_STATUS_HOLD_ON, g_mapNotMirrored ? 1 : 4);
             }
         }
 
@@ -2765,9 +2766,9 @@ int daAlink_c::procHorseRun() {
             s16 temp_r26 = mProcVar5.field_0x3012;
 
             if (direction == DIR_LEFT && !horse->checkRodeoLeft()) {
-                mProcVar5.field_0x3012 -= (600.0f + (256.0f * mStickValue));
+                mProcVar5.field_0x3012 -= (350.0f + (256.0f * mStickValue));
             } else if (direction == DIR_RIGHT && horse->checkRodeoLeft()) {
-                mProcVar5.field_0x3012 += (600.0f + (256.0f * mStickValue));
+                mProcVar5.field_0x3012 += (350.0f + (256.0f * mStickValue));
             }
 
             if (temp_r26 * mProcVar5.field_0x3012 <= 0) {
@@ -2778,19 +2779,19 @@ int daAlink_c::procHorseRun() {
         daPy_frameCtrl_c* framectrl = &mUnderFrameCtrl[0];
         f32 temp_f31 = framectrl->getFrame() / framectrl->getEnd();
     
-        mProcVar4.field_0x3010 = (field_0x3478 * (1.0f + cM_fsin((M_PI*2) * (temp_f31 - 0.7f)))) + (4000.0f * (1.0f - fabsf(0.0001f * mProcVar5.field_0x3012)));
+        mProcVar4.field_0x3010 = (field_0x3478 * (1.0f + cM_fsin((M_PI*2) * (temp_f31 - 0.7f)))) + (4000.0f * (1.0f - fabsf(mProcVar5.field_0x3012 / 14000.0f)));
         field_0x3088 = field_0x3478 * (1.0f + cM_fsin((M_PI*2) * (temp_f31 - 1.0f)));
     
         if (framectrl->checkPass(0.0f)) {
             field_0x3478 = 1000.0f - cM_rndF(500.0f);
         }
 
-        if (abs(mProcVar5.field_0x3012) >= 10000 || mProcVar2.field_0x300c != 0) {
+        if (abs(mProcVar5.field_0x3012) >= 14000 || mProcVar2.field_0x300c != 0) {
             if (mProcVar3.field_0x300e != 0) {
-                if (mProcVar5.field_0x3012 >= 10000) {
-                    mProcVar5.field_0x3012 = 10000;
-                } else if (mProcVar5.field_0x3012 <= -10000) {
-                    mProcVar5.field_0x3012 = -10000;
+                if (mProcVar5.field_0x3012 >= 14000) {
+                    mProcVar5.field_0x3012 = 14000;
+                } else if (mProcVar5.field_0x3012 <= -14000) {
+                    mProcVar5.field_0x3012 = -14000;
                 }
             } else {
                 shape_angle.y += mProcVar5.field_0x3012;
