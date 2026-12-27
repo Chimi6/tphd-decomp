@@ -674,10 +674,9 @@ int daObjCRVGATE_c::CreateHeap() {
     if (mKeyParam == 0x00) {
         modelData = (J3DModelData*)dComIfG_getObjectRes(l_arcName, "CaravanKey.bmd");
         mpModelKey = mDoExt_J3DModel__create(modelData, 0x80000, 0x11000084);
-    }
-
-    if (mpModelGate == NULL) {  // ?
-        return 0;
+        if (mpModelKey == NULL) {  // HD: the reference checks the gate again
+            return 0;
+        }
     }
 
     return 1;
