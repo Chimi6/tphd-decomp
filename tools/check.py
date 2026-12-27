@@ -651,6 +651,7 @@ class Unit:
                 if "panic" in n:  # its texts name the source file, with the path of whoever built it
                     g = f = uses = 0
                 lines.append(f"sig {at:X} {g} {f} {less} {back} {uses} " + " ".join(f"{r} {z}" for r, z in outs if z))
+        lines += [f"reads {x:X} {m:X}" for x, m in USES.items() if not m & 1]
         lines += [f"gap {x:X} {y:X}" for x, y in self.gaps]
         lines += [f"object {self.base[q] + v:X} {z:X}" for n, q, v, z, kind, _ in self.obj.symbols if kind == 1 and z and q in self.base]
         todo = []

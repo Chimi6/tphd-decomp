@@ -46,6 +46,7 @@ struct Sig { int g = -1, f = 0, less = 0, back = 0; u32 uses = 0xFFFF; char ret 
 std::unordered_map<u32, Sig> sigs;
 std::unordered_map<u32, u32> func_size;  // original functions
 std::unordered_map<u32, std::string> builtins;
+std::unordered_map<u32, u32> reads;  // for functions without a signature: the argument registers they read
 std::unordered_set<u32> dtors;  // destructors of the original that our code calls
 vector<std::pair<u32, u32>> gaps;  // between the data of our file
 std::set<u32> never;   // the allocator: stays a call, "new X" shows up as the constructor called without an object
@@ -467,7 +468,7 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
     state.clear();
     for (size_t i = 0; i < std::max(a.calls.size(), b.calls.size()); i++) {
         if (i >= a.calls.size() || i >= b.calls.size() || (a.calls[i].target != b.calls[i].target)) { d.call = i; d.ta = i < a.calls.size() ? a.calls[i].target : 0; d.tb = i < b.calls.size() ? b.calls[i].target : 0; snprintf(t, 400, "call %zu goes to %08X (from %08X), ours to %08X", i, d.ta, i < a.calls.size() ? a.calls[i].at : 0, d.tb); d.text = t; return false; }
-        const Call &p = a.calls[i], &q = b.calls[i]; int g, f; auto s = sigs.find(p.target); const u32 uses = s != sigs.end() ? s->second.uses : 0xFFFF;  // what the callee ignores may differ
+        const Call &p = a.calls[i], &q = b.calls[i]; int g, f; auto s = sigs.find(p.target); const auto rd = reads.find(p.target); const u32 uses = s != sigs.end() ? s->second.uses : rd != reads.end() ? rd->second : 0xFFFF;  // what the callee ignores may differ
         if (s != sigs.end() && s->second.g >= 0) g = s->second.g, f = s->second.f; else if (q.hint >= 0) g = q.hint & 15, f = q.hint >> 4 & 15; else { g = 1; f = 0; weak = true; }
         for (size_t k = 0; k < std::min(p.stack.size(), q.stack.size()); k++) if (p.stack[k] != q.stack[k] && !(in_stack(p.stack[k]) && in_stack(q.stack[k]))) { snprintf(t, 400, "call %zu to %08X (from %08X): argument %zu on the stack is %08X, ours %08X", i, p.target, p.at, k + 8, p.stack[k], q.stack[k]); d.text = t; return false; }
         for (size_t k = 0; k < p.seen.size(); k += 4) { u32 x = 0, y = 0; for (size_t j = k; j < k + 4; j++) { const bool any = j < p.bare.size() && p.bare[j];  /* the original passes what it never set */ x = x << 8 | (j < p.seen.size() && !any ? p.seen[j] : 0); y = y << 8 | (j < q.seen.size() && !any ? q.seen[j] : 0); }
@@ -526,7 +527,7 @@ void check(const Fn& fn, int runs, bool verbose) {
                     q.insert(in.quiet.begin(), in.quiet.end()); if (q.size() > in.quiet.size() && again < 40) { in.quiet = q; continue; } }
                 if (d.call >= 0 && again < 40) { // one side may have the callee built in: run it for real on both
                     u32 t = 0; if (locals.count(d.tb) && !expand.count(d.tb)) t = d.tb;
-                    else for (u32 x : {d.ta, d.tb}) if (x && !expand.count(x) && !never.count(x) && func_size.count(x) && func_size[x] <= (never.count(d.tb) ? 0x2000 : 0x400) ) { bool other = false; for (auto& c : (x == d.ta ? b : a).calls) other |= c.target == x; other |= (x == d.ta ? calls_b : calls_a).count(x) > 0; /* the other one calls it too: not built in */ if (plain(x)) other = false; /* only looks something up: how often does not matter */ if (x == fn.a) other = !(x == d.ta && calls_a.count(x)); /* ours goes round in a loop where the original calls itself */ if (!other || (x == d.ta && never.count(d.tb))) { t = x; break; } }
+                    else for (u32 x : {d.ta, d.tb}) if (x && !expand.count(x) && !never.count(x) && func_size.count(x) && func_size[x] <= (never.count(d.tb) ? 0x2000 : 0x400) ) { bool other = false; for (auto& c : (x == d.ta ? b : a).calls) other |= c.target == x; other |= (x == d.ta ? calls_b : calls_a).count(x) > 0; /* the other one calls it too: not built in */ if (plain(x)) other = false; /* only looks something up: how often does not matter */ if (x == d.ta && func_size[x] <= 0x200) other = false; /* built in here, called there: its code runs on both sides either way */ if (x == fn.a) other = !(x == d.ta && calls_a.count(x)); /* ours goes round in a loop where the original calls itself */ if (!other || (x == d.ta && never.count(d.tb))) { t = x; break; } }
                     if (t) { if (first.size() < 4000) first += (first.empty() ? "" : "\nFIRST ") + d.text; expand.insert(t);
                         for (u32 k = 1; k <= 8; k++) { Input n = in; n.seed = in.seed + 100000 * k; n.mutate = false; queue.push_back(n); }  // was the callee really built in? the same with other memory
                         continue; } }
@@ -582,6 +583,7 @@ int main(int argc, char** argv) {
         else if (k == "gap") { u32 a, n; s >> std::hex >> a >> n; gaps.push_back({a, n}); }
         else if (k == "local") { u32 a, n; s >> std::hex >> a >> n; locals[a] = n; }
         else if (k == "object") { u32 a, n; s >> std::hex >> a >> n; objects[a] = n; }
+        else if (k == "reads") { u32 a, m; s >> std::hex >> a >> m; reads[a] = m; }
         else if (k == "dtor") { u32 a; s >> std::hex >> a; dtors.insert(a); }
         else if (k == "builtin") { u32 a; std::string n; s >> std::hex >> a >> n; builtins[a] = n; }
         else if (k == "sig") { u32 a; Sig g; int r, z; s >> std::hex >> a >> std::dec >> g.g >> g.f >> g.less >> g.back >> g.uses; while (s >> r >> z) { if (r >= 200) { if (r < 232 || (r >= 300 && r < 332)) g.out.push_back({r, z}); } else if (r >= 100) g.in.push_back({r - 100, z}); else if (r < 32) g.out.push_back({r, z}); } sigs[a] = g; }
