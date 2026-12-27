@@ -7858,3 +7858,5 @@ address,file,name
 02B149B4,,_ZN8JMessage18TSequenceProcessorC2EPKNS_10TReferenceEPNS_8TControlE
 02B15088,,_ZN8JMessage19TRenderingProcessorC2EPKNS_10TReferenceE
 1011D57C,,_ZN7dDemo_c13m_mesgControlE
+029A2010,,_ZN13dLos_record_c4drawEv
+029A275C,,_ZN13dLos_record_c4initEv

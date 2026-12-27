@@ -60,7 +60,7 @@ void dMenu_save_setReturnPlace() {
     fopAc_ac_c* player = dComIfGp_getLinkPlayer();
     if (player != NULL) {
         s8 floor = dMapInfo_c::calcFloorNo(player->current.pos.y, true, player->current.roomNo);
-        s8 layer = dComIfG_play_c::getLayerNo(0);
+        int layer = dComIfG_play_c::getLayerNo(0);
         savePoint.set(dComIfGp_getStartStageName(), &player->current.pos, player->current.roomNo,
                       floor, dComIfGp_getStartStageLayer(), dComIfGp_getStartStagePoint(), layer);
     }
@@ -2515,7 +2515,7 @@ void dMenu_save_c::selectDataMoveAnmInitSet(int param_0, int param_1) {
 
     field_0x74[mSelectedFile] = param_0;
     field_0x80 = param_1;
-    field_0x40->setFrame(field_0x74[mSelectedFile]);
+    field_0x40->setFrame(param_0);
 
     for (int i = 0; i < 5; i++) {
         mpSelData[i]->getPanePtr()->animationTransform();
