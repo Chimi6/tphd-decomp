@@ -47,6 +47,7 @@ std::unordered_map<u32, Sig> sigs;
 std::unordered_map<u32, u32> func_size;  // original functions
 std::unordered_map<u32, std::string> builtins;
 std::unordered_map<u32, u32> reads;  // for functions without a signature: the argument registers they read
+bool wide = false;  // the second pass: also runs small functions for real that one side has built in and the other calls as well
 std::unordered_set<u32> keeps;  // functions that leave r3 as it is
 std::unordered_set<u32> dtors;  // destructors of the original that our code calls
 vector<std::pair<u32, u32>> gaps;  // between the data of our file
@@ -528,7 +529,7 @@ void check(const Fn& fn, int runs, bool verbose) {
                     q.insert(in.quiet.begin(), in.quiet.end()); if (q.size() > in.quiet.size() && again < 40) { in.quiet = q; continue; } }
                 if (d.call >= 0 && again < 40) { // one side may have the callee built in: run it for real on both
                     u32 t = 0; if (locals.count(d.tb) && !expand.count(d.tb)) t = d.tb;
-                    else for (u32 x : {d.ta, d.tb}) if (x && !expand.count(x) && !never.count(x) && func_size.count(x) && func_size[x] <= (never.count(d.tb) ? 0x2000 : 0x400) ) { bool other = false; for (auto& c : (x == d.ta ? b : a).calls) other |= c.target == x; other |= (x == d.ta ? calls_b : calls_a).count(x) > 0; /* the other one calls it too: not built in */ if (plain(x)) other = false; /* only looks something up: how often does not matter */ if (x == d.ta && func_size[x] <= 0x200) other = false; /* built in here, called there: its code runs on both sides either way */ if (x == fn.a) other = !(x == d.ta && calls_a.count(x)); /* ours goes round in a loop where the original calls itself */ if (!other || (x == d.ta && never.count(d.tb))) { t = x; break; } }
+                    else for (u32 x : {d.ta, d.tb}) if (x && !expand.count(x) && !never.count(x) && func_size.count(x) && func_size[x] <= (never.count(d.tb) ? 0x2000 : 0x400) ) { bool other = false; for (auto& c : (x == d.ta ? b : a).calls) other |= c.target == x; other |= (x == d.ta ? calls_b : calls_a).count(x) > 0; /* the other one calls it too: not built in */ if (plain(x)) other = false; /* only looks something up: how often does not matter */ if (wide && x == d.ta && func_size[x] <= 0x200) other = false; /* built in here, called there: its code runs on both sides either way */ if (x == fn.a) other = !(x == d.ta && calls_a.count(x)); /* ours goes round in a loop where the original calls itself */ if (!other || (x == d.ta && never.count(d.tb))) { t = x; break; } }
                     if (t) { if (first.size() < 4000) first += (first.empty() ? "" : "\nFIRST ") + d.text; expand.insert(t);
                         for (u32 k = 1; k <= 8; k++) { Input n = in; n.seed = in.seed + 100000 * k; n.mutate = false; queue.push_back(n); }  // was the callee really built in? the same with other memory
                         continue; } }
@@ -586,6 +587,7 @@ int main(int argc, char** argv) {
         else if (k == "object") { u32 a, n; s >> std::hex >> a >> n; objects[a] = n; }
         else if (k == "reads") { u32 a, m; s >> std::hex >> a >> m; reads[a] = m; }
         else if (k == "keeps") { u32 a; s >> std::hex >> a; keeps.insert(a); }
+        else if (k == "wide") wide = true;
         else if (k == "dtor") { u32 a; s >> std::hex >> a; dtors.insert(a); }
         else if (k == "builtin") { u32 a; std::string n; s >> std::hex >> a >> n; builtins[a] = n; }
         else if (k == "sig") { u32 a; Sig g; int r, z; s >> std::hex >> a >> std::dec >> g.g >> g.f >> g.less >> g.back >> g.uses; while (s >> r >> z) { if (r >= 200) { if (r < 232 || (r >= 300 && r < 332)) g.out.push_back({r, z}); } else if (r >= 100) g.in.push_back({r - 100, z}); else if (r < 32) g.out.push_back({r, z}); } sigs[a] = g; }

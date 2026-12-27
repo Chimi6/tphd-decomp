@@ -424,6 +424,8 @@ def touched(code, how=None):
 
 
 class Unit:
+    wide = False  # the second pass, see engine.cpp
+
     def __init__(self, path, known, extra=()):
         self.path = path
         self.out, self.obj, self.sigs = compile_unit(path, extra)
@@ -606,7 +608,7 @@ class Unit:
         self.image = bytes(image)
 
     def job(self, size, only, runs, verbose, builtins):
-        lines = [f"runs {runs}", "helper %X %X" % HELPERS] + (["verbose"] if verbose else [])
+        lines = [f"runs {runs}", "helper %X %X" % HELPERS] + (["verbose"] if verbose else []) + (["wide"] if self.wide else [])
         lines += IMAGES() + [f"begun {0x100D3B00 + 375456:X} {os.path.join(WORK, 'bss.bin')} {os.path.join(WORK, 'mask.bin')}"]
         if "_Z24fopAcM_getProcNameStringPK10fopAc_ac_c" in self.code:  # only makes text for messages
             lines.append(f"builtin {self.code['_Z24fopAcM_getProcNameStringPK10fopAc_ac_c']:X} OSReport")
@@ -1164,6 +1166,16 @@ def one(path):
         second.bind.update(u.bind)
         again, _ = second.check(size, builtins, left, runs, False)
         res.update((n, r) for n, r in again.items() if n in left and r[0] == "SAME")
+        left = {n for n in left if res[n][0] == "DIFF"}
+    if left:  # one side may have a small function built in that the other calls: run it for real on both
+        third = Unit(path, known)
+        third.bind.update(u.bind)
+        third.wide = True
+        rest = {n for n in third.sigs if (only or "") in n and res.get(n, "?")[0] != "SAME"}
+        again, _ = third.check(size, builtins, rest, runs, False)
+        good = {n: r for n, r in again.items() if r[0] == "SAME"}
+        u.bind.update((n, third.bind[n]) for n in good if n in third.bind and n not in res)
+        res.update(good)
     return [(u.address(n), n, *r) for n, r in res.items()], len(u.own) - len(todo), u.bind, u.proved(res), \
         [(n, a) for n, a in u.bind.items() if a >= 0x10000000 and n in u.shared]
 
