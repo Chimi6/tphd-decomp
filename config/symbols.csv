@@ -4041,7 +4041,6 @@ address,file,name
 02B55B24,,_ZN13J3DDeformDataC2Ev
 02B5618C,,_ZN11J3DDeformer16deform_VtxNrmF32EP15J3DVertexBufferP10J3DClusterP13J3DClusterKeyPf
 02B55DE0,,_ZN11J3DDeformer16deform_VtxPosF32EP15J3DVertexBufferP10J3DClusterP13J3DClusterKeyPf
-02B56A64,,_ZN11J3DDeformer6deformEP15J3DVertexBuffertPf
 02B56D24,,_ZN13J3DDeformData6deformEP15J3DVertexBuffer
 02B57024,,_ZN11J3DDeformerC2EP13J3DDeformData
 02B57658,,_ZN8J3DJoint11appendChildEPS_
@@ -10834,3 +10833,5 @@ address,file,name
 02BD61B8,src/RVL_Wrap/gx/GXDisplayList.cpp,_ZL15setIndMtxColumnhssm
 02BDB1FC,,GXSetDstAlpha
 02BD71D0,src/RVL_Wrap/gx/GXDisplayList.cpp,_ZL9setTexGenmm
+02B56A64,,_ZN11J3DDeformer6deformEP15J3DVertexBuffert
+02B56950,,_ZN11J3DDeformer6deformEP15J3DVertexBuffertPf
