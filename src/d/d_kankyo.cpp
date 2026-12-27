@@ -3840,9 +3840,10 @@ void dScnKy_env_light_c::settingTevStruct(int tevstrType, cXyz* pos_p, dKy_tevst
         }
 
         if (tevstrType == TEVSTR_TYPE_COLLECTION_LINK) {
-            field_0x10f0.r = 25;
-            field_0x10f0.g = 20;
-            field_0x10f0.b = 25;
+            // HD: the colour of the place Link is in, the reference has a fixed one
+            field_0x10f0.r = actor_amb_col.r;
+            field_0x10f0.g = actor_amb_col.g;
+            field_0x10f0.b = actor_amb_col.b;
         } else {
             field_0x10f0.r = 40;
             field_0x10f0.g = 35;
@@ -3873,16 +3874,16 @@ void dScnKy_env_light_c::settingTevStruct(int tevstrType, cXyz* pos_p, dKy_tevst
 
             if (i == 0) {
                 if (tevstrType == TEVSTR_TYPE_COLLECTION_LINK) {
-                    temp_r31.mLightPosition.x = -30000.0f;
-                    temp_r31.mLightPosition.y = 18800.0f;
-                    temp_r31.mLightPosition.z = 29000.0f;
+                    temp_r31.mLightPosition.x = 2197.0f;
+                    temp_r31.mLightPosition.y = 1318.0f;
+                    temp_r31.mLightPosition.z = 450.0f;
                     temp_r31.mColor.r = 120;
                     temp_r31.mColor.g = 110;
                     temp_r31.mColor.b = 100;
                 } else {
-                    temp_r31.mLightPosition.x = -37000.0f;
-                    temp_r31.mLightPosition.y = 18800.0f;
-                    temp_r31.mLightPosition.z = 500.0f;
+                    temp_r31.mLightPosition.x = 12000.0f;
+                    temp_r31.mLightPosition.y = -2000.0f;
+                    temp_r31.mLightPosition.z = 4000.0f;
                     temp_r31.mColor.r = 85;
                     temp_r31.mColor.g = 90;
                     temp_r31.mColor.b = 100;
@@ -3900,16 +3901,16 @@ void dScnKy_env_light_c::settingTevStruct(int tevstrType, cXyz* pos_p, dKy_tevst
                 #endif
             } else if (i == 1) {
                 if (tevstrType == TEVSTR_TYPE_COLLECTION_LINK) {
-                    temp_r31.mLightPosition.x = 14400.0f;
-                    temp_r31.mLightPosition.y = 7500.0f;
-                    temp_r31.mLightPosition.z = 3900.0f;
+                    temp_r31.mLightPosition.x = -4785.0f;
+                    temp_r31.mLightPosition.y = -3906.0f;
+                    temp_r31.mLightPosition.z = 439.0f;
                     temp_r31.mColor.r = 30;
                     temp_r31.mColor.g = 45;
                     temp_r31.mColor.b = 30;
                 } else {
-                    temp_r31.mLightPosition.x = 18000.0f;
-                    temp_r31.mLightPosition.y = -6500.0f;
-                    temp_r31.mLightPosition.z = -10000.0f;
+                    temp_r31.mLightPosition.x = -36000.0f;
+                    temp_r31.mLightPosition.y = -65000.0f;
+                    temp_r31.mLightPosition.z = -65000.0f;
                     temp_r31.mColor.r = 100;
                     temp_r31.mColor.g = 65;
                     temp_r31.mColor.b = 40;
