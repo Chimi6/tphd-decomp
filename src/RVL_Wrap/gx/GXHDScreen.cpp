@@ -43,7 +43,7 @@ extern u8 GXHD_isDepthMirror;
 extern GX2ContextState GXHD_otherContext;
 
 void GXHD_shadersEndFrame(void* i_shaders, int);
-void GXHD_reloadShaders(void* i_shaders);
+
 
 /* the wrapper that GX2's helper library puts around its copies, for the debugger */
 void GX2UTDebugTagIndent(const char* i_format, ...) {
@@ -261,7 +261,7 @@ void GXHD_endFrame() {
         GXHD_isShaderDelete = false;
     }
     if (GXHD_isShaderReload) {
-        GXHD_reloadShaders(GXHD_copyShaders);
+        ((GXHD_ShaderTable*)GXHD_copyShaders)->reload();
         GXHD_isShaderReload = false;
     }
 }

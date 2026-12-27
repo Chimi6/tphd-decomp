@@ -31,6 +31,89 @@ enum {
     GX2_COMP_MAP_RGB1 = 0x00010205,
 };
 
+/* what is in a compiled shader; only the parts that the layer reads */
+struct GX2AttribVar {
+    /* 0x0 */ const char* name;
+    /* 0x4 */ u32 type;
+    /* 0x8 */ u32 count;
+    /* 0xC */ s32 location;
+};
+
+struct GX2VertexShader {
+    /* 0x000 */ u32 field_0x000[0x104 / 4];
+    /* 0x104 */ u32 numAttribVars;
+    /* 0x108 */ GX2AttribVar* attribVars;
+};
+
+struct GX2PixelShader;
+
+struct GX2FetchShader {
+    /* 0x00 */ u32 field_0x00[3];
+    /* 0x0C */ void* program;
+    /* 0x10 */ u32 field_0x10[4];
+};
+
+struct GX2AttribStream {
+    /* 0x00 */ s32 location;
+    /* 0x04 */ u32 buffer;
+    /* 0x08 */ u32 offset;
+    /* 0x0C */ u32 format;
+    /* 0x10 */ u32 indexType;  // 0: by vertex, 1: by instance
+    /* 0x14 */ u32 divisor;
+    /* 0x18 */ u32 compMap;
+    /* 0x1C */ u32 endianSwap;
+};
+
+/* a file of shaders that the layer uses for itself: copies, blur, light and depth effects */
+struct GXHD_CopyShader {
+    GXHD_CopyShader(const char* i_name, const GX2AttribStream* i_streams, u32 i_streamNum);
+    ~GXHD_CopyShader();
+    void* operator new(size_t i_size);
+    void operator delete(void* i_shader);
+
+    /* 0x00 */ GX2FetchShader fetchShader;
+    /* 0x20 */ GX2VertexShader* vertexShader;
+    /* 0x24 */ GX2PixelShader* pixelShader;
+};
+
+/* the shaders for one state of GX */
+struct GXHD_Shader {
+    GXHD_Shader(const GXHD_ShaderKey& i_key, const char* i_name);
+    ~GXHD_Shader();
+    void* operator new(size_t i_size);
+    void operator delete(void* i_shader);
+    void load(const char* i_name);
+    void bind(const GX2FetchShader* i_fetchShader);
+
+    /* 0x00 */ u8 isReady;
+    /* 0x04 */ GX2VertexShader* vertexShader;
+    /* 0x08 */ GX2PixelShader* pixelShader;
+    /* 0x0C */ GX2FetchShader* fetchShader;
+    /* 0x10 */ GX2FetchShader* deformFetchShader[2];  // position, or position and normal, in a buffer of their own
+    /* 0x18 */ GXHD_ShaderKey key;
+};
+
+/* all shaders: a table by the checksum of the key (open addressing, 2048 places) */
+struct GXHD_ShaderTable {
+    enum { SHADER_NUM = 0x800, COPY_SHADER_NUM = 11 };
+
+    GXHD_ShaderTable();
+    ~GXHD_ShaderTable();
+    void removeAll();
+    void loadCopyShaders();
+    void add(u32 i_hash, GXHD_Shader* i_shader);
+    void reload();
+    GXHD_Shader* find(const GXHD_ShaderKey& i_key);
+
+    /* 0x0000 */ u32 num;
+    /* 0x0004 */ GXHD_Shader* shaders[SHADER_NUM - 1];
+    /* 0x2000 */ u32 hashes[SHADER_NUM];
+    /* 0x4000 */ GXHD_Shader* table[SHADER_NUM];
+    /* 0x6000 */ u8 isMissing;  // the game asked for one that is not there
+    /* 0x6004 */ GXHD_CopyShader* copyShaders[COPY_SHADER_NUM];
+    /* 0x6030 */ u32 field_0x6030;
+};
+
 extern "C" {
 void GX2SetTVEnable(BOOL);
 void GX2SetDRCEnable(BOOL);
@@ -55,6 +138,20 @@ void GX2UTSetCopyState(BOOL);
 void GX2UTCopySurfaceRectOp(const GX2Surface*, u32 srcLevel, u32 srcSlice, const GX2Rect*, GX2Surface*, u32 dstLevel,
                             u32 dstSlice, const GX2Rect*);
 
+u32 GX2CalcFetchShaderSizeEx(u32 streamNum, u32 type, u32 mode);
+void GX2InitFetchShaderEx(GX2FetchShader*, void* program, u32 streamNum, const GX2AttribStream*, u32 type, u32 mode);
+void GX2SetFetchShader(const GX2FetchShader*);
+void GX2SetVertexShader(const GX2VertexShader*);
+void GX2SetPixelShader(const GX2PixelShader*);
+void GX2SetVertexUniformBlock(u32 no, u32 size, const void*);
+void GX2SetPixelUniformBlock(u32 no, u32 size, const void*);
+void GX2InitSamplerClamping(GX2Sampler*, u32 s, u32 t, u32 r);
+void GX2InitSamplerLOD(GX2Sampler*, f32 min, f32 max, f32 bias);
+/* from the library for .gsh and .gtx files */
+GX2VertexShader* GFDGetVertexShaderPointer(u32 no, const void* i_file);
+GX2PixelShader* GFDGetPixelShaderPointer(u32 no, const void* i_file);
+
+extern void* (*MEMAllocFromDefaultHeap)(u32 size);
 extern void* (*MEMAllocFromDefaultHeapEx)(u32 size, s32 align);
 extern void (*MEMFreeToDefaultHeap)(void*);
 void LCDealloc(void*);
@@ -63,6 +160,11 @@ void LCDisableDMA();
 void* OSBlockSet(void*, u8 value, u32 size);
 
 void GXHD_freeMem(void* i_mem);
+/* a file in a .pack */
+const void* GXHD_findInPack(const void* i_pack, const char* i_name);
+u32 GXHD_getSizeInPack(const void* i_pack, const char* i_name);
+void GXHD_dvdForget(const char* i_name);
+
 /* the parts of the layer are started and ended one after the other */
 void GXHD_initLibrary();
 void GXHD_exitLibrary();
