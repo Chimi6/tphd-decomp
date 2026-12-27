@@ -1542,8 +1542,9 @@ int daAlink_c::getWallGrabStatus() {
     return dComIfGp_getDoStatus();
 }
 
+// HD: holding the button is enough
 BOOL daAlink_c::wallGrabTrigger() {
-    return doTrigger();
+    return doButton();
 }
 
 BOOL daAlink_c::wallGrabButton() {

@@ -7,7 +7,8 @@
 #include "d/actor/d_a_boomerang.h"
 
 BOOL daAlink_c::checkBoomerangLockAccept() {
-    return mSight.getDrawFlg() && dComIfGp_checkPlayerStatus0(0, 0x80000);
+    return mSight.getDrawFlg() && (mItemMode == 2 || mItemMode == 1) &&
+           dComIfGp_checkPlayerStatus0(0, 0x80000);
 }
 
 f32 daAlink_c::getBoomSpeed() {

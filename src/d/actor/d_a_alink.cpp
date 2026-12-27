@@ -4503,6 +4503,9 @@ void daAlink_c::playerInit() {
         dComIfGs_setItem(SLOT_18, dItemNo_TKS_LETTER_e);
     }
 
+    mSightDepth = 0xFFFFFF;
+    mAimCursor.set(&mSight, 0, 0, 0);
+
     u16 i;
     dCcD_Cyl* tgCyl = mTgCyls;
     dCcD_Cyl* windTgCyl = mWindTgCyls;
@@ -4607,7 +4610,7 @@ void daAlink_c::playerInit() {
 
     mZ2Link.init(&current.pos, &eyePos, &field_0x3720);
     mZ2Link.initKantera(&mKandelaarFlamePos);
-    mZ2Link.setKanteraState(0);
+    mZ2Link.initGhostLantern(&mGhostLanternTipPos);
     mProcID = PROC_MAX;
 
     m_swordBlur.m_blurTex = (ResTIMG*)dComIfG_getObjectRes(l_arcName, dRes_ID_ALINK_BTI_BLUR_e);
@@ -4705,6 +4708,7 @@ void daAlink_c::playerInit() {
     field_0x3108 = shape_angle.y;
 
     field_0x2f20.setOldPosP(&field_0x3624, &field_0x3630);
+    field_hd_0x2f90.setOldPosP(&mGhostLanternTipOld, &mGhostLanternTipOld2);
     field_0x2fc3 = 10;
 
     mMagneBootsPlight.mPosition = current.pos;

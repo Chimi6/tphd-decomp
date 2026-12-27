@@ -463,7 +463,8 @@ int daBoomerang_c::draw() {
             }
 
             if (field_0x6d8 != NULL) {
-                m_sight.setSight(&field_0x6d8->eyePos, 5);
+                // HD: where the player's own sight is
+                m_sight.setSight(daAlink_getAlinkActorClass()->getLineTopPosP(), 5);
             } else {
                 m_sight.setSight(NULL, 5);
             }
@@ -483,7 +484,7 @@ int daBoomerang_c::draw() {
         g_env_light.setLightTevColorType_MAJI(mp_shippuModel, &tevStr);
         mDoExt_modelEntryDL(mp_shippuModel);
         daMirror_c::entry(mp_shippuModel);
-    } else if (dComIfGp_checkPlayerStatus0(0, 0x80000)) {
+    } else if (dComIfGp_checkPlayerStatus0(0, 0x80000) && daAlink_getAlinkActorClass()->getItemMode() == 2) {
         g_env_light.setLightTevColorType_MAJI(mp_setboomEfModel, &tevStr);
         mDoExt_modelUpdateDL(mp_setboomEfModel);
     }
@@ -870,7 +871,9 @@ void daBoomerang_c::setEffect() {
         m_windAtCyl.SetH(wind_cyl_height);
     }
 
-    if (dComIfGp_checkPlayerStatus0(0, 0x80000) && fopAcM_GetParam(this) == 0) {
+    if (dComIfGp_checkPlayerStatus0(0, 0x80000) && daAlink_getAlinkActorClass()->getItemMode() == 2 &&
+        fopAcM_GetParam(this) == 0)
+    {
         setEffectTraceMatrix(&field_0x968, 0x740);
     } else {
         JPABaseEmitter* emitter = dComIfGp_particle_getEmitter(field_0x968);
@@ -927,7 +930,7 @@ int daBoomerang_c::procWait() {
         field_0x958 = 0x1000;
 
         m_procFn = &daBoomerang_c::procMove;
-        offStateFlg0(FLG0_20);
+        offStateFlg0(daBoomerang_FLG0(FLG0_20 | FLG0_8));
 
         cXyz line_chk_start(player->current.pos.x, 60.0f + player->current.pos.y, player->current.pos.z);
         checkBgHit(&line_chk_start, &current.pos);
@@ -1023,7 +1026,7 @@ int daBoomerang_c::procWait() {
         m_lockLineActorID = fpcM_ERROR_PROCESS_ID_e;
     }
 
-    if (dComIfGp_checkPlayerStatus0(0, 0x80000)) {
+    if (dComIfGp_checkPlayerStatus0(0, 0x80000) && player->getItemMode() == 2) {
         m_sound.startLevelSound(Z2SE_BOOM_POWER_RESUME, 0, -1);
     }
 
@@ -1131,7 +1134,7 @@ int daBoomerang_c::procMove() {
     {
         onStateFlg0(daBoomerang_FLG0(FLG0_2 | FLG0_1));
         resetLockActor();
-        offStateFlg0(FLG0_10);
+        offStateFlg0(daBoomerang_FLG0(FLG0_10 | FLG0_8));
     }
 
     if (checkStateFlg0(FLG0_2)) {

@@ -578,7 +578,13 @@ u32 daAlink_c::checkPlayerNoDraw() {
 }
 
 daAlink_c::daAlink_c()
-    : mAimCursor("AimCursor"),
+    // HD: clears the models of the held item
+    : mHeldItemModel(NULL),
+      mpHookTipModel(NULL),
+      field_0x0710(NULL),
+      field_0x0714(NULL),
+      mpItemModelData(NULL),
+      mAimCursor("AimCursor"),
       mSight("AimCursor"),
       mAnmHeap3(0),
       mAnmHeap4(0),

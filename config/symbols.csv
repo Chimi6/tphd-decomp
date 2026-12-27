@@ -8084,7 +8084,7 @@ address,file,name
 020947BC,,_ZN9daAlink_c16procCrawlEndInitEiss
 0209A470,,_ZN9daAlink_c19procHorseGetOffInitEi
 020B004C,,_ZN9daAlink_c20setFishingWaitActionEv
-020B2FC4,,_ZN9daAlink_c21checkItemButtonChangeEv
+020B2FC4,,_ZN9daAlink_c16setSpinnerStatusEhh
 020B6DA4,,_ZN9daAlink_c21setDemoRightHandIndexEt
 020B6E10,,_ZN9daAlink_c20setDemoLeftHandIndexEt
 020B6EDC,,_ZN9daAlink_c11setDemoRideEt

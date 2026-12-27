@@ -3917,6 +3917,7 @@ public:
     cXyz* getIronBallChainPos() const { return mIronBallChainPos; }
     csXyz* getIronBallChainAngle() const { return mIronBallChainAngle; }
     s16 getIronBallHandChainNum() const { return mItemMode; }
+    s16 getItemMode() const { return mItemMode; }
     const cXyz& getIronBallChainHandRootPos() const { return mHookshotTopPos; }
 
     fopAc_ac_c* getAtnActor() { return mTargetedActor; }
@@ -4183,8 +4184,8 @@ public:
     /* 0x02E44 */ dJntCol_c field_0x2e44;
     /* 0x02E54 */ dPaPoF_c field_0x2e54;
     /* 0x02F1C */ dPaPo_c* field_0x2f1c;
-    /* 0x02F78 */ dPa_hermiteEcallBack_c field_hd_0x2f78;  // new in HD: a third one
     /* 0x02F20 */ dPa_hermiteEcallBack_c field_0x2f20;
+    /* 0x02F90 */ dPa_hermiteEcallBack_c field_hd_0x2f90;  // new in HD: the ghost lantern's
     /* 0x02F38 */ dPa_hermiteEcallBack_c field_0x2f38;
     /* 0x02F50 */ const Vec* field_0x2f50;
     /* 0x02F54 */ const Vec* field_0x2f54;

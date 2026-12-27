@@ -37,7 +37,7 @@ void daAlink_c::setShieldArcName() {
 
 void daAlink_c::setOriginalHeap(JKRExpHeap** i_ppheap, u32 i_size) {
     if (*i_ppheap == NULL) {
-        u32 var_r29 = 0x90;
+        u32 var_r29 = 0xA0;  // HD: a larger heap header
         u32 var_r28 = 0x10;
         u32 size = ROUND(i_size, 16);
         JKRHeap* parent = mDoExt_getGameHeap();
