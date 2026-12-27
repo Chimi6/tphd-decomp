@@ -6049,7 +6049,8 @@ bool dCamera_c::talktoCamera(s32 param_0) {
     }
 
     if ((fopAcM_GetName(speaker) == fpcNm_Tag_Mhint_e && ((daTagMhint_c*)speaker)->checkNoAttention())
-        || (fopAcM_GetName(speaker) == fpcNm_Tag_Mstop_e && ((daTagMstop_c*)speaker)->checkNoAttention()))
+        || (fopAcM_GetName(speaker) == fpcNm_Tag_Mstop_e && ((daTagMstop_c*)speaker)->checkNoAttention())
+        || fopAcM_GetName(speaker) == fpcNm_Obj_WindStone_e)  // HD: also at the howling stones
     {
         bool sp59 = false;
         if (mIsWolf == 1 && check_owner_action(mPadID, 0x100000)) {
@@ -7556,7 +7557,7 @@ bool dCamera_c::subjectCamera(s32 param_0) {
         mDoLib_project(&mpLockonTarget->attention_info.position, &proj);
         f32 off_x = std::fabsf((proj.x - half_width) / half_width);
         f32 off_y = std::fabsf((proj.y - half_height) / half_height);
-        sp90 = dCamMath::rationalBezierRatio(off_x > off_y ? off_x : off_y, 0.5f) * 0.2f;
+        sp90 = dCamMath::rationalBezierRatio(off_y - off_x >= 0.0f ? off_y : off_x, 0.5f) * 0.2f;
         if (mMonitor.field_0xc > 5.0f) {
             sp90 = 1.0f;
         }
