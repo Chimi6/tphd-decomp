@@ -8116,3 +8116,9 @@ address,file,name
 02B0A608,libs/JSystem/src/JAudio2/JASDspMixer.cpp,_ZL14playRandomRampPN6JASDsp8TChannelEPs
 02B0A650,libs/JSystem/src/JAudio2/JASDspMixer.cpp,_ZL9oscillatePN6JASDsp8TChannelEPs
 02B0A724,libs/JSystem/src/JAudio2/JASDspMixer.cpp,_ZL8resamplePN6JASDsp8TChannelEPsPKsi
+1012B000,,_ZN17JASGlobalInstanceI8JAISeMgrE9sInstanceE
+1012B77C,libs/JSystem/src/JAudio2/JASReport.cpp,_ZL7sBuffer
+1012B780,libs/JSystem/src/JAudio2/JASReport.cpp,_ZL8sLineMax
+1012B784,libs/JSystem/src/JAudio2/JASReport.cpp,_ZL10sLineCount
+1012B788,libs/JSystem/src/JAudio2/JASReport.cpp,_ZL4sTop
+10192DE0,libs/JSystem/src/JAudio2/JASReport.cpp,_ZL6sMutex
