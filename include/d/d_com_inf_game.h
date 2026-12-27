@@ -509,6 +509,8 @@ public:
     void setDmapResArchive(JKRArchive* arc) { mDmapResArchive = arc; }
     JKRArchive* getPadFmapResArchive() { return mPadFmapResArchive; }
     JKRArchive* getPadDmapResArchive() { return mPadDmapResArchive; }
+    void setPadFmapResArchive(JKRArchive* arc) { mPadFmapResArchive = arc; }
+    void setPadDmapResArchive(JKRArchive* arc) { mPadDmapResArchive = arc; }
     JKRArchive* getOptionResArchive() { return mOptionResArchive; }
     void setOptionResArchive(JKRArchive* arc) { mOptionResArchive = arc; }
     JKRArchive* getItemIconArchive() { return mItemIconArchive; }
@@ -1103,7 +1105,7 @@ inline dHdTrial_c* dComIfG_getHdTrial() {
     return g_dComIfG_gameInfo.mpHdTrial;
 }
 
-extern u8 g_mapMirrorOn;  // HD: whether the world can be mirrored at all
+extern bool g_rvlEnableExtraFramebufferCopy;  // HD: whether the world can be mirrored at all
 
 // HD: the pad as the player asks for it
 u32 dComIfG_getPlayTrigA(u32 i_padNo);
@@ -2990,6 +2992,14 @@ inline void dComIfGp_setFmapResArchive(JKRArchive* arc) {
 
 inline JKRArchive* dComIfGp_getDmapResArchive() {
     return g_dComIfG_gameInfo.play.getDmapResArchive();
+}
+
+inline void dComIfGp_setPadFmapResArchive(JKRArchive* arc) {
+    g_dComIfG_gameInfo.play.setPadFmapResArchive(arc);
+}
+
+inline void dComIfGp_setPadDmapResArchive(JKRArchive* arc) {
+    g_dComIfG_gameInfo.play.setPadDmapResArchive(arc);
 }
 
 inline JKRArchive* dComIfGp_getPadFmapResArchive() {

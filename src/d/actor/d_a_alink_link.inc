@@ -235,7 +235,7 @@ BOOL daAlink_c::setBodyAngleToCamera() {
         const dInputStick_c& pivot = l_aimPivotAction.get()->getStick();
         f32 pivotX = pivot.x;
         f32 pivotY = pivot.y;
-        if (!g_mapMirrorOn || g_mapNotMirrored) {
+        if (!g_rvlEnableExtraFramebufferCopy || g_mapNotMirrored) {
             pivotX = -pivotX;
         }
 
@@ -265,7 +265,7 @@ BOOL daAlink_c::setBodyAngleToCamera() {
 
         f32 edge = fabsf(cursorX);
         if (dComIfGp_checkPlayerStatus0(0, 0x2000) && field_hd_0x3432 != 0 && edge > 0.5f) {
-            bool isMirrored = g_mapMirrorOn && !g_mapNotMirrored;
+            bool isMirrored = g_rvlEnableExtraFramebufferCopy && !g_mapNotMirrored;
             f32 side = (cursorX > 0.0f) == isMirrored ? 1.0f : -1.0f;
             mCameraAngleY += (s16)((edge - 0.5f) * 2.0f * speed * side * 600.0f);
         }

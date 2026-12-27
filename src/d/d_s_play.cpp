@@ -19,6 +19,7 @@
 #include "d/d_meter2_info.h"
 #include "d/d_msg_object.h"
 #include "d/d_rvl_fb_copy.h"
+#include "d/d_hd_boot_logo.h"
 #include "d/d_save_HIO.h"
 #include "f_op/f_op_draw_iter.h"
 #include "f_op/f_op_msg_mng.h"
@@ -1489,6 +1490,10 @@ static int phase_4(dScnPly_c* i_this) {
                 preLoadNo = i;
             }
         }
+    }
+
+    if (g_bootLogo != NULL) {
+        g_bootLogo->end();  // HD
     }
 
     if (preLoadNo < 0) {

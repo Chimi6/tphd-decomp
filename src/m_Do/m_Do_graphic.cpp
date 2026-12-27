@@ -1861,7 +1861,7 @@ int mDoGph_Painter() {
 
             j3dSys.setViewMtx(camera_p->view.viewMtx);
             dKy_setLight();
-            GXHD_setMirror(!g_mapNotMirrored && g_mapMirrorOn);
+            GXHD_setMirror(!g_mapNotMirrored && g_rvlEnableExtraFramebufferCopy);
 
             // HD: a list that is drawn before everything, then the depth of the ground on its own
             dComIfGd_drawOpaListMirror();

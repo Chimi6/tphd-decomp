@@ -9631,7 +9631,7 @@ void daAlink_c::setStickData() {
             const dInputStick_c& stick = l_playerMovementAction.get()->getStick();
             f32 stick_x = stick.x;
             f32 stick_y = stick.y;
-            if (!g_mapMirrorOn || g_mapNotMirrored) {
+            if (!g_rvlEnableExtraFramebufferCopy || g_mapNotMirrored) {
                 stick_x = -stick_x;
             }
 
