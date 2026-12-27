@@ -354,7 +354,7 @@ bool Z2AudioCamera::convertAbsToRel(Vec& src, Vec* dst) const {
 }
 
 bool Z2AudioCamera::isInSight(Vec& param_0) const {
-    if (!(param_0.z < 0.0f)) {
+    if (param_0.z >= 0.0f) {
         return false;
     }
 
