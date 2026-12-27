@@ -4465,13 +4465,20 @@ void jmessage_string_tRenderingProcessor::do_begin(void const* pEntry, char cons
     do_heightcenter();
 }
 
+// HD: the texts are cut to the buffers of the panes
 void jmessage_string_tRenderingProcessor::do_end() {
     if (mpReference->getPanePtr() != NULL) {
-        strcpy(mpReference->getPanePtr()->getStringPtr(), field_0x54);
+        int size = ((J2DTextBox*)mpReference->getPanePtr())->getStringAllocByte();
+        char* text = mpReference->getPanePtr()->getStringPtr();
+        strncpy(text, field_0x54, size);
+        text[size - 1] = '\0';
     }
 
     if (mpReference->getRubyPanePtr() != NULL) {
-        strcpy(mpReference->getRubyPanePtr()->getStringPtr(), field_0x254);
+        int size = ((J2DTextBox*)mpReference->getRubyPanePtr())->getStringAllocByte();
+        char* text = mpReference->getRubyPanePtr()->getStringPtr();
+        strncpy(text, field_0x254, size);
+        text[size - 1] = '\0';
     }
 }
 

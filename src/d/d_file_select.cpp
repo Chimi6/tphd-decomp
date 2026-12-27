@@ -891,7 +891,7 @@ void dFile_select_c::selectDataMoveAnmInitSet(int param_0, int param_1) {
 
     field_0x00e0[mSelectNum] = param_0;
     field_0x00ec = param_1;
-    mBaseMoveAnm->setFrame(field_0x00e0[mSelectNum]);
+    mBaseMoveAnm->setFrame(param_0);
     mSelFilePanes[0]->getPanePtr()->animationTransform();
     mSelFilePanes[1]->getPanePtr()->animationTransform();
     mSelFilePanes[2]->getPanePtr()->animationTransform();
@@ -2424,7 +2424,7 @@ void dFile_select_c::yesnoSelectAnmSet() {
         yesnoWakuAlpahAnmInit(field_0x0269, 0xff, 0, g_fsHIO.select_box_appear_frames);
         mYnSelPane[field_0x0269]->getPanePtr()->setAnimation(mYnSelBck);
         field_0x00f8[field_0x0269] = YnSelEndFrameTbl[field_0x0269];
-        mYnSelBck->setFrame(field_0x00f8[field_0x0269]);
+        mYnSelBck->setFrame(YnSelEndFrameTbl[field_0x0269]);
         mYnSelPane[field_0x0269]->getPanePtr()->animationTransform();
         mSelIcon->setAlphaRate(0.0f);
     }
@@ -2432,7 +2432,7 @@ void dFile_select_c::yesnoSelectAnmSet() {
     if (field_0x0268 != 0xff) {
         mYnSelPane[field_0x0268]->getPanePtr()->setAnimation(mYnSelBck2);
         field_0x00f8[field_0x0268] = YnSelStartFrameTbl[field_0x0268];
-        mYnSelBck2->setFrame(field_0x00f8[field_0x0268]);
+        mYnSelBck2->setFrame(YnSelStartFrameTbl[field_0x0268]);
         mYnSelPane[field_0x0268]->getPanePtr()->animationTransform();
     }
 }

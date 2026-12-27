@@ -7873,3 +7873,4 @@ address,file,name
 10164140,src/d/d_file_sel_amiibo.cpp,_ZZN14dFile_amiibo_c11setLifeDiffEiE8l_heartX
 1016413C,src/d/d_file_sel_amiibo.cpp,_ZGVZN14dFile_amiibo_c11setLifeDiffEiE8l_heartX
 1011E7FC,src/d/d_file_sel_amiibo.cpp,_ZL10l_heartTex
+02A5493C,src/d/d_msg_class.cpp,strncpy
