@@ -6185,3 +6185,7 @@ address,file,name
 100D7CCC,src/d/actor/d_a_b_ob.cpp,_ZZL13daB_OB_CreateP10fopAc_ac_cE13parts_sph_src
 100D7B08,src/d/actor/d_a_b_ob.cpp,_ZZL11demo_cameraP10b_ob_classE7iso_eff
 02C0A504,,_ZN12Z2CreatureOI4initEP3VecS1_S1_S1_S1_S1_S1_S1_S1_S1_S1_S1_S1_
+100DDBB0,src/d/actor/d_a_e_rd.cpp,_ZZL14daE_RD_ExecuteP10e_rd_classE10time_scale
+100DDB78,src/d/actor/d_a_e_rd.cpp,_ZZL14daE_RD_ExecuteP10e_rd_classE13boss_part_idx
+100DDB68,src/d/actor/d_a_e_rd.cpp,_ZZL14daE_RD_ExecuteP10e_rd_classE19ikki2_boss_part_idx
+100DDB70,src/d/actor/d_a_e_rd.cpp,_ZZL14daE_RD_ExecuteP10e_rd_classE3eno

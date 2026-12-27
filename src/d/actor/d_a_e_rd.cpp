@@ -1024,7 +1024,8 @@ static BOOL move_gake_check(e_rd_class* i_this, f32 gake) {
     MtxPosition(&mae, &ato);
     ato += enemy->current.pos;
     gnd_chk.SetPos(&ato);
-    if ((enemy->current.pos.y - dComIfG_Bgsp().GroundCross(&gnd_chk)) > 300.0f) {
+    f32 ground_y = dComIfG_Bgsp().GroundCross(&gnd_chk);
+    if (enemy->current.pos.y - ground_y > 300.0f) {
         return TRUE;
     }
 
@@ -3177,7 +3178,8 @@ static s16 gake_check(e_rd_class* i_this, f32 param_2) {
         ato += enemy->current.pos;
         gnd_chk.SetPos(&ato);
 
-        if (enemy->current.pos.y - dComIfG_Bgsp().GroundCross(&gnd_chk) > 300.0f) {
+        f32 ground_y = dComIfG_Bgsp().GroundCross(&gnd_chk);
+        if (enemy->current.pos.y - ground_y > 300.0f) {
             mae = enemy->current.pos;
             mae.y += 100.0f;
             lin_chk.Set(&mae, &ato, enemy);
@@ -6494,7 +6496,15 @@ static int daE_RD_Execute(e_rd_class* i_this) {
             if (enemy->speed.y < -10.0f) {
                 i_this->field_0xaf2++;
                 if (i_this->field_0xaf2 == 20 && i_this->actor_set == ACTOR_SET_NONE) {
-                    i_this->sound.startCreatureVoice(Z2SE_EN_RD_V_DEATH, -1);
+                    // HD: in the Cave of Shadows trial a fall counts as a defeat
+                    if (dComIfG_getHdTrial() != NULL) {
+                        i_this->action = ACTION_DAMAGE;
+                        i_this->mode = 0;
+                        enemy->health = 0;
+                        i_this->jump_z = 0.0f;
+                    } else {
+                        i_this->sound.startCreatureVoice(Z2SE_EN_RD_V_DEATH, -1);
+                    }
                 }
             }
         } else {
