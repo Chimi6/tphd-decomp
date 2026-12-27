@@ -4399,7 +4399,7 @@ address,file,name
 02892620,src/d/actor/d_a_swhit0.cpp,_ZL13daSwhit0_DrawP10daSwhit0_c
 0289EBA8,src/d/actor/d_a_tag_guard.cpp,_ZL17daTagGuard_CreateP10fopAc_ac_c
 0289F098,src/d/actor/d_a_tag_hinit.cpp,_ZN12daTagHinit_c7executeEv
-028A38E8,src/d/actor/d_a_tag_Lv6Gate.cpp,_ZN14daTagLv6Gate_c10createHeapEv
+028A38E8,src/d/actor/d_a_tag_Lv6Gate.cpp,_ZL15createSolidHeapP10fopAc_ac_c
 028A3C04,src/d/actor/d_a_tag_Lv6Gate.cpp,_ZN14daTagLv6Gate_c6createEv
 028A47A4,src/d/actor/d_a_tag_Lv6Gate.cpp,_ZL19daTagLv6Gate_DeleteP14daTagLv6Gate_c
 028A7840,src/d/actor/d_a_tag_msg.cpp,_ZN11daTag_Msg_c6createEv
