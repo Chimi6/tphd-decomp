@@ -893,26 +893,31 @@ void dMenu_Ring_c::setItem() {
 
     checkExplainForce();
     // the item was on another button: that one gets what this button had
-    if (field_0x6e3 < MAX_SELECT_ITEM) {
+    const u8 slot = field_0x6e3;
+    if (slot < MAX_SELECT_ITEM) {
         for (int i = 0; i < MAX_SELECT_ITEM; i++) {
-            if (i == field_0x6e3) {
+            if (i == slot) {
                 continue;
             }
-            bool isSelect = mItemSlots[mCurrentSlot] == dComIfGs_getSelectItemIndex(i);
-            if (isSelect || mItemSlots[mCurrentSlot] == dComIfGs_getMixItemIndex(i)) {
-                selectItem[i] = dComIfGs_getSelectItemIndex(field_0x6e3);
-                mixItem[i] = isSelect ? dComIfGs_getMixItemIndex(field_0x6e3) : (u8)dItemNo_NONE_e;
+            u8 item = dComIfGs_getSelectItemIndex(i);
+            bool isSelect = mItemSlots[mCurrentSlot] == item;
+            if (!isSelect) {
+                item = dComIfGs_getMixItemIndex(i);
+            }
+            if (mItemSlots[mCurrentSlot] == item) {
+                selectItem[i] = dComIfGs_getSelectItemIndex(slot);
+                mixItem[i] = isSelect ? dComIfGs_getMixItemIndex(slot) : (u8)dItemNo_NONE_e;
                 if (selectItem[i] == dItemNo_NONE_e) {
                     mButtonSlot[i] = dItemNo_NONE_e;
                 } else {
-                    mButtonSlot[i] = mButtonSlot[field_0x6e3];
+                    mButtonSlot[i] = mButtonSlot[slot];
                 }
                 break;
             }
         }
-        mButtonSlot[field_0x6e3] = mCurrentSlot;
-        selectItem[field_0x6e3] = mItemSlots[mCurrentSlot];
-        mixItem[field_0x6e3] = dItemNo_NONE_e;
+        mButtonSlot[slot] = mCurrentSlot;
+        selectItem[slot] = mItemSlots[mCurrentSlot];
+        mixItem[slot] = dItemNo_NONE_e;
     }
     for (int i = 0; i < MAX_SELECT_ITEM; i++) {
         field_0x6e4[i] = selectItem[i];
@@ -936,15 +941,16 @@ void dMenu_Ring_c::setJumpItem(bool i_useVibrationM) {
             field_0x560[i] = mItemSlotPosY[mButtonSlot[i]];
         }
     }
-    if (field_0x6e3 < MAX_SELECT_ITEM) {
+    const u8 slot = field_0x6e3;
+    if (slot < MAX_SELECT_ITEM) {
         for (int i = 0; i < MAX_SELECT_ITEM; i++) {
             field_0x570[i] = g_ringHIO.mUnselectItemScale;
         }
-        field_0x570[field_0x6e3] = g_ringHIO.mSelectItemScale;
-        if (dComIfGs_getSelectItemIndex(field_0x6e3) != field_0x6e4[field_0x6e3] ||
-            dComIfGs_getMixItemIndex(field_0x6e3) != field_0x6e8[field_0x6e3])
+        field_0x570[slot] = g_ringHIO.mSelectItemScale;
+        if (dComIfGs_getSelectItemIndex(slot) != field_0x6e4[slot] ||
+            dComIfGs_getMixItemIndex(slot) != field_0x6e8[slot])
         {
-            field_0x6a4[field_0x6e3] = 1;
+            field_0x6a4[slot] = 1;
         }
     }
     if (field_0x6a4[0] == 1) {
@@ -1940,7 +1946,7 @@ void dMenu_Ring_c::textCentering() {
     Vec right = mpTextParent[0]->getGlobalVtx(mpTextParent[0]->getPanePtr(), &mtx, 3, true, 0);
     Vec text = paneMgr.getGlobalVtx(mpScreen->search(MULTI_CHAR('juj_text')), &mtx, 0, true, 0);
     f32 textRight = text.x + field_0x5b4[0] * mpTextParent[5]->getPanePtr()->getScaleX() * mpTextParent[8]->getPanePtr()->getScaleX();
-    f32 minX = left.x < right.x ? left.x : right.x;
+    f32 minX = left.x >= text.x ? text.x : left.x;
     f32 maxX = right.x >= textRight ? right.x : textRight;
     field_0x5ac[0] = (centerX - (minX + maxX) * 0.5f) * mDoGph_gInf_c::getInvScale();
     mpTextParent[8]->paneTrans(mRingGuidePosX[8] + field_0x5ac[0], mRingGuidePosY[8]);

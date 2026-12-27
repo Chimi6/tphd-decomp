@@ -1,6 +1,7 @@
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/d_msg_class.h"
+#include "d/d_hd_pad.h"
 #include <cstdio>
 #include <cstring>
 #include "d/d_com_inf_game.h"
@@ -594,7 +595,7 @@ void jmessage_tReference::selectMessage() {
         mpStick->checkTrigger();
 
         if (mSelectType == 0) {
-            if (mpStick->checkUpTrigger()) {
+            if (dHdPad_isMenuUp()) {
                 if (mSelectNum == 2) {
                     if (mSelectPos == 1) {
                         mSelectPos = 0;
@@ -606,7 +607,7 @@ void jmessage_tReference::selectMessage() {
                     Z2GetAudioMgr()->seStart(Z2SE_SY_TALK_CURSOR, NULL, 0, 0, 1.0f, 1.0f,
                                                     -1.0f, -1.0f, 0);
                 }
-            } else if (mpStick->checkDownTrigger()) {
+            } else if (dHdPad_isMenuDown()) {
                 if (mSelectNum == 2) {
                     if (mSelectPos == 0) {
                         mSelectPos = 1;
@@ -619,7 +620,7 @@ void jmessage_tReference::selectMessage() {
                                                     -1.0f, -1.0f, 0);
                 }
             }
-        } else if (mpStick->checkLeftTrigger()) {
+        } else if (dHdPad_isMenuLeft()) {
             if (mSelectPos == 1) {
                 mSelectPos = 0;
                 getObjectPtr()->getSequenceProcessor()->calcStringLength();
@@ -631,7 +632,7 @@ void jmessage_tReference::selectMessage() {
                 Z2GetAudioMgr()->seStart(Z2SE_SY_TALK_CURSOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f,
                                                 -1.0f, 0);
             }
-        } else if (mpStick->checkRightTrigger()) {
+        } else if (dHdPad_isMenuRight()) {
             if (mSelectPos == 0) {
                 mSelectPos = 1;
                 getObjectPtr()->getSequenceProcessor()->calcStringLength();
@@ -662,7 +663,7 @@ void jmessage_tReference::inputNumber() {
         max_figure = 1;
     }
 
-    if (mpStick->checkUpTrigger()) {
+    if (dHdPad_isMenuUp()) {
         switch (mInputFigure) {
         case 0:
             new_input_val = input_val + 1;
@@ -677,7 +678,7 @@ void jmessage_tReference::inputNumber() {
             new_input_val = input_val + 1000;
             break;
         }
-    } else if (mpStick->checkDownTrigger()) {
+    } else if (dHdPad_isMenuDown()) {
         switch (mInputFigure) {
         case 0:
             new_input_val = input_val - 1;
@@ -692,13 +693,13 @@ void jmessage_tReference::inputNumber() {
             new_input_val = input_val - 1000;
             break;
         }
-    } else if (mpStick->checkLeftTrigger()) {
+    } else if (dHdPad_isMenuLeft()) {
         if (mInputFigure < max_figure) {
             mInputFigure++;
             Z2GetAudioMgr()->seStart(Z2SE_SY_TALK_CURSOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f,
                                             -1.0f, 0);
         }
-    } else if (mpStick->checkRightTrigger()) {
+    } else if (dHdPad_isMenuRight()) {
         if (mInputFigure != 0) {
             mInputFigure--;
             Z2GetAudioMgr()->seStart(Z2SE_SY_TALK_CURSOR, NULL, 0, 0, 1.0f, 1.0f, -1.0f,

@@ -13,6 +13,7 @@
 #include <cstring>
 #include "d/d_com_inf_game.h"
 #include "d/d_cursor_mng.h"
+#include "d/d_meter2_info.h"
 #include "d/d_select_cursor.h"
 #include "d/d_msg_object.h"
 #include "d/d_pane_class.h"
@@ -22,6 +23,7 @@ int func_02BDE9B0();
 bool func_02BDE9F8();
 
 extern dCsr_mng_c::csr_c* g_touchCsr;
+extern dCsr_mng_c::bloObj_c* g_touchObj;
 
 typedef void (dMsgScrn3Select_c::*processFn)();
 processFn process[] = {
@@ -30,44 +32,55 @@ processFn process[] = {
 };
 
 dMsgScrn3Select_c::dMsgScrn3Select_c() {
-    static u64 const tag_name[3][12] = {
+    static u64 const tag_name[3][13] = {
         // A
         'a_n', 'a_g', 'a_gr', 'a_m', MULTI_CHAR('w_yes_00'), MULTI_CHAR('w_yes_01'), MULTI_CHAR('w_yes_02'), MULTI_CHAR('w_yes_03'), MULTI_CHAR('w_yes_04'),
-        MULTI_CHAR('sel_po00'), MULTI_CHAR('a_kahen'), MULTI_CHAR('a_cursor'),
+        MULTI_CHAR('sel_po00'), MULTI_CHAR('a_kahen'), MULTI_CHAR('a_cursor'), MULTI_CHAR('btnona'),
 
         // B
         'b_n', 'b_g', 'b_gr', 'b_m', MULTI_CHAR('w_yes_07'), MULTI_CHAR('w_yes_06'), MULTI_CHAR('w_yes_05'), MULTI_CHAR('w_yes_08'), MULTI_CHAR('w_yes_09'),
-        MULTI_CHAR('sel_po01'), MULTI_CHAR('b_kahen'), MULTI_CHAR('b_cursor'),
+        MULTI_CHAR('sel_po01'), MULTI_CHAR('b_kahen'), MULTI_CHAR('b_cursor'), MULTI_CHAR('btnonb'),
 
         // C
         'c_n', 'c_g', 'c_gr', 'c_m', MULTI_CHAR('w_yes_12'), MULTI_CHAR('w_yes_11'), MULTI_CHAR('w_yes_10'), MULTI_CHAR('w_yes_13'), MULTI_CHAR('w_yes_14'),
-        MULTI_CHAR('sel_po02'), MULTI_CHAR('c_kahen'), MULTI_CHAR('c_cursor')
+        MULTI_CHAR('sel_po02'), MULTI_CHAR('c_kahen'), MULTI_CHAR('c_cursor'), MULTI_CHAR('btnonc')
     };
 
     mpScreen = new J2DScreen();
 
-    bool fg = mpScreen->setPriority("zelda_window_3menu.blo", 0x20000, dComIfGp_getMsgArchive(0));
+    bool fg = mpScreen->setPriority("zelda_window_3menu_revo.blo", 0x20000, dComIfGp_getMsgArchive(0));
     dPaneClass_showNullPane(mpScreen);
+
+    g_touchCsr = new dCsr_mng_c::csr_c("LEGACY_cursor");
+    g_touchCsr->set(NULL, 2, 0, 0);
+    dCsr_mng_c::entryCsr(g_touchCsr);
+    g_touchObj = new dCsr_mng_c::bloObj_c();
+    g_touchObj->create(mpScreen, 2, 0, 0);
+    dCsr_mng_c::entryObj(g_touchObj);
 
     OSInitFastCast();
 
     mpAnmBck = (J2DAnmTransform*)J2DAnmLoaderDataBase::load(
-        JKRGetNameResource("zelda_window_3menu.bck", dComIfGp_getMsgArchive(0)));
-    mBckFrame = 0.0f;
+        JKRGetNameResource("zelda_window_3menu_revo.bck", dComIfGp_getMsgArchive(0)));
     mBckFrame = 190.0f;
     mOffsetX = 0.0f;
 
     mpAnmBpk = (J2DAnmColorKey*)J2DAnmLoaderDataBase::load(
-        JKRGetNameResource("zelda_window_3menu.bpk", dComIfGp_getMsgArchive(0)));
+        JKRGetNameResource("zelda_window_3menu_revo.bpk", dComIfGp_getMsgArchive(0)));
     mpAnmBpk->searchUpdateMaterialID(mpScreen);
     mBpkFrame = 0.0f;
 
     mpAnmBtk = (J2DAnmTextureSRTKey*)J2DAnmLoaderDataBase::load(
-        JKRGetNameResource("zelda_window_3menu.btk", dComIfGp_getMsgArchive(0)));
+        JKRGetNameResource("zelda_window_3menu_revo.btk", dComIfGp_getMsgArchive(0)));
     mpAnmBtk->searchUpdateMaterialID(mpScreen);
     mBtkFrame = 0.0f;
 
-    mpSelectCursor = new dSelect_cursor_c(0, 1.0f, NULL);
+    // HD: another cursor while a full screen window (status 4) is open
+    if (dMeter2Info_getWindowStatus() == 4) {
+        mpSelectCursor = new dSelect_cursor_c(7, 1.0f, NULL);
+    } else {
+        mpSelectCursor = new dSelect_cursor_c(0, 1.0f, NULL);
+    }
     mpSelectCursor->setAlphaRate(0.0f);
 
     mpParent = new CPaneMgr(mpScreen, MULTI_CHAR('abc_n'), 0, NULL);
@@ -100,10 +113,41 @@ dMsgScrn3Select_c::dMsgScrn3Select_c() {
 
         mpCursor_c[i] = new CPaneMgr(mpScreen, tag_name[i][11], 0, NULL);
         mCursorPos[i] = mpCursor_c[i]->getGlobalVtxCenter(true, 0);
+
+        mpBtnOn_c[i] = new CPaneMgr(mpScreen, tag_name[i][12], 0, NULL);
     }
 
-#if VERSION == VERSION_GCN_JPN
-    if (dComIfGs_getOptRuby() == 0) {
+    mpTouchArea[0] = new CPaneMgr(mpScreen, MULTI_CHAR('N_a_0'), 0, NULL);
+    mpTouchArea[1] = new CPaneMgr(mpScreen, MULTI_CHAR('N_b_0'), 0, NULL);
+    mpTouchArea[2] = new CPaneMgr(mpScreen, MULTI_CHAR('N_c_0'), 0, NULL);
+
+    // HD: the language is asked at run time
+    if (dComIfGp_getLanguage() != 0) {
+        mpTmSel_c[0] = new CPaneMgr(mpScreen, MULTI_CHAR('a_t_e'), 0, NULL);
+
+        mpTmSel_c[1] = new CPaneMgr(mpScreen, MULTI_CHAR('b_t_e'), 0, NULL);
+
+        mpTmSel_c[2] = new CPaneMgr(mpScreen, MULTI_CHAR('c_t_e'), 0, NULL);
+
+        for (int i = 0; i < 3; i++) {
+            ((J2DTextBox*)(mpTmSel_c[i]->getPanePtr()))->setString(64, "");
+            ((J2DTextBox*)(mpTmSel_c[i]->getPanePtr()))->setFont(mDoExt_getMesgFont());
+            mpTmrSel_c[i] = NULL;
+        }
+
+        mpScreen->search(MULTI_CHAR('a_t_e'))->show();
+        mpScreen->search(MULTI_CHAR('b_t_e'))->show();
+        mpScreen->search(MULTI_CHAR('c_t_e'))->show();
+        mpScreen->search('a_tf')->hide();
+        mpScreen->search('b_tf')->hide();
+        mpScreen->search('c_tf')->hide();
+        mpScreen->search(MULTI_CHAR('a_tf_f'))->hide();
+        mpScreen->search(MULTI_CHAR('b_tf_f'))->hide();
+        mpScreen->search(MULTI_CHAR('c_tf_f'))->hide();
+        mpScreen->search('a_t')->hide();
+        mpScreen->search('b_t')->hide();
+        mpScreen->search('c_t')->hide();
+    } else if (dComIfGs_getOptRuby() == 0) {
         mpTmSel_c[0] = new CPaneMgr(mpScreen, 'a_tf', 0, NULL);
 
         mpTmSel_c[1] = new CPaneMgr(mpScreen, 'b_tf', 0, NULL);
@@ -137,11 +181,11 @@ dMsgScrn3Select_c::dMsgScrn3Select_c() {
         mpScreen->search('b_t')->hide();
         mpScreen->search('c_t')->hide();
     } else {
-        mpTmSel_c[0] = new CPaneMgr(mpScreen, 'a_t', 0, NULL);
+        mpTmSel_c[0] = new CPaneMgr(mpScreen, 'a_tf', 0, NULL);
 
-        mpTmSel_c[1] = new CPaneMgr(mpScreen, 'b_t', 0, NULL);
+        mpTmSel_c[1] = new CPaneMgr(mpScreen, 'b_tf', 0, NULL);
 
-        mpTmSel_c[2] = new CPaneMgr(mpScreen, 'c_t', 0, NULL);
+        mpTmSel_c[2] = new CPaneMgr(mpScreen, 'c_tf', 0, NULL);
 
         for (int i = 0; i < 3; i++) {
             ((J2DTextBox*)(mpTmSel_c[i]->getPanePtr()))->setString(64, "");
@@ -152,42 +196,16 @@ dMsgScrn3Select_c::dMsgScrn3Select_c() {
         mpScreen->search(MULTI_CHAR('a_t_e'))->hide();
         mpScreen->search(MULTI_CHAR('b_t_e'))->hide();
         mpScreen->search(MULTI_CHAR('c_t_e'))->hide();
-        mpScreen->search('a_tf')->hide();
-        mpScreen->search('b_tf')->hide();
-        mpScreen->search('c_tf')->hide();
+        mpScreen->search('a_tf')->show();
+        mpScreen->search('b_tf')->show();
+        mpScreen->search('c_tf')->show();
         mpScreen->search(MULTI_CHAR('a_tf_f'))->hide();
         mpScreen->search(MULTI_CHAR('b_tf_f'))->hide();
         mpScreen->search(MULTI_CHAR('c_tf_f'))->hide();
-        mpScreen->search('a_t')->show();
-        mpScreen->search('b_t')->show();
-        mpScreen->search('c_t')->show();
+        mpScreen->search('a_t')->hide();
+        mpScreen->search('b_t')->hide();
+        mpScreen->search('c_t')->hide();
     }
-#else
-    mpTmSel_c[0] = new CPaneMgr(mpScreen, MULTI_CHAR('a_t_e'), 0, NULL);
-
-    mpTmSel_c[1] = new CPaneMgr(mpScreen, MULTI_CHAR('b_t_e'), 0, NULL);
-
-    mpTmSel_c[2] = new CPaneMgr(mpScreen, MULTI_CHAR('c_t_e'), 0, NULL);
-
-    for (int i = 0; i < 3; i++) {
-        ((J2DTextBox*)(mpTmSel_c[i]->getPanePtr()))->setString(64, "");
-        ((J2DTextBox*)(mpTmSel_c[i]->getPanePtr()))->setFont(mDoExt_getMesgFont());
-        mpTmrSel_c[i] = NULL;
-    }
-
-    mpScreen->search(MULTI_CHAR('a_t_e'))->show();
-    mpScreen->search(MULTI_CHAR('b_t_e'))->show();
-    mpScreen->search(MULTI_CHAR('c_t_e'))->show();
-    mpScreen->search('a_tf')->hide();
-    mpScreen->search('b_tf')->hide();
-    mpScreen->search('c_tf')->hide();
-    mpScreen->search(MULTI_CHAR('a_tf_f'))->hide();
-    mpScreen->search(MULTI_CHAR('b_tf_f'))->hide();
-    mpScreen->search(MULTI_CHAR('c_tf_f'))->hide();
-    mpScreen->search('a_t')->hide();
-    mpScreen->search('b_t')->hide();
-    mpScreen->search('c_t')->hide();
-#endif
 
     mSelMsgCol = static_cast<J2DTextBox*>(mpTmSel_c[0]->getPanePtr())->getWhite();
 
@@ -205,6 +223,7 @@ dMsgScrn3Select_c::dMsgScrn3Select_c() {
     mDPDPoint = 0xFF;
     field_0x12a = 0xFF;
     field_0x12b = 0;
+    mTouchAlways = false;
 
     mSelMsgInactiveCol.set(0xFF, 0xFF, 0xFF, 0xFF);
 }
@@ -270,7 +289,7 @@ bool dMsgScrn3Select_c::isSelect() {
 }
 
 bool dMsgScrn3Select_c::isTouchOn() {
-    return field_0x12c != 0 || func_02BDE9B0() || func_02BDE9F8();
+    return mTouchAlways || func_02BDE9B0() || func_02BDE9F8();
 }
 
 bool dMsgScrn3Select_c::isTouchSelect(int i_no) {
@@ -278,6 +297,98 @@ bool dMsgScrn3Select_c::isTouchSelect(int i_no) {
         return g_touchCsr->isTouchEnd(mpTouchArea[i_no - mSelNum + 3]->getPanePtr());
     }
     return false;
+}
+
+void dMsgScrn3Select_c::updatePoint() {
+    if (mProcess == PROC_OPEN1_e || mProcess == PROC_OPEN2_e || mProcess == PROC_CLOSE_e ||
+        mProcess == PROC_MAX_e)
+    {
+        return;
+    }
+
+    g_touchObj->m_is_calc = FALSE;
+    g_touchObj->calc();
+
+    CPaneMgr pane;
+    pane.getGlobalVtxCenter(mpScreen->search(MULTI_CHAR('N_b_0')), true, 0);
+
+    if (mProcess != PROC_SELECT_e) {
+        return;
+    }
+    // status 8: two answers, 9: three answers
+    if (!dComIfGp_isPauseFlag() &&
+        !(dMsgObject_c::getStatus() == 1 && dComIfGp_isHeapLockFlag() == 6) &&
+        dMsgObject_c::getStatus() != 8 && dMsgObject_c::getStatus() != 9)
+    {
+        return;
+    }
+
+    if (!isTouchOn()) {
+        mDPDPoint = 0xFF;
+        return;
+    }
+
+    if (g_touchCsr->m_pointed_obj == g_touchObj && g_touchObj->m_pane_handle != NULL) {
+        J2DPane* touchPane = g_touchObj->m_pane_handle;
+        mDPDPoint = 0xFF;
+
+        if (touchPane->mInfoTag == MULTI_CHAR('N_a_0')) {
+            if (dMsgObject_c::getStatus() == 8) {
+                return;
+            }
+            if (dMsgObject_c::getStatus() == 9) {
+                if (field_0x12a != 0) {
+                    dMsgObject_c::setSelectCursorPos(0);
+                }
+                mDPDPoint = 0;
+            } else if (mSelNum == 3) {
+                mDPDPoint = 0;
+            }
+            return;
+        }
+
+        if (touchPane->mInfoTag == MULTI_CHAR('N_b_0')) {
+            if (dMsgObject_c::getStatus() == 8) {
+                if (field_0x12a != 0) {
+                    dMsgObject_c::setSelectCursorPos(0);
+                }
+                mDPDPoint = 0;
+            } else if (dMsgObject_c::getStatus() == 9) {
+                if (field_0x12a != 1) {
+                    dMsgObject_c::setSelectCursorPos(1);
+                }
+                mDPDPoint = 1;
+            } else if (mSelNum == 2) {
+                mDPDPoint = 0;
+            } else if (mSelNum == 3) {
+                mDPDPoint = 1;
+            }
+            return;
+        }
+
+        if (touchPane->mInfoTag == MULTI_CHAR('N_c_0')) {
+            if (dMsgObject_c::getStatus() == 8) {
+                if (field_0x12a != 1) {
+                    dMsgObject_c::setSelectCursorPos(1);
+                }
+                mDPDPoint = 1;
+            } else if (dMsgObject_c::getStatus() == 9) {
+                if (field_0x12a != 2) {
+                    dMsgObject_c::setSelectCursorPos(2);
+                }
+                mDPDPoint = 2;
+            } else if (mSelNum == 2) {
+                mDPDPoint = 1;
+            } else if (mSelNum == 3) {
+                mDPDPoint = 2;
+            }
+            return;
+        }
+    }
+
+    if (g_touchCsr->m_touch_pane == NULL) {
+        mDPDPoint = 0xFF;
+    }
 }
 
 void dMsgScrn3Select_c::setString(char* mpText0, char* mpText1, char* mpText2) {
@@ -371,7 +482,7 @@ void dMsgScrn3Select_c::draw(f32 i_xPos, f32 i_yPos) {
         Vec center = mpCursor_c[mSelNo]->getGlobalVtxCenter(true, 0);
         mpSelectCursor->setPos(mOffsetX + (mCursorPos[mSelNo].x + var_f31), center.y,
                                mpCursor_c[mSelNo]->getPanePtr(), true);
-        mpSelectCursor->setParam(0.9f, 0.7f, 0.05f, 0.5f, 0.5f);
+        mpSelectCursor->setParam(0.82f, 0.75f, 0.05f, 0.5f, 0.5f);
         mpSelectCursor->draw();
     }
 }
@@ -469,6 +580,14 @@ void dMsgScrn3Select_c::selAnimeInit(u8 i_selNum, u8 i_selNo, u8 param_2, f32 i_
 }
 
 bool dMsgScrn3Select_c::selAnimeMove(u8 i_selNum, u8 param_1, bool param_2) {
+    updatePoint();
+    if (mDPDPoint != field_0x12a) {
+        if (mDPDPoint != 0xFF) {
+            dMeter2Info_set2DVibration();
+        }
+        field_0x12a = mDPDPoint;
+    }
+
     field_0x124 = param_1;
     mSelNum = i_selNum;
     field_0x128 = 0;
@@ -526,6 +645,8 @@ bool dMsgScrn3Select_c::selAnimeEnd() {
         return true;
     }
 
+    mDPDPoint = 0xFF;
+    g_touchCsr->m_touch_pane = NULL;
     field_0x128 = 0;
 
     if (mProcess != PROC_CLOSE_e) {
@@ -537,6 +658,10 @@ bool dMsgScrn3Select_c::selAnimeEnd() {
 
             selectAnimeTransform(i);
             mpSel_c[i]->getPanePtr()->scale(scale_x, scale_y);
+        }
+
+        for (int i = 0; i < 3; i++) {
+            mpTouchArea[i]->hide();
         }
 
         mProcess = PROC_CLOSE_e;
