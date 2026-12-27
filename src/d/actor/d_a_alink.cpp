@@ -19026,6 +19026,7 @@ int daAlink_c::execute() {
                 getMidnaActor()->onForcePanic();
             }
 
+            field_hd_0x3428 = 0;
             field_0x30fe = 0;
             field_0x372c = cXyz::Zero;
             field_0x2fb8 = 0;
