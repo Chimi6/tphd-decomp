@@ -1385,6 +1385,12 @@ void dDlst_shadowSimple_c::set(cXyz* param_0, f32 param_1, f32 param_2, cXyz* pa
     mpTexObj = param_6;
 }
 
+// HD: the images of the layer under GX go with the shadows
+dDlst_shadowControl_c::~dDlst_shadowControl_c() {
+    GXHD_deleteImage(field_0x15ef0[0]);
+    GXHD_deleteImage(field_0x15ef0[1]);
+}
+
 void dDlst_shadowControl_c::init() {
     static u16 l_realImageSize[2] = {384, 128};  // HD: twice as large
     for (int i = 0; i < 2; i++) {
@@ -1434,7 +1440,8 @@ void dDlst_shadowControl_c::imageDraw(Mtx param_0) {
         {0, 0, 0, 255},
     };
 
-
+    GXHD_setOption(0, TRUE);
+    GXHD_setOption(1, TRUE);
     GXCallDisplayList(l_matDL, 0x60);
     GXSetZMode(GX_DISABLE, GX_LEQUAL, GX_DISABLE);
     GXSetZCompLoc(GX_TRUE);
@@ -1481,6 +1488,8 @@ void dDlst_shadowControl_c::imageDraw(Mtx param_0) {
     }
     GXSetClipMode(GX_CLIP_ENABLE);
     GXSetDither(GX_TRUE);
+    GXHD_setOption(0, FALSE);
+    GXHD_setOption(1, FALSE);
 }
 
 void dDlst_shadowControl_c::draw(Mtx param_0) {
@@ -1703,7 +1712,7 @@ dDlst_list_c::dDlst_list_c() {
     mpCopy2DEnd = &mpCopy2DDrawLists[4];
     mp2DOpaTopEnd = &mp2DOpaTopDrawLists[16];
     mp2DOpaEnd = &mp2DOpaDrawLists[64];
-    mp2DXluEnd = &mp2DXluDrawLists[32];
+    mp2DXluEnd = &mp2DXluDrawLists[ARRAY_SIZE(mp2DXluDrawLists)];  // HD: 128 of them
 
     J3DDrawBuffer** buffer = mDrawBuffers;
     for (int i = 0; i < dDlst_list_c::DB_LIST_MAX; i++) {
