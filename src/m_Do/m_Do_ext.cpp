@@ -584,12 +584,10 @@ void mDoExt_setupShareTexture(J3DModelData* i_modelData, J3DModelData* i_shareMo
             JUT_ASSERT(1577, tevBlock != NULL);
             J3DDisplayListObj* dlObj = mat->getSharedDisplayListObj();
 
-            BOOL ret = OSDisableInterrupts();
             GDInitGDLObj(&J3DDisplayListObj::sGDLObj, dlObj->getDisplayList(0),
                          dlObj->getDisplayListSize());
             GDSetCurrent(&J3DDisplayListObj::sGDLObj);
             tevBlock->patchTexNoAndTexCoordScale();
-            OSRestoreInterrupts(ret);
             GDSetCurrent(NULL);
         }
     }
@@ -637,14 +635,10 @@ void mDoExt_setupStageTexture(J3DModelData* i_modelData) {
                         J3DDisplayListObj* dlObj_p = mat_p->getSharedDisplayListObj();
 
                         if (dlObj_p != NULL) {
-                            BOOL state = OSDisableInterrupts();
-
                             GDInitGDLObj(&J3DDisplayListObj::sGDLObj, dlObj_p->getDisplayList(0),
                                          dlObj_p->getDisplayListSize());
                             GDSetCurrent(&J3DDisplayListObj::sGDLObj);
                             block_p->patchTexNoAndTexCoordScale();
-
-                            OSRestoreInterrupts(state);
                             GDSetCurrent(NULL);
                         }
                     }
