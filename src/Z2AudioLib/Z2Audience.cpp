@@ -307,9 +307,16 @@ void Z2AudioCamera::setCameraState(f32 (*param_0)[4], Vec& pos, Vec& param_2, f3
             Z2GetAudience()->getSetting()->updateDolbyDist(mCamDist, mCamDist);
         }
     } else {
-        Vec aTStack_cc = {param_0[0][0], param_0[0][1], param_0[0][2]};
+        // HD: the axis comes from the direction of view, not from the matrix
+        JGeometry::TVec3<f32> aTStack_cc;
+        aTStack_cc.set(aTStack_c0.x, 0.0f, aTStack_c0.z);
+        aTStack_cc.normalize();
+        aTStack_cc.negate();
+        Mtx yRotMtx;
+        MTXRotRad(yRotMtx, 'Y', M_PI / 2);
+        MTXMultVec(yRotMtx, aTStack_cc, aTStack_cc);
         Mtx rotMtx;
-        MTXRotAxisRad(rotMtx, &aTStack_cc, (M_PI / 180.0f) * (-1.0f * dVar10));
+        MTXRotAxisRad(rotMtx, aTStack_cc, (M_PI / 180.0f) * (-1.0f * dVar10));
         JGeometry::TVec3<f32> aTStack_d8;
         MTXMultVec(rotMtx, aTStack_c0, aTStack_d8);
         aTStack_d8.scale(aTStack_c0.y / aTStack_d8.y);
