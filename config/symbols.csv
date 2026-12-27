@@ -16077,3 +16077,5 @@ address,file,name
 0270F1A8,src/d/actor/d_a_obj_flag.cpp,_ZL15createSolidHeapP10fopAc_ac_c
 028A2898,src/d/actor/d_a_tag_lv2prchk.cpp,_ZN15daTagLv2PrChk_c6actionEv
 028A2A60,src/d/actor/d_a_tag_lv2prchk.cpp,_ZN15daTagLv2PrChk_c11actionCheckEv
+10163F48,,_ZN8daYkgr_c6m_pathE
+10163F44,,_ZN8daYkgr_c10m_aim_rateE
