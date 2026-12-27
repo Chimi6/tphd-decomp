@@ -7039,7 +7039,8 @@ bool dCamera_c::talktoCamera(s32 param_0) {
         sp4C8.U(sp4C8.U() + directionOf(actor1_sp374));
         mViewCache.mCenter = attentionPos(actor1_sp374) + sp4C8.Xyz();
         cSAngle actor_dir = directionOf(actor1_sp374);
-        mViewCache.mDirection.Val(140.0f, cSAngle(-20.0f), cSAngle(-40.0f) + actor_dir);
+        cSAngle side_dir = cSAngle(-40.0f) + actor_dir;
+        mViewCache.mDirection.Val(140.0f, cSAngle(-20.0f), side_dir);
         mStyleSettle.mFinished = true;
         mViewCache.mEye = mViewCache.mCenter + mViewCache.mDirection.Xyz();
         mViewCache.mFovy = 58.0f;
