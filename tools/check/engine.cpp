@@ -290,7 +290,7 @@ struct Machine {
         if (helper(t) || helper(pc)) { if (link) lr = pc + 4; pc = t; return true; }
         if (!link && !leaves(t)) { pc = t; return true; }
         if (link || leaves(t)) {
-            if (sideB && pc >= 0x03000000 && r[4] != 3 && dtors.count(t)) r[4] = 2;  // of a base or a member: the hidden argument our compiler leaves out
+            if (sideB && pc >= 0x03000000 && (r[4] != 3 || og[4].kind) && dtors.count(t)) r[4] = 2;  // of a base or a member: the hidden argument our compiler leaves out
             if (link) lr = pc + 4;
             bool run = expand.count(t) || startup && (func_size.count(t) || local.count(t));
             if (run) { if (frames.size() > 24) { fault = "deep recursion"; return false; } u32 s = local.count(t) ? local.at(t) : func_size.count(t) ? func_size[t] : 0x1000;

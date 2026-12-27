@@ -539,17 +539,18 @@ mDoDvdThd_toMainRam_c* mDoDvdThd_toMainRam_c::create(char const* pArchivePath, u
 mDoDvdThd_toMainRam_c::~mDoDvdThd_toMainRam_c() {}
 
 // HD: reads a whole texture file into the system's heap
-static void* readGtx(s32 entryNum) {
+static bool readGtx(s32 entryNum, void*& o_data) {
     DVDFileInfo fileInfo;
-    void* data = NULL;
-    if (DVDFastOpen(entryNum, &fileInfo)) {
-        data = MEMAllocFromDefaultHeapEx(fileInfo.length, 0x1000);
-        if (data != NULL) {
-            DVDReadPrio(&fileInfo, data, fileInfo.length, 0, 2);
-        }
-        DVDClose(&fileInfo);
+    if (!DVDFastOpen(entryNum, &fileInfo)) {
+        return false;
     }
-    return data;
+
+    o_data = MEMAllocFromDefaultHeapEx(fileInfo.length, 0x1000);
+    if (o_data != NULL) {
+        DVDReadPrio(&fileInfo, o_data, fileInfo.length, 0, 2);
+    }
+    DVDClose(&fileInfo);
+    return true;
 }
 
 s32 mDoDvdThd_toMainRam_c::execute() {
@@ -570,7 +571,7 @@ s32 mDoDvdThd_toMainRam_c::execute() {
     if (mData != NULL) {
         mDataSize = heap->getSize(mData);
         if (mData != NULL && mGtxEntryNum >= 0) {
-            mGtxData = readGtx(mGtxEntryNum);
+            readGtx(mGtxEntryNum, mGtxData);
         }
     }
 #if DEBUG
@@ -591,7 +592,9 @@ mDoDvdThd_mountGtx_c::~mDoDvdThd_mountGtx_c() {
 
 s32 mDoDvdThd_mountGtx_c::execute() {
     for (u32 i = 0; i < mGtxNum; i++) {
-        mGtxData[i] = readGtx(mEntryNums[i]);
+        if (!readGtx(mEntryNums[i], mGtxData[i])) {
+            mGtxData[i] = NULL;
+        }
     }
     mIsDone = true;
     return TRUE;

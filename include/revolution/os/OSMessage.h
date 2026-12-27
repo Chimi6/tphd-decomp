@@ -35,7 +35,7 @@ int OSSendMessage(OSMessageQueue* mq, void* msg, s32 flags);
 int OSReceiveMessage(OSMessageQueue* mq, void* msg, s32 flags);
 // HD: the game calls these, which keep the Wii's messages of one word
 int RVL_OSSendMessage(OSMessageQueue* mq, void* msg, s32 flags);
-int RVL_OSReceiveMessage(OSMessageQueue* mq, void* msg, s32 flags);
+int RVL_OSReceiveMessage(OSMessageQueue* mq, OSMessage* msg, s32 flags);
 #define OSSendMessage RVL_OSSendMessage
 #define OSReceiveMessage RVL_OSReceiveMessage
 int OSJamMessage(OSMessageQueue* mq, void* msg, s32 flags);
