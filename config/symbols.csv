@@ -15249,3 +15249,17 @@ address,file,name
 028E3678,src/d/d_camera.cpp,_ZL13camera_deleteP20camera_process_class
 028E1258,src/d/d_camera.cpp,_ZL14camera_executeP20camera_process_class
 028E36B0,src/d/d_camera.cpp,_ZL16is_camera_deletePv
+1000FD50,,_ZN9daBgObj_c15mCreateInitFuncE
+1000FD70,,_ZN9daBgObj_c12mExecuteFuncE
+1000FD90,,_ZN9daBgObj_c10mTgSetFuncE
+020E49B8,,_ZN9daBgObj_c15CreateInitType0Ev
+020E4BBC,,_ZN9daBgObj_c12ExecuteType0Ev
+020E4C84,,_ZN9daBgObj_c12ExecuteType1Ev
+0262F0D4,,_ZN10daNpcThe_c9setActionEMS_FiPvE
+0262F968,,_ZN10daNpcThe_c14doNormalActionEi
+101060D8,,_ZN10daNpcThe_c12mEvtCutListE
+101060C8,,_ZN10daNpcThe_c16mEvtCutNameListE
+10101388,src/d/actor/d_a_npc_post.cpp,_ZZN12daNpc_Post_c10setFlagAnmEiifE11flagAnmData
+025EB328,,_ZN12daNpc_Post_c10setFlagAnmEiif
+10101434,,_ZN12daNpc_Post_c8mCutListE
+101013FC,,_ZN12daNpc_Post_c12mCutNameListE
