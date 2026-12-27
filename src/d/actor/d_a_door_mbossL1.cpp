@@ -498,8 +498,9 @@ int daMBdoorL1_c::create() {
     if (rv != cPhs_COMPLEATE_e) {
         return rv;
     }
-    if (getAnmArcName() != NULL) {
-        rv = dComIfG_resLoad(&mPhase3, getAnmArcName());
+    const char* anmArcName = getAnmArcName();
+    if (anmArcName != NULL) {
+        rv = dComIfG_resLoad(&mPhase3, anmArcName);
         if (rv != cPhs_COMPLEATE_e) {
             return rv;
         }

@@ -1344,8 +1344,8 @@ static int daE_SM2_Execute(e_sm2_class* i_this) {
         i_this->sizetype = l_HIO.unk_0x4;
     }
 
-    f32 size_step = 0.01f * size_get(i_this->sizetype);
-    cLib_addCalc2(&i_this->size, size_get(i_this->sizetype), 0.1f, size_step);
+    f32 size = size_get(i_this->sizetype);
+    cLib_addCalc2(&i_this->size, size, 0.1f, 0.01f * size);
     col_set(i_this, FALSE);
 
     i_this->counter++;

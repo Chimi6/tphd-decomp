@@ -424,7 +424,19 @@ static void* s_sub(void* i_actor, void* i_data) {
     return NULL;
 }
 
-void daNpcCoach_c::initCollision() {
+inline void daNpcCoach_c::initCollision() {
+    static dCcD_SrcSph const ccSphSrc = {
+        {
+            {0, {{0, 0, 0}, {0x10000, 0x11}, 0}},
+            {dCcD_SE_NONE, 0, 0, 0, 0},
+            {dCcD_SE_NONE, 0, 0, 0, 4},
+            0,
+        },
+        {
+            {{0.0f, 0.0f, 0.0f}, 50.0f},
+        }
+    };
+
     static dCcD_SrcCyl const ccCylSrc = {
         {
             {0, {{0, 0, 0}, {0x2420, 0x11}, 0x79}},
@@ -439,17 +451,6 @@ void daNpcCoach_c::initCollision() {
         }
     };
 
-    static dCcD_SrcSph const ccSphSrc = {
-        {
-            {0, {{0, 0, 0}, {0x10000, 0x11}, 0}},
-            {dCcD_SE_NONE, 0, 0, 0, 0},
-            {dCcD_SE_NONE, 0, 0, 0, 4},
-            0,
-        },
-        {
-            {{0.0f, 0.0f, 0.0f}, 50.0f},
-        }
-    };
     mAcchCir.SetWall(45.0f, 50.0f);
     mChHorse.mBgc.Set(fopAcM_GetPosition_p(this), fopAcM_GetOldPosition_p(this), this, 1, &mAcchCir, fopAcM_GetSpeed_p(this),
                       fopAcM_GetAngle_p(this), fopAcM_GetShapeAngle_p(this));
