@@ -6,6 +6,7 @@
 #include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/d_meter_button.h"
+#include "d/d_timer.h"
 #include "d/d_map_gx.h"
 #include "JSystem/J2DGraph/J2DGrafContext.h"
 #include "d/actor/d_a_player.h"
@@ -396,7 +397,7 @@ void dMeterButton_c::draw() {
                     (dComIfGp_getDoStatus() == 0x3B || dComIfGp_getDoStatus() == 0x3F ||
                      dComIfGp_getDoStatus() == 0x40) &&
                     dMeter2Info_isBlinkButton(1)) ||
-                   (mShowButton[i] == BUTTON_HD_e && dComIfGp_getAStatus() == 0x3A &&
+                   (mShowButton[i] == BUTTON_HD_e && g_dComIfG_gameInfo.play.mItemInfo.mHdStatus == 0x3A &&
                     dMeter2Info_isBlinkButton(2)))
         {
             var_r22 = 1;
@@ -408,6 +409,7 @@ void dMeterButton_c::draw() {
         if (field_0x314[i] > 0.0f) {
             bool var_r3 = true;
             CPaneMgr* pane = NULL;
+            bool hasPane = true;
 
             switch (mShowButton[i]) {
             case BUTTON_A_e:
@@ -481,14 +483,19 @@ void dMeterButton_c::draw() {
                 pane = mpButtonBin;
                 break;
             default:
+                hasPane = false;
                 var_r3 = false;
                 break;
             }
 
             Vec vtx;
-            if (pane != NULL) {
+            if (hasPane) {
                 vtx = pane->getGlobalVtxCenter(true, 0);
             }
+
+            // HD: the wide picture moves the buttons towards the sides, the flash follows
+            f32 middle = (mDoGph_gInf_c::getMinXF() + (f32)mDoGph_gInf_c::getMaxX()) * 0.5f;
+            vtx.x = (vtx.x - middle) * mDoGph_gInf_c::getInvScale() + middle;
 
             if (var_r3) {
                 if (var_r22) {
@@ -1655,8 +1662,14 @@ void dMeterButton_c::updateButton() {
         set_parent_pos = true;
     }
 
-    if (mMeterSubContent != dMeter2Info_getMeterClass()->getSubContents()) {
-        mMeterSubContent = dMeter2Info_getMeterClass()->getSubContents();
+    // HD: a floating message counts as a content of its own
+    u8 sub_content = 3;
+    if (!dMeter2Info_isFloatingMessageVisible()) {
+        sub_content = dMeter2Info_getMeterClass()->getSubContents();
+    }
+
+    if (mMeterSubContent != sub_content) {
+        mMeterSubContent = sub_content;
         if (mMeterSubContent == 1) {
             parent_y_offset = -25.0f;
         } else {
@@ -1666,23 +1679,14 @@ void dMeterButton_c::updateButton() {
         set_parent_offset = true;
     }
 
-    if (strcmp(dComIfGp_getStartStageName(), "F_SP00") == 0 &&
-        (dComIfG_play_c::getLayerNo(0) == 4 || dComIfG_play_c::getLayerNo(0) == 5))
-    {
+    // HD: every timer moves the buttons, not only those of certain stages
+    if (dTimer_isVisible()) {
         parent_y_offset = -25.0f;
         set_parent_offset = true;
     }
-    #if !DEBUG
-    else if (strcmp(dComIfGp_getStartStageName(), "R_SP161") == 0 &&
-               dComIfGs_isOneZoneSwitch(14, -1))
-    {
-        parent_y_offset = -25.0f;
-        set_parent_offset = true;
-    }
-    #endif
 
     if (dMeter2Info_getMeterClass()->getSubContents() == 4) {
-        parent_scale_factor = 0.8f;
+        parent_scale_factor = 0.9f;
     }
 
     if (dComIfGp_getSButtonStatus() == 0x43 || dComIfGp_getSButtonStatus() == 0x4D) {
@@ -1962,11 +1966,6 @@ void dMeterButton_c::updateButton() {
         paneTrans(mpButtonBin, field_0x330[BUTTON_BIN_e] + (mButtonXPosX + mButtonTransX[BUTTON_BIN_e]), mButtonBinPosY, 0xFF);
     }
 
-    if (mButtonBinScale != g_drawHIO.mEmpButton.mBottleIconScale) {
-        mButtonBinScale = g_drawHIO.mEmpButton.mBottleIconScale;
-        mpButtonBin->scale(mButtonBinScale, mButtonBinScale);
-    }
-
     if (mpViewChange != NULL) {
         if (mViewChangePosX != g_drawHIO.mEmpButton.mViewChangePosX ||
             mViewChangePosY != g_drawHIO.mEmpButton.mViewChangePosY)
@@ -2220,6 +2219,7 @@ bool dMeterButton_c::isFastSet(int param_0) {
         (dComIfGp_isNunSetFlag(1) && mShowButton[param_0] == BUTTON_TATE_e) ||
         (dComIfGp_isNunZSetFlag(1) && mShowButton[param_0] == BUTTON_NUNZ_e) ||
         (dComIfGp_isNunCSetFlag(1) && mShowButton[param_0] == BUTTON_NUNC_e) ||
+        ((g_dComIfG_gameInfo.play.mItemInfo.mHdSetFlag & 1) && mShowButton[param_0] == BUTTON_HD_e) ||
         (dComIfGp_isBottleSetFlag(1) && mShowButton[param_0] == BUTTON_BIN_e))
     {
         return true;

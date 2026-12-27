@@ -220,6 +220,18 @@ public:
     void mapModeChange_proc();
     void lv5_talk_init_proc();
     void lv5_talk_proc();
+    // HD: new
+    void touchWait_init_proc();
+    void touchWait_proc();
+    void touchToMap_init_proc();
+    void touchToMap_proc();
+    void touchFromMap_init_proc();
+    void touchFromMap_proc();
+    void touchItemOpen_init_proc();
+    void touchItemOpen_proc();
+    void touchItemClose_init_proc();
+    void touchItemClose_proc();
+
     void mapMode_init_proc();
     void mapMode_proc();
     void floorSelect_init_proc();

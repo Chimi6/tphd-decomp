@@ -83,7 +83,7 @@ public:
     void update();
     void restore();
     // HD: the slots are separate files in the console's storage
-    void load(u16 i_slot, BOOL i_isCheck);
+    void load(int i_slot, BOOL i_isCheck);
     s32 LoadSync(int* o_slot, void* i_buffer, u32 i_size);
     void save(u16 i_slot, void* i_buffer, u32 i_size);
     void erase(u16 i_slot);  // HD: new
@@ -226,7 +226,7 @@ inline s32 mDoMemCd_SaveSync() {
     return g_mDoMemCd_control.SaveSync();
 }
 
-inline void mDoMemCd_Load(u16 i_slot, BOOL i_isCheck) {
+inline void mDoMemCd_Load(int i_slot, BOOL i_isCheck) {
     g_mDoMemCd_control.load(i_slot, i_isCheck);
 }
 

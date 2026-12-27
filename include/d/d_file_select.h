@@ -486,6 +486,7 @@ public:
     int isDataNew(u8 i) { return mIsDataNew[i]; }
     int isSelectEnd() { return mIsSelectEnd; }
     int getSelectNum() { return mSelectNum; }
+    bool loadArchive();  // HD: new
     void setUseType(u8 type) { mUseType = type; }
 
     dSv_save_c& getSave() { return *(dSv_save_c*)mSaveData; }

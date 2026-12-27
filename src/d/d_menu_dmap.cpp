@@ -76,20 +76,32 @@ static bool isSameMap(const char* i_stage0, const char* i_stage1) {
 
 typedef void (dMenu_Dmap_c::*ProcFunc)();
 
-static ProcFunc init_process[5] = {
+static ProcFunc init_process[10] = {
     &dMenu_Dmap_c::itemInfo_init_proc,
     &dMenu_Dmap_c::mapMode_init_proc,
     &dMenu_Dmap_c::infoModeChange_init_proc,
     &dMenu_Dmap_c::mapModeChange_init_proc,
     &dMenu_Dmap_c::lv5_talk_init_proc,
+    // HD: five more, for a map that is only touched
+    &dMenu_Dmap_c::touchWait_init_proc,
+    &dMenu_Dmap_c::touchToMap_init_proc,
+    &dMenu_Dmap_c::touchFromMap_init_proc,
+    &dMenu_Dmap_c::touchItemOpen_init_proc,
+    &dMenu_Dmap_c::touchItemClose_init_proc,
 };
 
-static ProcFunc move_process[5] = {
+static ProcFunc move_process[10] = {
     &dMenu_Dmap_c::itemInfo_proc,
     &dMenu_Dmap_c::mapMode_proc,
     &dMenu_Dmap_c::infoModeChange_proc,
     &dMenu_Dmap_c::mapModeChange_proc,
     &dMenu_Dmap_c::lv5_talk_proc,
+    // HD: five more, for a map that is only touched
+    &dMenu_Dmap_c::touchWait_proc,
+    &dMenu_Dmap_c::touchToMap_proc,
+    &dMenu_Dmap_c::touchFromMap_proc,
+    &dMenu_Dmap_c::touchItemOpen_proc,
+    &dMenu_Dmap_c::touchItemClose_proc,
 };
 
 static ProcFunc itemInfo_subProcess[5] = {
@@ -1369,8 +1381,7 @@ void dMenu_Dmap_c::screenInit() {
 
     f32 var_f26 = (var_f27 * var_f30) + ((var_f27 - 1.0f) * var_f28);
 
-    f32 var_f31 = (var_f30 / 2) + ((var_f29 - var_f26) / 2);
-    var_f31 -= var_f29 / 2;
+    f32 var_f31 = -(var_f29 * 0.5f - ((var_f29 - var_f26) * 0.5f + (var_f30 * 0.5f)));
 
     for (int i = mFloorAll - mBottomFloor; i >= 0; i--) {
         mSelFloor[i]->getPanePtr()->translate(mSelFloor[i]->getPanePtr()->getTranslateX(), var_f31);
@@ -1477,7 +1488,7 @@ void dMenu_Dmap_c::screenInit() {
         case dItemNo_TASTE_e:
             // HD: the buffer is made only when it is needed
             mItemTexBuf = (u8*)mDmapHeap->alloc(0x10000, 0x20);
-            dMeter2Info_readItemTexture(itemNo, mItemTexBuf,
+            dMeter2Info_readItemTexture(itemNo, false, mItemTexBuf,
                                         (J2DPicture*)mpDrawBg->mBaseScreen->search(MULTI_CHAR('lv5_boss')), NULL, NULL, NULL, NULL,
                                         NULL, NULL, -1);
             break;
@@ -2674,21 +2685,16 @@ void dMenu_Dmap_c::itemInfoCloseAnm() {
 
 u8 dMenu_Dmap_c::getNextStatus() {
     if (POINTER_OPT != 0) {
-        if ((dMw_LEFT_TRIGGER() || (dMw_B_TRIGGER() && (!getZoomState() || (m_process == 0 && m_itemSubProcess == 0)))) && !isKeyCheck()) {
+        if (((dMw_B_TRIGGER() && (!getZoomState() || (m_process == 0 && m_itemSubProcess == 0))) || dMw_LEFT_TRIGGER()) && !isKeyCheck()) {
             return 1;
         } else if (dMeter2Info_isTouchKeyCheck(0xE) && dMeter2Info_getMapStatus() != 6 && !isKeyCheck()) {
             return 3;
         }
     } else {
-        if ((dMw_LEFT_TRIGGER() || (dMw_B_TRIGGER() && (!getZoomState() || (m_process == 0 && m_itemSubProcess == 0)))) && !isKeyCheck()) {
+        // HD: the map key does not close the map here
+        if ((dMw_B_TRIGGER() && (!getZoomState() || (m_process == 0 && m_itemSubProcess == 0))) && !isKeyCheck()) {
             return 1;
-        }
-        #if (PLATFORM_GCN)
-        else if (dMw_RIGHT_TRIGGER() && !isKeyCheck()) {
-            return 2;
-        }
-        #endif
-        else if (dMeter2Info_isTouchKeyCheck(0xE) && dMeter2Info_getMapStatus() != 6 && !isKeyCheck()) {
+        } else if (dMeter2Info_isTouchKeyCheck(0xE) && dMeter2Info_getMapStatus() != 6 && !isKeyCheck()) {
             return 3;
         }
     }
@@ -2794,6 +2800,52 @@ void dMenu_Dmap_c::lv5_talk_proc() {
         }
 
         m_process = 1;
+    }
+}
+
+void dMenu_Dmap_c::touchWait_init_proc() {}
+
+void dMenu_Dmap_c::touchWait_proc() {
+    if (mpDrawBg->field_0xdd3 != 0xFF || mpDrawBg->field_0xdd4 != -99) {
+        m_process = 6;
+    } else if (mpDrawBg->field_0xdd5 != 0xFF) {
+        Z2GetAudioMgr()->seStart(Z2SE_SY_CURSOR_ITEM, NULL, 0, 0, 1.0f, 1.0f, -1.0f, -1.0f, 0);
+        m_process = 8;
+        field_0x177 = mpDrawBg->field_0xdd5;
+    }
+}
+
+void dMenu_Dmap_c::touchToMap_init_proc() {}
+
+void dMenu_Dmap_c::touchToMap_proc() {
+    m_process = 1;
+}
+
+void dMenu_Dmap_c::touchFromMap_init_proc() {}
+
+void dMenu_Dmap_c::touchFromMap_proc() {
+    m_process = 5;
+}
+
+void dMenu_Dmap_c::touchItemOpen_init_proc() {
+    field_0x179 = mSelStick->getXwaitTimer();
+    field_0x88[field_0x177]->scaleAnimeStart(0);
+}
+
+void dMenu_Dmap_c::touchItemOpen_proc() {
+    if (field_0x88[field_0x177]->scaleAnime(field_0x179, 0.9f, 1.0f, 0)) {
+        m_process = 0;
+    }
+}
+
+void dMenu_Dmap_c::touchItemClose_init_proc() {
+    field_0x179 = mSelStick->getXwaitTimer();
+    field_0x88[field_0x177]->scaleAnimeStart(0);
+}
+
+void dMenu_Dmap_c::touchItemClose_proc() {
+    if (field_0x88[field_0x177]->scaleAnime(field_0x179, 1.0f, 0.9f, 0)) {
+        m_process = 5;
     }
 }
 
