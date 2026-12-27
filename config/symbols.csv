@@ -7061,3 +7061,5 @@ address,file,name
 028FE320,,_ZN9dCamera_c13SetBlureScaleEfff
 028FE330,,_ZN9dCamera_c13SetBlureActorEP10fopAc_ac_c
 028FE338,,_ZN9dCamera_c16SetBlurePositionEfff
+02983904,src/d/d_kankyo_rain.cpp,_ZN18dBgS_ObjGndChk_AllC2Ev
+028C6CD4,,_ZN18dBgS_ObjGndChk_AllD2Ev
