@@ -147,15 +147,15 @@ void JASDspMixer::setPadOutput(bool i_on) {
 
 void JASDspMixer::setup(u32 channelCount, void* channels, u8* tables, void* adpcmFilter, void* fxBuffer) {
     mChannelCount = channelCount;
-    mChannels = channels;
+    mChannels = (JASDsp::TChannel*)channels;
     JASDspTable::setAdpcmFilter(adpcmFilter);
     JASDspTable::setFxBuffer(fxBuffer);
     JASDspTable::setResampleFilter(tables);
-    JASDspTable::setTable200(tables + 0x200);
-    JASDspTable::setTable280(tables + 0x280);
-    JASDspTable::setTable300(tables + 0x300);
-    JASDspTable::setTable380(tables + 0x380);
-    JASDspTable::sTable400 = tables + 0x400;
+    JASDspTable::setSineTable(tables + 0x200);
+    JASDspTable::setTriangleTable(tables + 0x280);
+    JASDspTable::setNoiseTable(tables + 0x300);
+    JASDspTable::setRandomRampTable(tables + 0x380);
+    JASDspTable::sPanTable = (s16*)(tables + 0x400);
 }
 
 void JASDspMixer::syncFrame(u32 subFrames, s16* tv0, s16* tv1, s16* tv2, s16* tv3, s16* pad0, s16* pad1, s16* pad2,
