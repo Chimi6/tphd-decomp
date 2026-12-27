@@ -3381,6 +3381,14 @@ static int daMidna_Execute(daMidna_c* i_this) {
     return i_this->execute();
 }
 
+// HD: new, the name is ours
+void daMidna_c::cancelTagWaitPos() {
+    if (checkStateFlg0(FLG0_TAG_WAIT)) {
+        offStateFlg0(FLG0_UNK_200);
+        onStateFlg1(FLG1_UNK_2000);
+    }
+}
+
 int daMidna_c::draw() {
     daAlink_c* link = daAlink_getAlinkActorClass();
 

@@ -307,14 +307,11 @@ int daB_MGN_c::draw() {
     tevStr.field_0x344 = (var_f31 / 4000.0f) * field_0xae8;
 
     dBgS_GndChk gndchk;
-    f32 gnd_height;
     if (mAcch.GetGroundH() == -G_CM3D_F_INF) {
         cXyz spC(current.pos);
         gndchk.SetPos(&spC);
-        gnd_height = dComIfG_Bgsp().GroundCross(&gndchk);
     } else {
         gndchk = mAcch.m_gnd;
-        gnd_height = mAcch.GetGroundH();
     }
 
     mShadowKey = dComIfGd_setShadow(mShadowKey, 0, model, &sp18, 3000.0f, 0.0f, current.pos.y,

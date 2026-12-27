@@ -153,14 +153,9 @@ void daObjYtaihou_c::setNextAngle() {
 }
 
 void daObjYtaihou_c::setMtx() {
-    static f32 l_wheelMinR;
-    static u8 lbl_396_bss_4C;
 
     ANGLE_ADD(home.angle.z, (s16)(shape_angle.y - old.angle.y) * 0.8f);
-    if ((s8)lbl_396_bss_4C == 0) {
-        l_wheelMinR = cM_scos(0xccc) * 60.0f;
-        lbl_396_bss_4C = 1;
-    }
+    static f32 l_wheelMinR = cM_scos(0xccc) * 60.0f;
     int iVar1 = abs(home.angle.z % 0x1999) - 0xccc;
     f32 my_val = 59.0f - l_wheelMinR / cM_scos(iVar1);
     speedF += speed.y;

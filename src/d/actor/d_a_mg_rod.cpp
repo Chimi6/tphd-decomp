@@ -6096,8 +6096,8 @@ static int dmg_rod_Execute(dmg_rod_class* i_this) {
         i_this->field_hd_0x14f0 = 5;
     }
 
-    if (dHdPad_isMotionEnable(PAD_1)) {
-        Vec2 motion = dHdPad_getMotion(PAD_1);
+    if (mReCPd::chkDpdOk(PAD_1)) {
+        Vec2 motion = mReCPd::getDpdPlayBoxPos(PAD_1);
         motion.x *= 100.0f;
         motion.y *= 100.0f;
         i_this->field_hd_0x14f8 = motion.y;
