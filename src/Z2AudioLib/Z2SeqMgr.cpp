@@ -1104,7 +1104,6 @@ void Z2SeqMgr::changeSubBgmStatus(s32 status) {
             moveTime = 25;
         }
 
-        bvar2 = false;
         if (status == 2) {
             setChildTrackVolume(&mSubBgmHandle, 2, 1.0f, moveTime, -1.0f, -1.0f);
             setChildTrackVolume(&mSubBgmHandle, 3, 1.0f, moveTime, -1.0f, -1.0f);
