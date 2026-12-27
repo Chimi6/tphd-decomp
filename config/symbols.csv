@@ -10886,3 +10886,5 @@ address,file,name
 10193958,,_ZN13J3DSkinDeform21sWorkArea_WEvlpMixMtxE
 10194958,,_ZN13J3DSkinDeform24sWorkArea_WEvlpMixWeightE
 02C36944,,PSMTXConcatArray
+02BA7318,,_ZNK8JAISound10isStoppingEv
+02BA7AC4,,_ZN5JAISe10stopTrack_Ev
