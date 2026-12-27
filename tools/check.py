@@ -81,6 +81,47 @@ def pair(n):
     return n
 
 
+def split_arguments(s):
+    """"f(int, A<b, c>)" -> ["int", "A<b, c>"]; None: not a function with an argument list"""
+    s = s.removesuffix(" const")
+    if not s.endswith(")"):
+        return None
+    out, depth, end = [], 0, len(s) - 1
+    for i in range(len(s) - 1, -1, -1):
+        depth += (s[i] in ")>") - (s[i] in "(<")
+        if depth == 1 and s[i] == ",":
+            out.append(s[i + 1:end].strip())
+            end = i
+        elif not depth:
+            out.append(s[i + 1:end].strip())
+            return [x for x in out[::-1] if x and x != "void"]
+
+
+def most_arguments(where):
+    """address -> which of the argument registers (as in USES) a function with that name can have at most"""
+    todo = [n for n, a in where.items() if n.startswith("_Z") and not n.startswith(("_ZT", "_ZG", "_ZZ")) and a < OURS]
+    plain = subprocess.run(["c++filt"], input="\n".join(todo), capture_output=True, text=True).stdout.split("\n")
+    out = {}
+    for n, s in zip(todo, plain):
+        args = split_arguments(s)
+        if args is None or "operator" in s or "..." in args:
+            continue
+        g = f = 0
+        for x in args:
+            if x in ("float", "double"):
+                f += 1
+            elif x.endswith(("*", "&", ")")) or x in SCALARS:
+                g += 1
+            else:  # 64 bits with the unused register before them, or a class of up to two registers
+                g += 3
+        g += 2  # the object and the place of the result
+        out[where[n]] = out.get(where[n], 0) | (1 << min(g, 8)) - 1 | ((1 << min(f, 8)) - 1) << 8
+    return out
+
+
+SCALARS = {"bool", "char", "signed char", "unsigned char", "short", "unsigned short", "int", "unsigned int", "long", "unsigned long"}
+
+
 def names():
     """(name -> address of code, name -> address of data, (file, name) -> address)"""
     code, data, local = {}, {}, {}
@@ -664,7 +705,8 @@ class Unit:
                 if "panic" in n:  # its texts name the source file, with the path of whoever built it
                     g = f = uses = 0
                 lines.append(f"sig {at:X} {g} {f} {less} {back} {uses} " + " ".join(f"{r} {z}" for r, z in outs if z))
-        lines += [f"reads {x:X} {m:X}" for x, m in USES.items()]
+        limit = most_arguments({**self.code, **self.where})
+        lines += [f"reads {x:X} {m & limit.get(x, 0xFFFF):X}" for x, m in USES.items()]
         lines += [f"keeps {x:X}" for x in sorted(KEEPS)]
         lines += ["writes " + x for x in WRITES]
         lines += [f"gap {x:X} {y:X}" for x, y in self.gaps]
