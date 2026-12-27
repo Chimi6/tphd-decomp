@@ -8151,3 +8151,5 @@ address,file,name
 1011A5B4,src/d/actor/d_a_spinner.cpp,_ZZN11daSpinner_c13checkPathMoveEvE12initSideOld0
 10144568,src/d/actor/d_a_spinner.cpp,_ZGVZN11daSpinner_c13checkPathMoveEvE12initSideOld1
 1011A5C0,src/d/actor/d_a_spinner.cpp,_ZZN11daSpinner_c13checkPathMoveEvE12initSideOld1
+10135084,src/d/actor/d_a_crod.cpp,_ZGVZN8daCrod_c7executeEvE17shootInitLocalPos
+100D8EF8,src/d/actor/d_a_crod.cpp,_ZZN8daCrod_c7executeEvE17shootInitLocalPos
