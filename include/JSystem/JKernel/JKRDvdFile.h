@@ -26,7 +26,7 @@ public:
     void initiate(void);
     s32 sync(void);
 
-    u32 getFileID() const { return mFileInfo.entryNum; }
+    u32 getFileID() const { return mFileInfo.startAddr << 2; }  // HD: counted in words
     DVDFileInfo* getFileInfo() { return &mFileInfo; }
     int getStatus() const { return DVDGetFileInfoStatus(&mFileInfo); }
 

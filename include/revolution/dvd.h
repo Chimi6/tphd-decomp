@@ -111,17 +111,16 @@ struct DVDFileInfo {  // HD: works on files of the Wii U's file system
     /* 0x08 */ void* buffer;
     /* 0x0C */ u32 field_0x0c;
     /* 0x10 */ void* asyncBuffers;
-    /* 0x14 */ s32 state;
+    /* 0x14 */ u32 startAddr;
     /* 0x18 */ u32 length;
     /* 0x1C */ u32 field_0x1c;
     /* 0x20 */ s32 isAsync;
     /* 0x24 */ s32 entryNum;
 };
 
-typedef struct {
-    u32 entryNum;
-    u32 location;
-    u32 next;
+typedef struct {  // HD: a folder of the Wii U's file system
+    s32 dirHandle;
+    u32 field_0x4;
 } DVDDir;
 
 typedef struct {

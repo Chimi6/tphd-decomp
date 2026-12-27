@@ -38,25 +38,27 @@ struct OSMutexLink {
     OSMutex* prev;
 };
 
-struct OSThread {
-    /* 0x000 */ OSContext context;   
-    /* 0x2C8 */ u16 state;     
-    /* 0x2CA */ u16 attr;      
-    /* 0x2CC */ s32 suspend;   
-    /* 0x2D0 */ OSPriority priority;  
-    /* 0x2D4 */ OSPriority base;
-    /* 0x2D8 */ void* val;                          
-    /* 0x2DC */ OSThreadQueue* queue;     
-    /* 0x2E0 */ OSThreadLink link;                    
-    /* 0x2E8 */ OSThreadQueue queueJoin;              
-    /* 0x2F0 */ OSMutex* mutex;     
-    /* 0x2F4 */ OSMutexQueue queueMutex;              
-    /* 0x2FC */ OSThreadLink linkActive;             
-    /* 0x304 */ u8* stackBase; 
-    /* 0x308 */ u32* stackEnd;  
-    /* 0x30C */ s32 error;
-    /* 0x310 */ void* specific[2];
-    u8 cafe[0x6A0 - 0x318 - 8];  // the Wii U's is larger
+struct OSThread {  // as on the Wii U
+    /* 0x000 */ OSContext context;
+    /* 0x320 */ u32 tag;
+    /* 0x324 */ u8 state;
+    /* 0x325 */ u8 attr;
+    /* 0x326 */ u16 id;
+    /* 0x328 */ s32 suspend;
+    /* 0x32C */ OSPriority priority;
+    /* 0x330 */ OSPriority base;
+    /* 0x334 */ void* val;
+    /* 0x338 */ u8 field_0x338[0x35C - 0x338];
+    /* 0x35C */ OSThreadQueue* queue;
+    /* 0x360 */ OSThreadLink link;
+    /* 0x368 */ OSThreadQueue queueJoin;
+    /* 0x378 */ OSMutex* mutex;
+    /* 0x37C */ OSMutexQueue queueMutex;
+    /* 0x384 */ u8 field_0x384[0x38C - 0x384];
+    /* 0x38C */ OSThreadLink linkActive;
+    /* 0x394 */ u8* stackBase;
+    /* 0x398 */ u32* stackEnd;
+    /* 0x39C */ u8 field_0x39c[0x6A0 - 0x39C];
 };
 
 enum OS_THREAD_STATE {
