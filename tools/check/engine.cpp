@@ -87,7 +87,7 @@ u32 plausible(u64 h) { u32 k = h % 100; u64 v = h >> 8;
 // Where a value came from and what was done to it, so that it can be worked out backwards which input gives a wanted value.
 // kind and a: the input, see Key. integers: ((source * mul + k) rotated left by rot & m) + k2; floats: (source * fm + fa),
 // squared if sq is set, * gm + ga. conv 1: a float made from an integer, 2: an integer made from a float.
-struct Origin { u8 kind = 0, size = 4, rot = 0, conv = 0; bool sx = false, wrap = false, masked = false, zero = false, clz = false, flip = false, flt = false, sq = false; u32 a = 0, raw = 0, k = 0, m = ~0u, k2 = 0; s32 mul = 1; double fm = 1, fa = 0, gm = 1, ga = 0;
+struct Origin { u8 kind = 0, size = 4, rot = 0, conv = 0; bool sx = false, wrap = false, masked = false, zero = false, clz = false, flip = false, flt = false, sq = false; u32 a = 0, raw = 0, k = 0, m = ~0u, k2 = 0; s32 mul = 1; u8 bare = 0; double fm = 1, fa = 0, gm = 1, ga = 0;
     bool plain() const { return kind && kind != 8 && !conv && !flt && !masked && !zero && !clz && !flip && mul == 1 && !k && !k2; }
     bool whole() const { return kind && kind != 8 && !zero && !clz && !flip && (conv == 2 || !flt) && conv != 1; }  // an integer
     bool number() const { return kind && kind != 8 && (conv == 1 || (flt && !conv)); } };  // a float
@@ -95,6 +95,7 @@ std::unordered_map<u32, int> slots;  // arguments of small types that lie on the
 struct Page { u8 d[4096]; u8 dirty[4096]; u64 ready; };  // ready: which lines of 64 bytes are filled
 vector<std::unique_ptr<Page>> spare;  // used pages, for the next machine
 struct Cmp { u8 type = 0; u8 mean[4] = {8, 4, 2, 1}; Origin l, r; double fl = 0, fr = 0; s64 il = 0, ir = 0; };  // 1 integer, 2 float
+struct Wrote { u32 first; u8 second; bool bare = false; };  // bare: a byte of a local object that was never set, for example between two members
 struct Call { u32 target; bool indirect; u32 r[8]; double f[8]; u8 written; u32 at; size_t log; int hint; vector<u32> stack; vector<u8> seen, bare; vector<std::pair<int, u32>> fills; };
 struct FP { double a, b; };
 
@@ -104,7 +105,7 @@ struct Machine {
     u32 r[32] = {}, lr = RETURN, ctr = 0, xer_ca = 0; u8 cr[8] = {}; FP f[32] = {}; u32 pc = 0;
     Origin og[32], of[32]; std::unordered_map<u32, Origin> spill; std::unordered_map<u32, std::pair<Origin, int>> little; bool doubles = false;  // little: values of one or two bytes
     Cmp cmp[8];
-    vector<Call> calls; vector<std::pair<u32, u8>> log;  // writes outside the stack, in order
+    vector<Call> calls; vector<Wrote> log;  // writes outside the stack, in order
     u8 wrote = 0xFF; int hint = -1; vector<std::pair<int, u32>> hints; std::string fault; u64 steps = 0; int depth = 0;
     std::set<std::pair<u32, int>> *edges = nullptr, *fresh = nullptr; std::set<u32>* seen = nullptr;
     struct Want { std::pair<u32, int> edge; Key key; u32 value; vector<std::pair<Key, u32>> more; }; vector<std::pair<u32, u32>> texts; Origin octr; vector<Want> mends;  // changes of the input that would let the game get through here: an object where a pointer was null, an end for an endless loop
@@ -149,7 +150,11 @@ struct Machine {
     u8 rd8(u32 a) { return page(a)->d[a & 4095]; }
     u32 rd(u32 a, int n) { u32 v = 0; for (int k = 0; k < n; k++) v = v << 8 | rd8(a + k); return v; }
     u64 rd64(u32 a) { u64 h = rd(a, 4); return h << 32 | rd(a + 4, 4); }
-    void wr8(u32 a, u8 v, bool quiet = false) { if (!little.empty()) { little.erase(a); little.erase(a & ~1); } if (!spill.empty()) { spill.erase(a & ~3); if (doubles) spill.erase((a & ~7) | 1); } if (a < 0x1000) null_write = true; Page* p = page(a); p->d[a & 4095] = v; p->dirty[a & 4095] = 1; if (!in_stack(a) && !quiet) log.push_back({a, v}); }
+    void wr8(u32 a, u8 v, bool quiet = false) { if (!little.empty()) { little.erase(a); little.erase(a & ~1); } if (!spill.empty()) { spill.erase(a & ~3); if (doubles) spill.erase((a & ~7) | 1); } if (a < 0x1000) null_write = true; Page* p = page(a); p->d[a & 4095] = v; p->dirty[a & 4095] = 1; if (!holes.empty()) holes.erase(a); if (!in_stack(a) && !quiet) log.push_back({a, v}); }
+    std::unordered_set<u32> holes; vector<std::pair<u32, u32>> given;  // bytes copied from what was never set; locals a callee may have set
+    bool hollow(u32 a) { if (holes.count(a)) return true; if (!in_stack(a) || a >= r[1] + 0x4000 || a < r[1] + 8 || dirty(a)) return false; for (auto [x, y] : given) if (a >= x && a < y) return false; return true; }
+    u8 hollow(u32 a, int n) { if (!in_stack(a) && holes.empty()) return 0; u8 m = 0; for (int k = 0; k < n; k++) m = m << 1 | hollow(a + k); return m; }
+    void punch(u32 a, int n, u8 m) { for (int k = 0; k < n; k++) if (m >> (n - 1 - k) & 1) { holes.insert(a + k); if (!in_stack(a + k)) for (size_t i = log.size(); i-- > 0 && i + 8 > log.size();) if (log[i].first == a + k) { log[i].bare = true; break; } } }
     void wr(u32 a, u32 v, int n) { for (int k = 0; k < n; k++) wr8(a + k, v >> 8 * (n - 1 - k)); }
     bool dirty(u32 a) { return page(a)->dirty[a & 4095]; }
     Origin from(u32 a, int n) {
@@ -191,6 +196,7 @@ struct Machine {
         if ((target == 0x02B96030 || target == 0x02B96038) && !r[3]) { clobber(target); return; }  // delete of nothing
         Call c; c.target = target; c.indirect = indirect; c.written = wrote; c.at = pc; c.log = log.size(); c.hint = hint; if (hint >= 0) c.fills = hints; hint = -1;
         for (int k = 0; k < 8; k++) { c.r[k] = r[3 + k]; c.f[k] = f[1 + k].a; }
+        for (int k = 0; k < 8; k++) if (in_stack(c.r[k]) && c.r[k] >= r[1]) { auto w = writes.find(target); if (indirect || w == writes.end()) given.push_back({c.r[k], c.r[k] + 0x400}); else for (auto& e : w->second) if (e.k == k) given.push_back({c.r[k] + e.lo, c.r[k] + e.hi}); }
         if (pc == 0x02C3C5C8 && c.r[0] == 9) c.r[0] = 8;  // new T[0]: the original asks for at least one byte behind the count
         Origin arg_origin[16]; for (int k = 0; k < 8; k++) { arg_origin[k] = og[3 + k]; arg_origin[8 + k] = of[1 + k]; }
         u32 n = calls.size(); calls.push_back(c); if (n > 500) steps += 100;  /* what a call costs grows with the number of calls before it */ u64 h = mix(in.seed * 1000003 + n);
@@ -334,8 +340,8 @@ bool Machine::step() {
     u32 w = fetch(pc); if (seen) seen->insert(pc);
     int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31, B = w >> 11 & 31, C = w >> 6 & 31; s32 imm = (int16_t)w; u32 ui = w & 0xFFFF;
     auto ea = [&] { return (A ? r[A] : 0) + imm; }; auto eax = [&] { return (A ? r[A] : 0) + r[B]; };
-    auto load = [&](u32 a, int n, bool sx, bool up) { u32 v = rdata(a, n); Origin o = whole(from(a, n)); if (sx) { v = (s32)(v << (32 - 8 * n)) >> (32 - 8 * n); o.sx = true; } if (up) setg(A, a); setg(D, v, o); };
-    auto store = [&](u32 a, int n, bool up) { mend(a, A); wr(a, r[D], n); if (n == 4 && og[D].kind) spill[a] = og[D]; else if (n < 4 && og[D].whole() && !(og[D].masked && r[D] >> 8 * n)) little[a] = {og[D], n}; if (up) setg(A, a); };
+    auto load = [&](u32 a, int n, bool sx, bool up) { u32 v = rdata(a, n); Origin o = whole(from(a, n)); o.bare = hollow(a, n); if (sx) { v = (s32)(v << (32 - 8 * n)) >> (32 - 8 * n); o.sx = true; } if (up) setg(A, a); setg(D, v, o); };
+    auto store = [&](u32 a, int n, bool up) { mend(a, A); wr(a, r[D], n); if (og[D].bare) punch(a, n, og[D].bare); if (n == 4 && og[D].kind) spill[a] = og[D]; else if (n < 4 && og[D].whole() && !(og[D].masked && r[D] >> 8 * n)) little[a] = {og[D], n}; if (up) setg(A, a); };
     auto lfs = [&](u32 a, bool up) { Origin o = number(from(a, 4)); setf(D, u2f(rdata(a, 4)), o); if (up) setg(A, a); };
     auto stfs = [&](u32 a, bool up) { mend(a, A); wr(a, f2u((float)f[D].a), 4); if (of[D].number()) spill[a] = of[D]; if (up) setg(A, a); };
     auto lfd = [&](u32 a, bool up) { Origin o; double keep = f[D].b; if (in_stack(a)) { auto s = spill.find(a | 1); if (s != spill.end()) o = s->second; else if (s = spill.find(a + 4); s != spill.end() && rd(a, 4) == 0x43300000 && s->second.kind != 8 && !s->second.conv && !s->second.flt && !s->second.zero && !s->second.clz) { o = s->second; o.conv = 1; o.ga = o.flip ? 4503601774854144.0 : 4503599627370496.0; o.flip = false; } } f[D] = {u2d(rd64(a)), keep}; of[D] = o; if (up) setg(A, a); };
@@ -476,11 +482,11 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
         return true; };
     // nobody sees a returned object before the function returns: it is compared at the end only
     size_t ret = fn.args.find('r'); auto unseen = [&](u32 x) { return ret != std::string::npos && x - (HEAP + 0x800000 + (u32)ret * 0x10000) < 0x1000; };
-    auto segment = [&](size_t ea, size_t eb, const char* when, int n) { bool end = when[4] == 'h'; if (end && ret != std::string::npos) { auto keep = [&](Machine& m, size_t& l) { vector<std::pair<u32, u8>> all; for (size_t i = 0; i < l; i++) if (unseen(m.log[i].first)) all.push_back(m.log[i]); m.log.insert(m.log.begin() + l, all.begin(), all.end()); return all.size(); }; ea += keep(a, la); eb += keep(b, lb); }
+    auto segment = [&](size_t ea, size_t eb, const char* when, int n) { bool end = when[4] == 'h'; if (end && ret != std::string::npos) { auto keep = [&](Machine& m, size_t& l) { vector<Wrote> all; for (size_t i = 0; i < l; i++) if (unseen(m.log[i].first)) all.push_back(m.log[i]); m.log.insert(m.log.begin() + l, all.begin(), all.end()); return all.size(); }; ea += keep(a, la); eb += keep(b, lb); }
         std::map<u32, std::pair<int, int>> v; std::set<u32> words; for (size_t i = la; i < ea; i++) words.insert(a.log[i].first & ~3); for (size_t i = lb; i < eb; i++) words.insert(b.log[i].first & ~3);
         // the values at the segment's end, from the writes up to there
-        std::unordered_map<u32, u8> va, vb; for (size_t i = la; i < ea; i++) va[a.log[i].first] = a.log[i].second; for (size_t i = lb; i < eb; i++) vb[b.log[i].first] = b.log[i].second;
-        for (u32 x : words) { if (!end && unseen(x)) continue; u32 p = 0, q = 0; for (int k = 0; k < 4; k++) { auto i = va.find(x + k), j = vb.find(x + k); int m = i != va.end() ? i->second : -1, o = j != vb.end() ? j->second : -1; u8 base = 0; if (m < 0 || o < 0) { auto& st = state; auto s = st.find(x + k); base = s != st.end() ? s->second : a.initial(x) >> (24 - 8 * k); } p = p << 8 | (u8)(m < 0 ? base : m); q = q << 8 | (u8)(o < 0 ? base : o); }
+        std::unordered_map<u32, u8> va, vb; std::unordered_set<u32> bare; for (size_t i = la; i < ea; i++) { va[a.log[i].first] = a.log[i].second; if (a.log[i].bare) bare.insert(a.log[i].first); else if (!bare.empty()) bare.erase(a.log[i].first); } for (size_t i = lb; i < eb; i++) vb[b.log[i].first] = b.log[i].second;
+        for (u32 x : words) { if (!end && unseen(x)) continue; u32 p = 0, q = 0; for (int k = 0; k < 4; k++) { auto i = va.find(x + k), j = vb.find(x + k); int m = i != va.end() ? i->second : -1, o = j != vb.end() ? j->second : -1; u8 base = 0; if (m < 0 || o < 0) { auto& st = state; auto s = st.find(x + k); base = s != st.end() ? s->second : a.initial(x) >> (24 - 8 * k); } if (bare.count(x + k)) m = o = 0;  /* the original never set it */ p = p << 8 | (u8)(m < 0 ? base : m); q = q << 8 | (u8)(o < 0 ? base : o); }
             auto count_of = [&](std::unordered_map<u32, u8>& v) { u32 z = 0; for (int k = 4; k < 8; k++) { auto i = v.find(x + k); if (i == v.end()) return 0u; z = z << 8 | i->second; } return z; };
             if (p == 1 && !q && count_of(va) == ~0u && count_of(vb) == ~0u) continue;  // new T[0]: the original notes a size of 1
             if (!same(p, q, approx) && !(p >= 0x10000000 && p < 0x10300000 && twin(p, q, 0))) { if (a.in.mutate && (va.count(x) == 0 || vb.count(x) == 0)) continue; snprintf(t, 400, "memory %08X is %08X, ours %08X, %s %d", x, p, q, when, n); d.text = t;
@@ -510,6 +516,7 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
     auto low = [&](u32 v) { return fn.retsize == 1 ? v & 0xFF : fn.retsize == 2 ? v & 0xFFFF : v; };
     if (fn.ret == 'i' && fn.retsize > 100) {  // a small struct: only its own bytes count
         int n = fn.retsize - 100; u32 m = n < 4 ? ~0u << (32 - 8 * n) : ~0u, l = n > 4 ? ~0u << (32 - 8 * (n - 4)) : 0; if (n == 8) l = ~0u;
+        for (int k = 0; k < 4; k++) { if (a.og[3].bare >> k & 1) m &= ~(0xFFu << 8 * k); if (a.og[4].bare >> k & 1) l &= ~(0xFFu << 8 * k); }  // the original never set them
         if (!same(a.r[3] & m, b.r[3] & m, approx) || (l && !same(a.r[4] & l, b.r[4] & l, approx))) { snprintf(t, 400, "returns a struct %08X %08X, ours %08X %08X", a.r[3], a.r[4], b.r[3], b.r[4]); d.text = t; return false; }
         return true; }
     if (fn.ret == 'i' && !same(low(a.r[3]), low(b.r[3]), approx) && !(fn.retsize == 4 && twin(a.r[3], b.r[3], 0))) { snprintf(t, 400, "returns %08X, ours %08X", a.r[3], b.r[3]); d.text = t; return false; }
@@ -632,7 +639,7 @@ void start_up(const vector<u32>& todo) {
         m->lo = a; m->size = func_size.count(a) ? func_size[a] : locals.count(a) ? locals[a] : 0x1000; m->steps = 0; m->fault.clear(); m->frames.clear(); m->log.clear();
         for (int k = 0; k < 32; k++) m->r[k] = 0; m->r[1] = STACK_TOP - 0x100; m->lr = RETURN; m->run(a);
         if (!m->fault.empty()) { bad++; printf("FAULT %08X %s\n", a, m->fault.c_str()); }
-        for (auto [at, v] : m->log) left[at] = v; }
+        for (auto [at, v, _] : m->log) left[at] = v; }
     for (auto [at, v] : left) printf("%08X %02X\n", at, v); }
 
 int main(int argc, char** argv) {
