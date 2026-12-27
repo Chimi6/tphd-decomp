@@ -118,7 +118,7 @@ address,file,name,state
 0200E33C,src/DynamicLink.cpp,_ZN20DynamicModuleControl5dump2Ev,verified
 0200E36C,src/DynamicLink.cpp,_ZN20DynamicModuleControl13mountCallbackEPv,verified
 0200E414,src/DynamicLink.cpp,_ZN20DynamicModuleControl13do_load_asyncEv,verified
-0200E4FC,src/DynamicLink.cpp,_ZN20DynamicModuleControl7do_linkEv,written
+0200E4FC,src/DynamicLink.cpp,_ZN20DynamicModuleControl7do_linkEv,verified
 0200E7CC,src/DynamicLink.cpp,_ZN20DynamicModuleControl10initializeEv,verified
 0200E918,src/DynamicLink.cpp,_ZN20DynamicModuleControlD2Ev,verified
 0200E9C8,src/d/d_attention.cpp,_ZL21check_event_conditionmt,verified
@@ -2085,11 +2085,12 @@ address,file,name,state
 020DC328,src/d/actor/d_a_bd.cpp,_ZL7s_a_subPvS_,verified
 020DC46C,src/d/actor/d_a_bd.cpp,_ZL8pl_checkP8bd_class,verified
 020DC6E4,src/d/actor/d_a_bd.cpp,_ZL12pointBgCheckP4cXyzS0_,verified
+020DC77C,src/d/actor/d_a_bd.cpp,_ZL6bd_flyP8bd_class.part,written
 020DCDD0,src/d/actor/d_a_bd.cpp,_ZL10drop_checkP8bd_class,verified
-020DCE04,src/d/actor/d_a_bd.cpp,_ZL8turn_setP8bd_class,written
+020DCE04,src/d/actor/d_a_bd.cpp,_ZL8turn_setP8bd_class,verified
 020DCE78,src/d/actor/d_a_bd.cpp,_ZL9bd_groundP8bd_class,written
 020DD6A8,src/d/actor/d_a_bd.cpp,_ZL6bd_flyP8bd_class,written
-020DE184,src/d/actor/d_a_bd.cpp,_ZL10bd_landingP8bd_class,written
+020DE184,src/d/actor/d_a_bd.cpp,_ZL10bd_landingP8bd_class,verified
 020DE478,src/d/actor/d_a_bd.cpp,_ZL11bd_landing2P8bd_class,verified
 020DE620,src/d/actor/d_a_bd.cpp,_ZL11bd_landing3P8bd_class,verified
 020DE7F8,src/d/actor/d_a_bd.cpp,_ZL7bd_ropeP8bd_class,verified
@@ -2225,9 +2226,10 @@ address,file,name,state
 020EE260,src/d/actor/d_a_b_bh.cpp,_ZL10b_bh_startP10b_bh_class,named
 020EEA10,src/d/actor/d_a_b_bh.cpp,_ZL13kuki_control1P10b_bh_class,verified
 020EEC94,src/d/actor/d_a_b_bh.cpp,_ZL13kuki_control2P10b_bh_class,verified
+020EEF7C,src/d/actor/d_a_b_bh.cpp,_ZL6actionP10b_bh_class.part,verified
 020EF284,src/d/actor/d_a_b_bh.cpp,_ZL7s_b_subPvS_,verified
 020EF340,src/d/actor/d_a_b_bh.cpp,_ZL12damage_checkP10b_bh_class,verified
-020EF758,src/d/actor/d_a_b_bh.cpp,_ZL6actionP10b_bh_class,written
+020EF758,src/d/actor/d_a_b_bh.cpp,_ZL6actionP10b_bh_class,verified
 020EFF0C,src/d/actor/d_a_b_bh.cpp,_ZL10anm_se_setP10b_bh_class,verified
 020F0280,src/d/actor/d_a_b_bh.cpp,_ZL14daB_BH_ExecuteP10b_bh_class,verified
 020F0CE0,src/d/actor/d_a_b_bh.cpp,_ZL13daB_BH_DeleteP10b_bh_class,verified
@@ -2532,7 +2534,7 @@ address,file,name,state
 02137FC4,src/d/actor/d_a_b_gnd.cpp,_ZL14h_nodeCallBackP8J3DJointi,verified
 02138120,src/d/actor/d_a_b_gnd.cpp,_ZL12daB_GND_DrawP11b_gnd_class,verified
 0213868C,src/d/actor/d_a_b_gnd.cpp,_ZL10shot_s_subPvS_,verified
-02138720,src/d/actor/d_a_b_gnd.cpp,_ZL10gake_checkP11b_gnd_class,written
+02138720,src/d/actor/d_a_b_gnd.cpp,_ZL10gake_checkP11b_gnd_class,verified
 02138E54,src/d/actor/d_a_b_gnd.cpp,_ZL15saku_jump_checkP11b_gnd_class,verified
 0213914C,src/d/actor/d_a_b_gnd.cpp,_ZL12b_gnd_h_waitP11b_gnd_class,verified
 021392A0,src/d/actor/d_a_b_gnd.cpp,_ZL13b_gnd_h_wait2P11b_gnd_class,verified
@@ -2811,7 +2813,7 @@ address,file,name,state
 0217EA98,src/d/actor/d_a_b_yo.cpp,_ZN8daB_YO_c17setBreakIceEffectEv,verified
 0217EC80,src/d/actor/d_a_b_yo.cpp,_ZN8daB_YO_c16setWallHitEffectEv,verified
 0217EED8,src/d/actor/d_a_b_yo.cpp,_ZN8daB_YO_c15setReflectAngleEv,verified
-0217EFA0,src/d/actor/d_a_b_yo.cpp,_ZN8daB_YO_c12calcFreeMoveEf,written
+0217EFA0,src/d/actor/d_a_b_yo.cpp,_ZN8daB_YO_c12calcFreeMoveEf,verified
 0217F25C,src/d/actor/d_a_b_yo.cpp,_ZN8daB_YO_c14setBreakFrizadEv,written
 0217F3B4,src/d/actor/d_a_b_yo.cpp,_ZN8daB_YO_c12executeChaseEv,written
 0217FCD0,src/d/actor/d_a_b_yo.cpp,_ZN8daB_YO_c14setApperEffectEv,verified
@@ -2904,7 +2906,7 @@ address,file,name,state
 02191AA4,src/d/actor/d_a_b_zant.cpp,_ZN10daB_ZANT_c16executeFlyGroundEv,written
 02191C58,src/d/actor/d_a_b_zant.cpp,_ZN10daB_ZANT_c12executeWaterEv,written
 02192BD8,src/d/actor/d_a_b_zant.cpp,_ZN10daB_ZANT_c11executeHookEv,verified
-02192DBC,src/d/actor/d_a_b_zant.cpp,_ZN10daB_ZANT_c8checkBckEi,written
+02192DBC,src/d/actor/d_a_b_zant.cpp,_ZN10daB_ZANT_c8checkBckEi,verified
 02192E0C,src/d/actor/d_a_b_zant.cpp,_ZN10daB_ZANT_c11executeSwimEv,written
 021937F0,src/d/actor/d_a_b_zant.cpp,_ZN10daB_ZANT_c15executeSimaJumpEv,written
 02193ED0,src/d/actor/d_a_b_zant.cpp,_ZN10daB_ZANT_c14executeIceDemoEv,verified
@@ -3040,7 +3042,7 @@ address,file,name,state
 021A9B58,src/d/actor/d_a_cow.cpp,_ZN7daCow_c8checkRunEv,verified
 021A9B98,src/d/actor/d_a_cow.cpp,_ZN7daCow_c12calcRunAnimeEi,verified
 021A9CE8,src/d/actor/d_a_cow.cpp,_ZN7daCow_c11setAngryHitEv,verified
-021A9DE4,src/d/actor/d_a_cow.cpp,_ZN7daCow_c8checkBckEi,written
+021A9DE4,src/d/actor/d_a_cow.cpp,_ZN7daCow_c8checkBckEi,verified
 021A9E34,src/d/actor/d_a_cow.cpp,_ZN7daCow_c14isChaseCowGameEv,verified
 021A9F3C,src/d/actor/d_a_cow.cpp,_ZN7daCow_c13setEnterCountEv,verified
 021A9FE0,src/d/actor/d_a_cow.cpp,_ZN7daCow_c13checkCowInOwnEi,verified
@@ -3234,7 +3236,7 @@ address,file,name,state
 021C7FC4,src/d/actor/d_a_do.cpp,_ZL7do_helpP8do_class,named
 021C851C,src/d/actor/d_a_do.cpp,_ZL7do_boatP8do_class,verified
 021C8DF4,src/d/actor/d_a_do.cpp,_ZL9do_a_swimP8do_class,verified
-021C9000,src/d/actor/d_a_do.cpp,_ZL8do_carryP8do_class,written
+021C9000,src/d/actor/d_a_do.cpp,_ZL8do_carryP8do_class,verified
 021C9378,src/d/actor/d_a_do.cpp,_ZL10do_messageP8do_class,verified
 021C9460,src/d/actor/d_a_do.cpp,_ZL6actionP8do_class,verified
 021CA67C,src/d/actor/d_a_do.cpp,_ZL7messageP8do_class,verified
@@ -3570,7 +3572,7 @@ address,file,name,state
 021E32E0,src/d/actor/d_a_dshutter.cpp,_ZN7daDsh_c12initOpenWaitEv,verified
 021E32F0,src/d/actor/d_a_dshutter.cpp,_ZN7daDsh_c15executeOpenWaitEv,verified
 021E334C,src/d/actor/d_a_dshutter.cpp,_ZN7daDsh_c8initOpenEv,verified
-021E34E8,src/d/actor/d_a_dshutter.cpp,_ZN7daDsh_c11executeOpenEv,written
+021E34E8,src/d/actor/d_a_dshutter.cpp,_ZN7daDsh_c11executeOpenEv,verified
 021E35E8,src/d/actor/d_a_dshutter.cpp,_ZN7daDsh_c16executeCloseWaitEv,verified
 021E366C,src/d/actor/d_a_dshutter.cpp,_ZN7daDsh_c12executeCloseEv,verified
 021E38D4,src/d/actor/d_a_econt.cpp,_ZL8s_rd_subPvS_,verified
@@ -3658,7 +3660,7 @@ address,file,name,state
 021EF8EC,src/d/actor/d_a_e_ba.cpp,_ZL11e_ba_attackP10e_ba_class,verified
 021EFBE8,src/d/actor/d_a_e_ba.cpp,_ZL8e_ba_flyP10e_ba_class,verified
 021EFF08,src/d/actor/d_a_e_ba.cpp,_ZL11e_ba_returnP10e_ba_class,verified
-021F003C,src/d/actor/d_a_e_ba.cpp,_ZL13e_ba_path_flyP10e_ba_class,written
+021F003C,src/d/actor/d_a_e_ba.cpp,_ZL13e_ba_path_flyP10e_ba_class,verified
 021F04A4,src/d/actor/d_a_e_ba.cpp,_ZL11e_ba_chanceP10e_ba_class,verified
 021F077C,src/d/actor/d_a_e_ba.cpp,_ZL13e_ba_wolfbiteP10e_ba_class,verified
 021F0BE0,src/d/actor/d_a_e_ba.cpp,_ZL9e_ba_windP10e_ba_class,verified
@@ -3775,7 +3777,7 @@ address,file,name,state
 02201E20,src/d/actor/d_a_e_bu.cpp,_ZL10e_bu_fightP10e_bu_class,verified
 022022CC,src/d/actor/d_a_e_bu.cpp,_ZL11e_bu_attackP10e_bu_class,verified
 022025E4,src/d/actor/d_a_e_bu.cpp,_ZL8e_bu_flyP10e_bu_class,verified
-022028DC,src/d/actor/d_a_e_bu.cpp,_ZL13e_bu_path_flyP10e_bu_class,written
+022028DC,src/d/actor/d_a_e_bu.cpp,_ZL13e_bu_path_flyP10e_bu_class,verified
 02202DAC,src/d/actor/d_a_e_bu.cpp,_ZL11e_bu_chanceP10e_bu_class,verified
 02203030,src/d/actor/d_a_e_bu.cpp,_ZL9e_bu_headP10e_bu_class,verified
 02203870,src/d/actor/d_a_e_bu.cpp,_ZL6actionP10e_bu_class,written
@@ -3839,7 +3841,7 @@ address,file,name,state
 0220B9F0,src/d/actor/d_a_e_db.cpp,_ZL8pl_checkP10e_db_classf,verified
 0220BA44,src/d/actor/d_a_e_db.cpp,_ZL12damage_checkP10e_db_class,verified
 0220C0A4,src/d/actor/d_a_e_db.cpp,_ZL9e_db_stayP10e_db_class,verified
-0220C44C,src/d/actor/d_a_e_db.cpp,_ZL11e_db_appearP10e_db_class,written
+0220C44C,src/d/actor/d_a_e_db.cpp,_ZL11e_db_appearP10e_db_class,verified
 0220C7E4,src/d/actor/d_a_e_db.cpp,_ZL13e_db_appear_vP10e_db_class,verified
 0220CA48,src/d/actor/d_a_e_db.cpp,_ZL9e_db_waitP10e_db_class,written
 0220D0F0,src/d/actor/d_a_e_db.cpp,_ZL12e_db_mk_roofP10e_db_class,verified
@@ -3850,11 +3852,12 @@ address,file,name,state
 0220E988,src/d/actor/d_a_e_db.cpp,_ZL11e_db_damageP10e_db_class,verified
 0220EDB0,src/d/actor/d_a_e_db.cpp,_ZL13kuki_control1P10e_db_class,verified
 0220F264,src/d/actor/d_a_e_db.cpp,_ZL13kuki_control2P10e_db_class,verified
+0220F564,src/d/actor/d_a_e_db.cpp,_ZL6actionP10e_db_class.part,verified
 0220F790,src/d/actor/d_a_e_db.cpp,_ZL11kuki_ha_setP10e_db_class,verified
 0220F868,src/d/actor/d_a_e_db.cpp,_ZL15kuki_control1_eP10e_db_class,verified
 0220FBC0,src/d/actor/d_a_e_db.cpp,_ZL11e_db_escapeP10e_db_class,verified
 02210C2C,src/d/actor/d_a_e_db.cpp,_ZL11e_db_e_deadP10e_db_class,verified
-02211284,src/d/actor/d_a_e_db.cpp,_ZL6actionP10e_db_class,written
+02211284,src/d/actor/d_a_e_db.cpp,_ZL6actionP10e_db_class,verified
 02211ADC,src/d/actor/d_a_e_db.cpp,_ZL7eff_setP10e_db_classi,verified
 0221219C,src/d/actor/d_a_e_db.cpp,_ZL10anm_se_setP10e_db_class,verified
 02212314,src/d/actor/d_a_e_db.cpp,_ZL14daE_DB_ExecuteP10e_db_class,written
@@ -3876,7 +3879,7 @@ address,file,name,state
 02213E88,src/d/actor/d_a_e_dd.cpp,_ZL11daE_DD_DrawP10e_dd_class,verified
 02213F98,src/d/actor/d_a_e_dd.cpp,_ZL13otherBgCheckSP10fopAc_ac_cS0_,verified
 02214054,src/d/actor/d_a_e_dd.cpp,_ZL8pl_checkP10e_dd_classfs,verified
-022140D4,src/d/actor/d_a_e_dd.cpp,_ZL14way_gake_checkP10e_dd_classf,written
+022140D4,src/d/actor/d_a_e_dd.cpp,_ZL14way_gake_checkP10e_dd_classf,verified
 022141F4,src/d/actor/d_a_e_dd.cpp,_ZL12damage_checkP10e_dd_class,verified
 02214594,src/d/actor/d_a_e_dd.cpp,_ZL12way_bg_checkP10e_dd_classf,verified
 0221469C,src/d/actor/d_a_e_dd.cpp,_ZL10path_checkP10e_dd_class,verified
@@ -3969,7 +3972,7 @@ address,file,name,state
 02220C38,src/d/actor/d_a_e_dn.cpp,_ZL11search_bombP10e_dn_classi,written
 0222111C,src/d/actor/d_a_e_dn.cpp,_ZL14e_dn_fight_runP10e_dn_class.part,verified
 02221154,src/d/actor/d_a_e_dn.cpp,_ZL8pl_checkP10e_dn_classfs,verified
-0222127C,src/d/actor/d_a_e_dn.cpp,_ZL15move_gake_checkP10e_dn_classfa,written
+0222127C,src/d/actor/d_a_e_dn.cpp,_ZL15move_gake_checkP10e_dn_classfa,verified
 022213D4,src/d/actor/d_a_e_dn.cpp,_ZL14jump_pos_checkP10e_dn_classP4cXyz,verified
 022216E8,src/d/actor/d_a_e_dn.cpp,_ZL9e_dn_stayP10e_dn_class,verified
 02221C64,src/d/actor/d_a_e_dn.cpp,_ZL12e_dn_otoreacP10e_dn_class,verified
@@ -4003,6 +4006,7 @@ address,file,name,state
 022290B4,src/d/actor/d_a_e_dn.cpp,_ZL10anm_se_setP10e_dn_class,verified
 022293C4,src/d/actor/d_a_e_dn.cpp,_ZL14daE_DN_ExecuteP10e_dn_class,written
 0222A35C,src/d/actor/d_a_e_dn.cpp,_ZL13daE_DN_DeleteP10e_dn_class,verified
+0222A3C4,src/d/actor/d_a_e_dn.cpp,_ZL11useHeapInitP10fopAc_ac_c,verified
 0222A5AC,src/d/actor/d_a_e_dn.cpp,_ZN10e_dn_classC2Ev,written
 0222A7DC,src/d/actor/d_a_e_dn.cpp,_ZL13daE_DN_CreateP10fopAc_ac_c,written
 0222AE38,src/d/actor/d_a_e_dn.cpp,_ZN14dBgS_ObjGndChkD2Ev,verified
@@ -4097,7 +4101,7 @@ address,file,name,state
 02237FA8,src/d/actor/d_a_e_fk.cpp,_ZN8daE_FK_c10CreateHeapEv,verified
 022380D4,src/d/actor/d_a_e_fk.cpp,_ZN8daE_FK_c9ctrlJointEP8J3DJointP8J3DModel,verified
 02238248,src/d/actor/d_a_e_fk.cpp,_ZL13JointCallBackP8J3DJointi,verified
-02238290,src/d/actor/d_a_e_fk.cpp,_ZN8daE_FK_c4DrawEv,written
+02238290,src/d/actor/d_a_e_fk.cpp,_ZN8daE_FK_c4DrawEv,verified
 02238360,src/d/actor/d_a_e_fk.cpp,_ZN8daE_FK_c9YazirushiEv,verified
 02238398,src/d/actor/d_a_e_fk.cpp,_ZN8daE_FK_c8SpeedSetEv,verified
 02238434,src/d/actor/d_a_e_fk.cpp,_ZN8daE_FK_c9TnNeckSetEs,verified
@@ -4141,7 +4145,7 @@ address,file,name,state
 0223B0B0,src/d/actor/d_a_e_fm.cpp,_ZL14other_bg_checkP10e_fm_classP10fopAc_ac_c,verified
 0223B19C,src/d/actor/d_a_e_fm.cpp,_ZL8pl_checkP10e_fm_classfs,verified
 0223B23C,src/d/actor/d_a_e_fm.cpp,_ZL11e_fm_normalP10e_fm_class,verified
-0223B704,src/d/actor/d_a_e_fm.cpp,_ZL14e_fm_fight_runP10e_fm_class,written
+0223B704,src/d/actor/d_a_e_fm.cpp,_ZL14e_fm_fight_runP10e_fm_class,verified
 0223BD4C,src/d/actor/d_a_e_fm.cpp,_ZL12e_fm_n_fightP10e_fm_class,verified
 0223C024,src/d/actor/d_a_e_fm.cpp,_ZL12tame_eff_setP10e_fm_class,verified
 0223C298,src/d/actor/d_a_e_fm.cpp,_ZL12e_fm_f_fightP10e_fm_class,verified
@@ -4211,8 +4215,8 @@ address,file,name,state
 0224DFB8,src/d/actor/d_a_e_fz.cpp,_ZN8daE_FZ_c10demoDeleteEv,verified
 0224E158,src/d/actor/d_a_e_fz.cpp,_ZN12dBgS_ObjAcchD2Ev,verified
 0224E254,src/d/actor/d_a_e_ga.cpp,_ZL11daE_Ga_DrawP10e_ga_class,verified
-0224E2E8,src/d/actor/d_a_e_ga.cpp,_ZL6ga_flyP10e_ga_classP4ga_s,written
-0224E518,src/d/actor/d_a_e_ga.cpp,_ZL6bt_flyP10e_ga_classP4ga_s,written
+0224E2E8,src/d/actor/d_a_e_ga.cpp,_ZL6ga_flyP10e_ga_classP4ga_s,verified
+0224E518,src/d/actor/d_a_e_ga.cpp,_ZL6bt_flyP10e_ga_classP4ga_s,verified
 0224E75C,src/d/actor/d_a_e_ga.cpp,_ZL10ga_controlP10e_ga_class,verified
 0224E92C,src/d/actor/d_a_e_ga.cpp,_ZL14daE_Ga_ExecuteP10e_ga_class,verified
 0224E950,src/d/actor/d_a_e_ga.cpp,_ZL15daE_Ga_IsDeleteP10e_ga_class,verified
@@ -4232,9 +4236,10 @@ address,file,name,state
 02251044,src/d/actor/d_a_e_gb.cpp,_ZL10e_gb_startP10e_gb_class,verified
 022512D0,src/d/actor/d_a_e_gb.cpp,_ZL13kuki_control1P10e_gb_class,written
 02251790,src/d/actor/d_a_e_gb.cpp,_ZL13kuki_control2P10e_gb_class,verified
+02251A78,src/d/actor/d_a_e_gb.cpp,_ZL6actionP10e_gb_class.part,verified
 02251D80,src/d/actor/d_a_e_gb.cpp,_ZL7s_b_subPvS_,verified
 02251E5C,src/d/actor/d_a_e_gb.cpp,_ZL12damage_checkP10e_gb_class,verified
-02252078,src/d/actor/d_a_e_gb.cpp,_ZL6actionP10e_gb_class,written
+02252078,src/d/actor/d_a_e_gb.cpp,_ZL6actionP10e_gb_class,verified
 022525D0,src/d/actor/d_a_e_gb.cpp,_ZL9e_gf_waitP10e_gb_class,verified
 022525E8,src/d/actor/d_a_e_gb.cpp,_ZL11e_gf_chanceP10e_gb_class,verified
 02252798,src/d/actor/d_a_e_gb.cpp,_ZL12e_gf_eatbombP10e_gb_class,verified
@@ -4399,7 +4404,7 @@ address,file,name,state
 0226EBEC,src/d/actor/d_a_e_hb.cpp,_ZL8pl_checkP10e_hb_classf,verified
 0226EC4C,src/d/actor/d_a_e_hb.cpp,_ZL12damage_checkP10e_hb_class,verified
 0226F0AC,src/d/actor/d_a_e_hb.cpp,_ZL9e_hb_stayP10e_hb_class,verified
-0226F454,src/d/actor/d_a_e_hb.cpp,_ZL11e_hb_appearP10e_hb_class,written
+0226F454,src/d/actor/d_a_e_hb.cpp,_ZL11e_hb_appearP10e_hb_class,verified
 0226F7EC,src/d/actor/d_a_e_hb.cpp,_ZL13e_hb_appear_vP10e_hb_class,verified
 0226FA50,src/d/actor/d_a_e_hb.cpp,_ZL9e_hb_waitP10e_hb_class,written
 02270108,src/d/actor/d_a_e_hb.cpp,_ZL11e_hb_attackP10e_hb_class,verified
@@ -4408,8 +4413,9 @@ address,file,name,state
 02271260,src/d/actor/d_a_e_hb.cpp,_ZL11e_hb_damageP10e_hb_class,verified
 02271678,src/d/actor/d_a_e_hb.cpp,_ZL13kuki_control1P10e_hb_class,verified
 02271AB8,src/d/actor/d_a_e_hb.cpp,_ZL13kuki_control2P10e_hb_class,verified
+02271DB8,src/d/actor/d_a_e_hb.cpp,_ZL6actionP10e_hb_class.part,verified
 02271FE4,src/d/actor/d_a_e_hb.cpp,_ZL11kuki_ha_setP10e_hb_class,verified
-022720BC,src/d/actor/d_a_e_hb.cpp,_ZL6actionP10e_hb_class,written
+022720BC,src/d/actor/d_a_e_hb.cpp,_ZL6actionP10e_hb_class,verified
 02272748,src/d/actor/d_a_e_hb.cpp,_ZL7eff_setP10e_hb_classi,verified
 02272E08,src/d/actor/d_a_e_hb.cpp,_ZL10anm_se_setP10e_hb_class,verified
 02272F80,src/d/actor/d_a_e_hb.cpp,_ZL14daE_HB_ExecuteP10e_hb_class,verified
@@ -4430,7 +4436,7 @@ address,file,name,state
 02274988,src/d/actor/d_a_e_hm.cpp,_ZL14other_bg_checkP8daE_HM_cP10fopAc_ac_c,verified
 02274A3C,src/d/actor/d_a_e_hm.cpp,_ZL13JointCallBackP8J3DJointi.part,verified
 02274F80,src/d/actor/d_a_e_hm.cpp,_ZL13JointCallBackP8J3DJointi,verified
-02274FC8,src/d/actor/d_a_e_hm.cpp,_ZN8daE_HM_c4DrawEv,written
+02274FC8,src/d/actor/d_a_e_hm.cpp,_ZN8daE_HM_c4DrawEv,verified
 022751A4,src/d/actor/d_a_e_hm.cpp,_ZN8daE_HM_c13W_TargetAngleE4cXyzS0_,verified
 02275240,src/d/actor/d_a_e_hm.cpp,_ZN8daE_HM_c11MemberClearEv,verified
 0227524C,src/d/actor/d_a_e_hm.cpp,_ZN8daE_HM_c8At_CheckEv,verified
@@ -4554,7 +4560,7 @@ address,file,name,state
 022840EC,src/d/actor/d_a_e_hz.cpp,_ZN12dBgS_ObjAcchD2Ev,verified
 022841E8,src/d/actor/d_a_e_hzelda.cpp,_ZL8anm_initP14e_hzelda_classifhf,verified
 022842A0,src/d/actor/d_a_e_hzelda.cpp,_ZL12nodeCallBackP8J3DJointi,verified
-022844C8,src/d/actor/d_a_e_hzelda.cpp,_ZL15daE_HZELDA_DrawP14e_hzelda_class,written
+022844C8,src/d/actor/d_a_e_hzelda.cpp,_ZL15daE_HZELDA_DrawP14e_hzelda_class,verified
 02284724,src/d/actor/d_a_e_hzelda.cpp,_ZL10shot_s_subPvS_,verified
 022847B8,src/d/actor/d_a_e_hzelda.cpp,_ZL13e_hzelda_waitP14e_hzelda_class,verified
 02284C7C,src/d/actor/d_a_e_hzelda.cpp,_ZL17e_hzelda_attack_aP14e_hzelda_class,verified
@@ -4662,7 +4668,7 @@ address,file,name,state
 0229533C,src/d/actor/d_a_e_kr.cpp,_ZL16coach_path_checkP10e_kr_class,verified
 022953EC,src/d/actor/d_a_e_kr.cpp,_ZL14e_kr_path_moveP10e_kr_class,verified
 02295940,src/d/actor/d_a_e_kr.cpp,_ZL14e_kr_auto_moveP10e_kr_class,verified
-02295CE0,src/d/actor/d_a_e_kr.cpp,_ZL15e_kr_atack_moveP10e_kr_class,written
+02295CE0,src/d/actor/d_a_e_kr.cpp,_ZL15e_kr_atack_moveP10e_kr_class,verified
 02296C68,src/d/actor/d_a_e_kr.cpp,_ZL15e_kr_horse_moveP10e_kr_class,verified
 0229750C,src/d/actor/d_a_e_kr.cpp,_ZL14e_kr_wait_moveP10e_kr_class,verified
 02297E58,src/d/actor/d_a_e_kr.cpp,_ZL17e_kr_su_wait_moveP10e_kr_class,verified
@@ -4720,7 +4726,7 @@ address,file,name,state
 022A0898,src/d/actor/d_a_e_mf.cpp,_ZL11search_bombP10e_mf_classi,written
 022A0D70,src/d/actor/d_a_e_mf.cpp,_ZL14e_mf_fight_runP10e_mf_class.part,verified
 022A0DA8,src/d/actor/d_a_e_mf.cpp,_ZL8pl_checkP10e_mf_classfs,verified
-022A0ED0,src/d/actor/d_a_e_mf.cpp,_ZL15move_gake_checkP10e_mf_classfa,written
+022A0ED0,src/d/actor/d_a_e_mf.cpp,_ZL15move_gake_checkP10e_mf_classfa,verified
 022A1028,src/d/actor/d_a_e_mf.cpp,_ZL14jump_pos_checkP10e_mf_classP4cXyz,verified
 022A133C,src/d/actor/d_a_e_mf.cpp,_ZL9e_mf_stayP10e_mf_class,verified
 022A18B8,src/d/actor/d_a_e_mf.cpp,_ZL12e_mf_otoreacP10e_mf_class,verified
@@ -4816,7 +4822,7 @@ address,file,name,state
 022B8340,src/d/actor/d_a_e_mm.cpp,_ZL19mGround_WaterEffSetP10e_mm_class,verified
 022B85A0,src/d/actor/d_a_e_mm.cpp,_ZL12mWaterEffSetP10e_mm_classb,verified
 022B87A0,src/d/actor/d_a_e_mm.cpp,_ZL14way_gake_checkP10e_mm_class,verified
-022B88FC,src/d/actor/d_a_e_mm.cpp,_ZL11e_mm_normalP10e_mm_class,written
+022B88FC,src/d/actor/d_a_e_mm.cpp,_ZL11e_mm_normalP10e_mm_class,verified
 022B8F08,src/d/actor/d_a_e_mm.cpp,_ZL9e_mm_dashP10e_mm_class,verified
 022B96F4,src/d/actor/d_a_e_mm.cpp,_ZL15e_mm_magne_waitP10e_mm_class,verified
 022B97E8,src/d/actor/d_a_e_mm.cpp,_ZL9e_mm_turnP10e_mm_class,verified
@@ -4900,7 +4906,7 @@ address,file,name,state
 022C7B3C,src/d/actor/d_a_e_nz.cpp,_ZL12damage_checkP10e_nz_class,verified
 022C7C5C,src/d/actor/d_a_e_nz.cpp,_ZL11e_nz_damageP10e_nz_class,verified
 022C7E24,src/d/actor/d_a_e_nz.cpp,_ZL12getPolyColorR13cBgS_PolyInfoiP8_GXColorS2_PhPf,verified
-022C7EFC,src/d/actor/d_a_e_nz.cpp,_ZL6actionP10e_nz_class,written
+022C7EFC,src/d/actor/d_a_e_nz.cpp,_ZL6actionP10e_nz_class,verified
 022C853C,src/d/actor/d_a_e_nz.cpp,_ZL14daE_NZ_ExecuteP10e_nz_class,verified
 022C8A98,src/d/actor/d_a_e_nz.cpp,_ZL13daE_NZ_DeleteP10e_nz_class,verified
 022C8B34,src/d/actor/d_a_e_nz.cpp,_ZL11useHeapInitP10fopAc_ac_c,verified
@@ -4980,7 +4986,7 @@ address,file,name,state
 022D372C,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c12damage_checkEv,written
 022D3950,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c9ctrlJointEP8J3DJointP8J3DModel,verified
 022D3A1C,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c13JointCallBackEP8J3DJointi,verified
-022D3A64,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c7mtx_setEv,named
+022D3A64,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c7mtx_setEv,verified
 022D3BCC,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c6cc_setEv,verified
 022D3D88,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c6actionEv,verified
 022D40F8,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c7executeEv,verified
@@ -4988,7 +4994,7 @@ address,file,name,state
 022D4344,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c6createEv,verified
 022D47A4,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c4drawEv,written
 022D4A54,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c17checkNormalAttackEv,verified
-022D4B7C,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c4swimEv,written
+022D4B7C,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c4swimEv,verified
 022D5208,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c10checkChaseEv,verified
 022D52A8,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c9born_swimEv,verified
 022D550C,src/d/actor/d_a_e_oct_bg.cpp,_ZN11daE_OctBg_c12setBombCarryEi,verified
@@ -5352,7 +5358,7 @@ address,file,name,state
 023240C0,src/d/actor/d_a_e_rdy.cpp,_ZL12way_bg_checkP11e_rdy_classf,verified
 023241C8,src/d/actor/d_a_e_rdy.cpp,_ZL8ride_offP11e_rdy_class,verified
 023242A4,src/d/actor/d_a_e_rdy.cpp,_ZL8pl_checkP11e_rdy_classfs,verified
-023243F4,src/d/actor/d_a_e_rdy.cpp,_ZL15move_gake_checkP11e_rdy_classf,written
+023243F4,src/d/actor/d_a_e_rdy.cpp,_ZL15move_gake_checkP11e_rdy_classf,verified
 023244CC,src/d/actor/d_a_e_rdy.cpp,_ZL9way_checkP11e_rdy_class,written
 02324708,src/d/actor/d_a_e_rdy.cpp,_ZL10path_checkP11e_rdy_class,written
 02324984,src/d/actor/d_a_e_rdy.cpp,_ZL12e_rdy_normalP11e_rdy_class,verified
@@ -5366,7 +5372,7 @@ address,file,name,state
 02326AC0,src/d/actor/d_a_e_rdy.cpp,_ZL15e_rdy_bow_ikki2P11e_rdy_class,verified
 02326F9C,src/d/actor/d_a_e_rdy.cpp,_ZL11e_rdy_avoidP11e_rdy_class,verified
 02327164,src/d/actor/d_a_e_rdy.cpp,_ZL10s_kusa_subPvS_,verified
-023271FC,src/d/actor/d_a_e_rdy.cpp,_ZL11e_rdy_tkusaP11e_rdy_class,written
+023271FC,src/d/actor/d_a_e_rdy.cpp,_ZL11e_rdy_tkusaP11e_rdy_class,verified
 02327EE8,src/d/actor/d_a_e_rdy.cpp,_ZL13e_rdy_yc_rideP11e_rdy_class,verified
 02328684,src/d/actor/d_a_e_rdy.cpp,_ZL17e_rdy_bomb_actionP11e_rdy_class,verified
 02328D34,src/d/actor/d_a_e_rdy.cpp,_ZL14e_rdy_s_damageP11e_rdy_class,verified
@@ -5374,7 +5380,7 @@ address,file,name,state
 02329110,src/d/actor/d_a_e_rdy.cpp,_ZL12rd_disappearP11e_rdy_class,verified
 023291F8,src/d/actor/d_a_e_rdy.cpp,_ZL9body_gakeP11e_rdy_class,verified
 02329340,src/d/actor/d_a_e_rdy.cpp,_ZL12e_rdy_damageP11e_rdy_class,written
-0232A0B8,src/d/actor/d_a_e_rdy.cpp,_ZL10gake_checkP11e_rdy_classf,written
+0232A0B8,src/d/actor/d_a_e_rdy.cpp,_ZL10gake_checkP11e_rdy_classf,verified
 0232A33C,src/d/actor/d_a_e_rdy.cpp,_ZL13s_bikkuri_subPvS_,verified
 0232A42C,src/d/actor/d_a_e_rdy.cpp,_ZL10e_rdy_dropP11e_rdy_class,verified
 0232A874,src/d/actor/d_a_e_rdy.cpp,_ZL14e_rdy_a_damageP11e_rdy_class,written
@@ -5542,6 +5548,7 @@ address,file,name,state
 02346E30,src/d/actor/d_a_e_sg.cpp,_ZL6actionP10e_sg_class,verified
 02347338,src/d/actor/d_a_e_sg.cpp,_ZL14daE_SG_ExecuteP10e_sg_class,verified
 02347A1C,src/d/actor/d_a_e_sg.cpp,_ZL13daE_SG_DeleteP10e_sg_class,verified
+02347AB8,src/d/actor/d_a_e_sg.cpp,_ZL11useHeapInitP10fopAc_ac_c,written
 02347C10,src/d/actor/d_a_e_sg.cpp,_ZL13daE_SG_CreateP10fopAc_ac_c,verified
 02348484,src/d/actor/d_a_e_sg.cpp,_ZN12dBgS_ObjAcchD2Ev,verified
 02348580,src/d/actor/d_a_e_sh.cpp,_ZL18setMidnaBindEffectP13fopEn_enemy_cP15Z2CreatureEnemyP4cXyzS4_,verified
@@ -5556,7 +5563,7 @@ address,file,name,state
 0234A734,src/d/actor/d_a_e_sh.cpp,_ZL14e_sh_disappearP10e_sh_class,verified
 0234A8FC,src/d/actor/d_a_e_sh.cpp,_ZL11e_sh_damageP10e_sh_class,verified
 0234AA50,src/d/actor/d_a_e_sh.cpp,_ZL9e_sh_deadP10e_sh_class,verified
-0234ABC0,src/d/actor/d_a_e_sh.cpp,_ZL6actionP10e_sh_class,written
+0234ABC0,src/d/actor/d_a_e_sh.cpp,_ZL6actionP10e_sh_class,verified
 0234B32C,src/d/actor/d_a_e_sh.cpp,_ZL7eff_setP10e_sh_class,verified
 0234B640,src/d/actor/d_a_e_sh.cpp,_ZL10anm_se_setP10e_sh_class,verified
 0234BB74,src/d/actor/d_a_e_sh.cpp,_ZL14daE_SH_ExecuteP10e_sh_class,verified
@@ -5577,7 +5584,7 @@ address,file,name,state
 0234DAF4,src/d/actor/d_a_e_sm.cpp,_ZN8daE_SM_c13SmDamageCheckEv,verified
 0234E580,src/d/actor/d_a_e_sm.cpp,_ZN8daE_SM_c11E_SM_NormalEv,written
 0234EF84,src/d/actor/d_a_e_sm.cpp,_ZN8daE_SM_c11E_SM_DamageEv,verified
-0234F284,src/d/actor/d_a_e_sm.cpp,_ZN8daE_SM_c9E_SM_MoveEv,written
+0234F284,src/d/actor/d_a_e_sm.cpp,_ZN8daE_SM_c9E_SM_MoveEv,verified
 0234F650,src/d/actor/d_a_e_sm.cpp,_ZN8daE_SM_c11E_SM_AttackEv,verified
 0234FA34,src/d/actor/d_a_e_sm.cpp,_ZN8daE_SM_c6ActionEv,verified
 0234FF94,src/d/actor/d_a_e_sm.cpp,_ZN8daE_SM_c12Particle_SetEt4cXyzS0_5csXyz,verified
@@ -5658,7 +5665,7 @@ address,file,name,state
 0235D414,src/d/actor/d_a_e_st.cpp,_ZL14roof_line_calcP10e_st_class,verified
 0235DD14,src/d/actor/d_a_e_st.cpp,_ZL15roof_line_calc2P10e_st_class,named
 0235DFB4,src/d/actor/d_a_e_st.cpp,_ZL14tail_line_calcP10e_st_class,written
-0235E5FC,src/d/actor/d_a_e_st.cpp,_ZL9e_st_hangP10e_st_class,written
+0235E5FC,src/d/actor/d_a_e_st.cpp,_ZL9e_st_hangP10e_st_class,verified
 0235E978,src/d/actor/d_a_e_st.cpp,_ZL15e_st_hang_shootP10e_st_class,verified
 0235EE2C,src/d/actor/d_a_e_st.cpp,_ZL14e_st_hang_dropP10e_st_class,verified
 0235F180,src/d/actor/d_a_e_st.cpp,_ZL11e_st_hang_2P10e_st_class,written
@@ -5800,7 +5807,7 @@ address,file,name,state
 02376620,src/d/actor/d_a_e_th_ball.cpp,_ZL14e_th_ball_shotP15e_th_ball_class,verified
 023768F0,src/d/actor/d_a_e_th_ball.cpp,_ZL16e_th_ball_returnP15e_th_ball_class,written
 02376C10,src/d/actor/d_a_e_th_ball.cpp,_ZL13e_th_ball_endP15e_th_ball_class,verified
-02376D4C,src/d/actor/d_a_e_th_ball.cpp,_ZL6actionP15e_th_ball_class,written
+02376D4C,src/d/actor/d_a_e_th_ball.cpp,_ZL6actionP15e_th_ball_class,verified
 023774F0,src/d/actor/d_a_e_th_ball.cpp,_ZL8get_demoP15e_th_ball_class,verified
 02377608,src/d/actor/d_a_e_th_ball.cpp,_ZL19daE_TH_BALL_ExecuteP15e_th_ball_class,verified
 02377810,src/d/actor/d_a_e_th_ball.cpp,_ZL18daE_TH_BALL_DeleteP15e_th_ball_class,verified
@@ -5817,7 +5824,7 @@ address,file,name,state
 02378614,src/d/actor/d_a_e_tk.cpp,_ZL11e_tk_wait_0P10e_tk_class,verified
 023789E4,src/d/actor/d_a_e_tk.cpp,_ZL9e_tk_findP10e_tk_class,verified
 0237947C,src/d/actor/d_a_e_tk.cpp,_ZL11e_tk_attackP10e_tk_class,verified
-023796C4,src/d/actor/d_a_e_tk.cpp,_ZL13e_tk_pathswimP10e_tk_class,written
+023796C4,src/d/actor/d_a_e_tk.cpp,_ZL13e_tk_pathswimP10e_tk_class,verified
 02379CEC,src/d/actor/d_a_e_tk.cpp,_ZL13e_tk_s_damageP10e_tk_class,verified
 02379D8C,src/d/actor/d_a_e_tk.cpp,_ZL11e_tk_damageP10e_tk_class,verified
 02379E68,src/d/actor/d_a_e_tk.cpp,_ZL6actionP10e_tk_class,verified
@@ -5979,7 +5986,7 @@ address,file,name,state
 02396F34,src/d/actor/d_a_e_wb.cpp,_ZL18e_wb_lr_wall_checkP10e_wb_class,verified
 02397108,src/d/actor/d_a_e_wb.cpp,_ZL11daE_WB_DrawP10e_wb_class,verified
 02397860,src/d/actor/d_a_e_wb.cpp,_ZL15e_wb_wall_checkP10e_wb_class,written
-02397A50,src/d/actor/d_a_e_wb.cpp,_ZL10gake_checkP10e_wb_class,written
+02397A50,src/d/actor/d_a_e_wb.cpp,_ZL10gake_checkP10e_wb_class,verified
 02397EFC,src/d/actor/d_a_e_wb.cpp,_ZL20e_wb_saku_jump_checkP10e_wb_class,verified
 023980E4,src/d/actor/d_a_e_wb.cpp,_ZL19e_wb_saku_check_subP10e_wb_classs,verified
 0239827C,src/d/actor/d_a_e_wb.cpp,_ZL15e_wb_saku_checkP10e_wb_class,verified
@@ -6042,7 +6049,7 @@ address,file,name,state
 023AB2A4,src/d/actor/d_a_e_ws.cpp,_ZN8daE_WS_c15calcTargetAngleE4cXyzS0_,verified
 023AB32C,src/d/actor/d_a_e_ws.cpp,_ZN8daE_WS_c14checkPlayerPosEv,verified
 023AB6C4,src/d/actor/d_a_e_ws.cpp,_ZN8daE_WS_c6setBckEihff,verified
-023AB76C,src/d/actor/d_a_e_ws.cpp,_ZN8daE_WS_c12setFootSoundEv,written
+023AB76C,src/d/actor/d_a_e_ws.cpp,_ZN8daE_WS_c12setFootSoundEv,verified
 023ABA90,src/d/actor/d_a_e_ws.cpp,_ZN8daE_WS_c9checkWallEv,verified
 023ABC78,src/d/actor/d_a_e_ws.cpp,_ZN8daE_WS_c13checkBeforeBgEs,verified
 023AC120,src/d/actor/d_a_e_ws.cpp,_ZN8daE_WS_c11executeWaitEv,verified
@@ -6084,13 +6091,13 @@ address,file,name,state
 023B1E88,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c18getNearPlayerAngleEv,verified
 023B1F20,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c14checkWalkStartEv,written
 023B241C,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c16checkAttackStartEv,verified
-023B26FC,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c12executeChaseEv,written
+023B26FC,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c12executeChaseEv,verified
 023B32F0,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c13executeDamageEv,verified
-023B3788,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c14executeMoveOutEv,written
+023B3788,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c14executeMoveOutEv,verified
 023B431C,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c11executeWalkEv,verified
 023B4970,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c13setBlurEffectEv,verified
 023B4A48,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c12eWW_posMoveFEv,verified
-023B4B6C,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c8checkBckEi,written
+023B4B6C,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c8checkBckEi,verified
 023B4BBC,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c6actionEv,verified
 023B4FC0,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c7mtx_setEv,verified
 023B5048,src/d/actor/d_a_e_ww.cpp,_ZN8daE_WW_c6cc_setEv,verified
@@ -6107,8 +6114,8 @@ address,file,name,state
 023B64B8,src/d/actor/d_a_e_yc.cpp,_ZL8anm_initP10e_yc_classifhf,verified
 023B6570,src/d/actor/d_a_e_yc.cpp,_ZL11daE_YC_DrawP10e_yc_class,verified
 023B6690,src/d/actor/d_a_e_yc.cpp,_ZL12damage_checkP10e_yc_class,verified
-023B6778,src/d/actor/d_a_e_yc.cpp,_ZL8e_yc_flyP10e_yc_class,written
-023B6F80,src/d/actor/d_a_e_yc.cpp,_ZL10e_yc_f_flyP10e_yc_class,written
+023B6778,src/d/actor/d_a_e_yc.cpp,_ZL8e_yc_flyP10e_yc_class,verified
+023B6F80,src/d/actor/d_a_e_yc.cpp,_ZL10e_yc_f_flyP10e_yc_class,verified
 023B74DC,src/d/actor/d_a_e_yc.cpp,_ZL13e_yc_hoveringP10e_yc_class,verified
 023B778C,src/d/actor/d_a_e_yc.cpp,_ZL11e_yc_attackP10e_yc_class,verified
 023B7F48,src/d/actor/d_a_e_yc.cpp,_ZL13e_yc_wolfbiteP10e_yc_class,verified
@@ -6127,7 +6134,7 @@ address,file,name,state
 023BA704,src/d/actor/d_a_e_yd.cpp,_ZL8pl_checkP10e_yd_classf,verified
 023BA764,src/d/actor/d_a_e_yd.cpp,_ZL12damage_checkP10e_yd_class,verified
 023BAA24,src/d/actor/d_a_e_yd.cpp,_ZL9e_yd_stayP10e_yd_class,verified
-023BADCC,src/d/actor/d_a_e_yd.cpp,_ZL11e_yd_appearP10e_yd_class,written
+023BADCC,src/d/actor/d_a_e_yd.cpp,_ZL11e_yd_appearP10e_yd_class,verified
 023BB164,src/d/actor/d_a_e_yd.cpp,_ZL13e_yd_appear_vP10e_yd_class,verified
 023BB3C8,src/d/actor/d_a_e_yd.cpp,_ZL9e_yd_waitP10e_yd_class,verified
 023BBA80,src/d/actor/d_a_e_yd.cpp,_ZL11e_yd_attackP10e_yd_class,verified
@@ -6192,7 +6199,7 @@ address,file,name,state
 023C59B4,src/d/actor/d_a_e_yh.cpp,_ZL8pl_checkP10e_yh_classf,verified
 023C5A08,src/d/actor/d_a_e_yh.cpp,_ZL12damage_checkP10e_yh_class,written
 023C6020,src/d/actor/d_a_e_yh.cpp,_ZL9e_yh_stayP10e_yh_class,verified
-023C63C8,src/d/actor/d_a_e_yh.cpp,_ZL11e_yh_appearP10e_yh_class,written
+023C63C8,src/d/actor/d_a_e_yh.cpp,_ZL11e_yh_appearP10e_yh_class,verified
 023C6760,src/d/actor/d_a_e_yh.cpp,_ZL13e_yh_appear_vP10e_yh_class,verified
 023C69C4,src/d/actor/d_a_e_yh.cpp,_ZL9e_yh_waitP10e_yh_class,written
 023C706C,src/d/actor/d_a_e_yh.cpp,_ZL12e_yh_mk_roofP10e_yh_class,verified
@@ -6203,11 +6210,12 @@ address,file,name,state
 023C8904,src/d/actor/d_a_e_yh.cpp,_ZL11e_yh_damageP10e_yh_class,verified
 023C8D2C,src/d/actor/d_a_e_yh.cpp,_ZL13kuki_control1P10e_yh_class,verified
 023C91E0,src/d/actor/d_a_e_yh.cpp,_ZL13kuki_control2P10e_yh_class,verified
+023C94E0,src/d/actor/d_a_e_yh.cpp,_ZL6actionP10e_yh_class.part,verified
 023C970C,src/d/actor/d_a_e_yh.cpp,_ZL11kuki_ha_setP10e_yh_class,verified
 023C9844,src/d/actor/d_a_e_yh.cpp,_ZL15kuki_control1_eP10e_yh_class,verified
 023C9B9C,src/d/actor/d_a_e_yh.cpp,_ZL11e_yh_escapeP10e_yh_class,written
 023CABC8,src/d/actor/d_a_e_yh.cpp,_ZL11e_yh_e_deadP10e_yh_class,verified
-023CB0CC,src/d/actor/d_a_e_yh.cpp,_ZL6actionP10e_yh_class,written
+023CB0CC,src/d/actor/d_a_e_yh.cpp,_ZL6actionP10e_yh_class,verified
 023CB924,src/d/actor/d_a_e_yh.cpp,_ZL7eff_setP10e_yh_class,verified
 023CBE54,src/d/actor/d_a_e_yh.cpp,_ZL10anm_se_setP10e_yh_class,verified
 023CBFCC,src/d/actor/d_a_e_yh.cpp,_ZL14daE_YH_ExecuteP10e_yh_class,verified
@@ -6233,7 +6241,7 @@ address,file,name,state
 023CEA8C,src/d/actor/d_a_e_yk.cpp,_ZL11e_yk_attackP10e_yk_class,verified
 023CED88,src/d/actor/d_a_e_yk.cpp,_ZL8e_yk_flyP10e_yk_class,verified
 023CF0A8,src/d/actor/d_a_e_yk.cpp,_ZL11e_yk_returnP10e_yk_class,verified
-023CF1DC,src/d/actor/d_a_e_yk.cpp,_ZL13e_yk_path_flyP10e_yk_class,written
+023CF1DC,src/d/actor/d_a_e_yk.cpp,_ZL13e_yk_path_flyP10e_yk_class,verified
 023CF644,src/d/actor/d_a_e_yk.cpp,_ZL11e_yk_chanceP10e_yk_class,verified
 023CF91C,src/d/actor/d_a_e_yk.cpp,_ZL13e_yk_wolfbiteP10e_yk_class,verified
 023CFD70,src/d/actor/d_a_e_yk.cpp,_ZL9e_yk_windP10e_yk_class,verified
@@ -6266,7 +6274,7 @@ address,file,name,state
 023D39A0,src/d/actor/d_a_e_ym.cpp,_ZN8daE_YM_c15setAttackMotionEv,verified
 023D3AF8,src/d/actor/d_a_e_ym.cpp,_ZN8daE_YM_c12setTurnSoundEv,verified
 023D3B94,src/d/actor/d_a_e_ym.cpp,_ZN8daE_YM_c13checkBeforeBgEs,verified
-023D3F70,src/d/actor/d_a_e_ym.cpp,_ZN8daE_YM_c8checkBckEPKci,written
+023D3F70,src/d/actor/d_a_e_ym.cpp,_ZN8daE_YM_c8checkBckEPKci,verified
 023D3FC0,src/d/actor/d_a_e_ym.cpp,_ZN8daE_YM_c12setMoveSoundEi,verified
 023D40EC,src/d/actor/d_a_e_ym.cpp,_ZN8daE_YM_c11executeMoveEv,verified
 023D4630,src/d/actor/d_a_e_ym.cpp,_ZN8daE_YM_c14setElecEffect1Ev,verified
@@ -6393,9 +6401,9 @@ address,file,name,state
 023EAD04,src/d/actor/d_a_e_yr.cpp,_ZL11daE_Yr_DrawP10e_yr_class,verified
 023EADB8,src/d/actor/d_a_e_yr.cpp,_ZL13e_yr_pos_moveP10e_yr_class,verified
 023EB078,src/d/actor/d_a_e_yr.cpp,_ZL20e_yr_ground_pos_moveP10e_yr_class,verified
-023EB1C4,src/d/actor/d_a_e_yr.cpp,_ZL14e_yr_path_moveP10e_yr_class,written
+023EB1C4,src/d/actor/d_a_e_yr.cpp,_ZL14e_yr_path_moveP10e_yr_class,verified
 023EBBC4,src/d/actor/d_a_e_yr.cpp,_ZL14e_yr_auto_moveP10e_yr_class,verified
-023EBF64,src/d/actor/d_a_e_yr.cpp,_ZL15e_yr_atack_moveP10e_yr_class,written
+023EBF64,src/d/actor/d_a_e_yr.cpp,_ZL15e_yr_atack_moveP10e_yr_class,verified
 023ECED4,src/d/actor/d_a_e_yr.cpp,_ZL15e_yr_horse_moveP10e_yr_class,verified
 023ED784,src/d/actor/d_a_e_yr.cpp,_ZL14e_yr_wait_moveP10e_yr_class,verified
 023EE0DC,src/d/actor/d_a_e_yr.cpp,_ZL17e_yr_su_wait_moveP10e_yr_class,verified
@@ -6453,7 +6461,7 @@ address,file,name,state
 023F8BD8,src/d/actor/d_a_e_zm.cpp,_ZN8daE_ZM_c13mCutTypeCheckEv,verified
 023F8C60,src/d/actor/d_a_e_zm.cpp,_ZN8daE_ZM_c12damage_checkEv,verified
 023F910C,src/d/actor/d_a_e_zm.cpp,_ZN8daE_ZM_c18executeSearchPointEv,verified
-023F9170,src/d/actor/d_a_e_zm.cpp,_ZN8daE_ZM_c11executeWaitEv,written
+023F9170,src/d/actor/d_a_e_zm.cpp,_ZN8daE_ZM_c11executeWaitEv,verified
 023F9708,src/d/actor/d_a_e_zm.cpp,_ZN8daE_ZM_c11executeMoveEv,verified
 023F9804,src/d/actor/d_a_e_zm.cpp,_ZN8daE_ZM_c13executeAttackEv,verified
 023F9BF8,src/d/actor/d_a_e_zm.cpp,_ZN8daE_ZM_c13executeDamageEv,verified
@@ -6773,7 +6781,7 @@ address,file,name,state
 024210D4,src/d/actor/d_a_kago.cpp,_ZN8daKago_c11checkHeightEv,verified
 024210F8,src/d/actor/d_a_kago.cpp,_ZN8daKago_c15setPlayerRideOnEv,verified
 02421114,src/d/actor/d_a_kago.cpp,_ZN8daKago_c10getBckNameEi,verified
-02421184,src/d/actor/d_a_kago.cpp,_ZN8daKago_c8checkBckEi,written
+02421184,src/d/actor/d_a_kago.cpp,_ZN8daKago_c8checkBckEi,verified
 024211DC,src/d/actor/d_a_kago.cpp,_ZN8daKago_c6setBckEihff,verified
 0242128C,src/d/actor/d_a_kago.cpp,_ZN8daKago_c11setFlyAnimeEv,verified
 02421338,src/d/actor/d_a_kago.cpp,_ZN8daKago_c9getValueYEf,verified
@@ -6925,6 +6933,7 @@ address,file,name,state
 02439DD0,src/d/actor/d_a_kytag12.cpp,_ZL17daKytag12_ExecuteP13kytag12_class,named
 02439EF0,src/d/actor/d_a_kytag12.cpp,_ZL16daKytag12_CreateP10fopAc_ac_c,verified
 0243A028,src/d/actor/d_a_kytag13.cpp,_ZL11vectle_calcP10DOUBLE_POSP4cXyz,verified
+0243A0D0,src/d/actor/d_a_kytag13.cpp,_ZL26daKytag13_Execute_standardP13kytag13_class.part,verified
 0243A1AC,src/d/actor/d_a_kytag13.cpp,_ZL26daKytag13_Execute_standardP13kytag13_class,written
 0243B0CC,src/d/actor/d_a_kytag13.cpp,_ZL17daKytag13_ExecuteP13kytag13_class,verified
 0243B11C,src/d/actor/d_a_kytag13.cpp,_ZL16daKytag13_CreateP10fopAc_ac_c,written
@@ -7086,7 +7095,7 @@ address,file,name,state
 0245C55C,src/d/actor/d_a_mg_rod.cpp,_ZL15line_control1_uP13dmg_rod_class,written
 0245CE80,src/d/actor/d_a_mg_rod.cpp,_ZL15line_control2_uP13dmg_rod_class,written
 0245D2E4,src/d/actor/d_a_mg_rod.cpp,_ZL9line_mainP13dmg_rod_class,verified
-0245D3B4,src/d/actor/d_a_mg_rod.cpp,_ZL11depth_checkP13dmg_rod_classP4cXyz,written
+0245D3B4,src/d/actor/d_a_mg_rod.cpp,_ZL11depth_checkP13dmg_rod_classP4cXyz,verified
 0245D460,src/d/actor/d_a_mg_rod.cpp,_ZL10sibuki_setP13dmg_rod_classfP4cXyzi,verified
 0245D664,src/d/actor/d_a_mg_rod.cpp,_ZL10s_boat_subPvS_,verified
 0245D6E0,src/d/actor/d_a_mg_rod.cpp,_ZL11lure_onboatP13dmg_rod_class,verified
@@ -7114,7 +7123,7 @@ address,file,name,state
 02464090,src/d/actor/d_a_mg_rod.cpp,_ZL9lure_dispP13dmg_rod_class,verified
 024647D0,src/d/actor/d_a_mg_rod.cpp,_ZL9lure_mainP13dmg_rod_class,written
 02465364,src/d/actor/d_a_mg_rod.cpp,_ZL8uki_calcP13dmg_rod_class,verified
-02465AA8,src/d/actor/d_a_mg_rod.cpp,_ZL9uki_readyP13dmg_rod_class,written
+02465AA8,src/d/actor/d_a_mg_rod.cpp,_ZL9uki_readyP13dmg_rod_class,verified
 02465F80,src/d/actor/d_a_mg_rod.cpp,_ZL16uki_rod_bg_checkP13dmg_rod_class,verified
 02466094,src/d/actor/d_a_mg_rod.cpp,_ZL15uki_pl_arm_calcP13dmg_rod_class,verified
 024663A4,src/d/actor/d_a_mg_rod.cpp,_ZL11uki_standbyP13dmg_rod_class,written
@@ -7340,7 +7349,7 @@ address,file,name,state
 0248A9E0,src/d/actor/d_a_ni.cpp,_ZL7s_t_subPvS_,verified
 0248AA48,src/d/actor/d_a_ni.cpp,_ZL11search_testP8ni_class,written
 0248ABB0,src/d/actor/d_a_ni.cpp,_ZL14ni_carry_checkP8ni_class,verified
-0248ABFC,src/d/actor/d_a_ni.cpp,_ZL15move_gake_checkP8ni_classf,written
+0248ABFC,src/d/actor/d_a_ni.cpp,_ZL15move_gake_checkP8ni_classf,verified
 0248ACD4,src/d/actor/d_a_ni.cpp,_ZL9ni_normalP8ni_class,verified
 0248B310,src/d/actor/d_a_ni.cpp,_ZL7ni_awayP8ni_class,verified
 0248B700,src/d/actor/d_a_ni.cpp,_ZL7ni_swimP8ni_class,verified
@@ -8044,7 +8053,7 @@ address,file,name,state
 024CA1F0,src/d/actor/d_a_npc_cd2.cpp,_ZL5s_subPvS_,verified
 024CA2A4,src/d/actor/d_a_npc_cd2.cpp,_ZN10daNpcCd2_c14getNpcMdlDataPEi,verified
 024CA2DC,src/d/actor/d_a_npc_cd2.cpp,_ZN10daNpcCd2_c10getTexAnmPEi,verified
-024CA328,src/d/actor/d_a_npc_cd2.cpp,_ZN10daNpcCd2_c9NpcCreateEi,named
+024CA328,src/d/actor/d_a_npc_cd2.cpp,_ZN10daNpcCd2_c9NpcCreateEi,verified
 024CA5DC,src/d/actor/d_a_npc_cd2.cpp,_ZN10daNpcCd2_c14getObjMdlDataPEi,verified
 024CA644,src/d/actor/d_a_npc_cd2.cpp,_ZN10daNpcCd2_c9ObjCreateEi,verified
 024CA67C,src/d/actor/d_a_npc_cd2.cpp,_ZN10daNpcCd2_c4isM_Ev,verified
@@ -8090,7 +8099,7 @@ address,file,name,state
 024CEDF0,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_cD2Ev,verified
 024CEE80,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c8initWaitEv,verified
 024CEEF0,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c13checkScheduleEv,verified
-024CF030,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c11executeWaitEv,written
+024CF030,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c11executeWaitEv,verified
 024CF214,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c8initPathEv,verified
 024CF300,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c9pathMoveFEv,verified
 024CF674,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c11executePathEv,verified
@@ -8100,12 +8109,12 @@ address,file,name,state
 024D0258,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c11executeTalkEv,verified
 024D090C,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c10initEscapeEv,verified
 024D0A50,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c13executeEscapeEv,verified
-024D0D0C,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c8initFearEv,written
+024D0D0C,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c8initFearEv,verified
 024D0F10,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c11executeFearEv,verified
 024D1024,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c9initFear2Ev,verified
 024D10C0,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c12executeFear2Ev,verified
 024D1138,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c9initFightEv,verified
-024D121C,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c12executeFightEv,written
+024D121C,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c12executeFightEv,verified
 024D13B8,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c10initReliefEv,verified
 024D1438,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c13executeReliefEv,verified
 024D163C,src/d/actor/d_a_npc_cdn3.cpp,_ZN11daNpcCdn3_c5playmEPv,verified
@@ -8294,6 +8303,7 @@ address,file,name,state
 024E1310,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c6createEv.part,verified
 024E13FC,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c7getTypeEv,verified
 024E140C,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c17ctrlJointCallBackEP8J3DJointi,verified
+024E1460,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c10CreateHeapEv,written
 024E178C,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c8isDeleteEv,verified
 024E17B0,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c6createEv.part,verified
 024E1830,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c5resetEv,verified
@@ -8328,6 +8338,11 @@ address,file,name,state
 024E3B34,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c4talkEPv,verified
 024E3CF8,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c4shopEPv,verified
 024E4158,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c6createEv.part,verified
+024E41AC,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c10CreateHeapEv.part,verified
+024E41F4,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c10CreateHeapEv.part,verified
+024E423C,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c10CreateHeapEv.part,verified
+024E4290,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c10CreateHeapEv.part,verified
+024E42D8,src/d/actor/d_a_npc_clerkb.cpp,_ZN14daNpc_clerkB_c10CreateHeapEv.part,verified
 024E4320,src/d/actor/d_a_npc_clerkb.cpp,_ZN12dBgS_ObjAcchD2Ev,verified
 024E4458,src/d/actor/d_a_npc_clerkb.cpp,_ZN8daNpcT_c6decTmrEv,verified
 024E4480,src/d/actor/d_a_npc_clerkb.cpp,_ZN8daNpcT_c16getFaceMotionAnmE26daNpcT_faceMotionAnmData_c,verified
@@ -8434,7 +8449,7 @@ address,file,name,state
 024EF468,src/d/actor/d_a_npc_coach.cpp,_ZN12daNpcCoach_c6createEv.part,verified
 024EF53C,src/d/actor/d_a_npc_coach.cpp,_ZN12daNpcCoach_c6createEv.part,verified
 024EF644,src/d/actor/d_a_npc_df.cpp,_ZL13daNpc_Df_DrawP12npc_df_class,verified
-024EF6D0,src/d/actor/d_a_npc_df.cpp,_ZL6df_flyP12npc_df_classP4df_s,written
+024EF6D0,src/d/actor/d_a_npc_df.cpp,_ZL6df_flyP12npc_df_classP4df_s,verified
 024EFDE4,src/d/actor/d_a_npc_df.cpp,_ZL6df_rodP12npc_df_classP4df_s,verified
 024F05AC,src/d/actor/d_a_npc_df.cpp,_ZL10df_controlP12npc_df_class,written
 024F0894,src/d/actor/d_a_npc_df.cpp,_ZL9s_rod_subPvS_,verified
@@ -8538,7 +8553,7 @@ address,file,name,state
 024F79F0,src/d/actor/d_a_npc_du.cpp,_ZL12nodeCallBackP8J3DJointi,verified
 024F7B4C,src/d/actor/d_a_npc_du.cpp,_ZL13daNpc_Du_DrawP12npc_du_class,verified
 024F7C5C,src/d/actor/d_a_npc_du.cpp,_ZL13npc_du_normalP12npc_du_class,verified
-024F801C,src/d/actor/d_a_npc_du.cpp,_ZL11npc_du_awayP12npc_du_class,written
+024F801C,src/d/actor/d_a_npc_du.cpp,_ZL11npc_du_awayP12npc_du_class,verified
 024F81EC,src/d/actor/d_a_npc_du.cpp,_ZL11npc_du_swimP12npc_du_class,verified
 024F85B4,src/d/actor/d_a_npc_du.cpp,_ZL14npc_du_messageP12npc_du_class,verified
 024F8790,src/d/actor/d_a_npc_du.cpp,_ZL6actionP12npc_du_class,verified
@@ -8784,7 +8799,7 @@ address,file,name,state
 0250A260,src/d/actor/d_a_npc_gra.cpp,_ZN11daNpc_grA_c4mainEv,written
 0250A4FC,src/d/actor/d_a_npc_gra.cpp,_ZN11daNpc_grA_c14setOtherObjMtxEv,verified
 0250A694,src/d/actor/d_a_npc_gra.cpp,_ZN11daNpc_grA_c6lookatEv,written
-0250ABC8,src/d/actor/d_a_npc_gra.cpp,_ZN11daNpc_grA_c10setAttnPosEv,named
+0250ABC8,src/d/actor/d_a_npc_gra.cpp,_ZN11daNpc_grA_c10setAttnPosEv,verified
 0250B334,src/d/actor/d_a_npc_gra.cpp,_ZN11daNpc_grA_c16setExpressionAnmEib,verified
 0250B73C,src/d/actor/d_a_npc_gra.cpp,_ZN11daNpc_grA_c16setExpressionBtpEi,verified
 0250B8B4,src/d/actor/d_a_npc_gra.cpp,_ZN11daNpc_grA_c13setExpressionEif,verified
@@ -8850,7 +8865,7 @@ address,file,name,state
 025136A8,src/d/actor/d_a_npc_grc.cpp,_ZN11daNpc_grC_c4mainEv,verified
 025137CC,src/d/actor/d_a_npc_grc.cpp,_ZN11daNpc_grC_c6lookatEv,written
 02513AC4,src/d/actor/d_a_npc_grc.cpp,_ZN11daNpc_grC_c8setPrtclEv,verified
-02513B44,src/d/actor/d_a_npc_grc.cpp,_ZN11daNpc_grC_c10setAttnPosEv,named
+02513B44,src/d/actor/d_a_npc_grc.cpp,_ZN11daNpc_grC_c10setAttnPosEv,written
 02514154,src/d/actor/d_a_npc_grc.cpp,_ZN11daNpc_grC_c16setExpressionAnmEib,verified
 025143C0,src/d/actor/d_a_npc_grc.cpp,_ZN11daNpc_grC_c16setExpressionBtpEi,verified
 025144F4,src/d/actor/d_a_npc_grc.cpp,_ZN11daNpc_grC_c13setExpressionEif,verified
@@ -9457,6 +9472,7 @@ address,file,name,state
 02551470,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c6CreateEv.part,written
 02551554,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c9ctrlJointEP8J3DJointP8J3DModel,verified
 025516F0,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c17ctrlJointCallBackEP8J3DJointi,verified
+02551738,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c10CreateHeapEv,verified
 02551A8C,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c6CreateEv.part,verified
 02551B0C,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c7setPathEi,verified
 02551BBC,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c9setActionEMS_FiPvE,verified
@@ -9494,6 +9510,11 @@ address,file,name,state
 02554C74,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c4talkEPv,written
 02555068,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c4demoEPv,verified
 02555304,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c6CreateEv.part,verified
+02555358,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c10CreateHeapEv.part,verified
+025553A0,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c10CreateHeapEv.part,verified
+025553E8,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c10CreateHeapEv.part,verified
+0255543C,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c10CreateHeapEv.part,verified
+02555484,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c10CreateHeapEv.part,verified
 025554CC,src/d/actor/d_a_npc_ins.cpp,_ZN12dBgS_ObjAcchD2Ev,verified
 025555E4,src/d/actor/d_a_npc_ins.cpp,_ZN10daNpcIns_c13setExpressionEif,verified
 02555664,src/d/actor/d_a_npc_jagar.cpp,_ZN8daNpcT_cC2EPK26daNpcT_faceMotionAnmData_cPK22daNpcT_motionAnmData_cPKN22daNpcT_MotionSeqMngr_c18sequenceStepData_cEiS9_iPK16daNpcT_evtData_cPPc.part,verified
@@ -10299,6 +10320,7 @@ address,file,name,state
 025ADCE0,src/d/actor/d_a_npc_lf.cpp,_ZL6actionP10fopAc_ac_cP4lf_s,verified
 025ADF84,src/d/actor/d_a_npc_lf.cpp,_ZL16daNPC_LF_ExecuteP12npc_lf_class,written
 025AE080,src/d/actor/d_a_npc_lf.cpp,_ZL15daNPC_LF_DeleteP12npc_lf_class,verified
+025AE0D4,src/d/actor/d_a_npc_lf.cpp,_ZL11useHeapInitP10fopAc_ac_c,written
 025AE234,src/d/actor/d_a_npc_lf.cpp,_ZL15daNPC_LF_CreateP10fopAc_ac_c,verified
 025AE6A0,src/d/actor/d_a_npc_lud.cpp,_ZN8daNpcT_cC2EPK26daNpcT_faceMotionAnmData_cPK22daNpcT_motionAnmData_cPKN22daNpcT_MotionSeqMngr_c18sequenceStepData_cEiS9_iPK16daNpcT_evtData_cPPc.part,verified
 025AE6DC,src/d/actor/d_a_npc_lud.cpp,_ZN8daNpcT_cC2EPK26daNpcT_faceMotionAnmData_cPK22daNpcT_motionAnmData_cPKN22daNpcT_MotionSeqMngr_c18sequenceStepData_cEiS9_iPK16daNpcT_evtData_cPPc.part,verified
@@ -10645,7 +10667,7 @@ address,file,name,state
 025CFFFC,src/d/actor/d_a_npc_ne.cpp,_ZL14npc_ne_sanbasiP12npc_ne_class,verified
 025D010C,src/d/actor/d_a_npc_ne.cpp,_ZL11npc_ne_birdP12npc_ne_class,verified
 025D06EC,src/d/actor/d_a_npc_ne.cpp,_ZL11npc_ne_ballP12npc_ne_class,verified
-025D0E18,src/d/actor/d_a_npc_ne.cpp,_ZL15npc_ne_pathwalkP12npc_ne_class,written
+025D0E18,src/d/actor/d_a_npc_ne.cpp,_ZL15npc_ne_pathwalkP12npc_ne_class,verified
 025D1364,src/d/actor/d_a_npc_ne.cpp,_ZL11npc_ne_jumpP12npc_ne_class,verified
 025D1614,src/d/actor/d_a_npc_ne.cpp,_ZL13npc_ne_s_jumpP12npc_ne_class,verified
 025D1858,src/d/actor/d_a_npc_ne.cpp,_ZL11npc_ne_roofP12npc_ne_class,verified
@@ -10659,7 +10681,7 @@ address,file,name,state
 025D3C44,src/d/actor/d_a_npc_ne.cpp,_ZL12npc_ne_climbP12npc_ne_class,verified
 025D417C,src/d/actor/d_a_npc_ne.cpp,_ZL11npc_ne_dropP12npc_ne_class,verified
 025D42A0,src/d/actor/d_a_npc_ne.cpp,_ZL13npc_ne_s_dropP12npc_ne_class,verified
-025D4530,src/d/actor/d_a_npc_ne.cpp,_ZL12npc_ne_carryP12npc_ne_class,written
+025D4530,src/d/actor/d_a_npc_ne.cpp,_ZL12npc_ne_carryP12npc_ne_class,verified
 025D4914,src/d/actor/d_a_npc_ne.cpp,_ZL11npc_ne_dishP12npc_ne_class,verified
 025D49B4,src/d/actor/d_a_npc_ne.cpp,_ZL14npc_ne_messageP12npc_ne_class,verified
 025D4A8C,src/d/actor/d_a_npc_ne.cpp,_ZL6actionP12npc_ne_class,written
@@ -10924,7 +10946,7 @@ address,file,name,state
 025E5BA0,src/d/actor/d_a_npc_passer.cpp,_ZN13daNpcPasser_c8initFearEv,verified
 025E5C34,src/d/actor/d_a_npc_passer.cpp,_ZN13daNpcPasser_c11executeFearEv,verified
 025E5CAC,src/d/actor/d_a_npc_passer.cpp,_ZN13daNpcPasser_c9initFightEv,verified
-025E5D84,src/d/actor/d_a_npc_passer.cpp,_ZN13daNpcPasser_c12executeFightEv,written
+025E5D84,src/d/actor/d_a_npc_passer.cpp,_ZN13daNpcPasser_c12executeFightEv,verified
 025E5F34,src/d/actor/d_a_npc_passer.cpp,_ZN13daNpcPasser_c10initReliefEv,verified
 025E5FB4,src/d/actor/d_a_npc_passer.cpp,_ZN13daNpcPasser_c13executeReliefEv,verified
 025E6094,src/d/actor/d_a_npc_passer.cpp,_ZN13daNpcPasser_c5waitaEPv,verified
@@ -11882,7 +11904,7 @@ address,file,name,state
 02634B54,src/d/actor/d_a_npc_theB.cpp,_ZN11daNpcTheB_c16setExpressionBtpEi,verified
 02634C3C,src/d/actor/d_a_npc_theB.cpp,_ZN11daNpcTheB_c12setMotionAnmEif,verified
 02634E4C,src/d/actor/d_a_npc_theB.cpp,_ZN11daNpcTheB_c11drawDbgInfoEv,verified
-02634E54,src/d/actor/d_a_npc_theB.cpp,_ZN11daNpcTheB_c16setWaitAnimationEv,written
+02634E54,src/d/actor/d_a_npc_theB.cpp,_ZN11daNpcTheB_c16setWaitAnimationEv,verified
 0263536C,src/d/actor/d_a_npc_theB.cpp,_ZN11daNpcTheB_c4waitEPv,verified
 02635564,src/d/actor/d_a_npc_theB.cpp,_ZN11daNpcTheB_c4talkEPv,verified
 02635750,src/d/actor/d_a_npc_theB.cpp,_ZN11daNpcTheB_c25EvCut_PersonalCombatIntroEi,verified
@@ -11922,7 +11944,7 @@ address,file,name,state
 0263A754,src/d/actor/d_a_npc_tk.cpp,_ZN10daNPC_TK_c13endHawkCameraEv,verified
 0263A7F8,src/d/actor/d_a_npc_tk.cpp,_ZN10daNPC_TK_c11executeAwayEv,verified
 0263AC60,src/d/actor/d_a_npc_tk.cpp,_ZN10daNPC_TK_c14getTakeOffPosYEv,verified
-0263ACAC,src/d/actor/d_a_npc_tk.cpp,_ZN10daNPC_TK_c11executeBackEv,written
+0263ACAC,src/d/actor/d_a_npc_tk.cpp,_ZN10daNPC_TK_c11executeBackEv,verified
 0263BB20,src/d/actor/d_a_npc_tk.cpp,_ZN10daNPC_TK_c15checkAttackDemoEv,verified
 0263BBFC,src/d/actor/d_a_npc_tk.cpp,_ZN10daNPC_TK_c16executeStayHanjoEv,verified
 0263BEAC,src/d/actor/d_a_npc_tk.cpp,_ZN10daNPC_TK_c17executeAttackLinkEv,verified
@@ -12346,6 +12368,7 @@ address,file,name,state
 02671180,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c7getTypeEv,verified
 026711A8,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c13getFlowNodeNoEv,verified
 02671208,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c17ctrlJointCallBackEP8J3DJointi,verified
+0267125C,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c10CreateHeapEv,verified
 0267152C,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c8isDeleteEv,verified
 026715A8,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c6createEv.part,verified
 02671628,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c9setActionEMS_FiPvE,verified
@@ -12373,6 +12396,11 @@ address,file,name,state
 02672FC4,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c16_cutStopper_InitERKi,verified
 02672FFC,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c16_cutStopper_MainERKi,verified
 02673128,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c10cutStopperEi,verified
+02673250,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c10CreateHeapEv.part,verified
+02673298,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c10CreateHeapEv.part,verified
+026732E0,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c10CreateHeapEv.part,verified
+02673334,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c10CreateHeapEv.part,verified
+0267337C,src/d/actor/d_a_npc_yamid.cpp,_ZN13daNpc_yamiD_c10CreateHeapEv.part,verified
 026733C4,src/d/actor/d_a_npc_yamid.cpp,_ZN12dBgS_ObjAcchD2Ev,verified
 02673508,src/d/actor/d_a_npc_yamid.cpp,_ZN8daNpcT_c6decTmrEv,verified
 02673534,src/d/actor/d_a_npc_yamid.cpp,_ZN8daNpcT_c16getFaceMotionAnmE26daNpcT_faceMotionAnmData_c,verified
@@ -12430,6 +12458,7 @@ address,file,name,state
 026764B4,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c7getTypeEv,verified
 026764DC,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c13getFlowNodeNoEv,verified
 0267653C,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c17ctrlJointCallBackEP8J3DJointi,verified
+02676590,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c10CreateHeapEv,verified
 02676860,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c8isDeleteEv,verified
 026768DC,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c6createEv.part,verified
 0267695C,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c9setActionEMS_FiPvE,verified
@@ -12462,6 +12491,11 @@ address,file,name,state
 02678594,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c16_cutStopper_InitERKi,verified
 026785C8,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c16_cutStopper_MainERKi,verified
 026785E0,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c10cutStopperEi,verified
+02678708,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c10CreateHeapEv.part,verified
+02678750,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c10CreateHeapEv.part,verified
+02678798,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c10CreateHeapEv.part,verified
+026787EC,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c10CreateHeapEv.part,verified
+02678834,src/d/actor/d_a_npc_yamit.cpp,_ZN13daNpc_yamiT_c10CreateHeapEv.part,verified
 0267887C,src/d/actor/d_a_npc_yamit.cpp,_ZN12dBgS_ObjAcchD2Ev,verified
 026789C0,src/d/actor/d_a_npc_yamit.cpp,_ZN8daNpcT_c6decTmrEv,verified
 026789EC,src/d/actor/d_a_npc_yamit.cpp,_ZN8daNpcT_c16getFaceMotionAnmE26daNpcT_faceMotionAnmData_c,verified
@@ -12519,6 +12553,7 @@ address,file,name,state
 0267D72C,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_c8isDeleteEv,verified
 0267D790,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_c17ctrlJointCallBackEP8J3DJointi,verified
 0267D7E4,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_c10setLeafAnmEif,verified
+0267D8A8,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_c10CreateHeapEv,written
 0267DE48,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_c5resetEv,verified
 0267E160,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_c6createEv.part,verified
 0267E1E4,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_c6createEv,verified
@@ -12576,6 +12611,11 @@ address,file,name,state
 02685DC8,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_c4talkEPv,verified
 02686098,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_cC2EPK26daNpcT_faceMotionAnmData_cPK22daNpcT_motionAnmData_cPKN22daNpcT_MotionSeqMngr_c18sequenceStepData_cEiS9_iPK16daNpcT_evtData_cPPc.part,verified
 0268616C,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_cC2EPK26daNpcT_faceMotionAnmData_cPK22daNpcT_motionAnmData_cPKN22daNpcT_MotionSeqMngr_c18sequenceStepData_cEiS9_iPK16daNpcT_evtData_cPPc.part,verified
+026861C0,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_c10CreateHeapEv.part,verified
+02686208,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_c10CreateHeapEv.part,verified
+02686250,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_c10CreateHeapEv.part,verified
+026862A4,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_c10CreateHeapEv.part,verified
+026862EC,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_c10CreateHeapEv.part,verified
 02686334,src/d/actor/d_a_npc_ykm.cpp,_ZN12dBgS_ObjAcchD2Ev,verified
 02686404,src/d/actor/d_a_npc_ykm.cpp,_ZN11daNpc_ykM_cD2Ev.part,verified
 026864F4,src/d/actor/d_a_npc_ykm.cpp,_ZN8daNpcT_c6decTmrEv,verified
@@ -12654,6 +12694,7 @@ address,file,name,state
 0268EF28,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c7getTypeEv,verified
 0268EF38,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c8isDeleteEv,verified
 0268EF40,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c17ctrlJointCallBackEP8J3DJointi,verified
+0268EF94,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c10CreateHeapEv,verified
 0268F254,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c5resetEv,verified
 0268F2D0,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c6createEv.part,verified
 0268F354,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c6createEv,verified
@@ -12681,6 +12722,11 @@ address,file,name,state
 026908F4,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c9drawGhostEv,verified
 02690964,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c4waitEPv,verified
 02690B90,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c4talkEPv,verified
+02690DBC,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c10CreateHeapEv.part,verified
+02690E04,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c10CreateHeapEv.part,verified
+02690E4C,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c10CreateHeapEv.part,verified
+02690EA0,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c10CreateHeapEv.part,verified
+02690EE8,src/d/actor/d_a_npc_zanb.cpp,_ZN12daNpc_zanB_c10CreateHeapEv.part,verified
 02690F30,src/d/actor/d_a_npc_zanb.cpp,_ZN12dBgS_ObjAcchD2Ev,verified
 02691060,src/d/actor/d_a_npc_zanb.cpp,_ZN8daNpcT_c6decTmrEv,verified
 0269108C,src/d/actor/d_a_npc_zanb.cpp,_ZN8daNpcT_c16getFaceMotionAnmE26daNpcT_faceMotionAnmData_c,verified
@@ -12922,7 +12968,7 @@ address,file,name,state
 026A66C4,src/d/actor/d_a_npc_zra.cpp,_ZN11daNpc_zrA_c16swimRiverDescendEPv,written
 026A72DC,src/d/actor/d_a_npc_zra.cpp,_ZN11daNpc_zrA_c17swimRiverDescend2EPv,verified
 026A7738,src/d/actor/d_a_npc_zra.cpp,_ZN11daNpc_zrA_c16diveRiverDescendEPv,verified
-026A7BD0,src/d/actor/d_a_npc_zra.cpp,_ZN11daNpc_zrA_c20swimGoalRiverDescendEPv,written
+026A7BD0,src/d/actor/d_a_npc_zra.cpp,_ZN11daNpc_zrA_c20swimGoalRiverDescendEPv,verified
 026A807C,src/d/actor/d_a_npc_zra.cpp,_ZN11daNpc_zrA_c13calcCanoeMoveEi,verified
 026A832C,src/d/actor/d_a_npc_zra.cpp,_ZN11daNpc_zrA_c18returnRiverDescendEPv,verified
 026A8750,src/d/actor/d_a_npc_zra.cpp,_ZN11daNpc_zrA_c19ECut_beforeBlastzrREi,verified
@@ -12947,6 +12993,7 @@ address,file,name,state
 026ACF90,src/d/actor/d_a_npc_zrc.cpp,_ZN11daNpc_zrC_c8isDeleteEv,verified
 026AD024,src/d/actor/d_a_npc_zrc.cpp,_ZN11daNpc_zrC_c9ctrlJointEP8J3DJointP8J3DModel,verified
 026AD214,src/d/actor/d_a_npc_zrc.cpp,_ZN11daNpc_zrC_c17ctrlJointCallBackEP8J3DJointi,verified
+026AD25C,src/d/actor/d_a_npc_zrc.cpp,_ZN11daNpc_zrC_c10CreateHeapEv,verified
 026AD65C,src/d/actor/d_a_npc_zrc.cpp,_ZN11daNpc_zrC_c6createEv.part,verified
 026AD6DC,src/d/actor/d_a_npc_zrc.cpp,_ZN11daNpc_zrC_c11setLookModeEi,verified
 026AD6F8,src/d/actor/d_a_npc_zrc.cpp,_ZN11daNpc_zrC_c5resetEv,verified
@@ -12982,6 +13029,11 @@ address,file,name,state
 026B12A8,src/d/actor/d_a_npc_zrc.cpp,_ZN11daNpc_zrC_c4testEPv,verified
 026B138C,src/d/actor/d_a_npc_zrc.cpp,_ZN11daNpc_zrC_c15ECut_earringGetEi,verified
 026B17D0,src/d/actor/d_a_npc_zrc.cpp,_ZN8daNpcF_cC2Ev.part,verified
+026B1824,src/d/actor/d_a_npc_zrc.cpp,_ZN11daNpc_zrC_c10CreateHeapEv.part,verified
+026B186C,src/d/actor/d_a_npc_zrc.cpp,_ZN11daNpc_zrC_c10CreateHeapEv.part,verified
+026B18B4,src/d/actor/d_a_npc_zrc.cpp,_ZN11daNpc_zrC_c10CreateHeapEv.part,verified
+026B1908,src/d/actor/d_a_npc_zrc.cpp,_ZN11daNpc_zrC_c10CreateHeapEv.part,verified
+026B1950,src/d/actor/d_a_npc_zrc.cpp,_ZN11daNpc_zrC_c10CreateHeapEv.part,verified
 026B1998,src/d/actor/d_a_npc_zrc.cpp,_ZN12dBgS_ObjAcchD2Ev,verified
 026B1AEC,src/d/actor/d_a_npc_zrz.cpp,_ZL5s_subPvS_,verified
 026B1B34,src/d/actor/d_a_npc_zrz.cpp,_ZL10s_subClothPvS_,verified
@@ -13252,7 +13304,7 @@ address,file,name,state
 026C9FB8,src/d/actor/d_a_obj_bhashi.cpp,_ZN7Hahen_c8Roll_SetEP4cXyzfs,verified
 026CA120,src/d/actor/d_a_obj_bhashi.cpp,_ZN7Hahen_c11HahenMotionEv,verified
 026CA40C,src/d/actor/d_a_obj_bhashi.cpp,_ZN13daObjBHASHI_c10CreateHeapEv,written
-026CA5F8,src/d/actor/d_a_obj_bhashi.cpp,_ZN13daObjBHASHI_c9Set_SpeedEssff,written
+026CA5F8,src/d/actor/d_a_obj_bhashi.cpp,_ZN13daObjBHASHI_c9Set_SpeedEssff,verified
 026CADB0,src/d/actor/d_a_obj_bhashi.cpp,_ZN13daObjBHASHI_c9Set_HahenEv,verified
 026CAE64,src/d/actor/d_a_obj_bhashi.cpp,_ZN13daObjBHASHI_c10Obj_DamageEv,verified
 026CB160,src/d/actor/d_a_obj_bhashi.cpp,_ZN13daObjBHASHI_c7RollingEP4cXyzff,verified
@@ -13298,7 +13350,7 @@ address,file,name,state
 026CD850,src/d/actor/d_a_obj_bky_rock.cpp,_ZN11daBkyRock_c7executeEv,verified
 026CDAE0,src/d/actor/d_a_obj_bky_rock.cpp,_ZN11daBkyRock_cD2Ev,verified
 026CDB7C,src/d/actor/d_a_obj_bky_rock.cpp,_ZN11daBkyRock_c15chkHitBombArrowEv,verified
-026CDC68,src/d/actor/d_a_obj_bky_rock.cpp,_ZN11daBkyRock_c13pieceMoveInitEv,written
+026CDC68,src/d/actor/d_a_obj_bky_rock.cpp,_ZN11daBkyRock_c13pieceMoveInitEv,verified
 026CE054,src/d/actor/d_a_obj_bky_rock.cpp,_ZN11daBkyRock_c20initChangeModeBeforeEv,verified
 026CE0DC,src/d/actor/d_a_obj_bky_rock.cpp,_ZN11daBkyRock_c11callBombEmtEiPKt,verified
 026CE464,src/d/actor/d_a_obj_bky_rock.cpp,_ZN11daBkyRock_c19initChangeModeAfterEv,verified
@@ -13745,7 +13797,7 @@ address,file,name,state
 026F84E0,src/d/actor/d_a_obj_crvhahen.cpp,_ZN15daObjCRVHAHEN_c6createEv,named
 026F8648,src/d/actor/d_a_obj_crvhahen.cpp,_ZL20daObjCRVHAHEN_DeleteP15daObjCRVHAHEN_c,verified
 026F86D8,src/d/actor/d_a_obj_crvhahen.cpp,_ZN15daObjCRVHAHEN_c4DrawEv,verified
-026F8904,src/d/actor/d_a_obj_crvhahen.cpp,_ZN15daObjCRVHAHEN_c8HahenSetE4cXyzS0_S0_S0_f,written
+026F8904,src/d/actor/d_a_obj_crvhahen.cpp,_ZN15daObjCRVHAHEN_c8HahenSetE4cXyzS0_S0_S0_f,verified
 026F8C20,src/d/actor/d_a_obj_crvlh_down.cpp,_ZN15daObjCRVLH_DW_c14initCcCylinderEv,verified
 026F8C90,src/d/actor/d_a_obj_crvlh_down.cpp,_ZN15daObjCRVLH_DW_c6createEv,verified
 026F8FF4,src/d/actor/d_a_obj_crvlh_down.cpp,_ZL20daObjCRVLH_DW_DeleteP15daObjCRVLH_DW_c,verified
@@ -14556,7 +14608,7 @@ address,file,name,state
 0273E580,src/d/actor/d_a_obj_hhashi.cpp,_ZN13daObjHHASHI_c6createEv,verified
 0273E7EC,src/d/actor/d_a_obj_hhashi.cpp,_ZL18daObjHHASHI_DeleteP13daObjHHASHI_c,verified
 0273E828,src/d/actor/d_a_obj_hhashi.cpp,_ZN13daObjHHASHI_c10CreateHeapEv,written
-0273EA14,src/d/actor/d_a_obj_hhashi.cpp,_ZN13daObjHHASHI_c9Set_SpeedEssffff,written
+0273EA14,src/d/actor/d_a_obj_hhashi.cpp,_ZN13daObjHHASHI_c9Set_SpeedEssffff,verified
 0273EFC4,src/d/actor/d_a_obj_hhashi.cpp,_ZN13daObjHHASHI_c9Set_HahenEP4cXyz,verified
 0273F22C,src/d/actor/d_a_obj_hhashi.cpp,_ZN13daObjHHASHI_c10Obj_DamageEv,written
 0273F408,src/d/actor/d_a_obj_hhashi.cpp,_ZN13daObjHHASHI_c10Wall_CheckEs,verified
@@ -14992,7 +15044,7 @@ address,file,name,state
 0276AB5C,src/d/actor/d_a_obj_kbacket.cpp,_ZN12dBgS_ObjAcchD2Ev,verified
 0276AC80,src/d/actor/d_a_obj_kbox.cpp,_ZL14ride_call_backP4dBgWP10fopAc_ac_cS2_,verified
 0276ADA8,src/d/actor/d_a_obj_kbox.cpp,_ZL9break_effP14obj_kbox_class,verified
-0276AF70,src/d/actor/d_a_obj_kbox.cpp,_ZL15daObj_Kbox_DrawP14obj_kbox_class,written
+0276AF70,src/d/actor/d_a_obj_kbox.cpp,_ZL15daObj_Kbox_DrawP14obj_kbox_class,verified
 0276B09C,src/d/actor/d_a_obj_kbox.cpp,_ZL11kbox_groundP14obj_kbox_class,verified
 0276B130,src/d/actor/d_a_obj_kbox.cpp,_ZL10kbox_carryP14obj_kbox_class,verified
 0276B2A4,src/d/actor/d_a_obj_kbox.cpp,_ZL11water_checkP14obj_kbox_class,verified
@@ -16319,7 +16371,7 @@ address,file,name,state
 027D129C,src/d/actor/d_a_obj_movebox.cpp,_ZN12daObjMovebox5Act_c10sound_slipEv,verified
 027D1348,src/d/actor/d_a_obj_movebox.cpp,_ZN12daObjMovebox5Act_c11sound_limitEv,verified
 027D13F4,src/d/actor/d_a_obj_movebox.cpp,_ZN12daObjMovebox5Act_c9mode_walkEv,verified
-027D17CC,src/d/actor/d_a_obj_movebox.cpp,_ZN12daObjMovebox5Act_c8afl_swayEv,written
+027D17CC,src/d/actor/d_a_obj_movebox.cpp,_ZN12daObjMovebox5Act_c8afl_swayEv,verified
 027D1A44,src/d/actor/d_a_obj_movebox.cpp,_ZN12daObjMovebox5Act_c8mode_aflEv,written
 027D1DA0,src/d/actor/d_a_obj_movebox.cpp,_ZN12daObjMovebox12_GLOBAL__N_111Mthd_DeleteEPv,verified
 027D2078,src/d/actor/d_a_obj_movebox.cpp,_ZN14dBgS_ObjGndChkD2Ev,verified
@@ -17201,7 +17253,7 @@ address,file,name,state
 02815694,src/d/actor/d_a_obj_so.cpp,_ZL16ride_call_back_0P4dBgWP10fopAc_ac_cS2_,verified
 028156A8,src/d/actor/d_a_obj_so.cpp,_ZL16ride_call_back_1P4dBgWP10fopAc_ac_cS2_,verified
 028156BC,src/d/actor/d_a_obj_so.cpp,_ZL9so_hasiraP12obj_so_class,verified
-02815984,src/d/actor/d_a_obj_so.cpp,_ZL8part_setP12obj_so_classa,written
+02815984,src/d/actor/d_a_obj_so.cpp,_ZL8part_setP12obj_so_classa,verified
 02816238,src/d/actor/d_a_obj_so.cpp,_ZL7so_dropP12obj_so_class,verified
 02816640,src/d/actor/d_a_obj_so.cpp,_ZL8so_breakP12obj_so_class,verified
 02816714,src/d/actor/d_a_obj_so.cpp,_ZL7so_hangP12obj_so_class,verified
@@ -18513,7 +18565,7 @@ address,file,name,state
 0287F680,src/d/actor/d_a_obj_zrTurara.cpp,_ZN12daZrTurara_c6DeleteEv,verified
 0287F6E4,src/d/actor/d_a_obj_zrTurara.cpp,_ZN12daZrTurara_c14init_modeBreakEv,verified
 0287F964,src/d/actor/d_a_obj_zrTurara.cpp,_ZN12daZrTurara_c8modeWaitEv,verified
-0287F9E8,src/d/actor/d_a_obj_zrTurara.cpp,_ZN12daZrTurara_c9modeBreakEv,written
+0287F9E8,src/d/actor/d_a_obj_zrTurara.cpp,_ZN12daZrTurara_c9modeBreakEv,verified
 0287FD84,src/d/actor/d_a_obj_zrTuraraRock.cpp,_ZN12daZrTuraRc_c4DrawEv,verified
 0287FDF0,src/d/actor/d_a_obj_zrTuraraRock.cpp,_ZN12daZrTuraRc_c4moveEv,verified
 0287FEE0,src/d/actor/d_a_obj_zrTuraraRock.cpp,_ZN12daZrTuraRc_c10setBaseMtxEv,verified
@@ -19071,7 +19123,7 @@ address,file,name,state
 028AA2D0,src/d/actor/d_a_tag_push.cpp,_ZN12daTag_Push_c14chkPointInAreaE4cXyz,verified
 028AA3B4,src/d/actor/d_a_tag_push.cpp,_ZN12daTag_Push_c7ExecuteEv,verified
 028AA658,src/d/actor/d_a_tag_push.cpp,_ZN12daTag_Push_cD2Ev,verified
-028AA700,src/d/actor/d_a_tag_qs.cpp,_ZL8hikiyoseP4cXyzS0_S0_f,written
+028AA700,src/d/actor/d_a_tag_qs.cpp,_ZL8hikiyoseP4cXyzS0_S0_f,verified
 028AA8AC,src/d/actor/d_a_tag_qs.cpp,_ZN9daTagQs_c8getPowerEv,verified
 028AA8D0,src/d/actor/d_a_tag_qs.cpp,_ZN9daTagQs_c9calcPowerEff.part,verified
 028AA8F4,src/d/actor/d_a_tag_qs.cpp,_ZN9daTagQs_c9calcPowerEff.part,verified
@@ -20232,6 +20284,7 @@ address,file,name,state
 02911F10,src/d/d_demo.cpp,_ZN12_GLOBAL__N_121jstudio_tAdaptor_flow17adaptor_do_updateEm,verified
 02911F9C,src/d/d_demo.cpp,_ZN12_GLOBAL__N_121jstudio_tAdaptor_flow18adaptor_do_MESSAGEEN7JStudio4data15TEOperationDataEPKvm,verified
 02912034,src/d/d_demo.cpp,_ZN12_GLOBAL__N_129jstudio_tCreateObject_messageD2Ev,verified
+02912088,src/d/d_demo.cpp,_ZN12_GLOBAL__N_129jstudio_tCreateObject_message6createEPPN7JStudio7TObjectERKNS1_3stb4data20TParse_TBlock_objectE,written
 029122DC,src/d/d_demo.cpp,_ZNK13dDemo_actor_c24JSGGetNodeTransformationEmPA4_f,verified
 0291232C,src/d/d_demo.cpp,_ZNK13dDemo_actor_c17JSGGetTranslationEP3Vec,verified
 02912348,src/d/d_demo.cpp,_ZNK13dDemo_actor_c13JSGGetScalingEP3Vec,verified
@@ -21137,6 +21190,8 @@ address,file,name,state
 0296D2AC,src/d/d_kankyo.cpp,_ZL11plight_initv,verified
 0296D338,src/d/d_kankyo.cpp,_ZL13darkmist_initv,verified
 0296D370,src/d/d_kankyo.cpp,_Z14dKy_plight_setP15LIGHT_INFLUENCE,written
+0296D53C,src/d/d_kankyo.cpp,_ZL13envcolor_initv.part,verified
+0296D680,src/d/d_kankyo.cpp,_ZL13envcolor_initv.part,verified
 0296D690,src/d/d_kankyo.cpp,_ZL17dungeonlight_initv,verified
 0296D814,src/d/d_kankyo.cpp,_ZL13undwater_initv,verified
 0296D928,src/d/d_kankyo.cpp,_Z19dKy_darkworld_checkv,verified
@@ -21152,7 +21207,7 @@ address,file,name,state
 0296E22C,src/d/d_kankyo.cpp,_Z27dKy_vrbox_addcol_kasumi_setsssf,verified
 0296E2DC,src/d/d_kankyo.cpp,_Z18dKy_addcol_fog_setsssf,verified
 0296E38C,src/d/d_kankyo.cpp,_Z20dKy_vrbox_addcol_setsssf,verified
-0296E3B4,src/d/d_kankyo.cpp,_ZL13envcolor_initv,written
+0296E3B4,src/d/d_kankyo.cpp,_ZL13envcolor_initv,verified
 0296EC94,src/d/d_kankyo.cpp,_Z19dKy_clear_game_initv,verified
 0296ED20,src/d/d_kankyo.cpp,_Z19dKy_getdaytime_hourv,verified
 0296ED50,src/d/d_kankyo.cpp,_Z21dKy_getdaytime_minutev,verified
@@ -21260,6 +21315,11 @@ address,file,name,state
 02981728,src/d/d_kankyo.cpp,_ZN18dScnKy_env_light_c25setLightTevColorType_MAJIEP12J3DModelDataP12dKy_tevstr_c,verified
 02981A64,src/d/d_kankyo.cpp,_ZN18dScnKy_env_light_cC2Ev.part,verified
 02981B70,src/d/d_kankyo_data.cpp,_Z17dKyd_dmpalet_getpv,verified
+02981B7C,src/d/d_kankyo.cpp,_ZL13envcolor_initv.part,verified
+02981B88,src/d/d_kankyo.cpp,_ZL13envcolor_initv.part,verified
+02981B94,src/d/d_kankyo.cpp,_ZL13envcolor_initv.part,verified
+02981BA0,src/d/d_kankyo.cpp,_ZL13envcolor_initv.part,verified
+02981BAC,src/d/d_kankyo.cpp,_ZL13envcolor_initv.part,verified
 02981BB8,src/d/d_kankyo_data.cpp,_Z19dKyd_xfog_table_seth,verified
 02981C24,src/d/d_kankyo.cpp,_ZL29setLightTevColorType_MAJI_subP11J3DMaterialP12dKy_tevstr_ci.part,verified
 02981C30,src/d/d_kankyo_data.cpp,_Z23dKyd_darkworld_tbl_getpv,verified
@@ -21305,7 +21365,7 @@ address,file,name,state
 02994DD0,src/d/d_kankyo_rain.cpp,_Z15dKyr_odour_drawPA4_fPPh,written
 02995840,src/d/d_kankyo_rain.cpp,_Z13dKyr_mud_initv,verified
 02995918,src/d/d_kankyo_rain.cpp,_Z13dKyr_mud_movev,written
-029960D4,src/d/d_kankyo_rain.cpp,_Z13dKyr_mud_drawPA4_fPPh,written
+029960D4,src/d/d_kankyo_rain.cpp,_Z13dKyr_mud_drawPA4_fPPh,verified
 02996A94,src/d/d_kankyo_rain.cpp,_Z14dKyr_evil_initv,verified
 02996B84,src/d/d_kankyo_rain.cpp,_Z14dKyr_evil_movev,verified
 02996BE0,src/d/d_kankyo_rain.cpp,_ZL15dKyr_evil_draw2PA4_fPPh,written
@@ -21504,7 +21564,7 @@ address,file,name,state
 029AA9E8,src/d/d_map_path_dmap.cpp,_ZNK16renderingDAmap_c16isDrawIconSingleEPKN7dTres_c6data_sEiibbPK3Vec,verified
 029AAAAC,src/d/d_map_path_dmap.cpp,_ZN10dMapInfo_n13isVisitedRoomEi,verified
 029AAAF8,src/d/d_map_path_dmap.cpp,_ZNK16renderingDAmap_c10isDrawRoomEii,verified
-029AABC0,src/d/d_map_path_dmap.cpp,_ZN19renderingPlusDoor_c14checkDispDoorSEiif,written
+029AABC0,src/d/d_map_path_dmap.cpp,_ZN19renderingPlusDoor_c14checkDispDoorSEiif,verified
 029AAD0C,src/d/d_map_path_dmap.cpp,_ZN10dMapInfo_n8rotAngleEPK21dStage_FileList2_dt_cP3Vec,verified
 029AAD80,src/d/d_map_path_dmap.cpp,_ZN10dMapInfo_n10offsetPlusEPK21dStage_FileList2_dt_cP3Vec,verified
 029AADAC,src/d/d_map_path_dmap.cpp,_ZN10dMapInfo_n19correctionOriginPosEaP3Vec,verified
@@ -21957,7 +22017,7 @@ address,file,name,state
 029DF200,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c20getMapAreaGlobalPosYEv,verified
 029DF20C,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c26getMapAreaGlobalCenterPosXEv,verified
 029DF248,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c26getMapAreaGlobalCenterPosYEv,verified
-029DF284,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c4drawEv,written
+029DF284,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c4drawEv,verified
 029DF93C,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c10drawCursorEv,written
 029DFDC4,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c16setRegionTexDataEhP7ResTIMGfffffffff,named
 029E0180,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c19calcAllMapScaleRateEv,verified
@@ -22951,7 +23011,7 @@ address,file,name,state
 02A547AC,src/d/d_model.cpp,_ZN10dMdl_mng_c5entryEP12J3DModelDatati,verified
 02A54844,src/d/d_model.cpp,_ZN10dMdl_mng_c6createEv.part,verified
 02A54B04,src/d/d_msg_class.cpp,_ZL16changeCodeToChart,verified
-02A54B3C,src/d/d_msg_class.cpp,_ZN27jmessage_tSequenceProcessor12do_characterEi.part,written
+02A54B3C,src/d/d_msg_class.cpp,_ZN26jmessage_tMeasureProcessor12do_characterEi.part,written
 02A54C48,src/d/d_msg_class.cpp,_ZL16changeKataToHirai,verified
 02A54CA0,src/d/d_msg_class.cpp,_ZL18isOutfontKanjiCodei,verified
 02A54CE8,src/d/d_msg_class.cpp,_ZL19getFontCCColorTablehh,verified
@@ -22994,7 +23054,7 @@ address,file,name,state
 02A563E0,src/d/d_msg_class.cpp,_ZN26jmessage_tMeasureProcessor8do_beginEPKvPKc,verified
 02A56600,src/d/d_msg_class.cpp,_ZN26jmessage_tMeasureProcessor11do_pageTypeEi,verified
 02A56668,src/d/d_msg_class.cpp,_ZN26jmessage_tMeasureProcessor6do_endEv,verified
-02A5674C,src/d/d_msg_class.cpp,_ZN26jmessage_tMeasureProcessor12do_characterEi,written
+02A5674C,src/d/d_msg_class.cpp,_ZN26jmessage_tMeasureProcessor12do_characterEi,verified
 02A56BDC,src/d/d_msg_class.cpp,_ZN26jmessage_tMeasureProcessor10do_rubysetEPKvm,verified
 02A56C50,src/d/d_msg_class.cpp,_ZN26jmessage_tMeasureProcessor9push_wordEPc,verified
 02A56CC8,src/d/d_msg_class.cpp,_ZN26jmessage_tMeasureProcessor8do_spaceEm,verified
@@ -23024,7 +23084,7 @@ address,file,name,state
 02A5B44C,src/d/d_msg_class.cpp,_ZN28jmessage_tRenderingProcessor6do_endEv,verified
 02A5B564,src/d/d_msg_class.cpp,_ZN28jmessage_tRenderingProcessor11getCharInfoEfffff,verified
 02A5B5F0,src/d/d_msg_class.cpp,_ZN28jmessage_tRenderingProcessor12do_characterEi,written
-02A5BD5C,src/d/d_msg_class.cpp,_ZN28jmessage_tRenderingProcessor10do_rubysetEPKvm,written
+02A5BD5C,src/d/d_msg_class.cpp,_ZN28jmessage_tRenderingProcessor10do_rubysetEPKvm,verified
 02A5BF8C,src/d/d_msg_class.cpp,_ZN28jmessage_tRenderingProcessor9push_wordEv,verified
 02A5BFDC,src/d/d_msg_class.cpp,_ZN28jmessage_tRenderingProcessor11do_linedownEs,verified
 02A5C034,src/d/d_msg_class.cpp,_ZN28jmessage_tRenderingProcessor17do_selwidthcenterEi,verified
@@ -23386,7 +23446,7 @@ address,file,name,state
 02A78834,src/d/d_msg_scrn_explain.cpp,_ZN17dMsgScrnExplain_c10close_procEv,verified
 02A78960,src/d/d_msg_scrn_explain.cpp,_ZN17dMsgScrnExplain_c11openExplainEmhhhb,verified
 02A78B0C,src/d/d_msg_scrn_howl.cpp,_ZN14dMsgScrnHowl_c16getGuideDataTypeEi,verified
-02A78BEC,src/d/d_msg_scrn_howl.cpp,_ZN14dMsgScrnHowl_c14calcPitchLevelEv,written
+02A78BEC,src/d/d_msg_scrn_howl.cpp,_ZN14dMsgScrnHowl_c14calcPitchLevelEv,verified
 02A78CA8,src/d/d_msg_scrn_howl.cpp,_ZN14dMsgScrnHowl_c12getPlotPitchEf,verified
 02A78CFC,src/d/d_msg_scrn_howl.cpp,_ZN14dMsgScrnHowl_c13initGuideDataEv,verified
 02A79168,src/d/d_msg_scrn_howl.cpp,_ZN14dMsgScrnHowl_c9moveLineVEb,written
@@ -23394,7 +23454,7 @@ address,file,name,state
 02A79578,src/d/d_msg_scrn_howl.cpp,_ZN14dMsgScrnHowl_c16getGuideDataSizeEv,verified
 02A79604,src/d/d_msg_scrn_howl.cpp,_ZN14dMsgScrnHowl_c9resetLineEv,verified
 02A79744,src/d/d_msg_scrn_howl.cpp,_ZN14dMsgScrnHowl_c8addCountEs,verified
-02A79768,src/d/d_msg_scrn_howl.cpp,_ZN14dMsgScrnHowl_c15getNowPlotPitchEf,written
+02A79768,src/d/d_msg_scrn_howl.cpp,_ZN14dMsgScrnHowl_c15getNowPlotPitchEf,verified
 02A798D4,src/d/d_msg_scrn_howl.cpp,_ZN14dMsgScrnHowl_c8calcMainEv.part,verified
 02A79C00,src/d/d_msg_scrn_howl.cpp,_ZN14dMsgScrnHowl_c8calcMainEv.part,verified
 02A79EA4,src/d/d_msg_scrn_howl.cpp,_ZN14dMsgScrnHowl_c8calcMainEv,verified
@@ -23507,6 +23567,7 @@ address,file,name,state
 02A8B9F8,src/d/d_name.cpp,_ZN7dName_c7_createEv,verified
 02A8BB48,src/d/d_name.cpp,_ZN7dName_c14nameCursorMoveEv,verified
 02A8BBD0,src/d/d_name.cpp,_ZN7dName_c16selectCursorMoveEv,named
+02A8BD64,src/d/d_name.cpp,_ZN7dName_c14mojiListChangeEv,written
 02A8C1A8,src/d/d_name.cpp,_ZN7dName_c4initEv,verified
 02A8C294,src/d/d_name.cpp,_ZN7dName_cC2EP7J2DPane,verified
 02A8C30C,src/d/d_name.cpp,_ZN7dName_cD2Ev,verified
@@ -24829,7 +24890,7 @@ address,file,name,state
 02ADEADC,src/m_Do/m_Do_ext.cpp,_ZN13mDoExt_morf_c7setMorfEf,verified
 02ADEB24,src/m_Do/m_Do_ext.cpp,_ZN13mDoExt_morf_c11frameUpdateEv,verified
 02ADEBD4,src/m_Do/m_Do_ext.cpp,_ZN14mDoExt_McaMorf6setAnmEP15J3DAnmTransformiffffPv,verified
-02ADEE88,src/m_Do/m_Do_ext.cpp,_ZN14mDoExt_McaMorf6createEP12J3DModelDataP25mDoExt_McaMorfCallBack1_cP25mDoExt_McaMorfCallBack2_cP15J3DAnmTransformifiiiPvmm,named
+02ADEE88,src/m_Do/m_Do_ext.cpp,_ZN14mDoExt_McaMorf6createEP12J3DModelDataP25mDoExt_McaMorfCallBack1_cP25mDoExt_McaMorfCallBack2_cP15J3DAnmTransformifiiiPvmm,verified
 02ADF4DC,src/m_Do/m_Do_ext.cpp,_ZN14mDoExt_McaMorfC2EP12J3DModelDataP25mDoExt_McaMorfCallBack1_cP25mDoExt_McaMorfCallBack2_cP15J3DAnmTransformifiiiPvmm,written
 02ADF5C0,src/m_Do/m_Do_ext.cpp,_ZN14mDoExt_McaMorfD2Ev,verified
 02ADF640,src/m_Do/m_Do_ext.cpp,_ZN14mDoExt_McaMorf12getTransformEtP16J3DTransformInfo,verified
@@ -25494,18 +25555,21 @@ address,file,name,state
 02B21204,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio7TObject7do_dataEPKvmS2_m,verified
 02B21220,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio7TObjectC2ERKNS_3stb4data20TParse_TBlock_objectEPNS_8TAdaptorE,verified
 02B212A8,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio13TObject_actorC2ERKNS_3stb4data20TParse_TBlock_objectEPNS_14TAdaptor_actorE,verified
+02B2131C,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio13TObject_actor12do_paragraphEmPKvm,written
 02B21798,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio20TObject_ambientLightC2ERKNS_3stb4data20TParse_TBlock_objectEPNS_21TAdaptor_ambientLightE,verified
 02B2180C,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio20TObject_ambientLight12do_paragraphEmPKvm,verified
 02B218A4,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio14TObject_cameraC2ERKNS_3stb4data20TParse_TBlock_objectEPNS_15TAdaptor_cameraE,verified
-02B21918,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio14TObject_camera12do_paragraphEmPKvm,named
+02B21918,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio14TObject_camera12do_paragraphEmPKvm,written
 02B21CA4,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio11TObject_fogC2ERKNS_3stb4data20TParse_TBlock_objectEPNS_12TAdaptor_fogE,verified
 02B21D18,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio11TObject_fog12do_paragraphEmPKvm,verified
 02B21E08,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio13TObject_lightC2ERKNS_3stb4data20TParse_TBlock_objectEPNS_14TAdaptor_lightE,verified
+02B21E7C,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio13TObject_light12do_paragraphEmPKvm,verified
 02B221D4,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio15TObject_messageC2ERKNS_3stb4data20TParse_TBlock_objectEPNS_16TAdaptor_messageE,verified
+02B22248,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio15TObject_message12do_paragraphEmPKvm,verified
 02B22288,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio16TObject_particleC2ERKNS_3stb4data20TParse_TBlock_objectEPNS_17TAdaptor_particleE,verified
-02B222FC,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio16TObject_particle12do_paragraphEmPKvm,named
+02B222FC,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio16TObject_particle12do_paragraphEmPKvm,written
 02B22820,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio13TObject_soundC2ERKNS_3stb4data20TParse_TBlock_objectEPNS_14TAdaptor_soundE,verified
-02B22894,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio13TObject_sound12do_paragraphEmPKvm,named
+02B22894,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZN7JStudio13TObject_sound12do_paragraphEmPKvm,written
 02B22BDC,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZNK7JStudio12_GLOBAL__N_126TOutputVariableValue_BOOL_INS_14TAdaptor_actorEEclEfPNS_8TAdaptorE,verified
 02B22C88,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZNK7JStudio12_GLOBAL__N_126TOutputVariableValue_BOOL_INS_15TAdaptor_cameraEEclEfPNS_8TAdaptorE,verified
 02B22D34,libs/JSystem/src/JStudio/JStudio/jstudio-object.cpp,_ZNK7JStudio12_GLOBAL__N_126TOutputVariableValue_BOOL_INS_14TAdaptor_lightEEclEfPNS_8TAdaptorE,verified
@@ -26805,6 +26869,7 @@ address,file,name,state
 02B9E23C,libs/JSystem/src/JUtility/JUTDirectPrint.cpp,_ZN14JUTDirectPrintC2Ev,verified
 02B9E298,libs/JSystem/src/JUtility/JUTDirectPrint.cpp,_ZN14JUTDirectPrint5startEv,verified
 02B9E2D8,libs/JSystem/src/JUtility/JUTDirectPrint.cpp,_ZN14JUTDirectPrint5eraseEiiii,written
+02B9ED78,libs/JSystem/src/JUtility/JUTDirectPrint.cpp,_ZN14JUTDirectPrint10drawStringEttPc,verified
 02B9ED8C,libs/JSystem/src/JUtility/JUTDirectPrint.cpp,_ZN14JUTDirectPrint12setCharColorEN8JUtility6TColorE,verified
 02B9EDA8,libs/JSystem/src/JUtility/JUTException.cpp,_ZN12JUTExceptionC2EP14JUTDirectPrint,verified
 02B9EE68,libs/JSystem/src/JUtility/JUTException.cpp,_ZN12JUTException6createEP14JUTDirectPrint,verified
@@ -26984,6 +27049,7 @@ address,file,name,state
 02BAE04C,libs/JSystem/src/JAudio2/JASSeqParser.cpp,_ZN12JASSeqParser11parseNoteOnEP8JASTrackh,verified
 02BAE0FC,libs/JSystem/src/JAudio2/JASSeqParser.cpp,_ZN12JASSeqParser12parseNoteOffEP8JASTrackh,verified
 02BAE134,libs/JSystem/src/JAudio2/JASSeqParser.cpp,_ZNK12JASSeqParser7readRegEP8JASTrackm,verified
+02BAE578,libs/JSystem/src/JAudio2/JASSeqParser.cpp,_ZN12JASSeqParser12parseCommandEP8JASTrackht,verified
 02BAE714,libs/JSystem/src/JAudio2/JASSeqParser.cpp,_ZN12JASSeqParser5parseEP8JASTrack.part,written
 02BAE840,libs/JSystem/src/JAudio2/JASSeqParser.cpp,_ZN12JASSeqParser5parseEP8JASTrack,verified
 02BAE8B4,libs/JSystem/src/JAudio2/JASSeqParser.cpp,_ZN12JASSeqParser12cmdOpenTrackEP8JASTrackPm,verified
@@ -27134,7 +27200,6 @@ address,file,name,state
 02BC8A0C,libs/JSystem/src/J3DGraphLoader/J3DMaterialFactory.cpp,_ZNK18J3DMaterialFactory8newZModeEi,verified
 02BC8A98,libs/JSystem/src/J3DGraphLoader/J3DMaterialFactory.cpp,_ZNK18J3DMaterialFactory11newZCompLocEi,verified
 02BC8AD8,libs/JSystem/src/J3DGraphLoader/J3DMaterialFactory.cpp,_ZNK18J3DMaterialFactory9newDitherEi,verified
-02BC8B18,libs/JSystem/src/J3DGraphLoader/J3DMaterialFactory.cpp,_ZNK18J3DMaterialFactory16newPolygonOffsetEi,verified
 02BC8BF0,libs/JSystem/src/J3DGraphLoader/J3DMaterialFactory.cpp,_ZNK18J3DMaterialFactory14newTevStageNumEi,verified
 02BC8C30,libs/JSystem/src/J3DGraphLoader/J3DMaterialFactory.cpp,_ZNK18J3DMaterialFactory8newTexNoEii,verified
 02BC8C80,libs/JSystem/src/J3DGraphLoader/J3DMaterialFactory.cpp,_ZNK18J3DMaterialFactory11newTevOrderEii,verified
@@ -27145,7 +27210,6 @@ address,file,name,state
 02BC9060,libs/JSystem/src/J3DGraphLoader/J3DMaterialFactory.cpp,_ZNK18J3DMaterialFactory11newAmbColorEii,written
 02BC9158,libs/JSystem/src/J3DGraphLoader/J3DMaterialFactory.cpp,_ZNK18J3DMaterialFactory11newMatColorEii,written
 02BC9244,libs/JSystem/src/J3DGraphLoader/J3DMaterialFactory.cpp,_ZNK18J3DMaterialFactory9newTexMtxEii,verified
-02BC92C0,libs/JSystem/src/J3DGraphLoader/J3DMaterialFactory.cpp,_ZNK18J3DMaterialFactory12newIndTexMtxEii,verified
 02BC93D8,libs/JSystem/src/J3DGraphLoader/J3DMaterialFactory.cpp,_ZNK18J3DMaterialFactory14newIndTexOrderEii,verified
 02BC9420,libs/JSystem/src/J3DGraphLoader/J3DMaterialFactory.cpp,_ZNK18J3DMaterialFactory19newIndTexCoordScaleEii,verified
 02BC9468,libs/JSystem/src/J3DGraphLoader/J3DMaterialFactory.cpp,_ZNK18J3DMaterialFactory14newIndTevStageEii,verified
@@ -28145,6 +28209,7 @@ address,file,name,state
 02C49180,libs/JSystem/src/JAudio2/JAUSectionHeap.cpp,_ZN10JAUSection7newCopyEPKvml,verified
 02C491EC,libs/JSystem/src/JAudio2/JAUSectionHeap.cpp,_ZN10JAUSection13newSoundTableEPKvmb,written
 02C492D4,libs/JSystem/src/JAudio2/JAUSectionHeap.cpp,_ZN10JAUSection17newSoundNameTableEPKvmb,written
+02C494BC,libs/JSystem/src/JAudio2/JAUSectionHeap.cpp,_ZN10JAUSection18newStreamFileTableEPKvb,verified
 02C495AC,libs/JSystem/src/JAudio2/JAUSectionHeap.cpp,_ZN10JAUSection18newSeSeqCollectionEPKvm,verified
 02C49660,libs/JSystem/src/JAudio2/JAUSectionHeap.cpp,_ZN10JAUSection22newStaticSeqDataBlock_E10JAISoundIDm,verified
 02C49788,libs/JSystem/src/JAudio2/JAUSectionHeap.cpp,_ZN10JAUSection16newStaticSeqDataE10JAISoundIDPKvm,verified
