@@ -1,0 +1,191 @@
+#ifndef RVL_WRAP_GXHD_H
+#define RVL_WRAP_GXHD_H
+
+#include <revolution/gx.h>
+#include <revolution/mtx.h>
+
+/*
+ * HD: the state of the layer that runs GX on top of GX2. The setters only store what they get and remember
+ * whether it was new; GXHD_flushState picks the shader and hands the rest over right before a draw.
+ * The names in here are ours.
+ */
+struct GXHD_TevStage {
+    /* 0x00 */ u32 texCoord;
+    /* 0x04 */ u32 texMap;
+    /* 0x08 */ u32 color;  // GX_COLOR0A0 = 0, GX_COLOR1A1 = 1, none = 2
+    /* 0x0C */ u32 indStage;  // 4: not indirect
+    /* 0x10 */ u32 indFormat;
+    /* 0x14 */ u32 indBias;
+    /* 0x18 */ u32 indMtx;
+    /* 0x1C */ u32 indWrapS;
+    /* 0x20 */ u32 indWrapT;
+};
+
+struct GXHD_TexGen {
+    /* 0x0 */ u32 func;  // GXTexGenType << 1 | normalize
+    /* 0x4 */ u32 src;
+    /* 0x8 */ u32 mtx;
+    /* 0xC */ u32 postMtx;
+};
+
+struct GXHD_TevOp {
+    /* 0x0 */ u8 op;
+    /* 0x1 */ u8 reg;
+    /* 0x2 */ u8 mode;  // bias | scale << 2 | clamp << 4
+};
+
+/* what one stage calculates */
+struct GXHD_TevCombine {
+    /* 0x00 */ u8 colorIn[4];
+    /* 0x04 */ GXHD_TevOp colorOp;
+    /* 0x07 */ u8 alphaIn[4];
+    /* 0x0B */ GXHD_TevOp alphaOp;
+    /* 0x0E */ u8 field_0x0E[4];
+};
+
+/* the part of the state that the pixel shader depends on */
+struct GXHD_PixelKey {
+    /* 0x00 */ u8 field_0x00[3];
+    /* 0x03 */ u8 numTevStages;
+    /* 0x04 */ u8 field_0x04[2];
+    /* 0x06 */ u8 alphaCompare;  // comp0 | comp1 << 3 | op << 6; 0x3F: GX2's own test does it
+    /* 0x07 */ u8 fogType;
+    /* 0x08 */ GXHD_TevCombine tev[16];
+};
+
+struct GXHD_LightObj {
+    /* 0x00 */ u32 field_0x00[3];
+    /* 0x0C */ GXColor color;
+    /* 0x10 */ Vec cosAttn;
+    /* 0x1C */ Vec distAttn;
+    /* 0x28 */ Vec pos;
+    /* 0x34 */ Vec dir;
+};
+
+struct GXHD_TexObj {
+    /* 0x00 */ u32 magic;
+    /* 0x04 */ u32 image;  // with the number of the palette in the low bits
+    /* 0x08 */ u32 size;  // width << 16 | height
+    /* 0x0C */ u32 format;
+    /* 0x10 */ u32 mode;  // wrap s, wrap t << 2, mag << 4, min << 5, aniso << 8, bias << 10
+    /* 0x14 */ u32 lod;  // min | max << 8, in 1/16
+    /* 0x18 */ u32 field_0x18[2];
+};
+
+struct GXHD_TlutObj {
+    /* 0x0 */ u32 magic;
+    /* 0x4 */ void* lut;
+    /* 0x8 */ u32 format;  // format | number of colours << 16
+};
+
+struct GX2Texture;
+
+extern "C" {
+/* not 0: the shader (first) or the light and matrix registers (second) have to be set again */
+extern u32 GXHD_shaderDirty;
+extern u32 GXHD_xfDirty;
+
+extern u32 GXHD_numIndStages;
+extern u32 GXHD_numTexGens;
+extern u32 GXHD_numChans;
+extern u32 GXHD_currentMtx;
+extern GXHD_TevStage GXHD_tevStage[16];
+extern u8 GXHD_swapTable[4][4];
+extern u32 GXHD_rasSwap[16];
+extern u32 GXHD_texSwap[16];
+extern f32 GXHD_tevKColor[4][4];
+extern u32 GXHD_tevKColorSel[16];
+extern u32 GXHD_tevKAlphaSel[16];
+extern u32 GXHD_indTexOrder[4][2];  // coordinate, texture
+extern f32 GXHD_indTexMtx[4][2][4];
+extern GXHD_TexGen GXHD_texGen[8];
+extern f32 GXHD_tevColor[4][4];
+extern f32 GXHD_alphaRef[2];
+extern GXHD_PixelKey GXHD_pixelKey;
+
+extern Mtx44 GXHD_projection;
+extern f32 GXHD_ambColor[2][4];
+extern f32 GXHD_matColor[2][4];
+extern GXColor GXHD_ambReg[2];
+extern GXColor GXHD_matReg[2];
+extern u8 GXHD_chanEnable[4];
+extern u32 GXHD_chanMatSrc[4];
+extern u32 GXHD_chanLights[4];
+extern u32 GXHD_chanCtrl[4];
+extern GXHD_LightObj GXHD_light[8];
+extern Mtx GXHD_nrmMatrix[10];
+/* positions (from 0) and texture coordinates (from GX_TEXMTX0) */
+extern Mtx GXHD_matrix[];
+
+extern u8 GXHD_colorUpdate;
+extern u8 GXHD_alphaUpdate;
+extern u32 GXHD_cullFront;
+extern u32 GXHD_cullBack;
+extern u32 GXHD_polygonMode;
+extern u32 GXHD_polygonModeFront;
+extern u32 GXHD_polygonModeBack;
+extern u32 GXHD_polygonOffsetFront;
+extern u32 GXHD_polygonOffsetBack;
+extern u32 GXHD_polygonOffsetPoint;
+extern u8 GXHD_isMirror;
+
+/* the vertex formats; the scale is what a whole number is multiplied with */
+extern u32 GXHD_vtxDesc[26];
+extern u32 GXHD_vtxCnt[8][26];
+extern u32 GXHD_vtxType[8][26];
+extern u32 GXHD_vtxFrac[8][26];
+extern f32 GXHD_vtxScale[8][26];
+extern const void* GXHD_array[26];
+extern u32 GXHD_arrayStride[26];
+
+/* the draw between GXBegin and GXHD_end */
+extern u32 GXHD_vertexSize;
+extern u32 GXHD_vertexCount;
+extern u32 GXHD_primitive;
+extern u32 GXHD_mtxMode;
+extern void* GXHD_vertexBuffer;
+extern u8 GXHD_isDrawing;
+extern u8 GXHD_hasVertices;
+extern u32* GXHD_nowCnt;
+extern u32* GXHD_nowType;
+
+extern u32 GXHD_texMode[8];
+extern GX2Texture* GXHD_texture[8];
+extern u32 GXHD_texSize[8];
+extern GXTlutObj* GXHD_tlut[20];
+
+extern u8 GXHD_shaderReady;
+
+int GXHD_getOption(int i_no);
+void GXHD_flushState(int i_normal, int i_colors, int i_texCoords, int i_mtxMode, int);
+void GXHD_countDraw(int i_kind);
+void* GXHD_allocFrame(u32 size, u32 align);
+GX2Texture* GXHD_getTexture(const void* i_texObj);
+/* the four by four matrix that GXSetProjectionv's numbers stand for */
+void GXHD_makeProjection(const f32* i_param, Mtx44 o_mtx);
+void GXHD_setFog(GXFogType i_type, f32 i_a, f32 i_b, f32 i_c, GXColor i_color);
+
+void GX2SetPolygonControl(u32 frontFace, u32 cullFront, u32 cullBack, u32 polyMode, u32 polyModeFront,
+                          u32 polyModeBack, u32 offsetFront, u32 offsetBack, u32 offsetPoint);
+void GX2SetAlphaTest(u32 enable, u32 compare, f32 ref);
+void GX2SetColorControl(u32 op, u32 blendEnable, u32 multiWrite, u32 colorWrite);
+void GX2SetBlendControl(u32 target, u32 colorSrc, u32 colorDst, u32 colorOp, u32 separate, u32 alphaSrc,
+                        u32 alphaDst, u32 alphaOp);
+void GX2SetTargetChannelMasks(u32, u32, u32, u32, u32, u32, u32, u32);
+void GX2SetDepthOnlyControl(u32 test, u32 write, u32 compare);
+void GX2Invalidate(u32 type, const void* ptr, u32 size);
+void GX2SetAttribBuffer(u32 index, u32 size, u32 stride, const void* ptr);
+void GX2DrawEx(u32 primitive, u32 count, u32 offset, u32 numInstances);
+void DCZeroRange(void* ptr, u32 size);
+}
+
+int dHd_getDrawScreen();
+
+/* stores a value and remembers in io_dirty whether it was a new one */
+template <typename T>
+inline void GXHD_store(T& o_state, u32 i_value, u32& io_dirty) {
+    io_dirty |= o_state != i_value;
+    o_state = i_value;
+}
+
+#endif /* RVL_WRAP_GXHD_H */
