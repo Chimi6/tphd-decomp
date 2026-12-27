@@ -36,21 +36,71 @@ struct GXHD_TevOp {
 
 /* what one stage calculates */
 struct GXHD_TevCombine {
+    GXHD_TevCombine();
+
     /* 0x00 */ u8 colorIn[4];
     /* 0x04 */ GXHD_TevOp colorOp;
     /* 0x07 */ u8 alphaIn[4];
     /* 0x0B */ GXHD_TevOp alphaOp;
-    /* 0x0E */ u8 field_0x0E[4];
+    /* 0x0E */ u8 texture;  // number in GXHD_ShaderKey::texture, as large as numTextures: none
+    /* 0x0F */ u8 color;  // GXHD_TevStage::color
+    /* 0x10 */ u8 texSwap;  // two bits for each of red, green, blue, alpha
+    /* 0x11 */ u8 rasSwap;
 };
 
-/* the part of the state that the pixel shader depends on */
-struct GXHD_PixelKey {
-    /* 0x00 */ u8 field_0x00[3];
-    /* 0x03 */ u8 numTevStages;
-    /* 0x04 */ u8 field_0x04[2];
-    /* 0x06 */ u8 alphaCompare;  // comp0 | comp1 << 3 | op << 6; 0x3F: GX2's own test does it
-    /* 0x07 */ u8 fogType;
-    /* 0x08 */ GXHD_TevCombine tev[16];
+struct GXHD_KeyChannel {
+    GXHD_KeyChannel();
+
+    /* 0x0 */ u8 lights;  // bits: numbers in GXHD_usedLight
+    /* 0x1 */ u8 ctrl;
+};
+
+struct GXHD_KeyIndStage {
+    GXHD_KeyIndStage();
+
+    /* 0x0 */ u8 texture;  // the texture that moves another | wrap s << 5
+    /* 0x1 */ u8 format;  // bias | format << 3
+};
+
+/* a texture with the coordinate that it is read with */
+struct GXHD_KeyTexture {
+    GXHD_KeyTexture();
+
+    /* 0x0 */ u8 src;  // GXTexGenSrc, 0xFF: the vertices do not have it
+    /* 0x1 */ u8 mtx;  // place in GXHD_usedMtx + 1, 0: none; from 0xFD on: 0x100 - the one a vertex has with it
+    /* 0x2 */ u8 postMtx;
+    /* 0x3 */ u8 func;  // GXHD_TexGen::func
+};
+
+struct GXHD_KeyHeader {
+    GXHD_KeyHeader();
+
+    /* 0x0 */ u8 vertex;  // normal | colours << 1 | texture coordinates << 3 | instancing << 7
+    /* 0x1 */ u8 numTextures;
+    /* 0x2 */ u8 numIndStages;
+    /* 0x3 */ u8 numTevStages;
+    /* 0x4 */ u8 mtxMode;  // number of matrices that the vertices choose from, 0: one for all
+    /* 0x5 */ u8 channels;  // four bits: lit, four bits: material colour from the vertex
+    /* 0x6 */ u8 alphaCompare;  // comp0 | comp1 << 3 | op << 6; 0x3F: GX2's own test does it
+    /* 0x7 */ u8 fogType;
+};
+
+/*
+ * Everything that a pair of vertex and pixel shader depends on. The names of the shaders in Shaders.pack are made
+ * from a checksum of it; only the parts that are in use count.
+ */
+struct GXHD_ShaderKey : GXHD_KeyHeader {
+    GXHD_ShaderKey();
+    void read(const char* i_text);
+    u32 getHash() const;
+    u32 getLightNum() const;
+    u8 getMaxMtx() const;
+
+    /* 0x008 */ GXHD_TevCombine tev[16];
+    /* 0x128 */ GXHD_KeyChannel channel[4];
+    /* 0x130 */ GXHD_KeyIndStage indStage[8];
+    /* 0x140 */ GXHD_KeyTexture texture[24];
+    /* 0x1A0 */ u8 instance;  // bits: what each instance has of its own
 };
 
 struct GXHD_LightObj {
@@ -101,7 +151,7 @@ extern f32 GXHD_indTexMtx[4][2][4];
 extern GXHD_TexGen GXHD_texGen[8];
 extern f32 GXHD_tevColor[4][4];
 extern f32 GXHD_alphaRef[2];
-extern GXHD_PixelKey GXHD_pixelKey;
+extern GXHD_ShaderKey GXHD_shaderKey;
 
 extern Mtx44 GXHD_projection;
 extern f32 GXHD_ambColor[2][4];
@@ -175,6 +225,8 @@ void GX2SetTargetChannelMasks(u32, u32, u32, u32, u32, u32, u32, u32);
 void GX2SetDepthOnlyControl(u32 test, u32 write, u32 compare);
 void GX2Invalidate(u32 type, const void* ptr, u32 size);
 void GX2SetAttribBuffer(u32 index, u32 size, u32 stride, const void* ptr);
+void GX2SetViewport(f32 x, f32 y, f32 width, f32 height, f32 nearZ, f32 farZ);
+void GX2SetScissor(u32 x, u32 y, u32 width, u32 height);
 void GX2DrawEx(u32 primitive, u32 count, u32 offset, u32 numInstances);
 void DCZeroRange(void* ptr, u32 size);
 }

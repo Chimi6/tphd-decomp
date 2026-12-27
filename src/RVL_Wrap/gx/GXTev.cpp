@@ -46,7 +46,7 @@ void GXSetTevDirect(GXTevStageID i_stage) {
 }
 
 void GXSetTevColorIn(GXTevStageID i_stage, GXTevColorArg a, GXTevColorArg b, GXTevColorArg c, GXTevColorArg d) {
-    u8* in = GXHD_pixelKey.tev[i_stage].colorIn;
+    u8* in = GXHD_shaderKey.tev[i_stage].colorIn;
     GXHD_store(in[0], a, GXHD_shaderDirty);
     GXHD_store(in[1], b, GXHD_shaderDirty);
     GXHD_store(in[2], c, GXHD_shaderDirty);
@@ -55,14 +55,14 @@ void GXSetTevColorIn(GXTevStageID i_stage, GXTevColorArg a, GXTevColorArg b, GXT
 
 void GXSetTevColorOp(GXTevStageID i_stage, GXTevOp i_op, GXTevBias i_bias, GXTevScale i_scale, GXBool i_clamp,
                      GXTevRegID i_reg) {
-    GXHD_TevOp& op = GXHD_pixelKey.tev[i_stage].colorOp;
+    GXHD_TevOp& op = GXHD_shaderKey.tev[i_stage].colorOp;
     GXHD_store(op.op, i_op, GXHD_shaderDirty);
     GXHD_store(op.reg, i_reg, GXHD_shaderDirty);
     GXHD_store(op.mode, (u8)(i_bias | i_scale << 2 | i_clamp << 4), GXHD_shaderDirty);
 }
 
 void GXSetTevAlphaIn(GXTevStageID i_stage, GXTevAlphaArg a, GXTevAlphaArg b, GXTevAlphaArg c, GXTevAlphaArg d) {
-    u8* in = GXHD_pixelKey.tev[i_stage].alphaIn;
+    u8* in = GXHD_shaderKey.tev[i_stage].alphaIn;
     GXHD_store(in[0], a, GXHD_shaderDirty);
     GXHD_store(in[1], b, GXHD_shaderDirty);
     GXHD_store(in[2], c, GXHD_shaderDirty);
@@ -71,7 +71,7 @@ void GXSetTevAlphaIn(GXTevStageID i_stage, GXTevAlphaArg a, GXTevAlphaArg b, GXT
 
 void GXSetTevAlphaOp(GXTevStageID i_stage, GXTevOp i_op, GXTevBias i_bias, GXTevScale i_scale, GXBool i_clamp,
                      GXTevRegID i_reg) {
-    GXHD_TevOp& op = GXHD_pixelKey.tev[i_stage].alphaOp;
+    GXHD_TevOp& op = GXHD_shaderKey.tev[i_stage].alphaOp;
     GXHD_store(op.op, i_op, GXHD_shaderDirty);
     GXHD_store(op.reg, i_reg, GXHD_shaderDirty);
     GXHD_store(op.mode, (u8)(i_bias | i_scale << 2 | i_clamp << 4), GXHD_shaderDirty);
@@ -169,14 +169,14 @@ void GXSetAlphaCompare(GXCompare i_comp0, u8 i_ref0, GXAlphaOp i_op, GXCompare i
 
     if (comp0 != GX_ALWAYS && comp0 != GX_NEVER && comp1 != GX_ALWAYS && comp1 != GX_NEVER) {
         /* two real tests: the shader does them */
-        GXHD_store(GXHD_pixelKey.alphaCompare, (u8)(comp0 | comp1 << 3 | op << 6), GXHD_shaderDirty);
+        GXHD_store(GXHD_shaderKey.alphaCompare, (u8)(comp0 | comp1 << 3 | op << 6), GXHD_shaderDirty);
         GXHD_alphaRef[0] = ref0 * (1.0f / 255.0f);
         GXHD_alphaRef[1] = ref1 * (1.0f / 255.0f);
         GX2SetAlphaTest(0, GX_ALWAYS, 0.0f);
         return;
     }
 
-    GXHD_store(GXHD_pixelKey.alphaCompare, 0x3F, GXHD_shaderDirty);
+    GXHD_store(GXHD_shaderKey.alphaCompare, 0x3F, GXHD_shaderDirty);
     bool second = false;
     switch (op) {
     case GX_AOP_AND:
@@ -222,7 +222,7 @@ void GXSetTevOrder(GXTevStageID i_stage, GXTexCoordID i_coord, GXTexMapID i_map,
 }
 
 void GXSetNumTevStages(u8 i_num) {
-    GXHD_store(GXHD_pixelKey.numTevStages, i_num, GXHD_shaderDirty);
+    GXHD_store(GXHD_shaderKey.numTevStages, i_num, GXHD_shaderDirty);
 }
 
 void GXSetTevKColor(GXTevKColorID i_id, GXColor i_color) {

@@ -4,6 +4,14 @@
 #include <RVL_Wrap/GXHD.h>
 #include <cstring>
 
+/* where the game's 640 x 456 picture is shown: 1920 x 1080 on the television, 854 x 480 on the GamePad */
+static inline s32 toTvX(s32 i_x) { return (f32)i_x * 1920.0f / 640.0f + 0.5f; }
+static inline s32 toTvY(s32 i_y) { return (f32)i_y * 1080.0f / 456.0f + 0.5f; }
+static inline s32 toPadX(s32 i_x) { return (f32)i_x * 854.0f / 640.0f + 0.5f; }
+static inline s32 toPadY(s32 i_y) { return (f32)i_y * 480.0f / 456.0f + 0.5f; }
+
+enum { OPTION_REAL_SIZE = 0 };
+
 extern "C" {
 
 void GXSetProjection(const f32 i_mtx[4][4], GXProjectionType) {
@@ -81,5 +89,65 @@ void GXLoadTexMtxIndx(u16 i_index, u32 i_id, GXTexMtxType i_type) {
     u32 offset = i_index * GXHD_arrayStride[GX_TEX_MTX_ARRAY];
     GXLoadTexMtxImm((const f32(*)[4])((const u8*)GXHD_array[GX_TEX_MTX_ARRAY] + offset), i_id, i_type);
 }
+
+void GXProject(f32 i_x, f32 i_y, f32 i_z, const f32 i_mtx[3][4], const f32* i_projection, const f32* i_viewport,
+               f32* o_x, f32* o_y, f32* o_z) {
+    Vec pos = {i_x, i_y, i_z};
+    Vec view;
+    Vec screen;
+    Mtx44 projection;
+    PSMTXMultVec(i_mtx, &pos, &view);
+    GXHD_makeProjection(i_projection, projection);
+    PSMTX44MultVec(projection, &view, &screen);
+    f32 width = 0.5f * i_viewport[2];
+    f32 height = 0.5f * i_viewport[3];
+    f32 depth = 0.5f * i_viewport[5];
+    *o_x = screen.x * width + i_viewport[0] + width;
+    *o_y = i_viewport[1] - screen.y * height + height;
+    *o_z = screen.z * depth + i_viewport[4] + depth;
+}
+
+extern f32 GXHD_viewportX, GXHD_viewportY, GXHD_viewportWidth, GXHD_viewportHeight, GXHD_viewportNear, GXHD_viewportFar;
+extern u32 GXHD_scissorLeft, GXHD_scissorTop, GXHD_scissorWidth, GXHD_scissorHeight;
+
+void GXSetViewport(f32 i_left, f32 i_top, f32 i_width, f32 i_height, f32 i_near, f32 i_far) {
+    GXHD_viewportX = i_left;
+    GXHD_viewportY = i_top;
+    GXHD_viewportWidth = i_width;
+    GXHD_viewportHeight = i_height;
+    GXHD_viewportNear = i_near;
+    GXHD_viewportFar = i_far;
+    if (GXHD_getOption(OPTION_REAL_SIZE)) {
+        GX2SetViewport(i_left, i_top, i_width, i_height, i_near, i_far);
+    } else if (dHd_getDrawScreen() == 1) {
+        GX2SetViewport(toPadX(i_left), toPadY(i_top), toPadX(i_width), toPadY(i_height), i_near, i_far);
+    } else {
+        GX2SetViewport(toTvX(i_left), toTvY(i_top), toTvX(i_width), toTvY(i_height), i_near, i_far);
+    }
+}
+
+void GXSetScissor(u32 i_left, u32 i_top, u32 i_width, u32 i_height) {
+    GXHD_scissorLeft = i_left;
+    GXHD_scissorTop = i_top;
+    GXHD_scissorWidth = i_width;
+    GXHD_scissorHeight = i_height;
+    if (GXHD_getOption(OPTION_REAL_SIZE)) {
+        GX2SetScissor(i_left, i_top, i_width, i_height);
+        return;
+    }
+    if (i_left + i_width > 640) {
+        i_width = 640 - i_left;
+    }
+    if (i_top + i_height > 456) {
+        i_height = 456 - i_top;
+    }
+    if (dHd_getDrawScreen() == 1) {
+        GX2SetScissor(toPadX(i_left), toPadY(i_top), toPadX(i_width), toPadY(i_height));
+    } else {
+        GX2SetScissor(toTvX(i_left), toTvY(i_top), toTvX(i_width), toTvY(i_height));
+    }
+}
+
+void GXSetClipMode(GXClipMode) {}
 
 }
