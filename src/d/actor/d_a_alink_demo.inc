@@ -974,6 +974,8 @@ void daAlink_c::endDemoMode() {
                 return;
             } else if (mProcID == PROC_TALK && dComIfGp_checkPlayerStatus0(0, 0x8000000)) {
                 procWolfLieMoveInit(0);
+            } else if (mProcID == PROC_DUNGEON_WARP_READY && !g_tkcDungeonWarp) {
+                procBossDoorWaitInit();
             } else {
                 checkWaitAction();
             }
@@ -3170,6 +3172,69 @@ int daAlink_c::procCoQuakeWaitInit() {
     }
 
     mNormalSpeed = 0.0f;
+    return 1;
+}
+
+static fopAc_ac_c* daAlink_searchBossDoor(fopAc_ac_c* i_actor, void* i_data) {
+    UNUSED(i_data);
+
+    if (fopAcM_GetName(i_actor) == fpcNm_L5BOSS_DOOR_e) {
+        return i_actor;
+    }
+
+    return NULL;
+}
+
+// HD: after leaving a dungeon with Ooccoo Link goes through the door of the boss once more
+int daAlink_c::procBossDoorWaitInit() {
+    commonProcInit(PROC_BOSS_DOOR_WAIT);
+    return 1;
+}
+
+int daAlink_c::procBossDoorWait() {
+    fopAc_ac_c* door = (fopAc_ac_c*)fopAcIt_Judge((fopAcIt_JudgeFunc)daAlink_searchBossDoor, NULL);
+
+    if (door == NULL || fopAcM_orderDoorEvent(this, door, 0, 0)) {
+        checkWaitAction();
+    }
+
+    return 1;
+}
+
+// HD: the wolf stops howling, sits down and looks ahead
+int daAlink_c::procWolfHowlEndInit() {
+    if (!commonProcInitNotSameProc(PROC_WOLF_HOWL_END)) {
+        return 1;
+    }
+
+    setSingleAnimeWolfBase(WANM_HOWL_END);
+    current.angle.y = shape_angle.y;
+    mNormalSpeed = 0.0f;
+    mProcVar3.field_0x300e = 1;
+    return 1;
+}
+
+int daAlink_c::procWolfHowlEnd() {
+    if (checkNoResetFlg1(FLG1_DASH_MODE)) {
+        cLib_chaseF(&mNormalSpeed, 0.0f, 3.0f);
+    } else {
+        cLib_chaseF(&mNormalSpeed, 0.0f, 1.8f);
+    }
+
+    if (mProcVar3.field_0x300e == 1) {
+        if (checkAnmEnd(&mUnderFrameCtrl[0])) {
+            setSingleAnimeWolfBase(WANM_SIT);
+            mProcVar3.field_0x300e = 2;
+        }
+    } else if (mProcVar3.field_0x300e == 2) {
+        if (checkAnmEnd(&mUnderFrameCtrl[0])) {
+            setSingleAnimeWolfBase(WANM_WAIT_SIT);
+            mProcVar3.field_0x300e = 3;
+        }
+    }
+
+    cLib_addCalcAngleS(&shape_angle.y, 0, 30, 0x3CDF, 1000);
+    current.angle.y = shape_angle.y;
     return 1;
 }
 

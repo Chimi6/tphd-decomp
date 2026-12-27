@@ -8,6 +8,7 @@
 #include "d/actor/d_a_alink.h"
 #include "d/d_menu_window.h"
 #include "d/d_map_gx.h"
+#include "d/d_menu_collect.h"
 #include "d/d_hd_los.h"
 #include "d/d_hd_pad.h"
 #include "d/d_hd_trial.h"
@@ -103,6 +104,8 @@ void mDoLib_cursorTo2D(f32* io_x, f32* io_y);  // new in HD
 bool checkFreeAim();  // new in HD, in d_camera.cpp
 
 // HD: the actions of the input map that the player asks for
+extern bool g_tkcDungeonWarp;  // Ooccoo is taking Link out of the dungeon, set in d_a_npc_tkc.cpp
+
 static dInputAction_c l_playerMovementAction;
 static dInputAction_c l_swordAction;
 static dInputAction_c l_swordSpinAction;
@@ -1443,6 +1446,8 @@ const daAlink_procInitTable daAlink_c::m_procInitTable[] = {
     { &daAlink_c::procCoGlare, 0x80001 },
     { &daAlink_c::procCoHorseCallWait, 0x1 },
     { &daAlink_c::procDemoCommon, 0x1 },
+    { &daAlink_c::procBossDoorWait, 0x2021 },
+    { &daAlink_c::procWolfHowlEnd, 0x80001 },
 };
 
 daAlink_procFunc daAlink_c::m_demoInitTable[] = {
@@ -1541,6 +1546,7 @@ daAlink_procFunc daAlink_c::m_demoInitTable[] = {
     NULL,
     &daAlink_c::procHorseLookDownInit,
     NULL,
+    &daAlink_c::procWolfHowlEndInit,
 };
 
 static f32 l_autoUpHeight = 30.010000228881836f;
@@ -9476,6 +9482,10 @@ BOOL daAlink_c::checkSpinStick() const {
     return mCutTurnWaitTimer < 10 && mSpinDirection != 2;
 }
 
+BOOL daAlink_c::swordTrigger() {
+    return l_swordAction.get()->checkTrig();
+}
+
 BOOL daAlink_c::lockonButton() {
     return l_lockonAction.get()->checkHold();
 }
@@ -9539,7 +9549,8 @@ BOOL daAlink_c::midnaTalkTrigger() {
 }
 
 BOOL daAlink_c::swordSwingTrigger() {
-    return swordTrigger();
+    mUseButtonFlags |= (u8)BTN_B;
+    return mSwordTrigger;
 }
 
 void daAlink_c::setItemActionButtonStatus(u8 i_status) {
@@ -11551,7 +11562,7 @@ BOOL daAlink_c::checkUpperItemAction() {
                 return procFmChainStrongPullInit();
             }
 
-            if (!l_interactAction.get()->checkHold()) {
+            if ((l_interactAction.get()->field_0xa & dInputState_c::HOLD_e) && !doButton()) {
                 resetUpperAnime(UPPER_2, 3.0f);
 
                 if (checkWolf()) {
@@ -11560,8 +11571,6 @@ BOOL daAlink_c::checkUpperItemAction() {
                     return procWaitInit();
                 }
             }
-
-            setChainGrabStatus(BUTTON_STATUS_UNK_150);
 
             if ((!checkWolf() && (checkUnderMove0BckNoArc(ANM_CHAIN_PULL) || checkUnderMove0BckNoArc(ANM_CHAIN_PULL_END)))
                 || (checkWolf() && (checkUnderMove0BckNoArcWolf(WANM_CHAIN_PULL) || checkUnderMove0BckNoArcWolf(WANM_CHAIN_PULL_END))))
@@ -11591,6 +11600,10 @@ BOOL daAlink_c::checkUpperItemAction() {
             setBStatus(btn_status);
             setDoStatus(btn_status);
 
+            if (mHdButton != 0) {
+                return procWolfGrabThrowInit();
+            }
+
             if ((btn_status == dComIfGp_getDoStatus() && doTriggerKeep()) || (btn_status == getBStatus() && swordTrigger())) {
                 if (btn_status == BUTTON_STATUS_THROW) {
                     return procWolfGrabThrowInit();
@@ -11605,7 +11618,7 @@ BOOL daAlink_c::checkUpperItemAction() {
 
         field_0x30f6--;
 
-        if (swordTrigger() || doTriggerKeep()) {
+        if (swordTrigger() || doTrigger()) {
             field_0x30f6 -= mpHIO->mDamage.mDamCaught.m.mInputFadeTime;
         }
 
@@ -11988,8 +12001,15 @@ bool daAlink_c::checkReadyItem() {
     return getReadyItem() == mEquipItem;
 }
 
+// HD: whether the shield attack is offered for the enemy that is looked at
+BOOL daAlink_c::checkShieldBashTarget() {
+    return mTargetedActor != NULL && (mTargetedActor->attention_info.flags & fopAc_AttnFlag_UNK_0x200000) &&
+           !checkCutHeadState() &&
+           (fopAcM_GetGroup(mTargetedActor) != fopAc_ENEMY_e || !((fopEn_enemy_c*)mTargetedActor)->checkDownFlg());
+}
+
 BOOL daAlink_c::checkItemAction() {
-    if (checkEquipAnime() || checkKandelaarSwingAnime() || checkCopyRodThrowAnime() || checkBoomerangThrowAnime()) {
+    if (checkEquipAnime() || checkCopyRodThrowAnime() || checkBoomerangThrowAnime()) {
         return false;
     }
 
@@ -12000,6 +12020,10 @@ BOOL daAlink_c::checkItemAction() {
 
         if (checkCutTurnInputTrigger()) {
             return procWolfRollAttackInit(2, 0);
+        }
+
+        if (checkWolfLockAttackChargeState() && l_midnaAttackAction.get()->checkTrig()) {
+            return procWolfRollAttackChargeInit();
         }
 
         if (swordSwingTrigger() || checkComboReserb()) {
@@ -12100,6 +12124,11 @@ BOOL daAlink_c::checkItemAction() {
                 return procFishingCastInit();
             }
         } else if (mEquipItem == 0x102) {
+            if (mHdButton & BTN_B) {
+                setThrowBoomerangAnime();
+                return true;
+            }
+
             if (doTrigger()) {
                 if (dComIfGp_getDoStatus() == BUTTON_STATUS_THROW) {
                     setThrowBoomerangAnime();
@@ -12110,10 +12139,15 @@ BOOL daAlink_c::checkItemAction() {
                     return procPickPutInit(0);
                 }
             }
-        } else if (doTrigger() && dComIfGp_getDoStatus() == BUTTON_STATUS_QUIT && mCopyRodAcKeep.getActor() != NULL) {
-            ((daCrod_c*)mCopyRodAcKeep.getActor())->offControll();
-            resetUpperAnime(UPPER_2, 3.0f);
-            return true;
+        } else if (mCopyRodAcKeep.getActor() != NULL && dComIfGp_getDoStatus() == BUTTON_STATUS_QUIT) {
+            if (doTrigger() || swordTrigger()) {
+                ((daCrod_c*)mCopyRodAcKeep.getActor())->offControll();
+                resetUpperAnime(UPPER_2, 3.0f);
+
+                if (!swordTrigger()) {
+                    return true;
+                }
+            }
         }
 
         if (!checkFishingRodItem(mEquipItem) || !(mWaterY - current.pos.y > 70.0f)) {
@@ -12127,16 +12161,12 @@ BOOL daAlink_c::checkItemAction() {
             }
         }
 
-        if (((dComIfGs_isEventBit(dSv_event_flag_c::F_0338) || checkNoResetFlg3(FLG3_TRANING_SHIELD_ATTACK))
-                && checkGuardActionChange()
-                && !checkUpperReadyThrowAnime()
-                && !checkModeFlg(0x70C52)
-                && checkShieldGet()
-                && !checkNotBattleStage()
-            ) && ((mLinkAcch.ChkGroundHit() || checkMagneBootsOn()) && dComIfGp_getRStatus() == 0)
-            )
+        if (field_hd_0x304a && checkShieldGet() &&
+            (dComIfGs_isEventBit(dSv_event_flag_c::F_0338) || checkNoResetFlg3(FLG3_TRANING_SHIELD_ATTACK)))
         {
-            setRStatus(BUTTON_STATUS_SHIELD_ATTACK);
+            if (checkShieldBashTarget()) {
+                setRStatus(BUTTON_STATUS_SHIELD_ATTACK);
+            }
 
             if (spActionTrigger()) {
                 return procGuardAttackInit();
@@ -12582,17 +12612,37 @@ int daAlink_c::checkNextAction(int param_0) {
     }
 
     if (mProcID != PROC_MOVE_TURN && (param_0 == 0 || checkInputOnR()) &&
-        (mProcID != PROC_HOOKSHOT_MOVE || checkHookshotWait()))
+        ((mProcID != PROC_HOOKSHOT_MOVE && mProcID != PROC_HOOKSHOT_SUBJECT) || checkHookshotWait()))
     {
+        BOOL catch_keep = checkBoomerangCatchAnime() && checkNoResetFlg3(daPy_FLG3(FLG3_BOOMERANG_ATN_KEEP | FLG3_COPY_ROD_ATN_KEEP));
+
         if (mTargetedActor != NULL || checkAttentionLock()) {
             setSpeedAndAngleAtn();
         } else if (((!checkUpperReadyThrowAnime() || mFastShotTime != 0)
+                    // HD: Link can walk while he aims
+                    || checkBowAnime() || checkCopyRodAnime() || checkBoomerangAnime() || checkHookshotAnime()
+                    || catch_keep || checkIronBallAnime()
                     || (checkBoomerangThrowAnime()
                         && (mThrowBoomerangAcKeep.getActor() != NULL || mEquipItem == 0x102 || checkNoResetFlg1(FLG1_UNK_2))
                         )
                     ) || (checkCopyRodThrowAnime() && (mCopyRodAcKeep.getActor() != NULL || checkNoResetFlg1(FLG1_UNK_10000))))
         {
-            setSpeedAndAngleNormal();
+            if (mProcID == PROC_SUBJECTIVITY || checkBowAnime()
+                || (checkBoomerangAnime() && (!checkBoomerangThrowAnime() || mProcID == PROC_BOOMERANG_SUBJECT))
+                || catch_keep || checkHookshotAnime() || checkCopyRodAnime() || checkIronBallAnime())
+            {
+                f32 old_stick_value = mOldStickValue;
+                f32 stick_value = mStickValue;
+                if (!lockonButton()) {
+                    mStickValue = 0.0f;
+                    mOldStickValue = 0.0f;
+                }
+                setSpeedAndAngleAtn();
+                mOldStickValue = old_stick_value;
+                mStickValue = stick_value;
+            } else {
+                setSpeedAndAngleNormal();
+            }
         }
     }
 
@@ -12650,6 +12700,8 @@ int daAlink_c::checkNextAction(int param_0) {
             } else {
                 ret = procAtnActorMoveInit();
             }
+        } else if (mProcID == PROC_SUBJECTIVITY) {
+            return 0;
         } else if (checkZeroSpeedF()) {
             ret = checkWaitAction();
         } else {

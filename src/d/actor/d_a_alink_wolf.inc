@@ -566,7 +566,8 @@ void daAlink_c::setWolfSenceStatus(u8 i_status) {
 }
 
 BOOL daAlink_c::wolfClawTrigger() {
-    return itemTriggerCheck(BTN_Y);
+    mUseButtonFlags |= (u8)BTN_Y;
+    return l_hotkeyMidAction.get()->checkTrig();
 }
 
 void daAlink_c::setWolfDigStatus(u8 i_flag) {

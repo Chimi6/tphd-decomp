@@ -318,6 +318,13 @@ void daAlink_c::statusWindowExecute(const cXyz* i_pos, s16 i_angle) {
     }
 }
 
+// HD: the collection screen is not mirrored, so the culling is turned round there
+static inline void daAlink_statusWindowFlip(J3DModel* i_model) {
+    if (!g_mapNotMirrored) {
+        dMenu_Collect3D_c::flipCullMode(i_model);
+    }
+}
+
 void daAlink_c::statusWindowDraw() {
     static const GXColorS10 waterColor = {0, 0, 0, 0};
 
@@ -330,28 +337,36 @@ void daAlink_c::statusWindowDraw() {
             setDrawHand();
         }
 
+        daAlink_statusWindowFlip(mpLinkModel);
         basicModelDraw(mpLinkModel);
 
         if (!checkWolf()) {
+            daAlink_statusWindowFlip(mpLinkHandModel);
             basicModelDraw(mpLinkHandModel);
+            daAlink_statusWindowFlip(mpLinkHatModel);
             basicModelDraw(mpLinkHatModel);
+            daAlink_statusWindowFlip(mpLinkFaceModel);
             basicModelDraw(mpLinkFaceModel);
 
             if (checkEquipHeavyBoots()) {
                 for (int i = 0; i < 2; i++) {
+                    daAlink_statusWindowFlip(mpLinkBootModels[i]);
                     basicModelDraw(mpLinkBootModels[i]);
                 }
             }
         }
 
         if (checkSwordDraw()) {
+            daAlink_statusWindowFlip(mSwordModel);
             basicModelDraw(mSwordModel);
             if (!checkWoodSwordEquip()) {
+                daAlink_statusWindowFlip(mSheathModel);
                 basicModelDraw(mSheathModel);
             }
         }
 
         if (checkShieldDraw()) {
+            daAlink_statusWindowFlip(mShieldModel);
             basicModelDraw(mShieldModel);
         }
     }

@@ -398,8 +398,9 @@ int daAlink_c::procBoardWaitInit(fopAc_ac_c* i_boardActor) {
     mRideStatus = RIDETYPE_BOARD;
 
     // HD: the camera goes back to its normal distance, and Link puts his item away
-    if (dCam_getBody() != NULL) {
-        dCam_getBody()->resetGear();
+    dCamera_c* camera = dCam_getBody();
+    if (camera != NULL) {
+        camera->resetGear();
     }
 
     mProcVar5.field_0x3012 = 0;
