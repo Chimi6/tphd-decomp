@@ -5222,9 +5222,10 @@ static void action(e_rd_class* i_this) {
         spl_chk.SetPos(&mae);
         obj_gnd_chk.SetPos(&mae);
 
-        i_this->waterY = dComIfG_Bgsp().GroundCross(&spl_chk);
+        f32 surfaceY = dComIfG_Bgsp().GroundCross(&spl_chk);
+        i_this->waterY = surfaceY;
 
-        f32 waterY = i_this->waterY - dComIfG_Bgsp().GroundCross(&obj_gnd_chk);
+        f32 waterY = surfaceY - dComIfG_Bgsp().GroundCross(&obj_gnd_chk);
         if (enemy->current.pos.y < i_this->waterY && waterY > 100.0f) {
             i_this->action = ACTION_WATER;
             if (dComIfG_Bgsp().GetPolyAtt0(spl_chk) == 6) {
