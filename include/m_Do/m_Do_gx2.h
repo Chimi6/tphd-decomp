@@ -90,6 +90,7 @@ enum {
     GX2_LOGIC_OP_COPY = 0xCC,
     GX2_BLEND_ONE = 1,
     GX2_BLEND_SRC_ALPHA = 4,
+    GX2_BLEND_INV_DST_COLOR = 9,
 };
 
 extern "C" {
@@ -113,6 +114,7 @@ void GX2SetBlendControl(u32 target, u32 colorSrc, u32 colorDst, u32 colorOp, u32
 void GX2SetTargetChannelMasks(u32, u32, u32, u32, u32, u32, u32, u32);
 void GX2SetPixelTexture(const GX2Texture*, u32 unit);
 void GX2SetPixelSampler(const GX2Sampler*, u32 unit);
+void GX2SetPixelUniformReg(u32 offset, u32 count, const void* data);
 void GX2SetVertexUniformReg(u32 offset, u32 count, const void* data);
 void GX2DrawEx(u32 primitive, u32 count, u32 offset, u32 numInstances);
 void GX2ClearColor(GX2ColorBuffer*, f32 r, f32 g, f32 b, f32 a);
@@ -123,11 +125,31 @@ GX2ColorBuffer* GXHD_getColorBuffer();
 /* one of the shaders that only copy something */
 void* GXHD_getCopyShader(void* i_shaders, int i_no);
 void GXHD_setShader(void* i_shader);
+/* the texture that a GXTexObj stands for */
+GX2Texture* GXHD_getTexture(const void* i_texObj);
+/* whether left and right are swapped (GXHD_setMirror) */
+extern u8 GXHD_isMirror;
 /* empty in the game that was sold: it leaves r3 as it is, so what it returns is not known */
 int GXHD_getDrawCount();
+/* where the following is drawn: 0 television, 1 GamePad, 2 a buffer of our own */
+void GXHD_setDrawScreen(int i_screen);
+/* both screens show the same picture */
+void GXHD_copyScreen();
+/* left and right are swapped: the other sides of the triangles are culled */
+void GXHD_setMirror(bool i_mirror);
+/* makes a texture of the depth that has been drawn */
+void GXHD_copyDepth();
+/* draws the copied picture and its depth over the whole screen */
+void GXHD_drawCopy();
+extern int GXHD_fetchMode;
+extern int GXHD_fetchOption;
 extern void* GXHD_copyShaders;
 extern GX2ColorBuffer GXHD_mainColorBuffer;
 extern GX2Texture GXHD_depthTexture;
 }
+
+int dHd_getDrawScreen();
+int func_02BDE9B0();
+bool func_02BDE9BC();
 
 #endif /* M_DO_M_DO_GX2_H */

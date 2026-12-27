@@ -18,7 +18,7 @@
 #include "d/d_pane_class.h"
 
 // HD: the GamePad's touch screen
-bool func_02BDE9B0();
+int func_02BDE9B0();
 bool func_02BDE9F8();
 
 extern dCsr_mng_c::csr_c* g_touchCsr;

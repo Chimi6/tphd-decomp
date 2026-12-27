@@ -1261,6 +1261,24 @@ void mDoGph_gInf_c::bloom_c::remove() {
     mMonoColor.a = 0;
 }
 
+// HD: how strong the bloom is, next to the GameCube's
+static f32 l_bloomRate = 1.5f;
+
+// HD: the weights of one half of a blur (a Gauss curve); both halves, which share the middle, add up to 1
+static void calcBlurWeights(f32* o_weights, int i_num, f32 i_size) {
+    f32 sum = 0.0f;
+    for (int i = 0; i < i_num; i++) {
+        f32 root = sqrtf(6.2831855f);
+        o_weights[i] = (f32)exp((f32)(i * i) / (-2.0f * i_size * i_size)) / (root * i_size);
+        sum += o_weights[i];
+    }
+
+    f32 rate = 1.0f / (sum + sum - o_weights[0]);
+    for (int i = 0; i < i_num; i++) {
+        o_weights[i] *= rate;
+    }
+}
+
 void mDoGph_gInf_c::bloom_c::draw() {
     bool enabled = mEnable && m_buffer != NULL;
     if (mMonoColor.a != 0 || enabled) {
@@ -1287,11 +1305,7 @@ void mDoGph_gInf_c::bloom_c::draw() {
         GXClearVtxDesc();
         GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
         GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-        #if PLATFORM_WII
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_S8, 0);
-        #else
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XY, GX_RGB8, 0);
-        #endif
+        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XY, GX_S8, 0);
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_S8, 0);
         if (mMonoColor.a != 0) {
             GXSetNumTevStages(1);
@@ -1308,136 +1322,87 @@ void mDoGph_gInf_c::bloom_c::draw() {
             mDoGph_drawFilterQuad(4, 4);
         }
         if (enabled) {
-            GXSetTexCopySrc(0, 0, FB_WIDTH / 2, FB_HEIGHT / 2);
-            GXSetTexCopyDst(FB_WIDTH / 2, FB_HEIGHT / 2, GX_TF_RGBA8, 0);
-            GXCopyTex(m_buffer, 0);
-            GXSetNumTevStages(3);
-            GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-            GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_TEXC, GX_CC_TEXA, GX_CC_HALF, GX_CC_ZERO);
-            GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
-                            GX_TEVPREV);
-            GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
-            GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
-                            GX_TEVPREV);
-            GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP1, GX_TEV_SWAP1);
-            GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-            GXSetTevColorIn(GX_TEVSTAGE1, GX_CC_TEXC, GX_CC_CPREV, GX_CC_HALF, GX_CC_C0);
-            GXSetTevColorOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
-                            GX_TEVPREV);
-            GXSetTevAlphaIn(GX_TEVSTAGE1, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
-            GXSetTevAlphaOp(GX_TEVSTAGE1, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
-                            GX_TEVPREV);
-            GXSetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP3, GX_TEV_SWAP3);
-            GXSetTevOrder(GX_TEVSTAGE2, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-            GXSetTevColorIn(GX_TEVSTAGE2, GX_CC_ZERO, GX_CC_TEXC, GX_CC_CPREV, GX_CC_ZERO);
-            GXSetTevColorOp(GX_TEVSTAGE2, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
-                            GX_TEVPREV);
-            GXSetTevAlphaIn(GX_TEVSTAGE2, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
-            GXSetTevAlphaOp(GX_TEVSTAGE2, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
-                            GX_TEVPREV);
-            GXSetBlendMode(GX_BM_NONE, GX_BL_ZERO, GX_BL_ZERO, GX_LO_OR);
-            GXColorS10 tevColor0 = {(s16)-mPoint, (s16)-mPoint, (s16)-mPoint, 0x40};
-            GXSetTevColorS10(GX_TEVREG0, tevColor0);
-            GXColor tevColor1 = {mBlureRatio, mBlureRatio, mBlureRatio, mBlureRatio};
-            GXSetTevColor(GX_TEVREG1, tevColor1);
-            GXPixModeSync();
-            mDoGph_drawFilterQuad(2, 2);
-            GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
-            GXSetTevSwapMode(GX_TEVSTAGE0, GX_TEV_SWAP0, GX_TEV_SWAP0);
-            GXSetTevSwapMode(GX_TEVSTAGE1, GX_TEV_SWAP0, GX_TEV_SWAP0);
-            void* zBufferTex = getZbufferTex();
-            GXSetTexCopySrc(0, 0, FB_WIDTH / 2, FB_HEIGHT / 2);
-            GXSetTexCopyDst(FB_WIDTH / 4, FB_HEIGHT / 4, GX_TF_RGBA8, GX_TRUE);
-            GXCopyTex(zBufferTex, 0);
-            GXTexObj auStack_c0;
-            GXInitTexObj(&auStack_c0, zBufferTex, FB_WIDTH / 4, FB_HEIGHT / 4, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP,
-                         GX_FALSE);
-            GXInitTexObjLOD(&auStack_c0, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, GX_FALSE, GX_FALSE,
-                            GX_ANISO_1);
-            GXLoadTexObj(&auStack_c0, GX_TEXMAP0);
-            GXSetNumTexGens(8);
-            u32 iVar11 = 0x1e;
-            int sVar10 = 0;
-            GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x3c);
-            for (int texCoord = (int)GX_TEXCOORD1; texCoord < (int)GX_MAX_TEXCOORD; texCoord++) {
-                GXSetTexCoordGen((GXTexCoordID)texCoord, GX_TG_MTX2x4, GX_TG_TEX0, iVar11);
-                f32 dVar15 = mBlureSize * (1.0f / 6400.0f);
-                mDoMtx_stack_c::transS((dVar15 * cM_scos(sVar10)) * getInvScale(),
-                                       dVar15 * cM_ssin(sVar10), 0.0f);
-                GXLoadTexMtxImm(mDoMtx_stack_c::get(), iVar11, GX_MTX2x4);
+            // HD: three shaders do the rest. The first one keeps what is bright, in a picture of half the size.
+            int old_screen = dHd_getDrawScreen();
+            GX2ColorBuffer* screen_buffer = GXHD_getColorBuffer();
+            GX2ColorBuffer color_buffer;
+            color_buffer.surface.use = GX2_SURFACE_USE_TEXTURE | GX2_SURFACE_USE_COLOR_BUFFER;
+            color_buffer.viewMip = 0;
+            color_buffer.viewFirstSlice = 0;
+            color_buffer.viewNumSlices = 1;
+            color_buffer.aaBuffer = NULL;
+            color_buffer.aaSize = 0;
 
-                iVar11 += 3;
-                sVar10 += 0x2492;
-            }
-            GXSetNumTevStages(8);
-            GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-            GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_TEXC, GX_CC_A1, GX_CC_ZERO);
-            GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
-                            GX_TEVPREV);
-            GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
-            GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
-                            GX_TEVPREV);
-            for (int tevStage = (int)GX_TEVSTAGE1; tevStage < 8; tevStage++) {
-                GXSetTevOrder((GXTevStageID)tevStage, (GXTexCoordID)tevStage, GX_TEXMAP0,
-                              GX_COLOR_NULL);
-                GXSetTevColorIn((GXTevStageID)tevStage, GX_CC_ZERO, GX_CC_TEXC, GX_CC_A1,
-                                GX_CC_CPREV);
-                GXSetTevColorOp((GXTevStageID)tevStage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
-                                GX_TRUE, GX_TEVPREV);
-                GXSetTevAlphaIn((GXTevStageID)tevStage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO,
-                                GX_CA_A0);
-                GXSetTevAlphaOp((GXTevStageID)tevStage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
-                                GX_TRUE, GX_TEVPREV);
-            }
-            GXPixModeSync();
-            mDoGph_drawFilterQuad(1, 1);
-            GXSetTexCopySrc(0, 0, FB_WIDTH / 4, FB_HEIGHT / 4);
-            GXSetTexCopyDst(FB_WIDTH / 8, FB_HEIGHT / 8, GX_TF_RGBA8, GX_TRUE);
-            GXCopyTex(zBufferTex, GX_FALSE);
-            GXTexObj auStack_e0;
-            GXInitTexObj(&auStack_e0, zBufferTex, FB_WIDTH / 8, FB_HEIGHT / 8, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP,
-                         GX_FALSE);
-            GXInitTexObjLOD(&auStack_c0, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, GX_FALSE, GX_FALSE,
-                            GX_ANISO_1);
-            GXLoadTexObj(&auStack_e0, GX_TEXMAP0);
-            GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_OR);
-            GXPixModeSync();
-            GXInvalidateTexAll();
-            mDoGph_drawFilterQuad(1, 1);
-            GXSetTexCopySrc(0, 0, FB_WIDTH / 4, FB_HEIGHT / 4);
-            GXSetTexCopyDst(FB_WIDTH / 4, FB_HEIGHT / 4, GX_TF_RGBA8, GX_FALSE);
-            GXCopyTex(zBufferTex, GX_FALSE);
-            GXInitTexObj(&auStack_e0, m_buffer, FB_WIDTH / 2, FB_HEIGHT / 2, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP,
-                         GX_FALSE);
-            GXInitTexObjLOD(&auStack_e0, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, GX_FALSE, GX_FALSE,
-                            GX_ANISO_1);
-            GXLoadTexObj(&auStack_e0, GX_TEXMAP0);
-            GXSetNumTexGens(1);
-            GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x3c);
-            GXSetNumTevStages(1);
-            GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-            GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_TEXC);
-            GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
-                            GX_TEVPREV);
-            GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO);
-            GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
-                            GX_TEVPREV);
-            GXSetBlendMode(GX_BM_NONE, GX_BL_ONE, GX_BL_ONE, GX_LO_OR);
-            mDoGph_drawFilterQuad(2, 2);
-            GXLoadTexObj(&auStack_c0, GX_TEXMAP0);
-            GXSetTevColor(GX_TEVREG0, mBlendColor);
-            GXSetNumTevStages(1);
-            GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-            GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_TEXC, GX_CC_C0, GX_CC_ZERO);
-            GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
-                            GX_TEVPREV);
-            GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
-            GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE,
-                            GX_TEVPREV);
-            GXSetBlendMode(GX_BM_BLEND, mMode == 1 ? GX_BL_INVDSTCLR : GX_BL_ONE, GX_BL_SRCALPHA, GX_LO_OR);
-            GXPixModeSync();
-            GXInvalidateTexAll();
-            mDoGph_drawFilterQuad(4, 4);
+            GXHD_setDrawScreen(2);
+            GXHD_setShader(GXHD_getCopyShader(GXHD_copyShaders, 6));
+            f32 bright_param[4] = {mPoint / 255.0f, l_bloomRate * mBlureRatio * (1.0f / 32.0f), 0.0f, 0.0f};
+            GX2SetPixelUniformReg(0, 4, bright_param);
+            GX2SetPixelTexture(GXHD_getTexture(getFrameBufferTexObj()), 0);
+            GX2SetPixelSampler(&mLinearSampler, 0);
+            color_buffer.surface = GXHD_getTexture(&l_halfBufferObj[0])->surface;
+            GX2InitColorBufferRegs(&color_buffer);
+            GX2SetColorBuffer(&color_buffer, 0);
+            GX2SetViewport(0.0f, 0.0f, HALF_BUFFER_WIDTH, HALF_BUFFER_HEIGHT, 0.0f, 1.0f);
+            GX2SetScissor(0, 0, HALF_BUFFER_WIDTH, HALF_BUFFER_HEIGHT);
+            GX2DrawEx(GX2_PRIMITIVE_TRIANGLES, 3, 0, 1);
+            GXHD_countDraw(8);
+            GX2Invalidate(GX2_INVALIDATE_COLOR_BUFFER, color_buffer.surface.image, color_buffer.surface.imageSize);
+            GX2Invalidate(GX2_INVALIDATE_TEXTURE, color_buffer.surface.image, color_buffer.surface.imageSize);
+
+            // blurs it from left to right
+            GXHD_setShader(GXHD_getCopyShader(GXHD_copyShaders, 4));
+            f32 size_x = l_bloomRate * mBlureSize * m_invScale / 96.0f;
+            size_x = size_x >= 1.0f ? 1.0f : size_x;
+            f32 weights_x[20];
+            calcBlurWeights(weights_x, 20, size_x * 20.0f * 0.5f);
+            GX2SetPixelUniformReg(0, 20, weights_x);
+            GX2SetPixelTexture(GXHD_getTexture(&l_halfBufferObj[0]), 0);
+            GX2SetPixelSampler(&mPointSampler, 0);
+            color_buffer.surface = GXHD_getTexture(&l_halfBufferObj[1])->surface;
+            GX2InitColorBufferRegs(&color_buffer);
+            GX2SetColorBuffer(&color_buffer, 0);
+            GX2SetViewport(0.0f, 0.0f, HALF_BUFFER_WIDTH, HALF_BUFFER_HEIGHT, 0.0f, 1.0f);
+            GX2SetScissor(0, 0, HALF_BUFFER_WIDTH, HALF_BUFFER_HEIGHT);
+            GX2DrawEx(GX2_PRIMITIVE_TRIANGLES, 3, 0, 1);
+            GXHD_countDraw(8);
+            GX2Invalidate(GX2_INVALIDATE_COLOR_BUFFER, color_buffer.surface.image, color_buffer.surface.imageSize);
+            GX2Invalidate(GX2_INVALIDATE_TEXTURE, color_buffer.surface.image, color_buffer.surface.imageSize);
+
+            // and from top to bottom, back into the first picture
+            GXHD_setShader(GXHD_getCopyShader(GXHD_copyShaders, 5));
+            f32 size_y = l_bloomRate * mBlureSize / 96.0f;
+            size_y = size_y >= 1.0f ? 1.0f : size_y;
+            f32 weights_y[12];
+            calcBlurWeights(weights_y, 12, size_y * 12.0f * 0.5f);
+            GX2SetPixelUniformReg(0, 12, weights_y);
+            GX2SetPixelTexture(GXHD_getTexture(&l_halfBufferObj[1]), 0);
+            GX2SetPixelSampler(&mPointSampler, 0);
+            color_buffer.surface = GXHD_getTexture(&l_halfBufferObj[0])->surface;
+            GX2InitColorBufferRegs(&color_buffer);
+            GX2SetColorBuffer(&color_buffer, 0);
+            GX2DrawEx(GX2_PRIMITIVE_TRIANGLES, 3, 0, 1);
+            GXHD_countDraw(8);
+            GX2Invalidate(GX2_INVALIDATE_COLOR_BUFFER, color_buffer.surface.image, color_buffer.surface.imageSize);
+            GX2Invalidate(GX2_INVALIDATE_TEXTURE, color_buffer.surface.image, color_buffer.surface.imageSize);
+
+            // lays it over the screen
+            static const f32 l_texScale[2][4] = {{0.5f, -0.5f, 0.5f, 0.5f}, {-0.5f, -0.5f, 0.5f, 0.5f}};
+            GXHD_setShader(GXHD_getCopyShader(GXHD_copyShaders, 7));
+            GX2SetColorBuffer(screen_buffer, 0);
+            GX2SetViewport(0.0f, 0.0f, screen_buffer->surface.width, screen_buffer->surface.height, 0.0f, 1.0f);
+            GX2SetScissor(0, 0, screen_buffer->surface.width, screen_buffer->surface.height);
+            GX2SetVertexUniformReg(0, 4, l_texScale[GXHD_isMirror != 0]);
+            GX2SetPixelTexture(GXHD_getTexture(&l_halfBufferObj[0]), 0);
+            GX2SetPixelSampler(&mLinearSampler, 0);
+            f32 blend_color[4] = {mBlendColor.r / 255.0f, mBlendColor.g / 255.0f, mBlendColor.b / 255.0f,
+                                  mBlendColor.a / 255.0f};
+            GX2SetPixelUniformReg(0, 4, blend_color);
+            u32 blend = mMode == 1 ? GX2_BLEND_INV_DST_COLOR : GX2_BLEND_ONE;
+            GX2SetColorControl(GX2_LOGIC_OP_COPY, 0xFF, 0, 1);
+            GX2SetBlendControl(0, blend, GX2_BLEND_SRC_ALPHA, 0, 0, blend, GX2_BLEND_SRC_ALPHA, 0);
+            GX2DrawEx(GX2_PRIMITIVE_TRIANGLES, 3, 0, 1);
+            GXHD_countDraw(8);
+            GXHD_setDrawScreen(old_screen);
         }
     }
 }
@@ -1655,24 +1620,6 @@ static void drawItem3D() {
     j3dSys.reinitGX();
 }
 
-// HD: the layer that runs GX on top of GX2
-extern int GXHD_fetchMode;
-extern int GXHD_fetchOption;
-extern "C" {
-// where the following is drawn: 0 television, 1 GamePad, 2 a buffer of our own
-void GXHD_setDrawScreen(int i_screen);
-// both screens show the same picture
-void GXHD_copyScreen();
-// left and right are swapped: the other sides of the triangles are culled
-void GXHD_setMirror(bool i_mirror);
-// makes a texture of the depth that has been drawn
-void GXHD_copyDepth();
-// draws the copied picture and its depth over the whole screen
-void GXHD_drawCopy();
-}
-int func_02BDE9B0();
-int dHd_getDrawScreen();
-bool func_02BDE9BC();
 void func_02005EA4();
 void func_02005EDC();
 void func_0200DB84();

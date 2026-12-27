@@ -5938,3 +5938,8 @@ address,file,name
 101342FC,src/d/actor/d_a_alink.cpp,_ZGVZN9daAlink_c17fishingRodTriggerEvE11fishing_rod
 10134300,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c17fishingRodTriggerEvE11fishing_rod
 020441A4,,_ZN9daAlink_c20checkInsectActorNameEP10fopAc_ac_c
+02BE78F4,,GXHD_getTexture
+1012C9CC,,GXHD_isMirror
+1012B34C,src/m_Do/m_Do_graphic.cpp,_ZL11l_bloomRate
+02AE7A7C,src/m_Do/m_Do_graphic.cpp,_ZL15calcBlurWeightsPfif
+02C41AAC,,exp
