@@ -245,8 +245,6 @@ public:
     cPhs_Step create();
     void create_init();
     inline void initCollision();
-    inline void initBaseMtx();
-    inline void setBaseMtx();
     void initCoachBlazing();
     daNpcCoach_c();
 
