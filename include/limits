@@ -75,12 +75,7 @@ public:
 	inline static float max() { return FLT_MAX; }
 	inline static float epsilon() { return 1.1920929e-07f; }  // the reference only declares it in its own way
 	inline static float signaling_NaN() {
-#if __REVOLUTION_SDK__
-        static const unsigned long x = 0x7fbfffffUL;
-        return *reinterpret_cast<const float*>(&x);
-#else
         return *(float*)__float_nan;
-#endif
     }
 };
 
