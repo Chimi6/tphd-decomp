@@ -290,131 +290,8 @@ static u32 calcSum2(u16 const* data, u32 size) {
     return sum;
 }
 
+// HD: there are no modules to load, everything is in the program
 bool DynamicModuleControl::do_load() {
-    if (mModule != NULL) {
-        return true;
-    }
-
-    #if PLATFORM_WII || PLATFORM_SHIELD
-    JKRExpHeap* heap = m_heap;
-    #else
-    JKRExpHeap* heap = mDoExt_getArchiveHeap();
-    #endif
-
-    s32 i = 0;
-    while (true) {
-        if (mModule != NULL) {
-            JKRFree(mModule);
-            mModule = NULL;
-        }
-
-        #if DEBUG
-        #define REL_NAME_FMT "%sD.rel"
-        #else
-        #define REL_NAME_FMT "%s.rel"
-        #endif
-
-        char buffer[64];
-        snprintf(buffer, 64, REL_NAME_FMT, mName);
-        if (mModule == NULL && sArchive != NULL) {
-            if (mModule == NULL) {
-                mModule = (OSModuleHeader*)JKRGetResource('MMEM', buffer, sArchive);
-                if (mModule != NULL) {
-                    mResourceType = 1;
-                }
-            }
-            if (mModule == NULL) {
-                mModule = (OSModuleHeader*)JKRGetResource('AMEM', buffer, sArchive);
-                if (mModule != NULL) {
-                    mResourceType = 2;
-                }
-            }
-            if (mModule == NULL) {
-                mModule = (OSModuleHeader*)JKRGetResource('DMEM', buffer, sArchive);
-                if (mModule != NULL) {
-                    mResourceType = 3;
-                }
-            }
-        }
-
-        if (mModule != NULL) {
-            mSize = sArchive->getExpandedResSize(mModule);
-            JKRDetachResource(mModule, NULL);
-        } else {
-            if (mModule == NULL) {
-                #if VERSION == VERSION_SHIELD_DEBUG
-                #define REL_PATH "/rel/RVL/Debug/%sD.rel"
-                #elif PLATFORM_WII || PLATFORM_SHIELD
-                #define REL_PATH "/rel/Rfinal/Release/%s.rel"
-                #else
-                #define REL_PATH "/rel/Final/Release/%s.rel"
-                #endif
-
-                snprintf(buffer, 64, REL_PATH, mName);
-                OS_REPORT("\x1b[34m<DVD> dynamicLink(%s)\n\x1b[m", buffer);
-                mModule = (OSModuleHeader*)JKRDvdToMainRam(
-                    buffer, NULL, EXPAND_SWITCH_UNKNOWN1, NULL, heap,
-                    JKRDvdRipper::ALLOC_DIRECTION_FORWARD, 0, NULL, NULL);
-                if (mModule != 0) {
-                    mSize = 0;
-                    mResourceType = 7;
-                    OS_REPORT("\x1b[32mgetResource %s from DVD(DvdToMainRam) file\n\x1b[m", buffer);
-                }
-            }
-            if (mModule == NULL && sFileCache != NULL) {
-                mModule = (OSModuleHeader*)sFileCache->getResource('rels', buffer);
-                if (mModule != NULL) {
-                    mSize = 0;
-                    mResourceType = 11;
-                    JKRDetachResource(mModule, NULL);
-                    OS_REPORT("\x1b[32mgetResource %s from DVD(FileCache) file\n\x1b[m", buffer);
-                }
-            }
-        }
-
-        if (mModule == NULL) {
-            // "DynamicModuleControl::do_load() Resource load failure [%s]\n"
-            OSReport_Error(
-                "\x44\x79\x6E\x61\x6D\x69\x63\x4D\x6F\x64\x75\x6C\x65\x43\x6F\x6E\x74\x72\x6F\x6C"
-                "\x3A\x3A\x64\x6F\x5F\x6C\x6F\x61\x64\x28\x29\x20\x83\x8A\x83\x5C\x81\x5B\x83\x58"
-                "\x93\xC7\x82\xDD\x8D\x9E\x82\xDD\x8E\xB8\x94\x73\x20\x5B\x25\x73\x5D\x0A",
-                mName);
-            return false;
-        }
-
-        if (mSize > 0) {
-            u32 sum = calcSum2((u16*)mModule, mSize);
-            if (unk_33 == 0) {
-                mChecksum = sum;
-                OS_REPORT("DynamicModuleControl::do_load() チェックサム計算 %04x [%s]\n", mChecksum, mName);
-                unk_33++;
-            } else {
-                u32 newsum = sum & 0xFFFF;
-                if (newsum != mChecksum) {
-                    OSReport_Error(
-                        // "DynamicModuleControl::do_load() Checksum Error %04x %04x[%s]\n"
-                        "DynamicModuleControl::do_load() チェックサムエラー %04x %04x[%s]\n",
-                        newsum, mChecksum, mName);
-                    unk_33 = 0;
-                    i++;
-                    if (i >= 3) {
-                        return false;
-                    }
-                } else {
-                    if (unk_33 < 0xFF) {
-                        unk_33++;
-                    }
-                    break;
-                }
-            }
-        } else {
-            if (unk_33 < 0xFF) {
-                unk_33++;
-            }
-            break;
-        }
-    }
-
     return true;
 }
 
@@ -441,11 +318,7 @@ BOOL DynamicModuleControl::do_load_async() {
 }
 
 bool DynamicModuleControl::do_unload() {
-    if (mModule != NULL) {
-        JKRFree(mModule);
-        mModule = NULL;
-    }
-    return true;
+    return true;  // HD
 }
 
 void DynamicModuleControl::dump2() {
@@ -565,30 +438,7 @@ error:
 }
 
 bool DynamicModuleControl::do_unlink() {
-    OSTime var_r30 = OSGetTime();
-    ((void (*)())mModule->epilog)();
-    OSTime var_r28 = OSGetTime();
-    OSTime var_r25 = var_r28 - var_r30;
-    var_r30 = var_r28;
-
-    BOOL unlink = OSUnlink(&mModule->info);
-    OSTime var_r23 = OSGetTime() - var_r30;
-
-    if (unlink == FALSE) {
-        // "Unlink failed mModule=%08x mBss=%08x\n"
-        OSReport_Error("アンリンク失敗 mModule=%08x mBss=%08x\n", mModule, mBss);
-        return false;
-    }
-
-    sAllocBytes = sAllocBytes - getModuleSize();
-
-    if (mBss != NULL) {
-        JKRFree(mBss);
-        mBss = NULL;
-    }
-
-    do_unload();
-    return true;
+    return true;  // HD
 }
 
 int DynamicModuleControl::getModuleSize() const {
