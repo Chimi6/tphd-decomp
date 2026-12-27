@@ -3,6 +3,8 @@
 
 #include "d/d_msg_scrn_base.h"
 
+class dMsgString_c;
+
 class dMsgScrnStaff_c : public dMsgScrnBase_c {
 public:
     dMsgScrnStaff_c(u8);
@@ -20,13 +22,22 @@ public:
     /* 0xD0 */ f32 field_0xd0;
 };
 
-// HD: new
-class dMsgScrnStaffRoll_c : public dMsgScrnBase_c {
+// HD: the staff roll at the end of the game
+class dMsgScrnStaffWiiu_c : public dMsgScrnBase_c {
 public:
-    dMsgScrnStaffRoll_c();
-    virtual ~dMsgScrnStaffRoll_c();
+    enum { TEXT_NUM = 27 };
 
-    u8 field_0xd0[0x148 - 0xd0];
-};
+    dMsgScrnStaffWiiu_c();
+    virtual ~dMsgScrnStaffWiiu_c();
+    virtual void exec();
+    virtual void fukiScale(f32);
+    virtual void fukiTrans(f32, f32);
+    virtual void fontAlpha(f32);
+
+    /* 0x0D0 */ dMsgString_c* mpString;
+    /* 0x0D4 */ J2DTextBox* mpText[TEXT_NUM];
+    /* 0x140 */ int mTimer;
+    /* 0x144 */ u8 field_0x144[4];
+};  // Size: 0x148
 
 #endif /* MSG_SCRN_D_MSG_SCRN_STAFF_H */

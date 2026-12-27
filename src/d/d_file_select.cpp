@@ -5274,8 +5274,7 @@ void dFile_select_c::reloadWait() {
 void dFile_select_c::stampMove() {
     switch (mpStamp->mStatus) {
     case 0:
-        mpStamp->mFlagsHigh = mFileInfo[mSelectNum]->mStampFlags >> 32;
-        mpStamp->mFlagsLow = (u32)mFileInfo[mSelectNum]->mStampFlags;
+        mpStamp->setStampFlags(mFileInfo[mSelectNum]->mStampFlags);
         mpStamp->_open();
         break;
     case 1:

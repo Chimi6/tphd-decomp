@@ -15,6 +15,7 @@
 #include "d/d_item.h"
 #include "d/d_item_data.h"
 #include "d/d_map_gx.h"
+#include "d/d_menu_stamp.h"
 #include "d/d_menu_window.h"
 #include "d/d_pane_class.h"
 #include "d/d_s_play.h"
@@ -27,9 +28,6 @@
 #include "JSystem/JKernel/JKRExpHeap.h"
 #include "JSystem/JUtility/JUTTexture.h"
 #include <cstring>
-
-// HD: new
-static mDoDvdThd_mountArchive_c* l_stampArc;
 
 dMsgScrnItem_c::dMsgScrnItem_c(u8 param_1, u8 param_2, JKRExpHeap* param_3) : dMsgScrnBase_c("MenuGeneric") {
     if (param_3 != NULL) {
@@ -266,8 +264,8 @@ dMsgScrnItem_c::dMsgScrnItem_c(u8 param_1, u8 param_2, JKRExpHeap* param_3) : dM
     field_0x13c = 0.0f;
 
     // HD: the stamps' pictures are only needed for the first stamp
-    if (isStamp(mItemIndex) && dComIfGs_getStampNum() == 0 && l_stampArc == NULL) {
-        l_stampArc = mDoDvdThd_mountArchive_c::create("/res/LayoutRevo/stampResR.arc", 0, NULL);
+    if (isStamp(mItemIndex) && dComIfGs_getStampNum() == 0 && g_stampArc == NULL) {
+        g_stampArc = mDoDvdThd_mountArchive_c::create("/res/LayoutRevo/stampResR.arc", 0, NULL);
     }
 }
 
