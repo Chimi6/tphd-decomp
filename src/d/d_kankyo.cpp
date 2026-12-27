@@ -3840,9 +3840,10 @@ void dScnKy_env_light_c::settingTevStruct(int tevstrType, cXyz* pos_p, dKy_tevst
         }
 
         if (tevstrType == TEVSTR_TYPE_COLLECTION_LINK) {
-            field_0x10f0.r = 25;
-            field_0x10f0.g = 20;
-            field_0x10f0.b = 25;
+            // HD: the colour of the place Link is in, the reference has a fixed one
+            field_0x10f0.r = actor_amb_col.r;
+            field_0x10f0.g = actor_amb_col.g;
+            field_0x10f0.b = actor_amb_col.b;
         } else {
             field_0x10f0.r = 40;
             field_0x10f0.g = 35;
@@ -3873,16 +3874,16 @@ void dScnKy_env_light_c::settingTevStruct(int tevstrType, cXyz* pos_p, dKy_tevst
 
             if (i == 0) {
                 if (tevstrType == TEVSTR_TYPE_COLLECTION_LINK) {
-                    temp_r31.mLightPosition.x = -30000.0f;
-                    temp_r31.mLightPosition.y = 18800.0f;
-                    temp_r31.mLightPosition.z = 29000.0f;
+                    temp_r31.mLightPosition.x = 2197.0f;
+                    temp_r31.mLightPosition.y = 1318.0f;
+                    temp_r31.mLightPosition.z = 450.0f;
                     temp_r31.mColor.r = 120;
                     temp_r31.mColor.g = 110;
                     temp_r31.mColor.b = 100;
                 } else {
-                    temp_r31.mLightPosition.x = -37000.0f;
-                    temp_r31.mLightPosition.y = 18800.0f;
-                    temp_r31.mLightPosition.z = 500.0f;
+                    temp_r31.mLightPosition.x = 12000.0f;
+                    temp_r31.mLightPosition.y = -2000.0f;
+                    temp_r31.mLightPosition.z = 4000.0f;
                     temp_r31.mColor.r = 85;
                     temp_r31.mColor.g = 90;
                     temp_r31.mColor.b = 100;
@@ -3900,16 +3901,16 @@ void dScnKy_env_light_c::settingTevStruct(int tevstrType, cXyz* pos_p, dKy_tevst
                 #endif
             } else if (i == 1) {
                 if (tevstrType == TEVSTR_TYPE_COLLECTION_LINK) {
-                    temp_r31.mLightPosition.x = 14400.0f;
-                    temp_r31.mLightPosition.y = 7500.0f;
-                    temp_r31.mLightPosition.z = 3900.0f;
+                    temp_r31.mLightPosition.x = -4785.0f;
+                    temp_r31.mLightPosition.y = -3906.0f;
+                    temp_r31.mLightPosition.z = 439.0f;
                     temp_r31.mColor.r = 30;
                     temp_r31.mColor.g = 45;
                     temp_r31.mColor.b = 30;
                 } else {
-                    temp_r31.mLightPosition.x = 18000.0f;
-                    temp_r31.mLightPosition.y = -6500.0f;
-                    temp_r31.mLightPosition.z = -10000.0f;
+                    temp_r31.mLightPosition.x = -36000.0f;
+                    temp_r31.mLightPosition.y = -65000.0f;
+                    temp_r31.mLightPosition.z = -65000.0f;
                     temp_r31.mColor.r = 100;
                     temp_r31.mColor.g = 65;
                     temp_r31.mColor.b = 40;
@@ -10973,11 +10974,7 @@ void dKy_depth_dist_set(void* process_p) {
             mDoLib_project(&actor_p->eyePos, &sp30);
 
             if ((sp30.x >= 0.0f && sp30.x < FB_WIDTH) && (sp30.y >= 0.0f &&
-                #if DEBUG
-                sp30.y < FB_WIDTH_BASE
-                #else
-                sp30.y < (FB_WIDTH_BASE - 8)
-                #endif
+                sp30.y < FB_WIDTH_BASE  // HD: 608, the reference stops 8 earlier
             )) {
                 cXyz sp18;
                 cXyz spC;
@@ -11371,8 +11368,11 @@ void dKy_bg_MAxx_proc(void* bg_model_p) {
 
                             Mtx sp1D8;
                             if (mat_name[6] == '2') {
+                                // HD: moved by half of what the indirect texture shifts
+                                J3DIndTexMtx* ind_mtx_p = mat_p->getIndBlock()->getIndTexMtx(0);
                                 C_MTXLightPerspective(sp1D8, dComIfGd_getView()->fovy,
-                                                      camera_p->view.aspect, 1.0f, 1.0f, -0.01f, 0.0f);
+                                                      camera_p->view.aspect, 1.0f, 1.0f,
+                                                      ind_mtx_p->field_0x0[0][0] * -0.5f, 0.0f);
                             } else {
                                 C_MTXLightPerspective(sp1D8, dComIfGd_getView()->fovy,
                                                       camera_p->view.aspect, 0.49f, -0.49f, 0.5f, 0.5f);

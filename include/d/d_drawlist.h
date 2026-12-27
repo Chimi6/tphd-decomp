@@ -288,6 +288,7 @@ private:
 class dDlst_shadowControl_c {
 public:
     dDlst_shadowControl_c() { field_0x0 = 0; }
+    ~dDlst_shadowControl_c();
     void init();
     void reset();
     void imageDraw(f32 (*)[4]);

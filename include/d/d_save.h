@@ -629,6 +629,7 @@ public:
     void onTbox(int i_no);
     void offTbox(int i_no);
     BOOL isTbox(int i_no) const;
+    void clearTbox();  // HD: new, the name is ours
     void onSwitch(int i_no);
     void offSwitch(int i_no);
     BOOL isSwitch(int i_no) const;

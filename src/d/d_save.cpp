@@ -1087,6 +1087,12 @@ BOOL dSv_memBit_c::isTbox(int i_no) const {
     return 1 << (i_no & 0x1f) & mTbox[i_no >> 5] ? TRUE : FALSE;
 }
 
+void dSv_memBit_c::clearTbox() {
+    for (int i = 0; i < 2; i++) {
+        mTbox[i] = 0;
+    }
+}
+
 void dSv_memBit_c::onSwitch(int i_no) {
     JUT_ASSERT(2786, 0 <= i_no && i_no < 128);
     mSwitch[i_no >> 5] |= 1 << (i_no & 0x1F);
