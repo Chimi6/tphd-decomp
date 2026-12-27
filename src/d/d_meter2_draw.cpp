@@ -659,7 +659,8 @@ void dMeter2Draw_c::draw() {
 
     for (int i = 0; i < SELECT_MAX_e; i++) {
         CPaneMgr* item = i == SELECT_B_e ? mpItemB : mpItemXY[i];
-        if (item != NULL) {
+        // HD: only the item buttons are checked, the B button is always there
+        if (i == SELECT_B_e || item != NULL) {
             for (int j = 0; j < 3; j++) {
                 mpItemNumTex[i][j]->draw(item->getInitGlobalPosX() + mItemParams[i].num_scale * j +
                                              mItemParams[i].num_pos_x,
