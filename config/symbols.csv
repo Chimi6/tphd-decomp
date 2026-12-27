@@ -15627,7 +15627,7 @@ address,file,name
 0291EAE8,,_ZN12dEvDtStaff_c10advanceCutEi
 02922600,,_ZN18dEvent_exception_c12getEventNameEv
 02935A0C,,_ZN8dEyeHL_c6removeEv
-02953B40,,_ZN13dHomeButton_c7create_EiPv
+02953B40,,_ZN28renderingPlusDoorAndCursor_cC1Ev
 029AD40C,,_ZN24dMenu_Fmap_region_data_c20getMenuFmapStageDataEi
 029B3214,,_ZN17dMenu_Collect2D_c12setSmellTypeEv
 029D4954,,_ZN12dMenu_Fmap_c7_deleteEv
@@ -16087,3 +16087,4 @@ address,file,name
 1012FB04,src/d/d_ky_thunder.cpp,_ZZN10dThunder_c4drawEvE11l_offsetPos
 1012FB10,src/d/d_ky_thunder.cpp,_ZGVZN10dThunder_c4drawEvE7l_scale
 1012FB14,src/d/d_ky_thunder.cpp,_ZZN10dThunder_c4drawEvE7l_scale
+02957A90,,_ZN15renderingDmap_cC1Ev

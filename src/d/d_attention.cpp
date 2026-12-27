@@ -359,7 +359,8 @@ dAttList_c* dAttention_c::getActionBtnB() {
     }
 
     for (i = 0; i < mActionCount; i++) {
-        if (mActionList[i].mType == fopAc_attn_SPEAK_e) {
+        // HD: type 10 is asked the same way
+        if (mActionList[i].mType == fopAc_attn_SPEAK_e || mActionList[i].mType == fopAc_attn_UNK_10) {
             actor = mActionList[i].getActor();
             if (!(actor->attention_info.flags & fopAc_AttnFlag_NOTALK_e)) {
                 return &mActionList[i];

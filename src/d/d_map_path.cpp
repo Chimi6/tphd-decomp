@@ -56,14 +56,14 @@ void dMpath_n::dTexObjAggregate_c::create() {
 
     JKRArchive* archive = dComIfGp_getDmapResArchive();
     for (int lp1 = 0; lp1 < TEX_OBJ_NUMBER; lp1++) {
-        mp_texObj[lp1] = new GXTexObj();
+        mp_texObj[lp1] = new GXTexObj;
         if (lp1 < ALWAYS_NUMBER) {
             ResTIMG* image = (ResTIMG*)dComIfG_getObjectRes("Always", data[lp1]);
             mDoLib_setResTimgObj(image, mp_texObj[lp1], 0, NULL);
         } else {
             ResTIMG* image = (ResTIMG*)archive->getResource('TIMG', icon[lp1 - ALWAYS_NUMBER]);
             if (image->indexTexture) {
-                mp_tlutObj[lp1] = new GXTlutObj();
+                mp_tlutObj[lp1] = new GXTlutObj;
             }
             mDoLib_setResTimgObj(image, mp_texObj[lp1], 0, mp_tlutObj[lp1]);
         }
