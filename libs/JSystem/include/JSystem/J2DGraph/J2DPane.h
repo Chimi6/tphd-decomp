@@ -186,6 +186,11 @@ public:
         calcMtx();
     }
 
+    void rotateZ(f32 rotate) {
+        mRotateZ = rotate;
+        calcMtx();
+    }
+
     int getKind() const { return mKind; }
 
     bool isVisible() const { return mVisible; }

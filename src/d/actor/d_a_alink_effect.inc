@@ -2358,7 +2358,7 @@ void daAlink_sight_c::draw(f32 i_posX, f32 i_posY) {
     } else {
         J2DPane* pane = mpBlo->getPane(MULTI_CHAR('lock_n'));
         pane->translate(i_posX, i_posY);
-        pane->rotate(mAngleZ * (360.0f / 65536.0f));
+        pane->rotateZ(mAngleZ * (360.0f / 65536.0f));
         dComIfGd_set2DXlu(mpBlo);
     }
 }

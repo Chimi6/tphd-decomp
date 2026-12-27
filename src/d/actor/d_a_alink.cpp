@@ -12371,7 +12371,8 @@ BOOL daAlink_c::fishingRodTrigger() {
 }
 
 BOOL daAlink_c::checkItemChangeFromButton() {
-    if (checkModeFlg(4)
+    if (!checkWolf()
+        && checkModeFlg(4)
         && !checkEquipAnime()
         && !checkBoomerangThrowAnime()
         && !checkCopyRodThrowAnime()
