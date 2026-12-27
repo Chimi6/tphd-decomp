@@ -1551,7 +1551,7 @@ static void e_db_e_dead(e_db_class* i_this) {
         if (i_this->acch.ChkGroundHit()) {
             actor->speed.y = 20.0f;
             i_this->mode = 3;
-            i_this->timers[0] = 50;
+            i_this->timers[0] = dComIfGp_event_getMode() != 0 ? 50 : 15;
             actor->speed.x *= 0.2f;
             actor->speed.z *= 0.2f;
 

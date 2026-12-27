@@ -79,7 +79,7 @@ int daObjYtaihou_c::create1st() {
     int phase = dComIfG_resLoad(this, l_arcName[0]);
     if (phase == cPhs_COMPLEATE_e) {
         setMtx();
-        phase = MoveBGCreate(l_arcName[0], 7, dBgS_MoveBGProc_TypicalRotY, 0x4550, &mMtx);
+        phase = MoveBGCreate(l_arcName[0], 7, dBgS_MoveBGProc_TypicalRotY, 0x4BC0, &mMtx);
         if (phase == cPhs_ERROR_e) {
             return phase;
         }
