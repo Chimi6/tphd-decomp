@@ -16060,3 +16060,10 @@ address,file,name
 024C8714,,_ZN9daNpcCd_c7getAnmPEii
 101048B0,,g_augurySceneChange
 100550F0,,_ZTV11daNpc_Uri_c
+0266399C,,_Z30daNpcWrestler_registCutsceneUiv
+02663A24,,_Z31daNpcWrestler_releaseCutsceneUiv
+101082B4,src/d/actor/d_a_npc_wrestler.cpp,_ZL14s_cutsceneUiOn
+1014099C,src/d/actor/d_a_npc_wrestler.cpp,_ZGVZ30daNpcWrestler_registCutsceneUivE6handle
+101409A0,src/d/actor/d_a_npc_wrestler.cpp,_ZZ30daNpcWrestler_registCutsceneUivE6handle
+101409AC,src/d/actor/d_a_npc_wrestler.cpp,_ZGVZ31daNpcWrestler_releaseCutsceneUivE6handle
+101409B0,src/d/actor/d_a_npc_wrestler.cpp,_ZZ31daNpcWrestler_releaseCutsceneUivE6handle
