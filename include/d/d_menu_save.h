@@ -76,15 +76,25 @@ public:
     /* 0xF */ u8 field_0xf;
 };
 
+// HD: what a figure (amiibo) remembers
+struct dFigureData_c {
+    /* 0x00 */ u8 field_0x0[0x11];
+    /* 0x11 */ s8 mLevel;
+    /* 0x12 */ s8 mMaxLife;
+    /* 0x13 */ s8 mLife;
+};
+
 // HD: the pictures of the amiibo and the window for the report, only what this menu needs
 class dFile_amiibo_c {
 public:
     dFile_amiibo_c(JKRArchive*);
-    void setNum(int, int);
+    bool setNum(dFigureData_c* i_data, bool i_isForce);
     void draw();
 
     /* 0x00 */ u8 field_0x0;
-    /* 0x20 */ u8 field_0x1[0x1F];
+    /* 0x08 */ OSTime field_0x8;
+    /* 0x10 */ JKRArchive* mpArchive;
+    /* 0x14 */ u8 field_0x14[0xC];
     /* 0x20 */ J2DPane* mBasePane;
     /* 0x24 */ u8 field_0x24[0x2C];
     /* 0x50 */ virtual ~dFile_amiibo_c();

@@ -349,7 +349,7 @@ void mDoMemCd_Ctrl_c::ThdInit() {
     OSResumeThread(&MemCardThread);
 }
 
-void mDoMemCd_Ctrl_c::load(u16 i_slot, BOOL i_isCheck) {
+void mDoMemCd_Ctrl_c::load(int i_slot, BOOL i_isCheck) {
     if (OSTryLockMutex(&mMutex)) {
         field_0x1fc8 = 0;
         mCardCommand = i_isCheck ? COMM_CHECK_NAND_e : COMM_RESTORE_NAND_e;

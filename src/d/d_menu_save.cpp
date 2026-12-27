@@ -51,7 +51,7 @@ static int l_useType = -1;  // -1: what the caller of setUseType() wants
 extern "C" int SYSSwitchToEManual();  // the electronic manual of the console
 int func_02BDE9B0();
 int func_02BDE9F8();
-int func_02003148();
+dFigureData_c* func_02003148();
 
 // HD: keeps the player's place and goes to the trial that a figure opens; the name is ours
 void dMenu_save_setReturnPlace() {
@@ -570,12 +570,12 @@ bool dMenu_save_c::_open() {
         ((J2DTextBox*)mpNoYesTxt[1]->getPanePtr())->setString(message);
         fopMsgM_messageGet(message, 0x19F);
         ((J2DTextBox*)mpNoYesTxt[0]->getPanePtr())->setString(message);
-        mAmiiboPane->show();
-        mpAmiibo->field_0x0 = 1;
+        mAmiiboPane->hide();
+        mpAmiibo->field_0x0 = 0;
         mWaitTimer = 50;
         field_hd_0x106c = (int)mSaveSel.Scr->search(MULTI_CHAR('w_mg_n'))->getTranslateY();
 
-        if (func_02003148() > 0) {
+        if (func_02003148()->mMaxLife > 0) {
             mAmiiboTitlePane->hide();
         } else {
             amiiboMoveAnmInitSet(4000, 4010);
