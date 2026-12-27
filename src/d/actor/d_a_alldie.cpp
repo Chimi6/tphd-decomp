@@ -74,19 +74,19 @@ int daAlldie_c::actionTimer() {
                 case 0:
                     break;
                 case 1:
-                    trial->field_0x1e[0] = 1;
+                    trial->mPart = 1;
                     if (!dComIfGs_isEventBit(0x7001) || !dComIfGs_isEventBit(0x5420)) {
                         swbit = getSwbit2();
                     }
                     break;
                 case 2:
-                    trial->field_0x1e[0] = 2;
+                    trial->mPart = 2;
                     if (!dComIfGs_isEventBit(0x7002) || !dComIfGs_isEventBit(0x7101)) {
                         swbit = getSwbit2();
                     }
                     break;
                 case 3:
-                    trial->field_0x1e[0] = 3;
+                    trial->mPart = 3;
                     break;
                 }
             }

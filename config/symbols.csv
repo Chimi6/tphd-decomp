@@ -11089,7 +11089,8 @@ address,file,name
 10093C14,src/d/d_menu_calibration.cpp,_ZZN19dMenu_Calibration_c15step1_move_moveEvE7text_id
 10093B38,src/d/d_menu_calibration.cpp,_ZZN19dMenu_Calibration_c13screenSetMainEvE7text_id
 02AC1108,src/d/d_s_play.cpp,_ZL7phase_1P9dScnPly_c
-0290AD0C,,dComIfG_startHdTrial
+0290AD0C,,_ZN13dComIfG_inf_c12startHdTrialEv
+0290A6D0,,_ZN10dHdTrial_cC2Ev
 028C18E0,,_ZN6dBgPlcD1Ev
 028CEE7C,,_ZN9dBgW_BaseD2Ev
 021E2E40,src/d/actor/d_a_dshutter.cpp,_ZN7daDsh_cD1Ev

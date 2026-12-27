@@ -1128,9 +1128,6 @@ static int phase_0(dScnPly_c* i_this) {
     return cPhs_NEXT_e;
 }
 
-// HD: opens the trial of the Cave of Shadows, the counterpart of dComIfG_inf_c::endHdTrial
-extern "C" void dComIfG_startHdTrial(dComIfG_inf_c* i_info);
-
 static int phase_1(dScnPly_c* i_this) {
     dStage_roomControl_c::setProcID(fopScnM_GetID(i_this));
 
@@ -1295,7 +1292,7 @@ static int phase_1(dScnPly_c* i_this) {
 
     // Stage: Cave of Shadows
     if (!strcmp(dComIfGp_getStartStageName(), "D_SB11") && dComIfG_getHdTrial() == NULL) {
-        dComIfG_startHdTrial(&g_dComIfG_gameInfo);
+        g_dComIfG_gameInfo.startHdTrial();
     }
 
     dComIfGs_BossLife_public_Set(0xFF);

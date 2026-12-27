@@ -11,6 +11,8 @@
 #include "d/actor/d_a_midna.h"
 #include "d/actor/d_a_player.h"
 #include "d/d_hd_trial.h"
+#include "d/d_meter2_info.h"
+#include "d/d_menu_window.h"
 #include "f_pc/f_pc_name.h"
 #include "d/actor/d_a_obj_life_container.h"
 #include "d/actor/d_a_obj_ystone.h"
@@ -519,17 +521,17 @@ int daObjBossWarp_c::demoProc() {
         case 3:  // SCENE_CHG
             if (dComIfG_getHdTrial() != NULL) {
                 // HD: a part of the Cave of Shadows is done, the game asks to save
-                if (dComIfG_getHdTrial()->field_0x1e[0] == 3) {
+                if (dComIfG_getHdTrial()->mPart == 3) {
                     dComIfGs_onEventBit(0x7004);
-                } else if (dComIfG_getHdTrial()->field_0x1e[0] == 2) {
+                } else if (dComIfG_getHdTrial()->mPart == 2) {
                     dComIfGs_onEventBit(0x7002);
-                } else if (dComIfG_getHdTrial()->field_0x1e[0] == 1) {
+                } else if (dComIfG_getHdTrial()->mPart == 1) {
                     dComIfGs_onEventBit(0x7001);
                 }
 
                 dComIfG_getHdTrial()->mRupee = dComIfGs_getRupee();
                 g_dComIfG_gameInfo.info.getMemory().getBit().clearTbox();
-                // missing here: the original also sets field_hd_0x166 of the menu window (the save screen of type 7)
+                dMeter2Info_getMenuWindowClass()->onSaveRequest();
                 mCounter = 0;
                 daAlink_getAlinkActorClass()->field_hd_0x3968 = -1.0f;
             } else {

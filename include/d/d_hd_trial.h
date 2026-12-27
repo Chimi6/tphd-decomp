@@ -5,6 +5,8 @@
 
 /* HD: exists while the player is in the trial that a figure opens; NULL otherwise. The original's name is not known */
 struct dHdTrial_c {
+    dHdTrial_c();
+
     /* 0x0 */ s64 mStartTime;
     /* 0x8 */ int mLife;   // life and rupees from before it
     /* 0xC */ int mRupee;
@@ -12,7 +14,7 @@ struct dHdTrial_c {
     /* 0x11 */ s8 mFigureNum[2];    // how often the first two kinds of figures helped in this visit
     /* 0x13 */ s8 mFigureList[10];  // the other figures that helped, negative: free
     /* 0x1D */ s8 mWolfLockHitNum;  // the most enemies that one attack of the wolf has hit
-    /* 0x1E */ u8 field_0x1e[2];
+    /* 0x1E */ u8 mPart;  // which of its three parts the player is in, 0: none
     /* 0x20 */ s16 mDamage;  // what the player has lost in it
 
     void setWolfLockHitNum(s8 i_num) {

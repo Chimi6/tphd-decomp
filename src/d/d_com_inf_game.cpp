@@ -1228,6 +1228,44 @@ void dComIfG_inf_c::createBaseCsr() {
 }
 #endif
 
+dHdTrial_c::dHdTrial_c() {
+    mWolfLockHitNum = 0;
+    mFigureNum[1] = -1;
+    mFigureNum[0] = -1;
+    mLife = -1;
+    mPart = 0;
+    mRupee = -1;
+    mIsKeep = false;
+    mStartTime = 0;
+    mDamage = 0;
+    memset(mFigureList, -1, sizeof(mFigureList));
+}
+
+// HD: entering the Cave of Shadows. The bits 0x7001, 0x7002 and 0x7004 stand for its finished parts, 0x7010, 0x7020 and
+// 0x7040 for those that were opened, 0x7080 for one that has just been opened
+void dComIfG_inf_c::startHdTrial() {
+    mpHdTrial = new dHdTrial_c();
+    dComIfG_getHdTrial()->mLife = dComIfGs_getLife();
+    dComIfG_getHdTrial()->mRupee = dComIfGs_getRupee();
+    mpHdTrial->mFigureNum[1] = dComIfGp_isHeartColorChange() ? 1 : -1;
+
+    if (dComIfGs_isEventBit(0x7002) && dComIfGs_isEventBit(0x7101) && !dComIfGs_isEventBit(0x7040)) {
+        dComIfGs_onEventBit(0x7040);
+        dComIfGs_onEventBit(0x7020);
+        dComIfGs_onEventBit(0x7010);
+        dComIfGs_onEventBit(0x7080);
+    } else if (dComIfGs_isEventBit(0x7001) && dComIfGs_isEventBit(0x5420) && !dComIfGs_isEventBit(0x7020)) {
+        dComIfGs_onEventBit(0x7020);
+        dComIfGs_onEventBit(0x7010);
+        dComIfGs_onEventBit(0x7080);
+    } else if (dComIfGs_isEventBit(0x610) && !dComIfGs_isEventBit(0x7010)) {
+        dComIfGs_onEventBit(0x7010);
+        dComIfGs_onEventBit(0x7080);
+    } else {
+        dComIfGs_offEventBit(0x7080);
+    }
+}
+
 // HD: leaving the Cave of Shadows gives back the life and rupees from before it
 void dComIfG_inf_c::endHdTrial() {
     if (mpHdTrial == NULL) {
