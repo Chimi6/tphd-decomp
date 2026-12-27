@@ -9781,7 +9781,6 @@ address,file,name
 101429F0,src/d/actor/d_a_obj_lv4EdShutter.cpp,_ZL5l_HIO
 10142A38,src/d/actor/d_a_obj_lv4SlideWall.cpp,_ZL5l_HIO
 1011304C,src/d/actor/d_a_obj_lv6Lblock.cpp,_ZL11l_liftUpMax
-101444D0,src/d/actor/d_a_obj_Y_taihou.cpp,_ZZN14daObjYtaihou_c6setMtxEvE14lbl_396_bss_4C
 10140B1C,src/d/actor/d_a_obj_bemos.cpp,_ZGVZN9daObjBm_c9mode_walkEvE7dir_vec
 10140AD8,src/d/actor/d_a_obj_bemos.cpp,_ZZN9daObjBm_c9mode_walkEvE7dir_vec
 1010BDB8,src/d/actor/d_a_obj_balloon.cpp,_ZZN15daObj_Balloon_c6actionEvE14break_sound_id
@@ -11001,3 +11000,18 @@ address,file,name
 02BEBC1C,,_Z15dHdPad_getHoldRi
 100DE07C,src/d/actor/d_a_e_s1.cpp,_ZL12l_line_color
 100DE09C,src/d/actor/d_a_e_s1.cpp,_ZL9l_bmd_idx
+101444D0,src/d/actor/d_a_obj_Y_taihou.cpp,_ZGVZN14daObjYtaihou_c6setMtxEvE11l_wheelMinR
+101444D4,src/d/actor/d_a_obj_Y_taihou.cpp,_ZZN14daObjYtaihou_c6setMtxEvE11l_wheelMinR
+10136F24,src/d/actor/d_a_e_th_ball.cpp,_ZGVZL13e_th_ball_endP15e_th_ball_classE10l_interact
+10136F28,src/d/actor/d_a_e_th_ball.cpp,_ZZL13e_th_ball_endP15e_th_ball_classE10l_interact
+10139074,src/d/actor/d_a_ni.cpp,_ZGVZL7ni_playP8ni_classE16l_playerMovement
+10139078,src/d/actor/d_a_ni.cpp,_ZGVZL7ni_playP8ni_classE8l_camera
+1013907C,src/d/actor/d_a_ni.cpp,_ZGVZL7ni_playP8ni_classE8l_lockOn
+10139080,src/d/actor/d_a_ni.cpp,_ZGVZL7ni_playP8ni_classE13l_chickenJump
+10139084,src/d/actor/d_a_ni.cpp,_ZZL7ni_playP8ni_classE16l_playerMovement
+10139090,src/d/actor/d_a_ni.cpp,_ZZL7ni_playP8ni_classE8l_camera
+1013909C,src/d/actor/d_a_ni.cpp,_ZZL7ni_playP8ni_classE8l_lockOn
+101390A8,src/d/actor/d_a_ni.cpp,_ZZL7ni_playP8ni_classE13l_chickenJump
+101390B4,src/d/actor/d_a_ni.cpp,_ZGVZL11play_cameraP8ni_classE16l_chickenControl
+101390B8,src/d/actor/d_a_ni.cpp,_ZZL11play_cameraP8ni_classE16l_chickenControl
+0248CCC4,src/d/actor/d_a_ni.cpp,_ZN13dInputState_c8getStickEv
