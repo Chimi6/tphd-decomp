@@ -48,6 +48,13 @@ def main():
         if x not in known and rows.get(x, ("", "", "named"))[2] == "named":
             rows[x] = p
             count += 1
+    # a part that was verified inside its function stays so while that function is equal, also when the checker had no need to look into it this time
+    sound = {(p, n) for p, n, s in rows.values() if s != "named"}
+    for r in csv.DictReader(open(os.path.join(ROOT, "config", "progress.csv"))):
+        if r["name"].endswith(".part") and r["state"] == "verified" and (r["file"], r["name"][:-5]) in sound and r["address"] not in known:
+            if rows.get(r["address"], ("", "", "named"))[2] == "named":
+                rows[r["address"]] = (r["file"], r["name"], "verified")
+                count += 1
     with open(os.path.join(ROOT, "config", "progress.csv"), "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(("address", "file", "name", "state"))

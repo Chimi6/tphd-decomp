@@ -25,7 +25,7 @@ from rpx import R_REL24, ROOT, Rpx
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 54  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 55  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport", "_Z9JUTReportiiPKcz", "printf",
             "__cxa_atexit"}  # debug messages, and destructors the game never gets to: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen", "strchr", "strncmp", "strncpy", "memcmp"}  # done by the engine itself: often built into the caller
@@ -220,7 +220,7 @@ def mark_calls(path):
         m = re.match(r"\s+%\S+ = load i8, ptr ([%@][^,]+), .*!range (!\d+)", x)
         if m and m[2] in bools:  # and one in front of each read of a bool, which only ever holds 0 or 1
             out.append(f'  call void asm sideeffect "dcbt 0,$0", "r"(ptr {m[1]})\n')
-        m = re.match(r"\s+(?:%\S+ = )?(?:tail |notail )?call (.*?)(%[\w.]+)\((.*)\)[^()]*$", x) if "call " in x else None
+        m = re.match(r"\s+(?:%\S+ = )?(?:tail |notail )?call (.*?)(%[\w.]+|@_Z\w*Pv\w*)\((.*)\)[^()]*$", x) if "call " in x else None  # by name: only those that fill a "void*"
         if m and "..." not in m[1]:
             g = f = gaps = 0
             outs = []  # local variables whose address the callee gets, and the place for what it returns: it fills them
@@ -238,6 +238,9 @@ def mark_calls(path):
                         outs.append((g + 3, size))
                     g += 1
             code = gaps | 0x800 | small(m[1]) << 8 | min(f, 8) << 4 | min(g, 8)
+            if m[2][0] == "@" and not outs:
+                out.append(x)
+                continue
             out.append(f'  call void asm sideeffect "twi 0,0,{code}", ""()\n')
             out += [f'  call void asm sideeffect "twi 0,{r},{size}", ""()\n' for r, size in outs]
         out.append(x)
