@@ -385,8 +385,8 @@ Z2SpotMic::Z2SpotMic() {
 }
 
 void Z2SpotMic::clearMicState(int camID) {
-    field_0x10[camID] = NULL;
     field_0x18[camID] = field_0xc;
+    field_0x10[camID] = NULL;
     field_0x26[camID] = 0;
     calcVolumeFactor(camID);
 }
