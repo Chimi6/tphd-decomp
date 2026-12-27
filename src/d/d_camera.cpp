@@ -5238,7 +5238,7 @@ bool dCamera_c::lockonCamera(s32 param_0) {
         }
     }
 
-    f32 sp194;
+    f32 sp194 = 1.0f;
     if (mCurCamStyleTimer < lockon_change_timer && !lockon->field_0x2a) {
         sp194 = dCamMath::rationalBezierRatio((f32)mCurCamStyleTimer / lockon_change_timer, 0.5f);
         ang2 *= sp194;
@@ -5529,7 +5529,7 @@ bool dCamera_c::lockonCamera(s32 param_0) {
 
     mViewCache.mDirection.Val(r2, v2, u2);
     mViewCache.mEye = mViewCache.mCenter + mViewCache.mDirection.Xyz();
-    mViewCache.mFovy += (rangef(val20, val21, sp1A0) - mViewCache.mFovy) * 0.15f * sp194;
+    mViewCache.mFovy += (rangef(val20, val21, sp1A0) - mViewCache.mFovy) * sp200 * sp194;
 
     if (mpLockonTarget != NULL) {
         setFlag(0x2000);

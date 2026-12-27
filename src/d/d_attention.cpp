@@ -1870,7 +1870,15 @@ f32 dAttention_c::LockonReleaseDistanse() {
     cSGlobe globe(actor->attention_info.position - mOwnerAttnPos);
     cSAngle angle(globe.U() - fopAcM_GetShapeAngle_p(mpPlayer)->y);
 
-    return distace_angle_adjust(dist_table[idx].mDistanceAdjust, angle, 1.0f) + dist_table[idx].mDistMaxRelease;
+    f32 dist_max = dist_table[idx].mDistMaxRelease;
+    // HD: most targets are kept from further away
+    if (idx != 0 && (idx != 0x1B || strcmp(dComIfGp_getStartStageName(), "F_SP117") != 0 ||
+                     dComIfGp_roomControl_getStayNo() != 3))
+    {
+        dist_max *= 1.3f;
+    }
+
+    return distace_angle_adjust(dist_table[idx].mDistanceAdjust, angle, 1.0f) + dist_max;
 }
 
 fpc_ProcID dAttention_c::LockonTargetPId(s32 i_no) {
