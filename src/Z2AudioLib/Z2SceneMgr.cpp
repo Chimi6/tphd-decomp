@@ -283,7 +283,10 @@ void Z2SceneMgr::setSceneName(char* spot, s32 room, s32 layer) {
         case 1:
             if (layer == 0) {
                 /* dSv_event_flag_c::F_0038 - Ordon Village - Opening (2nd day) cat returns home */
-                if (dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[136])) {
+                // HD: another event counts too
+                if (dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[136])
+                    || dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[137]))
+                {
                     bgm_id = Z2BGM_SHOP01;
                 } else {
                     bgm_id = Z2BGM_SHOP02;
@@ -1183,8 +1186,7 @@ void Z2SceneMgr::setSceneName(char* spot, s32 room, s32 layer) {
             se_wave2 = 0;
             demo_wave = 0x7f;
         } else if (layer == 10) {
-            bgm_wave1 = 0x59;
-            fadeOutputVolume_ = true;
+            fadeOutputVolume_ = true;  // HD: no wave bank is loaded for this
         } else if (layer != 8 && layer != 9) {
             if (layer == 0) {
                 bgm_wave1 = 13;
@@ -1518,6 +1520,7 @@ void Z2SceneMgr::setSceneName(char* spot, s32 room, s32 layer) {
             bgm_id = Z2BGM_DUNGEON_LV9_02;
             bgm_wave1 = 0x29;
             height_vol_mod = true;
+            Z2GetSeqMgr()->changeBgmStatus(room);  // HD: new
         } else {
             Z2GetSeqMgr()->bgmStop(45, 0);
             bgm_wave2 = 0x3d;
@@ -1641,7 +1644,8 @@ void Z2SceneMgr::setSceneName(char* spot, s32 room, s32 layer) {
     if (dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[104])
             /* dSv_event_flag_c::F_0250 - Cutscene - [cutscene: 21] reunion with Zelda / Midna revived (Hyrule Castle barrier appears) */
         && !dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[250])
-        && demo_wave == 0 && spotNo != Z2SCENE_ELDIN_BRIDGE_BATTLE)
+        && demo_wave == 0 && spotNo != Z2SCENE_ELDIN_BRIDGE_BATTLE
+        && spotNo != Z2SCENE_CAVE_OF_SHADOWS)
     {
         bgm_wave1 = 0x36;
         if (spotNo == Z2SCENE_CASTLE_TOWN_SHOPS && room == 5) {
