@@ -5873,3 +5873,5 @@ address,file,name
 02C37460,,PSMTXRotRad
 02BF79EC,,_ZN8cM3dGCps3SetERK4cXyzS2_f
 02C36AF0,src/d/d_kankyo_rain.cpp,PSMTXInverse
+10165F1C,src/d/d_kankyo_rain.cpp,_ZZ13dKyr_drawSnowPA4_fPPhE9add_table
+10165FA0,src/d/d_kankyo_rain.cpp,_ZGVZ13dKyr_drawSnowPA4_fPPhE9add_table

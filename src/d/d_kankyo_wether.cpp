@@ -1521,9 +1521,8 @@ f32 dKyw_get_wind_pow() {
 }
 
 cXyz dKyw_get_wind_vecpow() {
-    cXyz vec;
-    vec = g_env_light.global_wind_influence.vec * g_env_light.global_wind_influence.pow;
-    return vec;
+    cXyz vec = g_env_light.global_wind_influence.vec * g_env_light.global_wind_influence.pow;
+    return cXyz(vec.x, vec.y, vec.z);
 }
 
 void dKyw_plight_collision_set(cXyz* param_0, s16 param_1, s16 param_2, f32 param_3, f32 param_4,
@@ -1771,7 +1770,7 @@ cXyz dKyw_get_AllWind_vecpow(cXyz* param_0) {
     sp24 = sp30 * (5.0f * sp8);
     spC = sp18 + sp24;
 
-    return spC;
+    return cXyz(spC.x, spC.y, spC.z);
 }
 
 void dKyw_custom_windpower(f32 pow) {
