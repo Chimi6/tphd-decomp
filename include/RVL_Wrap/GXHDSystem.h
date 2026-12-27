@@ -288,6 +288,11 @@ void GXHD_matrixIndex(u8 i_id);
 /* whether an address is one that the texture cache gave out in place of a picture */
 bool GXHD_isImageKey(const void* i_key);
 
+/* the texture with this number, its sampler's mode and its size as GXHD_texMode and GXHD_texSize hold them */
+GX2Texture* GXHD_getTextureByNo(u32 i_no);
+u32 GXHD_getTextureMode(u32 i_no);
+u32 GXHD_getTextureSize(u32 i_no);
+
 /* the textures and their modes that GX2 has now */
 extern GX2Texture* GXHD_boundTexture[8];
 extern u32 GXHD_boundTexMode[8];
