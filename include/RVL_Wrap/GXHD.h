@@ -223,6 +223,14 @@ void GXHD_countDraw(int i_kind);
 /* what every instance has of its own: a list with one entry each, and which of GXHD_InstanceFlag an entry holds */
 void GXHD_setInstanceArray(const void* i_array, u32 i_stride);
 void GXHD_setInstancing(u32 i_flags, u32 i_num);
+const void* GXHD_getInstanceArray();
+u32 GXHD_getInstanceStride();
+u32 GXHD_getInstanceFlags();
+u32 GXHD_getInstanceNum();
+/* a finished block of matrices for the vertex shader in place of the current ones, or NULL */
+void GXHD_setMatrixBlock(const void* i_block, u32 i_size);
+/* which matrix a texture coordinate uses */
+void GXHD_setTexCoordMtx(u32 i_coord, u32 i_mtx);
 void GXHD_setPolygonOffsetEnable(BOOL i_front, BOOL i_back);
 void GX2SetPolygonOffset(f32 frontOffset, f32 frontScale, f32 backOffset, f32 backScale, f32 clamp);
 void* GXHD_allocFrame(u32 size, u32 align);
@@ -244,6 +252,7 @@ void GX2SetAttribBuffer(u32 index, u32 size, u32 stride, const void* ptr);
 void GX2SetViewport(f32 x, f32 y, f32 width, f32 height, f32 nearZ, f32 farZ);
 void GX2SetScissor(u32 x, u32 y, u32 width, u32 height);
 void GX2DrawEx(u32 primitive, u32 count, u32 offset, u32 numInstances);
+void GX2DrawIndexedEx(u32 primitive, u32 count, u32 indexType, const void* indices, u32 offset, u32 numInstances);
 void DCZeroRange(void* ptr, u32 size);
 }
 

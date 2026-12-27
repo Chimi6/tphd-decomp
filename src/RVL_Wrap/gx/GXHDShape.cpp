@@ -255,7 +255,7 @@ int GXHD_makeShape(GXHD_Shape* o_shape, const u8* i_list, u32 i_size) {
         o_shape->stride = stride;
         void* vertices = MEMAllocFromDefaultHeapEx((stride * vertexNum + 0x1F) & ~0x1F, 0x40);
         o_shape->indices = NULL;
-        o_shape->field_0x0C[0] = 0;
+        o_shape->indexNum = 0;
         o_shape->vertices = vertices;
         for (u32 i = 0; i < 12; i++) {
             o_shape->arrays[i] = GXHD_vtxDesc[GX_VA_POS + i] != GX_NONE ? GXHD_array[GX_VA_POS + i] : NULL;

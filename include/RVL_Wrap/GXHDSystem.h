@@ -269,8 +269,10 @@ struct GXHD_Shape {
     /* 0x04 */ u16 stride;
     /* 0x06 */ u16 vertexNum;
     /* 0x08 */ void* indices;
-    /* 0x0C */ u32 field_0x0C[2];
+    /* 0x0C */ u32 indexNum;
+    /* 0x10 */ u32 field_0x10;
     /* 0x14 */ u16 mtxMode;
+    /* 0x16 */ u16 texMtxMode;  // two bits by texture coordinate: its vertices have the number of a matrix
     /* 0x18 */ u32 field_0x18[2];
     /* 0x20 */ const void* arrays[12];  // where the vertices came from: position to the last texture coordinate
     /* 0x50 */ u8 isValid;
@@ -279,6 +281,8 @@ struct GXHD_Shape {
 
 /* the shape of a display list, NULL: it cannot be drawn like that */
 GXHD_Shape* GXHD_getShape(const void* i_displayList, u32 i_size);
+/* the same without making a new one */
+GXHD_Shape* GXHD_findShape(const void* i_displayList);
 void GXHD_matrixIndex(u8 i_id);
 
 /* whether an address is one that the texture cache gave out in place of a picture */

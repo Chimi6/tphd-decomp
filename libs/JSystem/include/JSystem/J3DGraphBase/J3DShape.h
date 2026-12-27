@@ -1,6 +1,7 @@
 #ifndef J3DSHAPE_H
 #define J3DSHAPE_H
 
+#include <RVL_Wrap/GXHD.h>
 #include "JSystem/J3DGraphBase/J3DShapeDraw.h"
 #include "JSystem/J3DAssert.h"
 #include "JSystem/J3DGraphBase/J3DFifo.h"
@@ -38,12 +39,17 @@ public:
     u32 getMtxIdxRegA() const { return mMtxIdxRegA; }
     u32 getMtxIdxRegB() const { return mMtxIdxRegB; }
 
+    // HD: the numbers go to the layer's own state
     void load() const {
-        J3DFifoLoadCPCmd(CP_REG_MTXIDXA_ID, mMtxIdxRegA);
-        J3DFifoLoadCPCmd(CP_REG_MTXIDXB_ID, mMtxIdxRegB);
-        J3DFifoLoadXFCmdHdr(GX_XF_REG_MATRIXINDEX0, 2);
-        GXCmd1u32(mMtxIdxRegA);
-        GXCmd1u32(mMtxIdxRegB);
+        GXSetCurrentMtx(mMtxIdxRegA & 0x3F);
+        GXHD_setTexCoordMtx(0, mMtxIdxRegA >> 6 & 0x3F);
+        GXHD_setTexCoordMtx(1, mMtxIdxRegA >> 12 & 0x3F);
+        GXHD_setTexCoordMtx(2, mMtxIdxRegA >> 18 & 0x3F);
+        GXHD_setTexCoordMtx(3, mMtxIdxRegA >> 24 & 0x3F);
+        GXHD_setTexCoordMtx(4, mMtxIdxRegB & 0x3F);
+        GXHD_setTexCoordMtx(5, mMtxIdxRegB >> 6 & 0x3F);
+        GXHD_setTexCoordMtx(6, mMtxIdxRegB >> 12 & 0x3F);
+        GXHD_setTexCoordMtx(7, mMtxIdxRegB >> 18 & 0x3F);
     }
 
     void setCurrentTexMtx(u8 param_1, u8 param_2, u8 param_3, u8 param_4,
@@ -154,7 +160,7 @@ public:
     virtual void drawFast() const;
     virtual void simpleDraw() const;
     virtual void simpleDrawCache() const;
-    virtual void drawMesh() const;  // HD: only the ready-made meshes (name is ours); not written yet
+    virtual void drawMesh() const;  // HD: only the ready-made meshes (name is ours)
 
     void loadCurrentMtx() const;
 
