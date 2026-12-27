@@ -55,18 +55,6 @@ public:
     virtual ~daTit_HIO_c() {}
 };
 
-// HD: what the reader for figures (amiibo) found when the game was started with one
-struct dHdNfpQuickStart_c {
-    /* 0x00 */ u8 mUserId[0x10];
-    /* 0x10 */ s8 mPlace;  // low half: the file, high half: the controller; negative: none
-};
-
-int dHdNfp_getState();
-bool dHdNfp_start();
-void dHdNfp_stop();
-void dHdNfp_init();
-dHdNfpQuickStart_c* dHdNfp_getQuickStart();
-
 // the system's account library
 extern "C" s32 GetUuid__Q2_2nn3actFP7ACTUuid(u8* o_id);
 
@@ -223,7 +211,7 @@ static bool l_isValidSave(void* i_data) {
 }
 
 void daTitle_c::quickStartInit() {
-    dHdNfpQuickStart_c* data = dHdNfp_getQuickStart();
+    dHdNfpData_c* data = dHdNfp_getQuickStart();
     int controller = (data->mPlace >> 4) > 0 ? dHdController_c::HYBRID_PRO_e : dHdController_c::DRC_e;
 
     if (data->mPlace < 0 || (data->mPlace & 0xF) >= 3) {
@@ -264,7 +252,7 @@ static int l_getResultCode(s32 i_result) {
 
 int daTitle_c::dialogCallback(dHdDialog_c* i_dialog, void* i_arg) {
     daTitle_c* i_this = (daTitle_c*)i_arg;
-    s32 result = i_dialog->mResult;
+    s32 result = i_dialog->mResult.mValue;
 
     if (result >= 0) {
         if (i_this->mProcID != 6) {
@@ -305,7 +293,7 @@ int daTitle_c::dialogCallback(dHdDialog_c* i_dialog, void* i_arg) {
                                        dHdDialogWindow_c::TEXT_NONE_e, -1);
         i_dialog->open(1);
         if (message == 0x5FB) {
-            i_dialog->field_0x30 = true;
+            i_dialog->setContinue();
             i_this->quickStartEnd();
         }
         return 1;

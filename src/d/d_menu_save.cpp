@@ -51,7 +51,9 @@ static int l_useType = -1;  // -1: what the caller of setUseType() wants
 extern "C" int SYSSwitchToEManual();  // the electronic manual of the console
 int func_02BDE9B0();
 int func_02BDE9F8();
-dFigureData_c* func_02003148();
+static dFigureData_c* getFigureData() {
+    return (dFigureData_c*)dHdNfp_getQuickStart();
+}
 
 // HD: keeps the player's place and goes to the trial that a figure opens; the name is ours
 void dMenu_save_setReturnPlace() {
@@ -575,7 +577,7 @@ bool dMenu_save_c::_open() {
         mAmiiboTimer = 50;
         field_hd_0x106c = (int)mSaveSel.Scr->search(MULTI_CHAR('w_mg_n'))->getTranslateY();
 
-        if (func_02003148()->mLife > 0) {
+        if (getFigureData()->mLife > 0) {
             mAmiiboTitlePane->hide();
         } else {
             amiiboMoveAnmInitSet(4000, 4010);
@@ -595,7 +597,7 @@ bool dMenu_save_c::_open() {
         backTxtSet(0);
         amiiboMoveAnmInitSet(4020, 4030);
         reportMoveAnmInitSet(4020, 4030);
-        mpAmiibo->setNum(func_02003148(), 1);
+        mpAmiibo->setNum(getFigureData(), 1);
         mpReport->init();
         mMenuProc = PROC_REPORT_OPEN;
         break;
@@ -3302,6 +3304,45 @@ bool dMenu_save_c::reportMoveAnm() {
     return false;
 }
 
+// HD: new
+void dMenu_save_c::amiiboOpen() {
+    J2DPane* pane = mSaveSel.Scr->search(MULTI_CHAR('w_mg_n'));
+    bool headerTxtChanged = headerTxtChangeAnm();
+    bool amiiboAnmComplete = amiiboMoveAnm();
+
+    if (mAmiiboTimer != 0) {
+        if (dHdNfp_getQuickStart()->mLife > 0) {
+            // the message goes up to make room for the window with the hearts
+            int time = mAmiiboTimer - 1;
+            if (time > 20) {
+                time = 20;
+            }
+            pane->translate(pane->getTranslateX(), field_hd_0x106c + time * 190 / 20);
+        }
+        mAmiiboTimer--;
+        if (mAmiiboTimer != 0) {
+            return;
+        }
+        ketteiTxtDispAnmInit(1);
+        modoruTxtDispAnmInit(1);
+        yesnoMenuMoveAnmInitSet(2109, 2119, 1);
+        if (mpAmiibo->setNum(getFigureData(), false)) {
+            amiiboMoveAnmInitSet(4000, 4010);
+            mAmiiboPane->show();
+            mpAmiibo->field_0x0 = 1;
+        }
+    }
+
+    bool yesnoAnmComplete = yesnoMenuMoveAnm();
+    bool modoruTxtComplete = modoruTxtDispAnm();
+    if (yesnoAnmComplete == true && headerTxtChanged == true && modoruTxtComplete == true &&
+        amiiboAnmComplete == true)
+    {
+        yesnoCursorShow();
+        mMenuProc = PROC_AMIIBO_SELECT;
+    }
+}
+
 void dMenu_save_c::reportOpen() {
     bool headerTxtChanged = headerTxtChangeAnm();
     bool amiiboAnmComplete = amiiboMoveAnm();
@@ -3336,6 +3377,90 @@ void dMenu_save_c::reportCancel() {
         yesnoMenuMoveAnmInitSet(2089, 2099, 0);
         backTxtSet(0x3F9);
         mMenuProc = PROC_REPORT_CURSOR_SHOW2;
+    }
+}
+
+static void setReportMessage(dHdDialog_c* i_dialog, int i_message) {
+    i_dialog->setText(i_message);
+    i_dialog->setButtons(dHdDialogWindow_c::TEXT_NONE_e, dHdDialogWindow_c::TEXT_NONE_e,
+                         dHdDialogWindow_c::TEXT_NONE_e, -1);
+    i_dialog->open(1);
+}
+
+static void reportAskAgain(dMenu_save_c* i_save) {
+    i_save->mpReport->setMessage(0x4EE);
+    i_save->yesnoMenuMoveAnmInitSet(2089, 2099, 0);
+    i_save->mMenuProc = dMenu_save_c::PROC_REPORT_CURSOR_SHOW2;
+}
+
+// HD: the figure (amiibo) gets what was reached in the Cave of Shadows. This hears how it went.
+static int l_reportCallback(dHdDialog_c* i_dialog, void* i_save) {
+    dMenu_save_c* save = (dMenu_save_c*)i_save;
+    nn::Result result = i_dialog->mResult;
+
+    if (result.isSuccess()) {
+        if (i_dialog->getMessage() == 0x620 || i_dialog->getMessage() == 0x621) {
+            save->dataWrite();
+            save->mMenuProc = dMenu_save_c::PROC_SAVE_WAIT;
+            dComIfGs_gameStart();
+            return 0;
+        }
+        dHdDialog_c::startSe(9);
+        // the first time with a word more about it
+        u8& isExplained = g_dComIfG_gameInfo.info.getSavedata().getTagUse().field_0x163[0];
+        if (!isExplained) {
+            setReportMessage(i_dialog, 0x620);
+            isExplained = true;
+        } else {
+            setReportMessage(i_dialog, 0x621);
+        }
+        return 1;
+    }
+
+    if (result.isIn(nn::Result::MODULE_NFP_e, 0x11D00, 0x12200)) {
+        if (i_dialog->getMessage() == 0x622) {
+            setReportMessage(i_dialog, 0x61F);
+            i_dialog->setContinue();
+            return 1;
+        }
+        dHdDialog_c::startSe(1);
+        setReportMessage(i_dialog, 0x622);
+        return 1;
+    }
+
+    if (result.isIn(nn::Result::MODULE_GAME_e, 3, 4)) {
+        dHdDialog_c::startSe(7);
+        reportAskAgain(save);
+        i_dialog->setType(0);
+        return 0;
+    }
+
+    if (l_defaultCallback(i_dialog, i_save)) {
+        return 1;
+    }
+    if (!i_dialog->mResult.isSuccess()) {
+        reportAskAgain(save);
+        i_dialog->setType(0);
+        return 0;
+    }
+    dHdDialog_c::startSe(5);
+    setReportMessage(i_dialog, 0x61F);
+    i_dialog->setContinue();
+    return 1;
+}
+
+void dMenu_save_c::reportSend() {
+    if (yesnoMenuMoveAnm() == true) {
+        const u8* record = g_dComIfG_gameInfo.info.getSavedata().getTagUse().field_0x140;
+        dHdNfp_getQuickStart()->mLevel = record[6];
+        dHdNfp_getQuickStart()->mLife = record[7];
+        dHdNfp_getQuickStart()->mMaxLife = record[12];
+        mpDialog->setType(5);
+        mpDialog->setCallback(l_reportCallback, this);
+        mpDialog->setWriteData(dHdNfp_WRITE_RECORD_e, dHdFigure_getTagId());
+        dHdDialog_c::startSe(5);
+        setReportMessage(mpDialog, 0x61F);
+        mMenuProc = PROC_REPORT_WAIT_NONE;
     }
 }
 
