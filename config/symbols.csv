@@ -16243,3 +16243,8 @@ address,file,name
 02B9D210,,_ZNK10JUTConsole13getLineOffsetEv
 1012B4EC,src/m_Do/m_Do_main.cpp,_ZZL13Debug_consolemE18console_position_x
 1012B4F0,src/m_Do/m_Do_main.cpp,_ZZL13Debug_consolemE18console_position_y
+02BF8388,,_ZN3cMl4initEP7JKRHeap
+02BF8638,,_Z10cM_initRndiii
+02BE9EA0,,OSRestart
+02BE9E9C,,OSShutdownSystem
+02BE9E60,,OSGetResetButtonState
