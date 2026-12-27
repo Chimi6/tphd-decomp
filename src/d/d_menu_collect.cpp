@@ -256,6 +256,11 @@ void dMenu_Collect2D_c::_delete() {
         mpLetterScrn = NULL;
         mpSubHeap->freeAll();
     }
+    if (mpStampScrn) {
+        delete mpStampScrn;
+        mpStampScrn = NULL;
+        mpSubHeap->freeAll();
+    }
     if (mpFishingScrn) {
         delete mpFishingScrn;
         mpFishingScrn = NULL;
@@ -269,11 +274,6 @@ void dMenu_Collect2D_c::_delete() {
     if (mpInsectScrn) {
         delete mpInsectScrn;
         mpInsectScrn = NULL;
-        mpSubHeap->freeAll();
-    }
-    if (mpStampScrn) {
-        delete mpStampScrn;
-        mpStampScrn = NULL;
         mpSubHeap->freeAll();
     }
     mDoExt_setCurrentHeap(heap);
@@ -629,9 +629,12 @@ void dMenu_Collect2D_c::screenSet() {
     field_0x1d8[0][3] = 0x5b9;
     field_0x1d8[2][3] = 0x5b1;
     field_0x1d8[3][2] = dMsgObject_getSmellTypeMessageID() + 0x100;
-        /* dSv_event_flag_c::F_0456 - Castle Town - First time meeting with Jovani */
-    if (dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[456])) {
+    // HD: one more text for the soul number
+    if (dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[694])) {
         field_0x1d8[2][2] = 0x12d9;
+        /* dSv_event_flag_c::F_0456 - Castle Town - First time meeting with Jovani */
+    } else if (dComIfGs_isEventBit(dSv_event_flag_c::saveBitLabels[456])) {
+        field_0x1d8[2][2] = 0x12d8;
     } else {
         field_0x1d8[2][2] = field_0x184[2][2] + 0x100;
     }

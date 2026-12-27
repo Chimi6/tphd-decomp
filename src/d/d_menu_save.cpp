@@ -1083,7 +1083,7 @@ void dMenu_save_c::saveGuide() {
 }
 
 void dMenu_save_c::memCardCheck() {
-    g_mDoMemCd_control.restoreNAND();
+    g_mDoMemCd_control.chekNANDFile();
     mMenuProc = PROC_NAND_STATE_CHECK;
 }
 
