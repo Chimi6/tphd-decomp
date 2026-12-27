@@ -501,6 +501,9 @@ void daAlink_c::setDemoMoveData(u32* o_mode, cXyz const* i_goal) {
     f32 var_f27;
     if (checkWolf()) {
         var_f27 = mpHIO->mWolf.mWlMoveNoP.m.mMaxSpeed / mpHIO->mMove.m.mMaxSpeed;
+        if (g_hdLosActive) {
+            var_f27 = 37.5f / mpHIO->mMove.m.mMaxSpeed;  // HD: the wolf is faster in the cave
+        }
         var_f27 *= var_f27;
     } else {
         var_f27 = 1.0f;
@@ -2529,6 +2532,8 @@ int daAlink_c::procCoGetItem() {
                         field_0x32cc = heartPieceMessage[dComIfGs_getMaxLife() % 5];
                     } else if (mProcVar2.field_0x300c == 0x33 && checkStageName("D_MN07")) {
                         field_0x32cc = 0x151;
+                    } else if (mProcVar2.field_0x300c == 0xDA) {
+                        field_0x32cc = 0xB1;  // HD: has a text of its own
                     } else {
                         field_0x32cc = mProcVar2.field_0x300c + 0x65;
                     }

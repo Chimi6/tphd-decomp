@@ -466,7 +466,7 @@ void daAlink_c::setHookshotSight() {
             mSight.offLockFlg();
         }
     } else {
-        mSight.offDrawFlg();
+        mSight.offLockFlg();
     }
 
     mHookTargetAcKeep.clearData();
@@ -961,6 +961,14 @@ void daAlink_c::setHookshotPos() {
         }
 
         field_0x301c = var_r28->x;
+
+        // HD: aims at the place that the cursor points to
+        if (mSight.field_0x80 <= 0 && !checkAttentionLock()) {
+            cXyz sight_vec = mSightPos - mHookshotTopPos;
+            field_0x301e = sight_vec.atan2sX_Z();
+            field_0x301c = sight_vec.atan2sY_XZ();
+        }
+
         mDoMtx_stack_c::ZXYrotS(field_0x301c, field_0x301e, 0);
         mDoMtx_stack_c::multVec(&cXyz::BaseZ, &mIronBallCenterPos);
 

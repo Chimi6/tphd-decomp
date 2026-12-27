@@ -6511,7 +6511,7 @@ void daAlink_c::setAtCollision() {
     } else if (checkHookshotItem(mEquipItem)) {
         if (mItemMode == 3
             #if !PLATFORM_GCN
-            || (mItemMode == 0 && mSight.getDrawFlg())
+            || (mItemMode == 0 && mSight.field_0x81)
             #endif
             || mItemMode == 1
             )
@@ -13953,7 +13953,10 @@ void daAlink_c::checkRoofRestart() {
     if (mLinkAcch.ChkRoofHit()
         && (mLinkAcch.ChkGroundHit() || (spinner != NULL && spinner->checkGroundHit() && spinner->getJumpFlg() == 0))
         && !checkMagneBootsOn()
-        && (mProcID != PROC_CRAWL_START && mProcID != PROC_CRAWL_END && !checkCoachGuardGame()))
+        && mProcID != PROC_CRAWL_START && mProcID != PROC_CRAWL_END
+        // HD: not in one room of the cave
+        && !(g_hdLosActive && fopAcM_GetRoomNo(this) == 14)
+        && !checkCoachGuardGame())
     {
         s16 bg_actorName = getMoveBGActorName(mLinkAcch.m_roof, TRUE);
         if (bg_actorName == fpcNm_OBJ_SO_e || bg_actorName == fpcNm_Obj_SCannon_e) {

@@ -10369,3 +10369,4 @@ address,file,name
 020BCDC8,,_ZN9daAlink_c19procWolfHowlEndInitEv
 020BCE2C,,_ZN9daAlink_c15procWolfHowlEndEv
 0201615C,src/d/actor/d_a_alink.cpp,_ZL22daAlink_searchBossDoorP10fopAc_ac_cPv
+1000DB54,,_ZN21daAlinkHIO_damSwim_c01mE
