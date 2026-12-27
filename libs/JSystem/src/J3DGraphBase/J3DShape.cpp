@@ -5,6 +5,7 @@
 #include "JSystem/J3DGraphBase/J3DVertex.h"
 #include "JSystem/J3DGraphBase/J3DFifo.h"
 #include <gd.h>
+#include <RVL_Wrap/GXHDSystem.h>
 
 void J3DGDSetVtxAttrFmtv(_GXVtxFmt, GXVtxAttrFmtList const*, bool);
 void J3DFifoLoadPosMtxImm(Mtx, u32);
@@ -42,18 +43,11 @@ void J3DShape::addTexMtxIndexInDL(GXAttr attr, u32 valueBase) {
     u32 kSize[] = {0, 1, 1, 2};
 
     s32 pnmtxidxOffs = -1;
-    s32 attrOffs = -1;
     s32 stride = 0;
-    bool found = false;
 
     for (GXVtxDescList* vtxDesc = getVtxDesc(); vtxDesc->attr != GX_VA_NULL; vtxDesc++) {
         if (vtxDesc->attr == GX_VA_PNMTXIDX)
             pnmtxidxOffs = stride;
-
-        if (attr < vtxDesc->attr && !found) {
-            attrOffs = stride;
-            found = true;
-        }
 
         stride = stride + kSize[vtxDesc->type];
     }
@@ -62,7 +56,7 @@ void J3DShape::addTexMtxIndexInDL(GXAttr attr, u32 valueBase) {
         return;
 
     for (u16 i = 0; i < (u16)getMtxGroupNum(); i++)
-        getShapeDraw(i)->addTexMtxIndexInDL(stride, attrOffs, (s32)valueBase);
+        getShapeDraw(i)->addTexMtxIndexInDL(attr, valueBase);
 }
 
 void J3DShape::addTexMtxIndexInVcd(GXAttr attr) {
@@ -125,25 +119,14 @@ u16 J3DShape::countBumpMtxNum() const {
     return num;
 }
 
-void J3DLoadCPCmd(u8 addr, u32 val) {
-    GXCmd1u8(GX_LOAD_CP_REG);
-    GXCmd1u8(addr);
-    GXCmd1u32(val);
-}
-
-static void J3DLoadArrayBasePtr(GXAttr attr, void* data) {
-    u32 idx = (attr == GX_VA_NBT) ? 1 : (attr - GX_VA_POS);
-    J3DLoadCPCmd(0xA0 + idx, ((uintptr_t)data & 0x7FFFFFFF));
-}
-
 void J3DShape::loadVtxArray() const {
-    J3DLoadArrayBasePtr(GX_VA_POS, j3dSys.getVtxPos());
+    GXHD_array[GX_VA_POS] = j3dSys.getVtxPos();
 
     if (!mHasNBT) {
-        J3DLoadArrayBasePtr(GX_VA_NRM, j3dSys.getVtxNrm());
+        GXHD_array[GX_VA_NRM] = j3dSys.getVtxNrm();
     }
 
-    J3DLoadArrayBasePtr(GX_VA_CLR0, j3dSys.getVtxCol());
+    GXHD_array[GX_VA_CLR0] = j3dSys.getVtxCol();
 }
 
 bool J3DShape::isSameVcdVatCmd(J3DShape* other) {
@@ -234,8 +217,6 @@ void J3DShape::makeVtxArrayCmd() {
 }
 
 void J3DShape::makeVcdVatCmd() {
-    OSDisableScheduler();
-
     GDLObj gdl_obj;
     GDInitGDLObj(&gdl_obj, mVcdVatCmd, kVcdVatDLSize);
     GDSetCurrent(&gdl_obj);
@@ -245,7 +226,6 @@ void J3DShape::makeVcdVatCmd() {
     GDPadCurr32();
     GDFlushCurrToMem();
     GDSetCurrent(NULL);
-    OSEnableScheduler();
 }
 
 void* J3DShape::sOldVcdVatCmd;
@@ -265,6 +245,13 @@ void J3DShape::loadPreDrawSetting() const {
 
 bool J3DShape::sEnvelopeFlag;
 
+// HD: the matrices of all groups of the shape that is drawn now are in one block
+static bool sIsMeshReady;
+
+/**
+ * HD: a mesh that came with the model is drawn with one call. The matrices of all its groups are loaded one after the
+ * other and collected in a block, byte by byte the other way round as the graphics chip reads them.
+ */
 void J3DShape::setArrayAndBindPipeline() const {
     J3DShapeMtx::setCurrentPipeline((mFlags & 0x1C) >> 2);
     loadVtxArray();
@@ -274,9 +261,37 @@ void J3DShape::setArrayAndBindPipeline() const {
     J3DShapeMtx::sNBTFlag = mHasNBT;
     sEnvelopeFlag = mHasPNMTXIdx;
     J3DShapeMtx::sTexMtxLoadType = getTexMtxLoadType();
+
+    if (mMesh != NULL && mMesh[0] != NULL && mMesh[0]->mMtxNum != 0) {
+        u32 size = mMtxGroupNum * (10 * sizeof(Mtx));
+        u8* block = (u8*)GXHD_allocFrame(ALIGN_NEXT(size, 0x20), 0x100);
+        DCZeroRange(block, size);
+
+        for (int i = 0; i < mMtxGroupNum; i++) {
+            mShapeMtx[i]->load();
+            u32* dst = (u32*)(block + i * (10 * sizeof(Mtx)));
+            const u32* src = (const u32*)GXHD_matrix;
+            for (int j = 0; j < 10 * 12; j++) {
+                dst[j] = __builtin_bswap32(src[j]);
+            }
+        }
+
+        GX2Invalidate(0x44, block, size);
+        GXHD_setMatrixBlock(block, size);
+        sIsMeshReady = true;
+    } else {
+        GXHD_setMatrixBlock(NULL, 0);
+        sIsMeshReady = false;
+    }
 }
 
+/**
+ * HD: vertices of a bent model take the place of those in the shape. When several models are drawn at once, the same
+ * place holds what each of them has of its own: then it must not change.
+ */
 void J3DShape::drawFast() const {
+    bool isInstanced = GXHD_getInstanceFlags() != 0;
+
     if (sOldVcdVatCmd != mVcdVatCmd) {
         GXCallDisplayList(mVcdVatCmd, kVcdVatDLSize);
         sOldVcdVatCmd = mVcdVatCmd;
@@ -290,19 +305,38 @@ void J3DShape::drawFast() const {
         if (J3DShapeMtx::getLODFlag())
             J3DShapeMtx::resetMtxLoadCache();
 
-        for (u16 n = mMtxGroupNum, i = 0; i < n; i++) {
-            if (mShapeMtx[i] != NULL)
-                mShapeMtx[i]->load();
-            if (mShapeDraw[i] != NULL)
-                mShapeDraw[i]->draw();
+        if (sIsMeshReady) {
+            // the first shape stands for all groups
+            if (!isInstanced)
+                GXHD_setInstanceArray(mMeshVtx[0], mMeshVtxStride[0]);
+            mShapeDraw[0]->draw();
+            sIsMeshReady = false;
+            GXHD_setMatrixBlock(NULL, 0);
+        } else {
+            for (u16 n = mMtxGroupNum, i = 0; i < n; i++) {
+                if (mShapeMtx[i] != NULL)
+                    mShapeMtx[i]->load();
+                if (mShapeDraw[i] != NULL) {
+                    if (!isInstanced)
+                        GXHD_setInstanceArray(mMeshVtx[i], mMeshVtxStride[i]);
+                    mShapeDraw[i]->draw();
+                }
+            }
         }
     } else {
         J3DFifoLoadPosMtxImm(*j3dSys.getShapePacket()->getBaseMtxPtr(), GX_PNMTX0);
         J3DFifoLoadNrmMtxImm(*j3dSys.getShapePacket()->getBaseMtxPtr(), GX_PNMTX0);
-        for (u16 n = mMtxGroupNum, i = 0; i < n; i++)
-            if (mShapeDraw[i] != NULL)
+        for (u16 n = mMtxGroupNum, i = 0; i < n; i++) {
+            if (mShapeDraw[i] != NULL) {
+                if (!isInstanced)
+                    GXHD_setInstanceArray(mMeshVtx[i], mMeshVtxStride[i]);
                 mShapeDraw[i]->draw();
+            }
+        }
     }
+
+    if (!isInstanced)
+        GXHD_setInstanceArray(NULL, 0);
 }
 
 void J3DShape::draw() const {
@@ -318,12 +352,16 @@ void J3DShape::simpleDraw() const {
     loadVtxArray();
     for (u16 n = mMtxGroupNum, i = 0; i < n; i++) {
         if (mShapeDraw[i] != NULL) {
+            GXHD_setInstanceArray(mMeshVtx[i], mMeshVtxStride[i]);
             mShapeDraw[i]->draw();
         }
     }
+    GXHD_setInstanceArray(NULL, 0);
 }
 
 void J3DShape::simpleDrawCache() const {
+    bool isInstanced = GXHD_getInstanceFlags() != 0;
+
     if (sOldVcdVatCmd != mVcdVatCmd) {
         GXCallDisplayList(mVcdVatCmd, kVcdVatDLSize);
         sOldVcdVatCmd = mVcdVatCmd;
@@ -333,7 +371,38 @@ void J3DShape::simpleDrawCache() const {
         mCurrentMtx.load();
 
     loadVtxArray();
-    for (u16 n = mMtxGroupNum, i = 0; i < n; i++)
-        if (mShapeDraw[i] != NULL)
+    for (u16 n = mMtxGroupNum, i = 0; i < n; i++) {
+        if (mShapeDraw[i] != NULL) {
+            if (!isInstanced)
+                GXHD_setInstanceArray(mMeshVtx[i], mMeshVtxStride[i]);
             mShapeDraw[i]->draw();
+        }
+    }
+
+    if (!isInstanced)
+        GXHD_setInstanceArray(NULL, 0);
+}
+
+/* HD: only the meshes, with the material that is set already */
+void J3DShape::drawMesh() const {
+    mCurrentMtx.load();
+    setArrayAndBindPipeline();
+    if (sIsMeshReady)
+        return;
+
+    for (u16 i = 0; i < mMtxGroupNum; i++) {
+        if (mShapeMtx[i] != NULL)
+            mShapeMtx[i]->load();
+
+        J3DShapeMesh* mesh = mMesh[i];
+        GXHD_flushState(0, 0, 0, 0, 0);
+        if (mesh != NULL && GXHD_shaderReady) {
+            if (mMeshVtx[i] != NULL)
+                GX2SetAttribBuffer(0, mMeshVtxStride[i] * mesh->mVtxCount, mMeshVtxStride[i], mMeshVtx[i]);
+            else
+                GX2SetAttribBuffer(0, mesh->mStride * mesh->mVtxCount, mesh->mStride, mesh->mVtx);
+            GX2DrawIndexedEx(4, mesh->mIndexCount, 4, mesh->mIndex, 0, 1);
+            GXHD_countDraw(8);
+        }
+    }
 }

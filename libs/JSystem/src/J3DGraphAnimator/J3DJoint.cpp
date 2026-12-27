@@ -156,6 +156,9 @@ J3DJoint::J3DJoint() {
     mMax = init2;
 }
 
+/* HD: a bit of J3DMaterial::mMaterialMode; the name is ours */
+enum { MATERIAL_MODE_SECOND = 0x20 };
+
 void J3DJoint::entryIn() {
     MtxP anmMtx = j3dSys.getModel()->getAnmMtx(mJntNo);
     j3dSys.getDrawBuffer(J3DSysDrawBuf_Opa)->setZMtx(anmMtx);
@@ -176,9 +179,19 @@ void J3DJoint::entryIn() {
             mesh->setCurrentMtx();
             matPacket->setMaterialAnmID(mesh->getMaterialAnm());
             matPacket->setShapePacket(shapePacket);
-            bool isDrawModeOpaTexEdge = mesh->isDrawModeOpaTexEdge() == FALSE;
-            u8 r24 = matPacket->entry(j3dSys.getDrawBuffer(isDrawModeOpaTexEdge));
-            if (r24) {
+            J3DDrawBuffer* drawBuffer = j3dSys.getDrawBuffer(mesh->isDrawModeOpaTexEdge() == FALSE);
+            int isEntry;
+            if ((mesh->mDiffFlag & J3DDiffFlag_Changed) && (mesh->getMaterialMode() & MATERIAL_MODE_SECOND) &&
+                drawBuffer->getSortMode() == J3DDrawBufSortMode_Mat)
+            {
+                // HD: these have a place of their own in the list, they are not sorted
+                matPacket->drawClear();
+                shapePacket->drawClear();
+                isEntry = drawBuffer->entryImm(matPacket, 1);
+            } else {
+                isEntry = matPacket->entry(drawBuffer);
+            }
+            if (isEntry) {
                 j3dSys.setMatPacket(matPacket);
                 J3DDrawBuffer::entryNum++;
                 mesh->makeDisplayList();

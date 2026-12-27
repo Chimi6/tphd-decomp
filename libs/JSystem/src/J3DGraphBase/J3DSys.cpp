@@ -1,5 +1,6 @@
 #include "JSystem/JSystem.h" // IWYU pragma: keep
 
+#include <RVL_Wrap/GXHD.h>
 #include "JSystem/J3DGraphBase/J3DSys.h"
 #include "JSystem/J3DGraphBase/J3DTevs.h"
 #include "JSystem/J3DGraphBase/J3DTexture.h"
@@ -215,7 +216,6 @@ void J3DSys::drawInit() {
                          GX_ITW_OFF, GX_ITW_OFF, GX_FALSE, GX_FALSE, GX_ITBA_OFF);
 
     OSInitFastCast();
-    setTexCacheRegion(GX_TEXCACHE_32K);
 }
 
 void J3DSys::reinitGX() {
@@ -235,6 +235,7 @@ void J3DSys::reinitGenMode() {
     GXSetNumTevStages(1);
     GXSetNumIndStages(0);
     GXSetCullMode(GX_CULL_BACK);
+    GXHD_setPolygonOffsetEnable(FALSE, FALSE);
     GXSetCoPlanar(GX_FALSE);
 }
 
