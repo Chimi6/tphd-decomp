@@ -56,7 +56,7 @@ their whole length. A function that is nothing but a jump counts as the one it j
 Our clang is changed to do the same (`tools/ghsclang/ghs-layout.patch`), so that a correct source gives no false difference:
 
 - The vtable pointer follows the members of the first class with virtual functions; padding at the end of a base is not reused.
-- Only the first base lends its vtable pointer: a class whose first base has no virtual functions gets one of its own.
+- A class with virtual functions of its own shares only the vtable pointer of its first base: if that base has none, the class gets one.
 - Plain `char` is unsigned.
 - `&reference` is never null, so its conversion to a base class is not checked for it.
 - `new X(...)` works out the arguments before it asks for memory, also checks a given place for null, and has the constructor

@@ -1,5 +1,5 @@
 diff --git a/clang/lib/AST/RecordLayoutBuilder.cpp b/clang/lib/AST/RecordLayoutBuilder.cpp
-index 854f88f..88d82bb 100644
+index 854f88f..c4201bd 100644
 --- a/clang/lib/AST/RecordLayoutBuilder.cpp
 +++ b/clang/lib/AST/RecordLayoutBuilder.cpp
 @@ -644,6 +644,9 @@ protected:
@@ -12,16 +12,17 @@ index 854f88f..88d82bb 100644
    /// HasOwnVFPtr - Whether the class provides its own vtable/vftbl
    /// pointer, as opposed to inheriting one from a primary base class.
    bool HasOwnVFPtr;
-@@ -874,6 +877,8 @@ void ItaniumRecordLayoutBuilder::DeterminePrimaryBase(const CXXRecordDecl *RD) {
+@@ -874,6 +877,9 @@ void ItaniumRecordLayoutBuilder::DeterminePrimaryBase(const CXXRecordDecl *RD) {
        PrimaryBaseIsVirtual = false;
        return;
      }
-+    if (Ghs) // only the first base can lend its pointer
++    // GHS: a class with virtual functions of its own shares only the pointer of its first base
++    if (Ghs && llvm::any_of(RD->methods(), [](const CXXMethodDecl *M) { return M->isVirtual(); }))
 +      return;
    }
  
    // Under the Itanium ABI, if there is no non-virtual primary base class,
-@@ -1017,13 +1022,16 @@ void ItaniumRecordLayoutBuilder::EnsureVTablePointerAlignment(
+@@ -1017,13 +1023,16 @@ void ItaniumRecordLayoutBuilder::EnsureVTablePointerAlignment(
  void ItaniumRecordLayoutBuilder::LayoutNonVirtualBases(
      const CXXRecordDecl *RD) {
    // Then, determine the primary base class.
@@ -39,7 +40,7 @@ index 854f88f..88d82bb 100644
      if (PrimaryBaseIsVirtual) {
        // If the primary virtual base was a primary virtual base of some other
        // base class we'll have to steal it.
-@@ -1057,6 +1065,8 @@ void ItaniumRecordLayoutBuilder::LayoutNonVirtualBases(
+@@ -1057,6 +1066,8 @@ void ItaniumRecordLayoutBuilder::LayoutNonVirtualBases(
          Context.getTargetInfo().getPointerAlign(LangAS::Default));
      EnsureVTablePointerAlignment(PtrAlign);
      HasOwnVFPtr = true;
@@ -48,7 +49,7 @@ index 854f88f..88d82bb 100644
  
      assert(!IsUnion && "Unions cannot be dynamic classes.");
      HandledFirstNonOverlappingEmptyField = true;
-@@ -1077,7 +1087,7 @@ void ItaniumRecordLayoutBuilder::LayoutNonVirtualBases(
+@@ -1077,7 +1088,7 @@ void ItaniumRecordLayoutBuilder::LayoutNonVirtualBases(
      // Skip the primary base, because we've already laid it out.  The
      // !PrimaryBaseIsVirtual check is required because we might have a
      // non-virtual base of the same type as a primary virtual base.
@@ -57,7 +58,7 @@ index 854f88f..88d82bb 100644
        continue;
  
      // Lay out the base.
-@@ -1381,6 +1391,20 @@ void ItaniumRecordLayoutBuilder::Layout(const CXXRecordDecl *RD) {
+@@ -1381,6 +1392,20 @@ void ItaniumRecordLayoutBuilder::Layout(const CXXRecordDecl *RD) {
  
    LayoutFields(RD);
  
@@ -78,7 +79,7 @@ index 854f88f..88d82bb 100644
    NonVirtualSize = Context.toCharUnitsFromBits(
        llvm::alignTo(getSizeInBits(), Context.getTargetInfo().getCharAlign()));
    NonVirtualAlignment = Alignment;
-@@ -3440,8 +3464,10 @@ ASTContext::getASTRecordLayout(const RecordDecl *D) const {
+@@ -3440,8 +3465,10 @@ ASTContext::getASTRecordLayout(const RecordDecl *D) const {
            Builder.PreferredAlignment, Builder.UnadjustedAlignment,
            /*RequiredAlignment : used by MS-ABI)*/
            Builder.Alignment, Builder.HasOwnVFPtr, RD->isDynamicClass(),

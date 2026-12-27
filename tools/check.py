@@ -44,7 +44,8 @@ HINTS = {}  # (file, name) -> address the matcher is not sure of: used last, whe
 
 
 # the compiler's routines for arrays of objects and for clearing memory: run as a part of their caller
-NEVER = "_Znwm", "_Znwmi", "_ZnwmP7JKRHeapi", "_Znam", "_Znami", "_ZnamP7JKRHeapi", "_ZdlPv", "_ZdaPv"
+NEVER = "_Znwm", "_Znwmi", "_ZnwmP7JKRHeapi", "_Znam", "_Znami", "_ZnamP7JKRHeapi", "_ZdlPv", "_ZdaPv", \
+    "_ZN17JASGenericMemPool5allocEm"  # the sound classes' own "new"
 PURE = 0x02C3CED4  # what a table has for a function that only derived classes have
 INLINE = 0x02C3C6E4, 0x02C3C570, 0x02C3C81C, 0x02C3C734, 0x02C42908
 
@@ -570,6 +571,8 @@ class Unit:
             for off, t, sym, add in rel:
                 p = self.base[i] + off
                 v = value[sym] + add
+                if t == 1 and o.names[i] == ".rodata." + o.symbols[sym][0]:  # the jump table of a large switch: into our own code
+                    v = self.base[o.symbols[sym][1]] + o.symbols[sym][2] + add
                 q = p - OURS
                 if t == 1:
                     image[q:q + 4] = (v & 0xFFFFFFFF).to_bytes(4, "big")
