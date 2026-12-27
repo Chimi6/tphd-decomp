@@ -566,7 +566,7 @@ void daE_GM_c::damage() {
         gravity = -5.0f;
         maxFallSpeed = -100.0f;
         field_0xa5c = 0;
-        field_0xa5e = cM_rndF(10.0f);
+        field_0xa5e = dComIfGp_event_getMode() != 0 ? (int)cM_rndF(10.0f) : 0;
         field_0xa1c.x = 0x7300;
         field_0xa1c.z = 0;
         mSph.SetTgType(0);
