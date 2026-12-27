@@ -248,10 +248,6 @@ int daAlink_c::returnBoomerang(int param_0) {
     if (mEquipItem == dItemNo_NONE_e
         && !checkMagneBootsOn()
         && mItemAcKeep.getActor() == NULL
-        #if !PLATFORM_SHIELD
-        && !checkBoardRide()
-        && !checkBoarRide()
-        #endif
         && !checkWolf()
         && (mProcID != PROC_HANG_READY || field_0x3198 != 3)
         && (!checkEventRun() || param_0 != 0)

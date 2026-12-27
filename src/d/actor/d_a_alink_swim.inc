@@ -310,7 +310,7 @@ void daAlink_c::setSpeedAndAngleSwim() {
     if (stop) {
         var_f30 = 0.0f;
         var_f28 = 3.5f;
-    } else if (mpHIO->mSwim.m.mForwardMaxSpeed >= mNormalSpeed || checkZoraWearAbility()) {
+    } else if (mpHIO->mSwim.m.mBackwardMaxSpeed >= mNormalSpeed || checkZoraWearAbility()) {  // HD: another limit
         var_f28 = mpHIO->mSwim.m.mDeceleration;
     } else {
         var_f28 = mpHIO->mSwim.m.mDashDeceleration;

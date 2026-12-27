@@ -10056,7 +10056,8 @@ void daAlink_c::setNormalSpeedF(f32 i_speed, f32 i_deceleration) {
     }
 
     f32 temp_f30;
-    if ((checkUpperReadyThrowAnime() && mLinkAcch.ChkGroundHit() && field_0x2f8c == 1)
+    // HD: also while walking in the first person view
+    if (((mProcID == PROC_SUBJECTIVITY || checkUpperReadyThrowAnime()) && mLinkAcch.ChkGroundHit() && field_0x2f8c == 1)
         || ((checkRoomOnly()
             || checkCopyRodControllAnime()
             || checkGrabSlowMoveActor()
