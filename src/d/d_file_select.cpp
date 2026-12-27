@@ -1152,7 +1152,7 @@ static int figureDialogStart(dHdDialog_c* i_dialog, void* i_fileSelect) {
     i_dialog->mpWindow->setButtons(dHdDialogWindow_c::TEXT_NONE_e, dHdDialogWindow_c::TEXT_NONE_e,
                                    dHdDialogWindow_c::TEXT_NONE_e, -1);
     i_dialog->open(0);
-    i_dialog->field_0x1e8 = 0;
+    i_dialog->mIsIcon = 0;
     return 1;
 }
 
@@ -1179,7 +1179,7 @@ void dFile_select_c::selectDataOpenMove() {
             fileSel.mpDialog->setMessage(0x600, dHdDialogWindow_c::TEXT_NONE_e, dHdDialogWindow_c::TEXT_NONE_e,
                                          dHdDialogWindow_c::TEXT_NONE_e);
             fileSel.mpDialog->open(0);
-            fileSel.mpDialog->field_0x1e8 = 1;
+            fileSel.mpDialog->mIsIcon = 1;
             mStampWait = 4;
             return;
         }
@@ -1205,7 +1205,7 @@ void dFile_select_c::selectDataOpenMove() {
         } else {
             fileSel.mpDialog->setType(4);
             fileSel.mpDialog->setCallback(figureDialogMove, this);
-            fileSel.mpDialog->field_0x1e8 = 0;
+            fileSel.mpDialog->mIsIcon = 0;
         }
 
         menuCursorShow();

@@ -2,6 +2,7 @@
 #define D_D_HD_NFP_H
 
 #include <types.h>
+#include <cstring>
 
 // HD: the reader for figures (amiibo). The calls of the system's library are all in d_hd_nfp.cpp.
 // The names of nn:: are the system's, the others ours.
@@ -78,6 +79,14 @@ struct AmiiboSettingsArgsIn {
 }  // namespace nfp
 }  // namespace nn
 
+// nn::nfp::InitializeAmiiboSettingsArgsIn and SwitchToAmiiboSettings
+extern "C" {
+void InitializeAmiiboSettingsArgsIn__Q2_2nn3nfpFPQ3_2nn3nfp20AmiiboSettingsArgsIn(
+    nn::nfp::AmiiboSettingsArgsIn* o_args);
+void SwitchToAmiiboSettings__Q2_2nn3nfpFRCQ3_2nn3nfp20AmiiboSettingsArgsInPCcUi(
+    const nn::nfp::AmiiboSettingsArgsIn& i_args, const char* i_anchor, u32 i_anchorSize);
+}
+
 // the game's own data on a figure
 struct dHdNfpData_c {
     dHdNfpData_c() { init(); }
@@ -149,7 +158,17 @@ bool dHdNfp_isRunning(int i_request);
 int dHdNfp_getSettingsResult();
 void dHdNfp_setSettingsResult(int i_result);
 bool dHdNfp_isSameTag(const nn::nfp::TagId& i_a, const nn::nfp::TagId& i_b);
-void dHdNfp_initSettings(nn::nfp::AmiiboSettingsArgsIn* o_args);
-void dHdNfp_openSettings(const nn::nfp::AmiiboSettingsArgsIn& i_args);  // leaves the game
+const char* dHdNfp_getAnchor();
+
+inline void dHdNfp_initSettings(nn::nfp::AmiiboSettingsArgsIn* o_args) {
+    InitializeAmiiboSettingsArgsIn__Q2_2nn3nfpFPQ3_2nn3nfp20AmiiboSettingsArgsIn(o_args);
+}
+
+// Leaves the game; it comes back with i_anchor.
+inline void dHdNfp_openSettings(const nn::nfp::AmiiboSettingsArgsIn& i_args, const char* i_anchor) {
+    dHdNfp_setSettingsResult(dHdNfp_SETTINGS_NONE_e);
+    SwitchToAmiiboSettings__Q2_2nn3nfpFRCQ3_2nn3nfp20AmiiboSettingsArgsInPCcUi(i_args, i_anchor,
+                                                                               strlen(i_anchor) + 1);
+}
 
 #endif /* D_D_HD_NFP_H */

@@ -53,12 +53,8 @@ nn::Result CreateApplicationArea__Q2_2nn3nfpFRCQ3_2nn3nfp25ApplicationAreaCreate
 nn::Result ReadApplicationArea__Q2_2nn3nfpFPvUi(void* o_data, u32 i_size);
 nn::Result WriteApplicationArea__Q2_2nn3nfpFPCvUiRCQ3_2nn3nfp5TagId(const void* i_data, u32 i_size,
                                                                      const nn::nfp::TagId& i_tag);
-void InitializeAmiiboSettingsArgsIn__Q2_2nn3nfpFPQ3_2nn3nfp20AmiiboSettingsArgsIn(
-    nn::nfp::AmiiboSettingsArgsIn* o_args);
 void GetAmiiboSettingsResult__Q2_2nn3nfpFPQ3_2nn3nfp20AmiiboSettingsResultRC15SysArgDataBlock(
     int* o_result, const SYSArgDataBlock_c& i_block);
-void SwitchToAmiiboSettings__Q2_2nn3nfpFRCQ3_2nn3nfp20AmiiboSettingsArgsInPCcUi(
-    const nn::nfp::AmiiboSettingsArgsIn& i_args, const char* i_anchor, u32 i_anchorSize);
 }
 
 static const u32 ACCESS_ID = 0x1019C800;  // the game's own number on the figures
@@ -141,7 +137,7 @@ static void initLibrary() {
 }
 
 // the name under which the system's settings come back to the game
-static const char* getAnchor() {
+const char* dHdNfp_getAnchor() {
     return "AMIIBO SETTINGS ANCHOR";
 }
 
@@ -168,7 +164,7 @@ static void pause() {
     if (!mDoHdThreadListener_c::sIsExit) {
         error = SYSGetArguments(&args, mode);
     }
-    const char* anchor = getAnchor();
+    const char* anchor = dHdNfp_getAnchor();
     if (error == 0 && args.mpAnchor != NULL && args.mAnchorSize == strlen(anchor) + 1 &&
         strcmp(args.mpAnchor, anchor) == 0)
     {
@@ -584,14 +580,4 @@ void dHdNfp_cancel() {
 
 bool dHdNfp_isRunning(int i_request) {
     return dHdNfp_getState() == i_request && !dHdNfp_isDone();
-}
-
-void dHdNfp_initSettings(nn::nfp::AmiiboSettingsArgsIn* o_args) {
-    InitializeAmiiboSettingsArgsIn__Q2_2nn3nfpFPQ3_2nn3nfp20AmiiboSettingsArgsIn(o_args);
-}
-
-void dHdNfp_openSettings(const nn::nfp::AmiiboSettingsArgsIn& i_args) {
-    const char* anchor = getAnchor();
-    dHdNfp_setSettingsResult(dHdNfp_SETTINGS_NONE_e);
-    SwitchToAmiiboSettings__Q2_2nn3nfpFRCQ3_2nn3nfp20AmiiboSettingsArgsInPCcUi(i_args, anchor, strlen(anchor) + 1);
 }

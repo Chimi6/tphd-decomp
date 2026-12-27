@@ -1,14 +1,17 @@
 #ifndef D_D_HD_SCREEN_H
 #define D_D_HD_SCREEN_H
 
+#include "JSystem/JUtility/JUTTexture.h"
 #include "SSystem/SComponent/c_xyz.h"
 #include "d/d_cursor_mng.h"
 #include "d/d_drawlist.h"
+#include "d/d_hd_nfp.h"
 #include "d/d_input_action.h"
 #include "m_Do/m_Do_hd_controller.h"
 
 // HD: the GamePad's screen, the controllers and the system messages. Names are ours if not said otherwise.
 
+class CPaneMgr;
 class J2DOrthoGraph;
 class J2DPane;
 class J2DPicture;
@@ -21,6 +24,7 @@ class dKantera_icon_c;
 class dMenu_ItemExplain_c;
 class dMsgString_c;
 class dSelect_cursor_c;
+class mDoDvdThd_mountArchive_c;
 struct ResTIMG;
 
 // The items as a grid on the GamePad. The class names are the original's, the members ours.
@@ -289,37 +293,112 @@ class dHdDialogWindow_c {
 public:
     enum {
         BUTTON_MAX_e = 3,
+        POPUP_MAX_e = 5,
         TEXT_NONE_e = 0x5F3,
+        TEXT_FIRST_e = 0x5F4,  // the 50 texts of the figures
+        TEXT_NUM_e = 0x32,
+    };
+
+    enum Popup_e {
+        POPUP_FRAME_e,
+        POPUP_SMALL_e,
+        POPUP_SMALL_BACK_e,
+        POPUP_LARGE_e,
+        POPUP_LARGE_BACK_e,
+    };
+
+    // The waves behind the text: small ones for a question, large ones while a figure is wanted.
+    enum Anm_e {
+        ANM_NONE_e,
+        ANM_1_e,
+        ANM_SMALL_OPEN_e,
+        ANM_SMALL_e,
+        ANM_SMALL_CLOSE_e,
+        ANM_SMALL_TO_LARGE_e,
+        ANM_LARGE_TO_SMALL_e,
+        ANM_LARGE_OPEN_e,
+        ANM_LARGE_e,
+        ANM_LARGE_CLOSE_e,
+    };
+
+    // on which screen the window is
+    enum Screen_e {
+        SCREEN_TV_e,
+        SCREEN_PAD_e,
+        SCREEN_BOTH_e,
     };
 
     dHdDialogWindow_c();
     ~dHdDialogWindow_c();
 
+    void setAnm(int i_anm);
+    void setAnmGoal(u32 i_goal);
+    void fadePopup(int i_popup, int i_isIn, int i_time, int i_length);
+    void swingPopup(int i_popup, int i_time, int i_length, f32 i_start, f32 i_end);
+    void deletePopups();
+    void createPopups();
+    void updateAnm();
+    void move();
+    void setString(J2DTextBox* i_pane, int i_message);
     void setText(int i_message);
+    void setScreen(int i_screen);
     void setButtons(int i_text0, int i_text1, int i_text2, int i_select);
     void setSelect(int i_button);
     void setArrow(bool i_show);  // the sign that a button can be pressed
-    void setOpen(bool i_open) { mIsOpen = i_open; }
+    void setOpen(bool i_open);
     bool isClosed();
     int getTouchButton(f32 i_x, f32 i_y);
+    void createScreens();
+    void draw();
 
-    /* 0x00 */ u8 field_0x0[0x10];
+    int getMessage() { return mMessage; }
+    int getSelect() { return mSelect; }
+
+    /* 0x00 */ mDoDvdThd_mountArchive_c* mpMount;
+    /* 0x04 */ J2DScreen* mpScreen;
+    /* 0x08 */ J2DScreen* mpOtherScreen;  // for the other screen: "look at the GamePad"
+    /* 0x0C */ int mScreen;               // Screen_e
     /* 0x10 */ int mMessage;
-    /* 0x14 */ u8 field_0x14[0x50 - 0x14];
+    /* 0x14 */ J2DTextBox* mpText;
+    /* 0x18 */ J2DTextBox* mpOtherText;
+    /* 0x1C */ CPaneMgr* mpButton[BUTTON_MAX_e];
+    /* 0x28 */ CPaneMgr* mpButtonLight[BUTTON_MAX_e];
+    /* 0x34 */ int mButtonMessage[BUTTON_MAX_e];
+    /* 0x40 */ J2DTextBox* mpButtonText[BUTTON_MAX_e];
+    /* 0x4C */ dMsgString_c* mpString;
     /* 0x50 */ int mButtonNum;
     /* 0x54 */ int mSelect;
-    /* 0x58 */ u8 field_0x58[4];
+    /* 0x58 */ dSelect_cursor_c* mpCursor;
     /* 0x5C */ bool mIsOpen;
-    /* 0x5D */ u8 field_0x5d[0x90 - 0x5d];
-};
+    /* 0x60 */ J2DPane* mpArrow;
+    /* 0x64 */ bool mIsArrow;
+    /* 0x68 */ int mArrowTimer;
+    /* 0x6C */ int mAnm;      // Anm_e
+    /* 0x70 */ int mAnmGoal;  // Anm_e
+    /* 0x74 */ CPaneMgr* mpPopup[POPUP_MAX_e];
+    /* 0x88 */ int mSwingTimer;
+    /* 0x8C */ int mAnmTimer;
+};  // Size: 0x90
 
+// the sign of the figures in a corner of the GamePad
 class dHdDialogIcon_c {
 public:
     dHdDialogIcon_c(int i_type, f32 i_x, f32 i_y);
     ~dHdDialogIcon_c();
+    void setShow(bool i_show);
+    void move();
+    void draw();
 
-    u8 field_0x0[0x60];
-};
+    /* 0x00 */ JUTTexture mTexture;
+    /* 0x40 */ f32 mLeft;
+    /* 0x44 */ f32 mTop;
+    /* 0x48 */ f32 mRight;
+    /* 0x4C */ f32 mBottom;
+    /* 0x50 */ bool mIsShow;
+    /* 0x54 */ int mTimer;
+    /* 0x58 */ int mAlpha;
+    /* 0x5C */ int mBrightness;
+};  // Size: 0x60
 
 // a message box of the system
 class dHdDialog_c {
@@ -351,27 +430,40 @@ public:
     bool checkDecide();
     static void startSe(int i_no);  // not again before it is over
     static BOOL isSeWait();
-    void move(bool);
+    static void moveSe();
+    void move(bool i_isAccept);
+    void updateTimers();
+    void draw();
+
+    int getMessage() { return mpWindow->getMessage(); }
+    void setText(int i_message) { mpWindow->setText(i_message); }
+    void setButtons(int i_text0, int i_text1, int i_text2, int i_select) {
+        mpWindow->setButtons(i_text0, i_text1, i_text2, i_select);
+    }
+    int getSelect() { return mpWindow->getSelect(); }
+    void setDelay(int i_time) { mDelay = i_time < 0 ? 0 : i_time; }
+    void setContinue() { mIsContinue = true; }
+    void openSettings(const nn::nfp::AmiiboSettingsArgsIn& i_args);
 
     /* 0x000 */ int mType;
     /* 0x004 */ callback mCallback;
     /* 0x008 */ void* mCallbackArg;
-    /* 0x00C */ int field_0xc;
+    /* 0x00C */ int mPlace;
     /* 0x010 */ dHdDialogWindow_c* mpWindow;
     /* 0x014 */ dHdDialogIcon_c* mpIcon;
     /* 0x018 */ int mState;
-    /* 0x01C */ int mResult;
+    /* 0x01C */ nn::Result mResult;
     /* 0x020 */ int mTimer;
-    /* 0x024 */ int field_0x24;
+    /* 0x024 */ int mDelay;
     /* 0x028 */ int mWriteKind;
     /* 0x02C */ int mActiveTimer;
-    /* 0x030 */ bool field_0x30;
-    /* 0x034 */ int field_0x34;
+    /* 0x030 */ bool mIsContinue;  // the callback put up something else
+    /* 0x034 */ int mSettingsState;
     /* 0x038 */ u8 mWriteData[0x20];
-    /* 0x058 */ u8 mReadData[0x20];
+    /* 0x058 */ nn::nfp::TagId mTag;  // the figure that is waited for
     /* 0x078 */ dInputAction_c mAction;
-    /* 0x084 */ u8 field_0x84[0x1e8 - 0x84];
-    /* 0x1E8 */ u8 field_0x1e8;
+    /* 0x084 */ nn::nfp::AmiiboSettingsArgsIn mSettings;
+    /* 0x1E8 */ bool mIsIcon;  // the sign is there all the time
     /* 0x1E9 */ bool mIsMenuUi;
 };
 
