@@ -2,6 +2,15 @@
 #define M_DO_M_DO_HD_SYSTEM_H
 
 #include <types.h>
+#include <revolution/os.h>
+#include "m_Do/m_Do_hd_fs.h"
+
+// the Wii U's event
+struct OSEvent {
+    /* 0x00 */ u8 field_0x0[0x24];
+};
+
+extern "C" void OSInitEvent(OSEvent* event, int value, int mode);
 
 // HD: parts that have to do with the Wii U's system. The names are ours.
 
@@ -34,9 +43,13 @@ public:
 // The system's window for errors of the storage.
 class mDoHdErrorViewer_c {
 public:
+    mDoHdErrorViewer_c();
+    ~mDoHdErrorViewer_c();
+
     static void create();
     static void remove();
-    void show(u32 i_errorCode, void* i_client, int, int);
+    bool show(u32 i_errorCode, void* i_client, const char16_t* i_text, const char16_t* i_button);
+    void close();
     void move();
     void drawTV();
     void drawPad();
@@ -45,9 +58,19 @@ public:
     static mDoHdErrorViewer_c* sInstance;
 
 private:
-    /* 0x0000 */ u8 field_0x0[0x21A8];
-    /* 0x21A8 */ int mIsShown;
-};
+    void init();
+    void showHomeNix();  // the sign that the HOME menu is locked
+    void clearHomeNix();
+    static u32 homeCallback(void*);
+
+    /* 0x0000 */ FSClient mClient;
+    /* 0x1700 */ FSCmdBlock mBlock;
+    /* 0x2180 */ OSEvent mEvent;
+    /* 0x21A4 */ int field_0x21a4;
+    /* 0x21A8 */ int mIsShown;        // the error code, or 1 for a text
+    /* 0x21AC */ bool mIsHomeEnabled;  // the HOME menu was, before
+    /* 0x21AD */ bool mIsRightDecided;
+};  // Size: 0x21B0
 
 // The console's settings for the sound: 0 mono, 1 stereo, 2 surround
 u32 mDoAud_getTvOutputMode();

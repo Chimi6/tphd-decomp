@@ -134,6 +134,7 @@ enum {
 };
 
 extern "C" {
+void VPADGetTPCalibratedPoint(s32 i_channel, VPADTouchData* o_point, const VPADTouchData* i_raw);
 s32 VPADRead(s32 i_channel, VPADStatus* o_status, u32 i_num, s32* o_error);
 int VPADControlMotor(s32 i_channel, const u8* i_pattern, u8 i_bits);
 void VPADStopMotor(s32 i_channel);
