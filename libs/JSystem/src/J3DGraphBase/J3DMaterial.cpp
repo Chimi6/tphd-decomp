@@ -196,7 +196,11 @@ void J3DMaterial::makeDisplayList_private(J3DDisplayListObj* pDLObj) {
     mTevBlock->load();
     mIndBlock->load();
     mPEBlock->load();
-    J3DGDSetGenMode(mTexGenBlock->getTexGenNum(), mColorBlock->getColorChanNum(), mTevBlock->getTevStageNum(), mIndBlock->getIndTexStageNum(), (GXCullMode)(u8)mColorBlock->getCullMode());
+    u8 colorChanNum = mColorBlock->getColorChanNum();
+    u8 tevStageNum = mTevBlock->getTevStageNum();
+    u8 indTexStageNum = mIndBlock->getIndTexStageNum();
+    GXCullMode cullMode = (GXCullMode)(u8)mColorBlock->getCullMode();
+    J3DGDSetGenMode(mTexGenBlock->getTexGenNum(), colorChanNum, tevStageNum, indTexStageNum, cullMode);
     mTexGenBlock->load();
     mColorBlock->load();
     J3DGDSetNumChans(mColorBlock->getColorChanNum());
@@ -247,7 +251,9 @@ void J3DMaterial::diff(u32 diffFlags) {
         mIndBlock->diff(diffFlags);
         mPEBlock->diff(diffFlags);
         if (diffFlags & J3DDiffFlag_KonstColor) {
-            J3DGDSetGenMode_3Param(mTexGenBlock->getTexGenNum(), mTevBlock->getTevStageNum(), mIndBlock->getIndTexStageNum());
+            u8 tevStageNum = mTevBlock->getTevStageNum();
+            u8 indTexStageNum = mIndBlock->getIndTexStageNum();
+            J3DGDSetGenMode_3Param(mTexGenBlock->getTexGenNum(), tevStageNum, indTexStageNum);
             J3DGDSetNumTexGens(mTexGenBlock->getTexGenNum());
         }
         mTexGenBlock->diff(diffFlags);
