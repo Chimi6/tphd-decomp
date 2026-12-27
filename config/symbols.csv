@@ -4440,7 +4440,7 @@ address,file,name
 024EDA30,src/d/actor/d_a_npc_coach.cpp,_ZN12daNpcCoach_cD2Ev
 024EDCA4,src/d/actor/d_a_npc_coach.cpp,_ZL18daNpcCoach_DeleteP12daNpcCoach_c
 02574150,src/d/actor/d_a_npc_kn.cpp,_ZN10daNpc_Kn_c6DeleteEv
-025ED3F0,src/d/actor/d_a_npc_post.cpp,_ZN12daNpc_Post_c6createEv
+025ED3F0,src/d/actor/d_a_npc_pouya.cpp,_ZN13daNpc_Pouya_c6createEv
 02618534,src/d/actor/d_a_npc_shoe.cpp,_ZN11daNpcShoe_c7ExecuteEv
 0261BC54,src/d/actor/d_a_npc_sola.cpp,_ZN12daNpc_solA_c6createEv
 02642584,src/d/actor/d_a_npc_tkc.cpp,_ZN10daNpcTkc_c6CreateEv
@@ -9742,8 +9742,8 @@ address,file,name
 100F5EE0,src/d/actor/d_a_npc_hanjo.cpp,_ZL9l_bmdData
 100F5F00,src/d/actor/d_a_npc_hanjo.cpp,_ZL13l_resNameList
 10033360,src/d/actor/d_a_npc_jagar.cpp,_ZN17daNpc_Bou_Param_c1mE
-025ED260,src/d/actor/d_a_npc_post.cpp,_ZN12daNpc_Post_c18createHeapCallBackEP10fopAc_ac_c
-025ECD1C,src/d/actor/d_a_npc_post.cpp,_ZN12daNpc_Post_c8isDeleteEv
+025ED260,src/d/actor/d_a_npc_pouya.cpp,_ZN13daNpc_Pouya_c18createHeapCallBackEP10fopAc_ac_c
+025ECD1C,src/d/actor/d_a_npc_pouya.cpp,_ZN13daNpc_Pouya_c8isDeleteEv
 025FAC8C,src/d/actor/d_a_npc_saru.cpp,_ZN12daNpc_Saru_c18createHeapCallBackEP10fopAc_ac_c
 1004CE34,src/d/actor/d_a_npc_saru.cpp,_ZZN12daNpc_Saru_c6createEvE8heapSize
 02602BEC,src/d/actor/d_a_npc_seira.cpp,_ZN13daNpc_Seira_c13getFlowNodeNoEv
@@ -10327,3 +10327,17 @@ address,file,name
 101301D9,src/d/actor/d_a_swhit0.cpp,_ZZN10daSwhit0_c4drawEvE7l_color
 1012FAFC,src/d/actor/d_a_swhit0.cpp,_ZGVZN10daSwhit0_c4drawEvE7l_color
 02892644,src/d/actor/d_a_swhit0.cpp,_ZN10daSwhit0_c8getTimerEv
+02893260,src/d/actor/d_a_swhit0.cpp,_ZL16daSwhit0_ExecuteP10daSwhit0_c
+02892510,src/d/actor/d_a_swhit0.cpp,_ZN10daSwhit0_c4drawEv
+025E9050,src/d/actor/d_a_npc_post.cpp,_ZN12daNpc_Post_c10CreateHeapEv
+025E95D8,src/d/actor/d_a_npc_post.cpp,_ZN12daNpc_Post_c6createEv
+025E9E34,src/d/actor/d_a_npc_post.cpp,_ZN12daNpc_Post_c6DeleteEv
+025E9454,src/d/actor/d_a_npc_post.cpp,_ZN12daNpc_Post_c5resetEv
+025E8A78,src/d/actor/d_a_npc_post.cpp,_ZN8daNpcT_c10initializeEv
+025EC920,src/d/actor/d_a_npc_pouya.cpp,_ZN8daNpcT_c10initializeEv
+02433BD8,src/d/actor/d_a_kytag07.cpp,_ZL17daKytag07_ExecuteP13kytag07_class
+02433C28,src/d/actor/d_a_kytag07.cpp,_ZL18daKytag07_IsDeleteP13kytag07_class
+024FAEE4,src/d/actor/d_a_npc_fairy.cpp,_ZN13daNpc_Fairy_c6DeleteEv
+02504B34,src/d/actor/d_a_npc_gnd.cpp,_ZN11daNpc_Gnd_c6DeleteEv
+028109DC,src/d/actor/d_a_obj_smoke.cpp,_ZN12daObjSmoke_c7executeEv
+024A521C,src/d/actor/d_a_npc_aru.cpp,_ZN11daNpc_Aru_c10beforeMoveEv

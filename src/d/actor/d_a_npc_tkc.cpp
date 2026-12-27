@@ -204,7 +204,8 @@ daNpcTkc_HIOParam const daNpcTkc_Param_c::m = {
 cPhs_Step daNpcTkc_c::Create() {
     fopAcM_ct(this, daNpcTkc_c);
 
-    if (getType() != TYPE_2) {
+    // HD: there is one more type that waits like type 2
+    if (getType() != TYPE_2 && getType() != 5) {
         if (
             // D_MN07 - City in the Sky - Entrance
             strcmp(dComIfGp_getStartStageName(), "D_MN07") == 0 &&
@@ -256,7 +257,7 @@ cPhs_Step daNpcTkc_c::Create() {
         mStatus = 1;
         Execute();
 
-        if (getType() == TYPE_2) {
+        if (getType() == TYPE_2 || getType() == 5) {
             mStatus = 0;
         }
     }
@@ -305,7 +306,7 @@ int daNpcTkc_c::Delete() {
 
 int daNpcTkc_c::Execute() {
     // HD: type 5 is always active
-    if (mStatus == 0 && (fopAcM_GetParam(this) & 0xFF) != 5) {
+    if (mStatus == 0 && getType() != 5) {
         return 1;
     }
 
