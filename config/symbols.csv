@@ -16080,3 +16080,4 @@ address,file,name
 10163F48,,_ZN8daYkgr_c6m_pathE
 10163F44,,_ZN8daYkgr_c10m_aim_rateE
 10119E58,,_ZN13daPasserMng_c9mGroupTblE
+027C4854,src/d/actor/d_a_obj_mato.cpp,_ZN11daObjMATO_c10CreateHeapEv
