@@ -158,11 +158,12 @@ void Z2AudioMgr::gframeProcess() {
 }
 
 void Z2AudioMgr::resetProcess(u32 param_0, bool param_1) {
-    JUT_ASSERT(413, !mResettingFlag);
-
-    mAudioReseter.start(param_0 * JASDriver::getSubFrames(), param_1);
-    field_0x519 = param_1;
-    mResettingFlag = true;
+    // HD: a second call while resetting does nothing
+    if (!mResettingFlag) {
+        mAudioReseter.start(param_0 * JASDriver::getSubFrames(), param_1);
+        field_0x519 = param_1;
+        mResettingFlag = true;
+    }
 }
 
 void Z2AudioMgr::resetRecover() {

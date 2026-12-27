@@ -462,7 +462,7 @@ void JASAramStream::updateChannel(u32 i_callbackType, JASChannel* i_channel,
         if (i_dspChannel->field_0x008 == 0) {
             if (i_channel == mInitialChannel) {
                 field_0x12c = 0;
-                u32 sp28 = i_dspChannel->field_0x074 + i_dspChannel->mSamplesPerBlock;
+                u32 sp28 = i_dspChannel->field_0x074;  // HD: without the block being played
                 if (sp28 <= field_0x0b4) {
                     field_0x0b8 += field_0x0b4 - sp28;
                 } else {
@@ -573,7 +573,7 @@ void JASAramStream::updateChannel(u32 i_callbackType, JASChannel* i_channel,
                         field_0x0ae &= ~4;
                     }
                 }
-                field_0x0b4 = i_dspChannel->field_0x074 + i_dspChannel->mSamplesPerBlock;
+                field_0x0b4 = i_dspChannel->field_0x074;  // HD: without the block being played
                 if (field_0x118 >= mAramBlocksPerChannel - 2) {
                     JUT_WARN_DEVICE(810, 1, "%s", "buffer under error");
                     field_0x0ae |= (u8)4;
@@ -703,7 +703,7 @@ void JASAramStream::channelStart() {
     for (int i = 0; i < mChannelNum; i++) {
         JASWaveInfo wave_info;
         wave_info.mWaveFormat = format;
-        wave_info.mLoopFlag = 0xff;
+        wave_info.mLoopFlag = -1;
         wave_info.mLoopStartSample = 0;
         wave_info.mLoopEndSample = mBufCount * getBlockSamples();
         wave_info.mSampleCount = wave_info.mLoopEndSample;
