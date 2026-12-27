@@ -2738,12 +2738,13 @@ int daAlink_c::procHorseRun() {
             mProcVar3.field_0x300e--;
         }
 
+        s16 lean = mProcVar5.field_0x3012;
         // HD: weaker pulls with a wider limit, and the mirrored map swaps left and right
         if (horse->checkRodeoLeft()) {
             if (mProcVar3.field_0x300e != 0) {
-                S16_SUB(mProcVar5.field_0x3012, 87);
+                S16_SUB(lean, 87);
             } else {
-                S16_SUB(mProcVar5.field_0x3012, 350);
+                S16_SUB(lean, 350);
             }
 
             if (mProcVar2.field_0x300c == 0) {
@@ -2751,9 +2752,9 @@ int daAlink_c::procHorseRun() {
             }
         } else {
             if (mProcVar3.field_0x300e != 0) {
-                S16_ADD(mProcVar5.field_0x3012, 87);
+                S16_ADD(lean, 87);
             } else {
-                S16_ADD(mProcVar5.field_0x3012, 350);
+                S16_ADD(lean, 350);
             }
 
             if (mProcVar2.field_0x300c == 0) {
@@ -2763,23 +2764,24 @@ int daAlink_c::procHorseRun() {
 
         if (checkInputOnR()) {
             int direction = getDirectionFromAngle(mStickAngle);
-            s16 temp_r26 = mProcVar5.field_0x3012;
+            s16 temp_r26 = lean;
 
             if (direction == DIR_LEFT && !horse->checkRodeoLeft()) {
-                mProcVar5.field_0x3012 -= (350.0f + (256.0f * mStickValue));
+                lean -= (350.0f + (256.0f * mStickValue));
             } else if (direction == DIR_RIGHT && horse->checkRodeoLeft()) {
-                mProcVar5.field_0x3012 += (350.0f + (256.0f * mStickValue));
+                lean += (350.0f + (256.0f * mStickValue));
             }
 
-            if (temp_r26 * mProcVar5.field_0x3012 <= 0) {
-                mProcVar5.field_0x3012 = 0;
+            if (temp_r26 * lean <= 0) {
+                lean = 0;
             }
         }
+        mProcVar5.field_0x3012 = lean;
 
         daPy_frameCtrl_c* framectrl = &mUnderFrameCtrl[0];
         f32 temp_f31 = framectrl->getFrame() / framectrl->getEnd();
     
-        mProcVar4.field_0x3010 = (field_0x3478 * (1.0f + cM_fsin((M_PI*2) * (temp_f31 - 0.7f)))) + (4000.0f * (1.0f - fabsf(mProcVar5.field_0x3012 / 14000.0f)));
+        mProcVar4.field_0x3010 = (field_0x3478 * (1.0f + cM_fsin((M_PI*2) * (temp_f31 - 0.7f)))) + (4000.0f * (1.0f - fabsf((1.0f / 14000.0f) * mProcVar5.field_0x3012)));
         field_0x3088 = field_0x3478 * (1.0f + cM_fsin((M_PI*2) * (temp_f31 - 1.0f)));
     
         if (framectrl->checkPass(0.0f)) {

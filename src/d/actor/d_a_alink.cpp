@@ -10426,8 +10426,10 @@ void daAlink_c::setSpeedAndAngleAtn() {
 }
 
 int daAlink_c::checkRequestTalkActor(dAttList_c* i_attList, fopAc_ac_c* i_actor) {
+    // HD: two more kinds of attention
     if (i_attList != NULL &&
-        (i_attList->mType == fopAc_attn_SPEAK_e || (i_attList->mType == fopAc_attn_TALK_e && mTargetedActor == i_actor)))
+        (((i_attList->mType == fopAc_attn_TALK_e || i_attList->mType == fopAc_attn_UNK_4) && mTargetedActor == i_actor) ||
+         i_attList->mType == fopAc_attn_SPEAK_e || i_attList->mType == fopAc_attn_UNK_10))
     {
         return true;
     }

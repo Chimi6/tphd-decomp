@@ -560,8 +560,9 @@ void daAlink_c::offWolfEyeUp() {
     }
 }
 
+// HD: the first item slot
 BOOL daAlink_c::wolfSenseTrigger() {
-    return itemTriggerCheck(BTN_X);
+    return itemSlotTrigger(0);
 }
 
 void daAlink_c::setWolfSenceStatus(u8 i_status) {

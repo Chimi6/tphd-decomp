@@ -8074,7 +8074,8 @@ address,file,name
 02054A24,,_ZN9daAlink_c15setOriginalHeapEPP10JKRExpHeapm
 02056DC0,,_ZN9daAlink_c10playerInitEv
 0206B05C,,_ZN9daAlink_c13setSmallGuardEP12dCcD_GObjInf
-0206B554,,_ZN9daAlink_c28initFirePointDamageEffectAllEv
+0206B554,,_ZN9daAlink_c25initFirePointDamageEffectEPK4cXyzP12dCcD_GObjInf
+0206B6C4,,_ZN9daAlink_c28initFirePointDamageEffectAllEv
 0206B8B4,,_ZNK9daAlink_c27checkHorseNotDamageReactionEv
 0207D768,,_ZN14daAlink_blur_c8copyBlurEPK4cXyzS2_S2_
 0208B068,,_ZN14daAlink_blur_c4drawEv
@@ -8155,3 +8156,4 @@ address,file,name
 100D8EF8,src/d/actor/d_a_crod.cpp,_ZZN8daCrod_c7executeEvE17shootInitLocalPos
 1011A220,src/d/actor/d_a_player.cpp,_ZZN14daPy_anmHeap_c8loadDataEtE7arcName
 1011A25C,,_ZN20daPy_boomerangMove_c12m_dropAngleYE
+0207C810,,_ZN9daAlink_c16wolfSenseTriggerEv
