@@ -184,14 +184,20 @@ void JASDspMixer::endFrame() {
     s16* surroundRight = mBuses->getBus(JASDSP_BUS_SURROUND_RIGHT);
 
     int offset = (mSubFrames - mSubFramesLeft) * JASDSP_SUBFRAME_SAMPLES;
-    s16** output = mPadOutput ? mPadBuffer : mTvBuffer;
-    s16** silent = mPadOutput ? mTvBuffer : mPadBuffer;
-    memcpy(output[0] + offset, left, JASDSP_SUBFRAME_BYTES);
-    memcpy(output[1] + offset, right, JASDSP_SUBFRAME_BYTES);
-    memcpy(output[2] + offset, surroundLeft, JASDSP_SUBFRAME_BYTES);
-    memcpy(output[3] + offset, surroundRight, JASDSP_SUBFRAME_BYTES);
+    s16* tv[4];
+    s16* pad[4];
     for (int i = 0; i < 4; i++) {
-        memset(silent[i] + offset, 0, JASDSP_SUBFRAME_BYTES);
+        tv[i] = mTvBuffer[i] + offset;
+        pad[i] = mPadBuffer[i] + offset;
+    }
+    s16** output = mPadOutput ? pad : tv;
+    s16** silent = mPadOutput ? tv : pad;
+    memcpy(output[0], left, JASDSP_SUBFRAME_BYTES);
+    memcpy(output[1], right, JASDSP_SUBFRAME_BYTES);
+    memcpy(output[2], surroundLeft, JASDSP_SUBFRAME_BYTES);
+    memcpy(output[3], surroundRight, JASDSP_SUBFRAME_BYTES);
+    for (int i = 0; i < 4; i++) {
+        memset(silent[i], 0, JASDSP_SUBFRAME_BYTES);
     }
     storeFxLines();
 

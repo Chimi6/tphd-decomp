@@ -100,6 +100,7 @@ private:
     /* 0xED */ u32 mFlag13 : 1;
     /* 0xED */ u32 mFlag14 : 1;
     /* 0xED */ u32 mFlag15 : 1;
+    /* 0xEE */ u32 mFlag16 : 16;
 };  // Size: 0xF0
 
 inline Z2CreatureLink* Z2GetLink() {

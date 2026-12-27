@@ -1055,7 +1055,8 @@ void JKRExpHeap::state_register(JKRHeap::TState* p, u32 param_1) const {
     if (param_1 <= 0xff) {
         setState_uUsedSize_(p, getUsedSize(r25));
     } else {
-        setState_uUsedSize_(p, getUsedSize_(const_cast<JKRExpHeap*>(this)));
+        s32 freeSize = const_cast<JKRExpHeap*>(this)->getTotalFreeSize();
+        setState_uUsedSize_(p, mSize - freeSize);
     }
 
     u32 checkCode = 0;

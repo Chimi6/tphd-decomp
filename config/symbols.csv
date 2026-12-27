@@ -5714,7 +5714,7 @@ address,file,name
 100D5710,src/d/actor/d_a_alink.cpp,_ZL18l_wolfLockHitCount
 100D570C,src/d/actor/d_a_alink.cpp,_ZL16l_wolfLockHitNum
 101340EC,src/d/actor/d_a_alink.cpp,_ZL18l_wolfLockHitActor
-028C2084,,_ZNK4dBgS9GetTriPntERK13cBgS_PolyInfoP4cXyzS4_S4_
+028C2084,,_ZNK4cBgS9GetTriPntERK13cBgS_PolyInfoP4cXyzS4_S4_
 0203B928,,_ZN9daAlink_c23cancelBowMoveRideNotAtnEv
 100D5700,src/d/actor/d_a_alink.cpp,_ZL19l_goatCatchDistance
 02046AD4,,_ZN9daAlink_c24procDungeonWarpReadyInitEi
@@ -10892,7 +10892,7 @@ address,file,name
 02B9F2E0,,_ZN12JUTException19setPostUserCallbackEPFvtP9OSContextmmE
 02ADAE98,,_Z17mDoDvdErr_ThdInitv
 02AEE7CC,,_Z24mDoMch_IsProgressiveModev
-1012C014,,_ZN12JKRDvdRipper14sSZSBufferSizeE
+1012C014,,_ZN16JKRDvdAramRipper14sSZSBufferSizeE
 1012B888,,_ZN9JFWSystem11CSetUpParam10maxStdHeapsE
 1012B88C,,_ZN9JFWSystem11CSetUpParam11sysHeapSizeE
 1012B890,,_ZN9JFWSystem11CSetUpParam11fifoBufSizeE
@@ -10901,7 +10901,7 @@ address,file,name
 1012B8AC,,_ZN9JFWSystem11CSetUpParam10renderModeE
 1012B870,,_ZN9JFWSystem10systemHeapE
 1012BE5C,,_ZN7JKRAram14sSZSBufferSizeE
-1012C038,,_ZN16JKRDvdAramRipper14sSZSBufferSizeE
+1012C038,,_ZN12JKRDvdRipper14sSZSBufferSizeE
 02917A84,,_ZN18dDlst_shadowPoly_c4drawEv
 02918CE8,,_ZN21dDlst_shadowControl_c9imageDrawEPA4_f
 02919718,,_ZN12dDlst_list_cC2Ev
@@ -11131,3 +11131,6 @@ address,file,name
 0247C50C,,_ZN9daMidna_c16cancelTagWaitPosEv
 02AF8A74,src/m_Re/m_Re_controller_pad.cpp,_ZN6mReCPd12plusCalValueEv
 02AF8A94,src/m_Re/m_Re_controller_pad.cpp,_ZN6mReCPd13minusCalValueEv
+02BF7254,,_Z19cM3d_3PlaneCrossPosRK8cM3dGPlaS1_S1_P3Vec
+1011D5A8,,_ZN7dDemo_c12m_branchTypeE
+1011D5AA,,_ZN7dDemo_c10m_branchIdE

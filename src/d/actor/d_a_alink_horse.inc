@@ -1048,12 +1048,13 @@ int daAlink_c::setRideSubjectAngle(s16 param_0) {
     mBodyAngle.y = field_0x3190;
     shape_angle.y = param_0;
     current.angle.y = param_0;
+    s16 camera_angle = mCameraAngleY;
 
     if (!checkNoResetFlg2(FLG2_UNK_100)) {
         // HD: the camera keeps its own angles, they are only limited
-        int camera_diff = mCameraAngleY - param_0;
-        if ((camera_diff > 0x8000 && (s16)camera_diff < 0) ||
-            (camera_diff < -0x8000 && (s16)camera_diff > 0))
+        s16 camera_diff = camera_angle - param_0;
+        if ((field_0x3190 > 0x8000 && camera_diff < 0) ||
+            (field_0x3190 < -0x8000 && camera_diff > 0))
         {
             mCameraAngleY = param_0 + 0x8000;
         }
@@ -1062,6 +1063,7 @@ int daAlink_c::setRideSubjectAngle(s16 param_0) {
 
     // HD: the lock-on button turns the view back to the front
     if (lockonButton() && !dComIfGp_checkPlayerStatus0(0, 0x2000) && mEquipItem != dItemNo_BOOMERANG_e) {
+        mCameraAngleY = camera_angle;
         cLib_addCalcAngleS(&mCameraAngleY, param_0, 5, 0x1000, 0x400);
     }
 
@@ -2976,8 +2978,8 @@ int daAlink_c::procBoarRun() {
     }
 
     if (boar_actor->speedF > 0.0f && mProcVar3.field_0x300e != 0) {
-        mProcVar4.field_0x3010 = (field_0x3478 * (1.0f + cM_fsin((M_PI*2) * (boar->getAnimeFrameRate() - 0.2f)))) - 2000.0f;
-        field_0x3088 = field_0x3478 * (1.0f + cM_fsin((M_PI*2) * (boar->getAnimeFrameRate() - 0.4f)));
+        mProcVar4.field_0x3010 = ((1.0f + cM_fsin((M_PI*2) * (boar->getAnimeFrameRate() - 0.2f))) * field_0x3478) - 2000.0f;
+        field_0x3088 = (1.0f + cM_fsin((M_PI*2) * (boar->getAnimeFrameRate() - 0.4f))) * field_0x3478;
         
         if (boar->checkAnmLoopFrame()) {
             field_0x3478 = 3000.0f - cM_rndF(1500.0f);

@@ -249,7 +249,8 @@ void JKRSolidHeap::state_register(JKRHeap::TState* p, u32 id) const {
 
     void* r28 = getState_(p);
     setState_u32ID_(p, id);
-    setState_uUsedSize_(p, getUsedSize((JKRSolidHeap*)this));
+    s32 freeSize = const_cast<JKRSolidHeap*>(this)->getTotalFreeSize();
+    setState_uUsedSize_(p, mSize - freeSize);
     u32 r29 = (uintptr_t)mSolidHead;
     r29 += (uintptr_t)mSolidTail * 3;
     setState_u32CheckCode_(p, r29);

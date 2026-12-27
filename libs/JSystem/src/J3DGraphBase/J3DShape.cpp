@@ -391,10 +391,10 @@ void J3DShape::drawMesh() const {
         return;
 
     for (u16 i = 0; i < mMtxGroupNum; i++) {
+        J3DShapeMesh* mesh = mMesh[i];
         if (mShapeMtx[i] != NULL)
             mShapeMtx[i]->load();
 
-        J3DShapeMesh* mesh = mMesh[i];
         GXHD_flushState(0, 0, 0, 0, 0);
         if (mesh != NULL && GXHD_shaderReady) {
             if (mMeshVtx[i] != NULL)
