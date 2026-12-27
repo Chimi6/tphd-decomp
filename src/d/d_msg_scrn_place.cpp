@@ -120,7 +120,7 @@ void dMsgScrnPlace_c::fukiAlpha(f32 i_rate) {
     mpPmP_c->setAlphaRate(i_rate);
     mpBaseParent->setAlphaRate(i_rate * g_MsgObject_HIO_c.mStageTitleBaseAlpha);
 
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 2; i++) {
         mpTm_c[i]->setAlphaRate(i_rate);
     }
 }

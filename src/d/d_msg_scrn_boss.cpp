@@ -98,7 +98,7 @@ void dMsgScrnBoss_c::fukiAlpha(f32 i_alpha) {
     mpPmP_c->setAlphaRate(i_alpha);
     mpBaseParent->setAlphaRate(i_alpha * g_MsgObject_HIO_c.mBossNameBaseAlpha);
 
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < 2; i++) {
         mpTm_c[i]->setAlphaRate(i_alpha);
     }
 }
