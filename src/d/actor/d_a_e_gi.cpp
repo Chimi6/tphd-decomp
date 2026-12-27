@@ -7,6 +7,7 @@
 
 #include "d/actor/d_a_e_gi.h"
 #include "d/d_com_inf_game.h"
+#include "d/d_input_action.h"
 #include "f_op/f_op_actor_enemy.h"
 #include "f_op/f_op_camera_mng.h"
 
@@ -741,26 +742,14 @@ void daE_GI_c::executeBiteDamage() {
     }
 }
 
+s16 dHdPad_getStickAngle(int i_pad);  // to d_hd_pad.h
+
 void daE_GI_c::PushButtonCount() {
     if (mPlayerStunTimer != 0) {
-        if (abs((s16)(mPrevStickAngle - mDoCPd_c::getStickAngle3D(PAD_1))) > 0x1000) {
-            mPushButtonCount++;
-        }
-    
-        if (mDoCPd_c::getTrigA(PAD_1)) {
-            mPushButtonCount += 2;
-        }
-
-        if (mDoCPd_c::getTrigB(PAD_1)) {
-            mPushButtonCount += 2;
-        }
-
-        if (mDoCPd_c::getTrigL(PAD_1)) {
-            mPushButtonCount += 2;
-        }
-
-        if (mDoCPd_c::getTrigR(PAD_1)) {
-            mPushButtonCount += 2;
+        // HD: the shaking off is a named input of its own, no longer the stick and buttons
+        static dInputAction_c l_escapeGrab("EscapeGrab");
+        if (l_escapeGrab.get()->checkHold()) {
+            mPushButtonCount += l_escapeGrab.get()->getStick().x;
         }
 
         mPlayerStunTimer -= mPushButtonCount / 2;
@@ -772,7 +761,7 @@ void daE_GI_c::PushButtonCount() {
         mPushButtonCount &= 1;
     }
 
-    mPrevStickAngle = mDoCPd_c::getStickAngle3D(PAD_1);
+    mPrevStickAngle = dHdPad_getStickAngle(0);
 }
 
 void daE_GI_c::action() {

@@ -2049,8 +2049,8 @@ BOOL daNpc_grA_c::setPrtcl() {
 
         mParticleManager[i].mManager.setEffectCenter(
             &tevStr, &mParticleManager[i].mPos, sp20, sp1C,
-            (mParticleManager[i].field_0x0 == 1 ? &mParticleManager[i].mPos : NULL),
-            (mParticleManager[i].field_0x0 == 1 ? &mParticleManager[i].mAngle : NULL), sp18,
+            (mParticleManager[i].field_0x0 != 0 ? &mParticleManager[i].mPos : NULL),
+            (mParticleManager[i].field_0x0 != 0 ? &mParticleManager[i].mAngle : NULL), sp18,
             fopAcM_GetRoomNo(this), 0.0f, speedF);
         if (mParticleManager[i].field_0x0 != 0) {
             particleEmitter = mParticleManager[i].mManager.getCenterEmitter(0, 0);

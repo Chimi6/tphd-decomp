@@ -385,9 +385,6 @@ void daSwhit0_c::setDrawMtx() {
 }
 
 inline int daSwhit0_c::draw() {
-    g_env_light.settingTevStruct(16, &current.pos, &tevStr);
-    g_env_light.setLightTevColorType(mpModel, &tevStr);
-
     // each set of 2 colors represents an on/off state color
     static u8 l_color[] = {
         COLOR_BLUE, COLOR_YELLOW,
@@ -395,6 +392,9 @@ inline int daSwhit0_c::draw() {
         COLOR_GREEN, COLOR_RED,
         COLOR_YELLOW, COLOR_BLUE,
     };
+
+    g_env_light.settingTevStruct(16, &current.pos, &tevStr);
+    g_env_light.setLightTevColorType(mpModel, &tevStr);
 
     u8* color_p = l_color;
     if (checkFlag(1)) {
