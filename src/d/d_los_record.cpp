@@ -21,14 +21,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// what the figure had when it opened the cave; the names are ours
-struct dHdFigureStart_c {
-    /* 0x0 */ s8 mLevel;
-    /* 0x1 */ s8 mLife;
-    /* 0x2 */ s8 mMaxLife;
-};
-dHdFigureStart_c* dHdFigure_getStart();
-
 extern const char* l_heartTex[];  // one, two and three quarters, and a full heart
 
 static JUtility::TColor l_recordColor(255, 224, 97, 255);

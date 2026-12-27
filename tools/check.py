@@ -1247,7 +1247,8 @@ def one(path):
         rest = {n for n in third.sigs if (only or "") in n and res.get(n, "?")[0] != "SAME"}
         again, _ = third.check(size, builtins, rest, runs, False)
         good = {n: r for n, r in again.items() if r[0] == "SAME"}
-        u.bind.update((n, third.bind[n]) for n in good if n in third.bind and n not in res)
+        good = {n: r for n, r in good.items() if n in res or third.address(n)}
+        u.bind.update((n, third.address(n)) for n in good if not u.address(n))
         res.update(good)
     return [(u.address(n), n, *r) for n, r in res.items()], len(u.own) - len(todo), u.bind, u.proved(res), \
         [(n, a) for n, a in u.bind.items() if a >= 0x10000000 and n in u.shared]
@@ -1285,6 +1286,10 @@ def main():
                 bad.append(f"{path}: {r if a.all is None else r[:200]}")
                 continue
             res, without, bind, proof, data = r
+            lost = [x[1] for x in res if not x[0]]
+            if lost:  # a result without a place is no result
+                bad.append(f"{path}: no address any more: {' '.join(lost)}"[:300])
+                res = [x for x in res if x[0]]
             for n, x in data:
                 placed[n][x] += 1
             proved += [(path, *x) for x in proof]

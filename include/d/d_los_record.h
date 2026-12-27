@@ -98,19 +98,19 @@ public:
 
 // how much a kind of figure helped in this visit
 inline int dLos_record_c::getFigureNum(int i_kind) {
-    const s8* data = (const s8*)dComIfG_getHdTrial()->field_0x11;
+    const dHdTrial_c* trial = dComIfG_getHdTrial();
     int num = 0;
 
     switch (i_kind) {
     case 0:
-        num = data[0];
+        num = trial->mFigureNum[0];
         break;
     case 1:
-        num = data[1];
+        num = trial->mFigureNum[1];
         break;
     case 2:
         // a list with ten places, the free ones are negative
-        while (num < 10 && data[2 + num] >= 0) {
+        while (num < 10 && trial->mFigureList[num] >= 0) {
             num++;
         }
         break;
