@@ -2561,7 +2561,7 @@ address,file,name
 029F2B14,src/d/d_menu_option.cpp,_ZN10JASMemPoolI17Z2SoundHandlePoolED2Ev
 02BFEABC,,_Z19dInputMap_findScaleP11dInputMap_cP16dInputScaleRef_cPKc
 10188BC4,,_ZN6mReCPd5m_padE
-02ABAC38,src/d/d_hd_los.cpp,_Z16dHdLos_getRoomNoi
+02ABAC38,,_Z16dHdLos_getRoomNoi
 02AA8434,,_ZN17dSv_turnRestart_c3setERK4cXyzsam
 02A03240,src/d/d_menu_save.cpp,_ZN10dCsr_mng_c5csr_cC2EPKc
 02A0331C,src/d/d_menu_save.cpp,_ZN10dCsr_mng_c8bloObj_cC2Ev
@@ -10847,3 +10847,4 @@ address,file,name
 0299E448,,_ZN15dKantera_icon_cD2Ev
 0299E2A8,,_ZN19dDlst_KanteraIcon_c4drawEv
 0291E4F0,src/d/d_event_data.cpp,_ZL16dEvDt_Next_Stageii
+02AA7C68,,_ZN12dSv_memBit_c9clearTboxEv

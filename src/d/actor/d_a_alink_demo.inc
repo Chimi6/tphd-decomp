@@ -3092,6 +3092,20 @@ int daAlink_c::procCoDead() {
                         (checkStageName("D_MN08C") && !dComIfGs_isEventBit(0x2880))))
             {
                 exitId = 0;
+            } else if (dComIfG_getHdTrial() != NULL) {
+                // HD: the trial is saved and starts again from the entrance of the Cave of Shadows
+                int save_tbl = dStage_stagInfo_GetSaveTbl(dComIfGp_getStageStagInfo());
+                g_dComIfG_gameInfo.info.getMemory().getBit().clearTbox();
+                dComIfGs_putSave(save_tbl);
+                g_dComIfG_gameInfo.info.getDan().reset();
+                g_dComIfG_gameInfo.info.initDan(save_tbl);
+
+                dComIfGp_setNextStage("D_SB11", 0, dHdLos_getRoomNo(1), -1, 0.0f, 0, 1, 0, 0, 1, 0);
+                g_dComIfG_gameInfo.info.getRestart().setLastSceneInfo(0.0f, 0, 0);
+                dComIfGs_setTurnRestart(dComIfGs_getTurnRestartPos(), 0, 0,
+                                        daPy_py_c::setParamData(0, 1, 0xCA, 0));
+                dComIfGs_setLife(dComIfGs_getMaxLife());
+                return 1;
             } else if (mProcVar5.field_0x3012 != 0x3F) {
                 exitId = mProcVar5.field_0x3012;
                 roomNo = field_0x3198;
