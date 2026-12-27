@@ -7342,3 +7342,4 @@ address,file,name
 0266BA28,src/d/actor/d_a_npc_wrestler.cpp,_ZN15daNpcWrestler_c16sumouTackleShockEPv
 0266BBD8,src/d/actor/d_a_npc_wrestler.cpp,_ZN15daNpcWrestler_c18sumouTackleStaggerEPv
 0266BF70,src/d/actor/d_a_npc_wrestler.cpp,_ZN15daNpcWrestler_c25sumouTackleStaggerReleaseEPv
+025C4234,src/d/actor/d_a_npc_moir.cpp,_ZN11daNpcMoiR_c9setActionEMS_FiPvE
