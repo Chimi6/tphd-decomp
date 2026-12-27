@@ -220,8 +220,7 @@ dMenu_Fmap_c::dMenu_Fmap_c(JKRExpHeap* i_heap, STControl* i_stick, CSTControl* i
     mpResArchive = NULL;
     mpDraw2DBack = NULL;
     mpDraw2DTop = NULL;
-    mpMenuFmapMap[0] = NULL;
-    mpMenuFmapMap[1] = NULL;
+    mpMenuFmapMap[1] = NULL;  // HD: [0] stays as it is
     mpFieldDat = NULL;
     mSpotTextureFadeAlpha = 0.0f;
     mpFmapMapRes = NULL;

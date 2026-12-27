@@ -774,8 +774,8 @@ address,file,name
 02A88D0C,,_ZN12dMsgString_c13drawFontLocalEP10J2DTextBoxhffffmh
 02A5DB64,,_ZN26jmessage_string_tReferenceC1Ev
 02A5DE0C,,_ZN24jmessage_string_tControlC1Ev
-02A5F140,,_ZN35jmessage_string_tSequenceProcessorC1EPK26jmessage_string_tReferenceP24jmessage_string_tControl
-02A5F310,,_ZN36jmessage_string_tRenderingProcessorC1EPK26jmessage_string_tReference
+02A5F140,,_ZN34jmessage_string_tSequenceProcessorC1EPK26jmessage_string_tReferenceP24jmessage_string_tControl
+02A5F310,,_ZN35jmessage_string_tRenderingProcessorC1EPK26jmessage_string_tReference
 02B13EEC,,_ZN8JMessage8TControl12setMessageIDEmmPb
 02A7DB10,,_ZN14dMsgScrnHowl_c10isKeyCheckEv
 029682D8,,_Z7isStamph
@@ -1067,7 +1067,7 @@ address,file,name
 1012B604,,g_pointerSetting
 02AA5C40,,_ZNK17dSv_player_item_c10getMixItemEhh
 02AA7420,,_ZN15dSv_savePoint_c4initEv
-02AA7484,,_ZN15dSv_savePoint_c3setEPKcPK4cXyzsaasa
+02AA7484,,_ZN15dSv_savePoint_c3setEPKcPK4cXyzsaasi
 02AA74EC,,_ZN12dSv_tagUse_c4initEv
 02AA74F4,,_ZN12dSv_tagUse_c3useEPK11dSv_tagId_si
 02AA7844,,_ZN11dSv_stamp_c4initEv
@@ -3901,7 +3901,7 @@ address,file,name
 02B5C260,,_ZN8J3DModel21calcWeightEnvelopeMtxEv
 02B5CCC4,,_ZN8J3DModel10calcNrmMtxEv
 02B5CCCC,,_ZN8J3DModel11calcBumpMtxEv
-02B5CF38,,_ZN8J3DModel12calcBBoardMtxEv
+02B5CF38,,_ZN8J3DModel13calcBBoardMtxEv
 02B75488,,_ZN12J3DMatPacket14addShapePacketEP14J3DShapePacket
 02B742E8,,_ZN17J3DDisplayListObj16single_To_DoubleEv
 02B73750,,_ZN11J3DMaterial11countDLSizeEv
@@ -3919,7 +3919,7 @@ address,file,name
 02B5E6F8,,_ZN12J3DMtxBuffer21calcWeightEnvelopeMtxEv
 02B5EB0C,,_ZN12J3DMtxBuffer11calcDrawMtxEmRK3VecRA3_A4_Kf
 02B5EF8C,,_ZN12J3DMtxBuffer10calcNrmMtxEv
-02B5F250,,_ZN12J3DMtxBuffer12calcBBoardMtxEv
+02B5F250,,_ZN12J3DMtxBuffer13calcBBoardMtxEv
 02B5DB1C,,_Z18J3DCalcViewBaseMtxPA4_fRK3VecRA3_A4_KfS0_
 02B7434C,,_ZN17J3DDisplayListObj20setSingleDisplayListEPvm
 02B74368,,_ZN17J3DDisplayListObj10swapBufferEv
@@ -4858,11 +4858,11 @@ address,file,name
 02B02AF4,,_ZN13ZeldaProItemsC1Ev
 02B02B94,,_ZN13ZeldaProItemsD1Ev
 02B02BFC,,_ZN13ZeldaProItems4moveEv
-02B02D2C,,_ZN13ZeldaProItems8drawFlyEP13J2DOrthoGraph
+02B02D2C,,_ZN13ZeldaProItems7drawFlyEP13J2DOrthoGraph
 02B02F88,,_ZN13ZeldaProItems4drawEv
 02B02FE0,,_ZN13ZeldaProItems8startFlyEhhhh
 02B030F4,,_ZN13ZeldaProItems13setButtonItemEhhh
-02AFDB74,,_ZNK9daAlink_c19checkFishingCastModeEv
+02AFDB74,,_ZNK9daAlink_c20checkFishingCastModeEv
 02B33A10,,_ZN7J2DPane11appendChildEPS_
 02B33CA4,,_ZN7J2DPane11removeChildEPS_
 101920F4,,_ZZN15ZeldaItemScreen8setStateEhE4l_ui
@@ -5515,7 +5515,7 @@ address,file,name
 02B8883C,,_ZN13JKRAramStreamD2Ev
 02B887C8,,_ZN13JKRAramStream3runEv
 02B883AC,,_ZN20JKRAramStreamCommandC2Ev
-02B883E8,,_ZN13JKRAramStream23write_StreamToAram_AsyncEP18JSUFileInputStreammmmPm
+02B883E8,,_ZN13JKRAramStream24write_StreamToAram_AsyncEP18JSUFileInputStreammmmPm
 02B860E0,,_ZN7JKRAramD2Ev
 02B86050,,_ZN7JKRAram3runEv
 02B87B5C,,_ZN12JKRAMCommandC2Ev
@@ -5835,7 +5835,7 @@ address,file,name
 100D3CF5,src/d/d_attention.cpp,_ZL13attn_opt_hold
 10133DEC,src/d/d_attention.cpp,_ZL7l_ccObj
 10133E00,src/d/d_attention.cpp,_ZL14l_lockonAction
-10133DE8,src/d/d_attention.cpp,_ZL17l_isFinalBossStg
+10133DE8,src/d/d_attention.cpp,_ZL16l_isFinalBossStg
 10133E10,src/d/d_attention.cpp,_ZZN12dAttention_c22judgementStatus4SwitchEvE6l_move
 10133E0C,src/d/d_attention.cpp,_ZGVZN12dAttention_c22judgementStatus4SwitchEvE6l_move
 10133E1C,src/d/d_attention.cpp,g_AttDwHIO
@@ -6833,7 +6833,7 @@ address,file,name
 100C1538,,_ZN7JStudio3ctb4data13ga4cSignatureE
 100C19D4,,_ZN7JStudio3fvb4data13ga4cSignatureE
 100A8E8C,,_ZN7JStudio3stb4data13ga4cSignatureE
-100A85C8,,_ZN7JStudio4data12ga8cSignatureE
+100A85C8,,_ZN7JStudio4data13ga8cSignatureE
 02B8435C,,_ZN7JGadget13TNodeLinkList5eraseENS0_8iteratorES1_
 02B84504,,_ZN7JGadget13TNodeLinkList6RemoveEPNS_13TLinkListNodeE
 02B84324,,_ZN7JGadget13TNodeLinkListD2Ev
