@@ -469,17 +469,12 @@ void Z2SpeechMgr2::setString(const u16* s, s16 textNum, u8 speakerID, u16 mood) 
     JUT_ASSERT(383, s != NULL);
 
     if (textNum > 500) {
-        mTextNum = 500;
         JUT_WARN_DEVICE(387, 1, "TOO MANY TEXT : now(%d) > max(%d)", textNum, 500);
-    } else {
-        mTextNum = textNum;
+        textNum = 500;
     }
+    mTextNum = textNum;
 
-    #if VERSION >= VERSION_WII_USA_R2
-    for (int i = 0; i <= mTextNum; i++)
-    #else
-    for (int i = 0; i < mTextNum; i++)
-    #endif
+    for (int i = 0; i <= textNum; i++)
     {
         mText[i] = s[i];
     }
@@ -658,18 +653,7 @@ bool Z2SpeechMgr2::isNonVerbal() {
         return true;
     }
 
-    #if VERSION != VERSION_SHIELD_DEBUG
-    if(mText[mTextCount] == 0xA) {
-        switch (mVoice) {
-        case 1:
-        case 2:
-            return false;
-        default:
-            return true;
-        }
-    }
-    #endif
-
+    // HD: the end of a line is not one of them
     return false;
 }
 
@@ -693,6 +677,11 @@ void Z2SpeechMgr2::selectUnit(bool param_0) {
     if (field_0x401 != 0 && param_0) {
         cVar5 = 0;
         s8 ZVar4 = field_0x402[field_0x401 - 1];
+
+        // HD: with few units left all but the first two may be used again, so that the search ends
+        if (field_0x401 + 5 >= Z2MdnPrm::sPrm[mMood].mainNum) {
+            field_0x401 = 2;
+        }
 
         while (true) {
             bool bVar1 = false;
