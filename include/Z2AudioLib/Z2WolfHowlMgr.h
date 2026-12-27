@@ -70,6 +70,9 @@ public:
         mTrialSwitch = i_switch;
         mTrialRoomNo = i_roomNo;
     }
+    bool isTrial() const { return field_0xc0 != 0; }
+    u8 getTrialSwitch() const { return mTrialSwitch; }
+    u8 getTrialRoomNo() const { return mTrialRoomNo; }
     u8 getReleaseTimer() { return mReleaseTimer; }
     u8 getCorrectCurveID() { return mCorrectCurveID; }
 
@@ -104,7 +107,7 @@ private:
     /* 0xBE */ u16 mFullScore;
     /* 0xC0 */ u8 field_0xc0;  // HD: new
     /* 0xC1 */ u8 mTrialSwitch;  // HD: new
-    /* 0xC2 */ s8 mTrialRoomNo;  // HD: new
+    /* 0xC2 */ u8 mTrialRoomNo;  // HD: new
 };
 
 #endif /* Z2WOLFHOWLMGR_H */

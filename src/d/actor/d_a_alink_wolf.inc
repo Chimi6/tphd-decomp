@@ -4159,6 +4159,15 @@ int daAlink_c::procWolfHowlDemo() {
         if (mProcVar3.field_0x300e == -1 || isSkipEdge) {
             if (checkUnderMove0BckNoArcWolf(WANM_HOWL_END) || isSkipEdge) {
                 if (checkAnmEnd(frameCtrl_p) || isSkipEdge) {
+                    if (mZ2WolfHowlMgr.isTrial()) {
+                        mDoAud_taktModeMuteOff();
+                        dComIfGs_onSwitch(mZ2WolfHowlMgr.getTrialSwitch(),
+                                          mZ2WolfHowlMgr.getTrialRoomNo());
+                        resetSpecialEvent();
+                        procWolfServiceWaitInit(2);
+                        return 1;
+                    }
+
                     if (mProcVar0.mHowlExitID >= 0) {
                         dStage_changeScene(mProcVar0.mHowlExitID, 0.0f, 0, fopAcM_GetRoomNo(this),
                                            shape_angle.y, -1);

@@ -5403,7 +5403,7 @@ void daAlink_c::setIceSlipSpeed() {
 }
 
 void daAlink_c::setPolygonSpeed() {
-    volatile f32 t = 45.0f - 29.9f; static f32 slide_rate = t;
+    static f32 slide_rate = 45.0f - 29.9f;
 
     offNoResetFlg3(daPy_FLG3(FLG3_UNK_1000 | FLG3_UNK_2000));
     if ((!checkEventRun() || checkNoResetFlg0(daPy_FLG0(FLG0_DEMO_STREAM_ACCEPT | FLG0_UNK_4000))) && !checkMagneBootsOn()) {
@@ -10640,7 +10640,7 @@ void daAlink_c::decideCommonDoStatus() {
                 }
             } else if (((checkNoUpperAnime()) || checkIronBallWaitAnime() ||
                         checkCopyRodControllAnime()) &&
-                       mEquipItem != dItemNo_NONE_e && checkModeFlg(4) && mStickValue <= frontRollRate)
+                       mEquipItem != dItemNo_NONE_e && checkModeFlg(4) && mStickValue < frontRollRate)
             {
                 if (mEquipItem == 0x102) {
                     if (checkAttentionState()) {
@@ -10651,7 +10651,7 @@ void daAlink_c::decideCommonDoStatus() {
                 } else {
                     setDoStatus(BUTTON_STATUS_PUT_AWAY);
                 }
-            } else if (mStickValue > frontRollRate) {
+            } else if (mStickValue >= frontRollRate) {
                 if (mEquipItem == 0x102) {
                     setDoStatus(BUTTON_STATUS_THROW);
                 } else {

@@ -1489,6 +1489,9 @@ int daAlink_c::procSwimDamageInit(dCcD_GObjInf* i_hitObj) {
         setUpperAnimeParam(dRes_ID_ALANM_BCK_DAMSW_e, UPPER_2, &mpHIO->mDamage.mDamSwim.m.mSinkAnm);
         setFacePriBck(dRes_ID_ALANM_BCK_FB_e);
         setFacePriTexture(FTANM_B_A);
+        if (mDamageTimer != 0) {
+            mDamageTimer = 73;  // HD: the blow keeps him safe for longer
+        }
         return 1;
     }
 
