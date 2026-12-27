@@ -711,8 +711,13 @@ void dMenu_Collect2D_c::screenSet() {
     mpModelBg = new CPaneMgr(mpScreen, MULTI_CHAR('modelbgn'), 2, NULL);
     mpHeartParent = new CPaneMgr(mpScreen, MULTI_CHAR('heart_n'), 0, NULL);
     mpHeartPiece = new CPaneMgr(mpScreen, MULTI_CHAR('heart_kn'), 0, NULL);
-    setAButtonString(mCurrentAString);
-    setBButtonString(mCurrentBString);
+    // HD: the texts are set again even if they are the current ones
+    u16 current_a = mCurrentAString;
+    mCurrentAString = 0xFFFF;
+    setAButtonString(current_a);
+    u16 current_b = mCurrentBString;
+    mCurrentBString = 0xFFFF;
+    setBButtonString(current_b);
     setItemNameString(mCursorX, mCursorY);
     cursorPosSet();
     setArrowMaxNum(dComIfGs_getArrowMax());

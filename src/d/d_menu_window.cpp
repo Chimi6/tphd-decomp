@@ -2065,7 +2065,6 @@ int dMw_c::_create() {
     mpMenuFishing = NULL;
     mpMenuSkill = NULL;
     mpMenuInsect = NULL;
-    mpFileSelect = NULL;
     mpMenuStamp = NULL;
     mpPadRing = NULL;
     mMemSize = 0;
