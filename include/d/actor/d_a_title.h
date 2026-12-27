@@ -47,9 +47,24 @@ public:
     int Draw();
     int Delete();
 
-    #if VERSION == VERSION_SHIELD_DEBUG
-    void KeyWaitPosMove();
-    #endif
+    // HD: the start with a figure (amiibo)
+    enum QuickStart_e {
+        QUICK_START_NONE_e,
+        QUICK_START_LOAD_e,
+        QUICK_START_OPEN_e,
+        QUICK_START_NO_FILE_e,
+        QUICK_START_OTHER_USER_e = 5,
+        QUICK_START_CONTROLLER_e,
+    };
+
+    void quickStartInit();
+    void quickStart();
+    void quickStartEnd();
+    static int dialogCallback(dHdDialog_c*, void*);
+    void setQuickStartProc() {
+        mQuickStartProc = mProcID;
+        mProcID = 6;
+    }
 
 private:
     /* 0x056C */ request_of_phase_process_class mPhaseReq;

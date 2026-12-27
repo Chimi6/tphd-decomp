@@ -10,6 +10,9 @@
 #include "d/d_demo.h"
 #include "d/d_pane_class_alpha.h"
 #include "d/d_menu_collect.h"
+#include "DebugAutoTest.h"
+#include "m_Do/m_Do_MemCard.h"
+#include "m_Do/m_Do_MemCardRWmng.h"
 #include "m_Do/m_Do_Reset.h"
 #include "m_Do/m_Do_controller_pad.h"
 #include "d/d_com_inf_game.h"
@@ -21,26 +24,61 @@
 #include "JSystem/JKernel/JKRMemArchive.h"
 #include "JSystem/J2DGraph/J2DTextBox.h"
 #include "m_Do/m_Do_graphic.h"
+#include <cstring>
 
-class daTit_HIO_c : public JORReflexible {
+// HD: three groups of position and size, not only the one of "Press Start"
+class daTit_HIO_c {
 public:
     daTit_HIO_c();
 
-    virtual ~daTit_HIO_c() {}
-    void genMessage(JORMContext*);
+    /* 0x00 */ s8 id;
+    /* 0x04 */ f32 mPSScaleX;
+    /* 0x08 */ f32 mPSScaleY;
+    /* 0x0C */ f32 mPSPosX;
+    /* 0x10 */ f32 mPSPosY;
+    /* 0x14 */ f32 field_0x14;
+    /* 0x18 */ f32 field_0x18;
+    /* 0x1C */ f32 field_0x1c;
+    /* 0x20 */ f32 field_0x20;
+    /* 0x24 */ f32 field_0x24;
+    /* 0x28 */ f32 field_0x28;
+    /* 0x2C */ f32 field_0x2c;
+    /* 0x30 */ f32 field_0x30;
+    /* 0x34 */ f32 field_0x34;
+    /* 0x38 */ f32 field_0x38;
+    /* 0x3C */ f32 field_0x3c;
+    /* 0x40 */ f32 field_0x40;
+    /* 0x44 */ u8 mAppear;
+    /* 0x45 */ u8 mArrow;
+    /* 0x46 */ u8 field_0x46;
 
-    /* 0x04 */ s8 id;
-    /* 0x08 */ f32 mPSScaleX;
-    /* 0x0C */ f32 mPSScaleY;
-    /* 0x10 */ f32 mPSPosX;
-    /* 0x14 */ f32 mPSPosY;
-    #if DEBUG
-    /* 0x18 */ u8 unk_0x18[0x48 - 0x18];
-    #endif
-    /* 0x18 */ u8 mAppear;
-    /* 0x19 */ u8 mArrow;
-    /* 0x1A */ u8 field_0x1a;
+    virtual ~daTit_HIO_c() {}
 };
+
+// HD: what the reader for figures (amiibo) found when the game was started with one
+struct dHdNfpQuickStart_c {
+    /* 0x00 */ u8 mUserId[0x10];
+    /* 0x10 */ s8 mPlace;  // low half: the file, high half: the controller; negative: none
+};
+
+int dHdNfp_getState();
+bool dHdNfp_start();
+void dHdNfp_stop();
+void dHdNfp_init();
+dHdNfpQuickStart_c* dHdNfp_getQuickStart();
+
+// the system's account library
+extern "C" s32 GetUuid__Q2_2nn3actFP7ACTUuid(u8* o_id);
+
+int l_defaultCallback(dHdDialog_c* i_dialog, void* i_arg);
+bool dHdUiMgr_isRegist(dHdUiMgr_c* i_mgr, dHdUiHandle_c* i_handle);
+int dHdController_findUser(dHdController_c* i_controller, dInputState_c* i_state);  // which controller did it
+void dHdPad_startRumble(const u16* i_wave, int i_mode);
+void dComIfGp_setHeartColorChange(bool i_change);
+void dScnName_openGame(u8 i_dataNo, bool i_isSaved);
+void DebugAutoTest_Title();
+extern u8 l_fileSelFlag_10163795;  // the start with a figure is allowed
+extern int l_demoSkip_1011DB64;
 
 static dHdUiHandle_c l_titleUi;
 
@@ -60,42 +98,40 @@ daTit_HIO_c::daTit_HIO_c() {
     mPSScaleX = 1.0f;
     mPSScaleY = 1.0f;
 
-    #if VERSION == VERSION_GCN_PAL
-    switch (OSGetLanguage()) {
-    case OS_LANGUAGE_ENGLISH:
-    case OS_LANGUAGE_GERMAN:
-    case OS_LANGUAGE_SPANISH:
-    case OS_LANGUAGE_ITALIAN:
-    case OS_LANGUAGE_DUTCH:
-        mPSPosX = 303.0f;
+    // HD: the place depends on the language
+    switch (dComIfGp_getLanguage()) {
+    case 0:
+    case 1:
+    case 4:
+    case 5:
+    case 8:
+        mPSPosX = 302.0f;
         break;
-    case OS_LANGUAGE_FRENCH:
-        mPSPosX = FB_WIDTH / 2;
+    case 2:
+        mPSPosX = 327.0f;
+        break;
+    case 3:
+        mPSPosX = 309.0f;
         break;
     }
-    #else
-    mPSPosX = 303.0f;
-    #endif
 
-    mPSPosY = 347.0f;
+    mPSPosY = 218.0f;
+    field_0x14 = 1.0f;
+    field_0x18 = -78.0f;
+    field_0x1c = -1.0f;
+    field_0x20 = 1.0f;
+    field_0x24 = 9.0f;
+    field_0x28 = -2.0f;
+    field_0x2c = 1.0f;
+    field_0x30 = 40.0f;
+    field_0x34 = -2.0f;
+    field_0x38 = 1.0f;
+    field_0x3c = 69.0f;
+    field_0x40 = -1.0f;
     mAppear = 15;
     mArrow = 60;
-    field_0x1a = 15;
+    field_0x46 = 15;
 }
-
-#if DEBUG
-void daTit_HIO_c::genMessage(JORMContext* mctx) {
-    mctx->genLabel("\n======= PRESS START ========", 0);
-    mctx->genSlider("Scale Ｘ", &mPSScaleX, 0.1f, 100.0f);
-    mctx->genSlider("Scale Ｙ", &mPSScaleY, 0.1f, 100.0f);
-    mctx->genSlider("Pos Ｘ", &mPSPosX, 0.0f, 1000.0f);
-    mctx->genSlider("Pos Ｙ", &mPSPosY, 0.0f, 1000.0f);
-
-    mctx->genLabel("\n======= ", 0);
-    mctx->genSlider("出現", &mAppear, 0, 255);
-    mctx->genSlider("矢印", &mArrow, 0, 255);
-}
-#endif
 
 int daTitle_c::CreateHeap() {
     J3DModelData* modelData = (J3DModelData*)dComIfG_getObjectRes(l_arcName, 10);
@@ -121,9 +157,10 @@ int daTitle_c::CreateHeap() {
     return 1;
 }
 
-static procFunc daTitleProc[6] = {
+static procFunc daTitleProc[7] = {
     &daTitle_c::loadWait_proc, &daTitle_c::logoDispWait, &daTitle_c::logoDispAnm,
     &daTitle_c::keyWait, &daTitle_c::nextScene_proc, &daTitle_c::fastLogoDisp,
+    &daTitle_c::quickStart,
 };
 
 int daTitle_c::create() {
@@ -144,11 +181,152 @@ int daTitle_c::create() {
 
     m2DHeap = JKRCreateExpHeap(0x8000, mDoExt_getGameHeap(), false);
     JUT_ASSERT(345, m2DHeap != NULL);
+
+    // HD
+    g_mapNotMirrored = true;
+    dComIfGp_setHeartColorChange(false);
+    mpDialog = new dHdDialog_c(2, 1, -77.5f, 433.5f);
+    mpDialog->setType(4);
+    mpDialog->setCallback(dialogCallback, this);
+    mQuickStartState = QUICK_START_NONE_e;
+
     loadWait_init();
+
+    if (dHdNfp_getState() == 0) {
+        dHdNfp_init();
+    }
 
     g_daTitHIO.id = mDoHIO_CREATE_CHILD("タイトルロゴ", &g_daTitHIO);
 
     return phase_state;
+}
+
+// HD: the start with a figure (amiibo). The file it names is loaded behind the logo.
+static int l_compareId(const u8* i_a, const u8* i_b, u32 i_size) {
+    for (u32 i = 0; i < i_size; i++) {
+        if (i_a[i] != i_b[i]) {
+            return i_a[i] - i_b[i];
+        }
+    }
+    return 0;
+}
+
+// whether the file can be played: its sum is right and it has a name
+static bool l_isValidSave(void* i_data) {
+    if (!mDoMemCdRWm_TestCheckSumGameData(i_data)) {
+        return false;
+    }
+
+    dSv_save_c save;
+    memcpy(&save, i_data, sizeof(dSv_save_c));
+    return strlen(save.getPlayer().getPlayerInfo().getPlayerName()) != 0;
+}
+
+void daTitle_c::quickStartInit() {
+    dHdNfpQuickStart_c* data = dHdNfp_getQuickStart();
+    int controller = (data->mPlace >> 4) > 0 ? dHdController_c::HYBRID_PRO_e : dHdController_c::DRC_e;
+
+    if (data->mPlace < 0 || (data->mPlace & 0xF) >= 3) {
+        setQuickStartProc();
+        mQuickStartState = QUICK_START_NO_FILE_e;
+        return;
+    }
+
+    u8 id[0x10];
+    if (GetUuid__Q2_2nn3actFP7ACTUuid(id) >= 0 && l_compareId(id, data->mUserId, sizeof(id)) != 0) {
+        setQuickStartProc();
+        mQuickStartState = QUICK_START_OTHER_USER_e;
+        return;
+    }
+
+    mQuickStartState = QUICK_START_LOAD_e;
+    dHdController_c::setRequest(controller);
+    mQuickStartController = controller;
+    g_mDoMemCd_control.load(data->mPlace & 0xF, FALSE);
+    setQuickStartProc();
+}
+
+void daTitle_c::quickStartEnd() {
+    if (mProcID == 6) {
+        mQuickStartState = QUICK_START_NONE_e;
+        mProcID = mQuickStartProc;
+    }
+}
+
+// the parts of the system's result codes
+static u32 l_getResultModule(s32 i_result) {
+    return (i_result & (((i_result >> 27) & 3) == 3 ? 0x7F00000 : 0x1FF00000)) >> 20;
+}
+
+static int l_getResultCode(s32 i_result) {
+    return i_result & (((i_result >> 27) & 3) == 3 ? 0x3FF : 0xFFFFF);
+}
+
+int daTitle_c::dialogCallback(dHdDialog_c* i_dialog, void* i_arg) {
+    daTitle_c* i_this = (daTitle_c*)i_arg;
+    s32 result = i_dialog->mResult;
+
+    if (result >= 0) {
+        if (i_this->mProcID != 6) {
+            i_this->quickStartInit();
+        }
+
+        if (i_this->mQuickStartState <= QUICK_START_OPEN_e) {
+            return 0;
+        }
+
+        int message = 0x5F9;
+        if (i_this->mQuickStartState == QUICK_START_OTHER_USER_e) {
+            message = 0x5FB;
+        } else if (i_this->mQuickStartState == QUICK_START_CONTROLLER_e) {
+            message = 0x156;
+        }
+
+        if (i_dialog->mpWindow->mMessage == 0x156 &&
+            dHdController_c::getInstance()->isConnected(dHdController_c::PRO_e))
+        {
+            dHdDialog_c::startSe(6);
+            i_this->mQuickStartState = QUICK_START_LOAD_e;
+            return 0;
+        }
+
+        if (message == 0x5F9 && i_dialog->mpWindow->mMessage == message) {
+            if (!mDoRst::isReset()) {
+                dHdDialog_c::startSe(6);
+                mDoRst::onReset();
+                i_this->quickStartEnd();
+            }
+            return 1;
+        }
+
+        dHdDialog_c::startSe(5);
+        i_dialog->mpWindow->setText(message);
+        i_dialog->mpWindow->setButtons(dHdDialogWindow_c::TEXT_NONE_e, dHdDialogWindow_c::TEXT_NONE_e,
+                                       dHdDialogWindow_c::TEXT_NONE_e, -1);
+        i_dialog->open(1);
+        if (message == 0x5FB) {
+            i_dialog->field_0x30 = true;
+            i_this->quickStartEnd();
+        }
+        return 1;
+    }
+
+    if (l_getResultModule(result) == 0x1B && l_getResultCode(result) >= 0xFF00 && l_getResultCode(result) < 0x10400) {
+        if (!l_defaultCallback(i_dialog, i_arg) && !mDoRst::isReset()) {
+            mDoRst::onReset();
+        }
+        return 1;
+    }
+
+    if (l_getResultModule(result) == 0x7E && l_getResultCode(result) >= 3 && l_getResultCode(result) < 4) {
+        if (!mDoRst::isReset()) {
+            dHdDialog_c::startSe(6);
+            mDoRst::onReset();
+        }
+        return 1;
+    }
+
+    return l_defaultCallback(i_dialog, i_arg);
 }
 
 int daTitle_c::createHeapCallBack(fopAc_ac_c* actor) {
@@ -157,9 +335,12 @@ int daTitle_c::createHeapCallBack(fopAc_ac_c* actor) {
 }
 
 int daTitle_c::Execute() {
-    #if PLATFORM_WII || PLATFORM_SHIELD
     mDoGph_gInf_c::resetDimming();
-    #endif
+
+    // HD: a figure is only looked for while the logo is there
+    bool isFade = mDoGph_gInf_c::getFader()->getStatus() != 1;
+    bool isWait = mProcID != 0 && mProcID != 4 && mProcID != 6;
+    mpDialog->move(l_fileSelFlag_10163795 && isWait && !isFade && !fopOvlpM_IsPeek() && !mDoRst::isReset());
 
     if (fopOvlpM_IsPeek()) {
         return 1;
@@ -173,10 +354,7 @@ int daTitle_c::Execute() {
 
     (this->*daTitleProc[mProcID])();
     KeyWaitAnm();
-
-    #if VERSION == VERSION_SHIELD_DEBUG
-    KeyWaitPosMove();
-    #endif
+    l_demoSkip_1011DB64 = 0;
 
     return 1;
 }
@@ -194,7 +372,7 @@ void daTitle_c::KeyWaitAnm() {
                 if (field_0x5fa != 0) {
                     field_0x5fa = 0;
                 }
-                field_0x604 = g_daTitHIO.field_0x1a;
+                field_0x604 = g_daTitHIO.field_0x46;
             }
         }
 
@@ -203,14 +381,6 @@ void daTitle_c::KeyWaitAnm() {
         }
     }
 }
-
-#if VERSION == VERSION_SHIELD_DEBUG
-void daTitle_c::KeyWaitPosMove() {
-    J2DPane* pane = mTitle.Scr->search(MULTI_CHAR('n_all'));
-    pane->translate(g_daTitHIO.mPSPosX, g_daTitHIO.mPSPosY);
-    pane->scale(g_daTitHIO.mPSScaleX, g_daTitHIO.mPSScaleY);
-}
-#endif
 
 void daTitle_c::loadWait_init() {
     mProcID = 0;
@@ -267,6 +437,8 @@ void daTitle_c::logoDispWait() {
 
     if (l_finishAttract.get()->checkHold() && (mpDialog == NULL || !mpDialog->isActive())) {
         fastLogoDispInit();
+    } else if (DebugAutoTest_IsRunning()) {
+        DebugAutoTest_Title();
     } else if (getDemoPrm() == 1) {
         logoDispAnmInit();
     }
@@ -301,8 +473,24 @@ void daTitle_c::keyWaitInit() {
 }
 
 void daTitle_c::keyWait() {
-    if (mDoCPd_c::getTrigA(PAD_1) || mDoCPd_c::getTrigStart(PAD_1)) {
+    // HD: a named input, and the controller that was used is remembered
+    static dInputAction_c l_startGame("Start Game");
+
+    if (l_startGame.get()->checkTrig() && (mpDialog == NULL || !mpDialog->isActive())) {
+        int user = dHdController_findUser(dHdController_c::getInstance(), l_startGame.get());
+        dHdController_c::getInstance()->field_0x18 = user;
+
+        if (dComIfGs_checkOptVibration()) {
+            static u8 l_wave[4];
+            l_wave[0] = 0;
+            l_wave[1] = 8;
+            l_wave[2] = 0xFB;
+            l_wave[3] = 0x40;
+            dHdPad_startRumble((const u16*)l_wave, 0);
+        }
+
         mDoAud_seStart(Z2SE_TITLE_ENTER, NULL, 0, 0);
+        g_dHdUiMgr->release(&l_titleUi);
         nextScene_init();
     }
 }
@@ -359,6 +547,31 @@ void daTitle_c::fastLogoDisp() {
     keyWaitInit();
 }
 
+// HD: waits for the file of the figure, then goes into the game
+void daTitle_c::quickStart() {
+    if (fopOvlpM_IsPeek() || mDoRst::isReset() || mQuickStartState != QUICK_START_LOAD_e) {
+        return;
+    }
+
+    int slot = -1;
+    s32 result = mDoMemCd_LoadSync(&slot, mQuickStartSave, sizeof(mQuickStartSave));
+    if (result == 0) {
+        return;
+    }
+
+    bool isValid = result == 1 && l_isValidSave(mQuickStartSave);
+    if (!isValid) {
+        dSv_save_c save;
+        save.init();
+        memcpy(mQuickStartSave, &save, sizeof(dSv_save_c));
+    }
+
+    dHdDialog_c::startSe(0);
+    dHdController_c::setRequest((s8)mQuickStartController);
+    dScnName_openGame(slot, isValid);
+    mQuickStartState = QUICK_START_OPEN_e;
+}
+
 int daTitle_c::getDemoPrm() {
     dDemo_actor_c* demoActor = dDemo_c::getActor(demoActorID);
     dDemo_prm_c* prm;
@@ -398,13 +611,24 @@ int daTitle_c::Draw() {
 int daTitle_c::Delete() {
     mDoHIO_DELETE_CHILD(g_daTitHIO.id);
 
+    // HD
+    if (dHdNfp_getState() != 2) {
+        dHdNfp_stop();
+    }
+    if (dHdUiMgr_isRegist(g_dHdUiMgr, &l_titleUi)) {
+        g_dHdUiMgr->release(&l_titleUi);
+    }
+
     dComIfG_resDelete(&mPhaseReq, l_arcName);
     delete mTitle.Scr;
     delete field_0x600;
     
     mpMount->getArchive()->removeResourceAll();
     JKRUnmountArchive(mpMount->getArchive());
-    mpMount->destroy();
+    delete mpMount;
+
+    delete mpDialog;
+    mpDialog = NULL;
 
     if (m2DHeap != NULL) {
         m2DHeap->destroy();
