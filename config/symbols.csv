@@ -7163,3 +7163,5 @@ address,file,name
 02C0D90C,,_ZN10Z2EnvSeMgr18startNearThunderSeEa
 10165BE0,,g_mEnvSeMgr
 02981ECC,src/d/d_kankyo_rain.cpp,memcmp
+1008C978,src/d/d_demo.cpp,_ZTVN12_GLOBAL__N_129jstudio_tCreateObject_messageE
+0290F45C,,_ZN13dDemo_actor_cD0Ev
