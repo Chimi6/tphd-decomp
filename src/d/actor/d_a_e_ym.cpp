@@ -1066,7 +1066,7 @@ void daE_YM_c::executeDown() {
             }
             if (mAcch.ChkGroundHit()) {
                 if (mFlyType != true) {
-                    bckSet(6, 0, 0.0f, 1.0f);
+                    bckSet(6, 0, 0.0f, dComIfGp_event_getMode() != 0 ? 1.0f : 2.0f);
                 }
                 if (mMode == 1) {
                     mSound.startCreatureSound(Z2SE_EN_YM_LAND, 0, -1);
@@ -1086,7 +1086,7 @@ void daE_YM_c::executeDown() {
             if (current.pos.y < gnd_cross) {
                 mSound.startCreatureSound(Z2SE_CM_BODYFALL_WATER_M, 0, -1);
                 mSound.startCreatureSound(Z2SE_EN_YM_MOGAKU, 0, -1);
-                bckSet(6, 0, 0.0f, 1.0f);
+                bckSet(6, 0, 0.0f, dComIfGp_event_getMode() != 0 ? 1.0f : 2.0f);
                 speedF = 0.0f;
                 speed.y = gravity = 0.0f;
                 current.pos.y = gnd_cross;
@@ -1103,7 +1103,7 @@ void daE_YM_c::executeDown() {
                 if (gnd_cross_2 == -G_CM3D_F_INF || std::abs(gnd_cross_2 - current.pos.y) > 1000.0f
                     || dComIfG_Bgsp().GetGroundCode(gnd_chk) == 4 || dComIfG_Bgsp().GetGroundCode(gnd_chk) == 10
                     || dComIfG_Bgsp().GetGroundCode(gnd_chk) == 5) {
-                    bckSet(6, 0, 0.0f, 1.0f);
+                    bckSet(6, 0, 0.0f, dComIfGp_event_getMode() != 0 ? 1.0f : 2.0f);
                     mMode = 3;
                     speedF = 0.0f;
                     shape_angle.x = -0x8000;

@@ -171,10 +171,6 @@ static daB_GM_HIO_c l_HIO;
 static int daB_GM_Draw(b_gm_class* i_this) {
     fopAc_ac_c* a_this = (fopAc_ac_c*)i_this;
 
-    #if !DEBUG
-    g_env_light.settingTevStruct(0, &a_this->current.pos, &a_this->tevStr);
-    #endif
-
     for (int i = 0; i < 4; i++) {
         g_env_light.setLightTevColorType_MAJI(i_this->mpSpotLightModel[i], &a_this->tevStr);
         i_this->mpSpotLightBtk->entry(i_this->mpSpotLightModel[i]->getModelData());
@@ -186,9 +182,7 @@ static int daB_GM_Draw(b_gm_class* i_this) {
     }
 
     J3DModel* model = i_this->mpModelMorf->getModel();
-    #if DEBUG
     g_env_light.settingTevStruct(0, &a_this->current.pos, &a_this->tevStr);
-    #endif
     g_env_light.setLightTevColorType_MAJI(model, &a_this->tevStr);
     
     i_this->mpZoomBtk->entry(model->getModelData());
