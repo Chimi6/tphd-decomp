@@ -495,6 +495,16 @@ void dMenu_ItemExplain_c::open_init() {
         setNumber();
         mpInfoScreen->search(MULTI_CHAR('i_i_back'))->hide();
         field_0xe6 = 1;
+        // HD: new
+        if (mpSetButton[0] != NULL && mpSetButton[1] != NULL) {
+            if (field_0xcc == 0x4de) {
+                mpSetButton[0]->show();
+                mpSetButton[1]->hide();
+            } else {
+                mpSetButton[1]->show();
+                mpSetButton[0]->hide();
+            }
+        }
     }
     if (mpArrow != NULL) {
         mpArrow->arwAnimeInit();
@@ -727,6 +737,7 @@ u8 dMenu_ItemExplain_c::openExplainDmap(u8 param_0, u8 param_1, u8 param_2, bool
     u8 itemNo = param_0;
     u8 ret = 0;
     s32 itemsObtained = 0;
+    JKRHeap* heap = mDoExt_setCurrentHeap(mpHeap);  // HD: new
 
     if (dStage_stagInfo_GetSaveTbl(dComIfGp_getStageStagInfo()) == dStage_SaveTbl_LV2 && param_0 == 0x26) {
         for (int i = 0; i < 3; i++) {
@@ -773,6 +784,10 @@ u8 dMenu_ItemExplain_c::openExplainDmap(u8 param_0, u8 param_1, u8 param_2, bool
         if (itemNo == 0x25 && dComIfGs_isDungeonItemWarp(0x16)) {
             field_0xc8 = 0x351;
         }
+        if (itemNo == 0xe8) {
+            field_0xcc = 0x1b2;
+            field_0xc8 = 0x2b3;
+        }
         field_0xe7 = 0;
         field_0xde = param_1;
         field_0xdf = param_2;
@@ -798,14 +813,18 @@ u8 dMenu_ItemExplain_c::openExplainDmap(u8 param_0, u8 param_1, u8 param_2, bool
         if (itemNo == 0x25 && dComIfGs_isDungeonItemWarp(0x16)) {
             field_0xc8 = 0x351;
         }
+        if (itemNo == 0xe8) {
+            field_0xcc = 0x1b2;
+            field_0xc8 = 0x2b3;
+        }
         field_0xe7 = 0;
         field_0xde = param_1;
         field_0xdf = param_2;
         open_init();
         setScale();
         ret = 1;
-        ;
     }
+    mDoExt_setCurrentHeap(heap);
     return ret;
 }
 

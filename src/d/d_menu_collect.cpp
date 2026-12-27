@@ -228,6 +228,8 @@ void dMenu_Collect2D_c::_delete() {
             mpButtonText[i] = NULL;
         }
     }
+    delete mpSaveLight;
+    delete mpOptionLight;
     delete mpDraw2DTop;
     mpDraw2DTop = NULL;
     delete mpBlackTex;
@@ -570,12 +572,15 @@ void dMenu_Collect2D_c::screenSet() {
     field_0x184[5][0] = 0x194;
     field_0x184[4][0] = 0x196;
     field_0x184[6][0] = 0x195;
-    if (dComIfGs_getRupeeMax() == WALLET_MAX) {
+    // HD: bigger wallets, and one more
+    if (dComIfGs_getRupeeMax() == 500) {
         field_0x184[0][2] = 0x199;
-    } else if (dComIfGs_getRupeeMax() == BIG_WALLET_MAX) {
+    } else if (dComIfGs_getRupeeMax() == 1000) {
         field_0x184[0][2] = 0x19a;
-    } else {
+    } else if (dComIfGs_getRupeeMax() == 2000) {
         field_0x184[0][2] = 0x19b;
+    } else {
+        field_0x184[0][2] = 0x19c;
     }
     if (dComIfGs_getArrowMax() == QUIVER_MAX) {
         field_0x184[1][2] = 0x1b9;
@@ -975,15 +980,13 @@ void dMenu_Collect2D_c::cursorMove() {
                         if (mCursorY == 1) {
                             if (mCursorX <= 2) {
                                 mCursorX = 1;
-                            } else if (mCursorX == 5) {
-                                mCursorX = 4;
                             }
                         } else if (mCursorY == 0) {
                             if (mCursorX < 3) {
-                                mCursorX = 1;
+                                mCursorX = 3;
                                 mCursorY = 1;
                             } else if (mCursorX > 7) {
-                                mCursorX = 8;
+                                mCursorX = 7;
                                 mCursorY = 1;
                             }
                         } else if (mCursorY == 2 && mCursorX == 4) {
