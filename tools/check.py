@@ -27,7 +27,7 @@ import scenes
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 57  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 58  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport", "_Z9JUTReportiiPKcz", "printf",
             "__cxa_atexit"}  # debug messages, and destructors the game never gets to: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen", "strchr", "strrchr", "strncmp", "strncpy", "memcmp"}  # done by the engine itself: often built into the caller
@@ -128,16 +128,28 @@ def results_through_arguments(sigs, names):
             g += {"f": 0, "d": 0, "l": 2 + (g & 1)}.get(k, 1)
 
 
-def most_arguments(where):
-    """address -> which of the argument registers (as in USES) a function with that name can have at most"""
+def most_arguments(where, exact=None):
+    """address -> which of the argument registers (as in USES) a function with that name can have at most; exact: gets those whose name tells it for certain"""
     todo = [n for n, a in where.items() if n.startswith("_Z") and not n.startswith(("_ZT", "_ZG", "_ZZ")) and a < OURS]
     plain = subprocess.run(["c++filt"], input="\n".join(todo), capture_output=True, text=True).stdout.split("\n")
     out = {}
     for n, s in zip(todo, plain):
         args = split_arguments(s)
-        if args is None or "operator" in s or "..." in args:
+        if args is None or "..." in args:
             continue
         g = f = 0
+        whole = re.search(r"[CD][0-3]E", n) and re.match(r"(.*::)?(~?)(\w+)\(", s)  # a constructor or destructor: it has an object, and its result has no place
+        if whole and re.search(r"(^|::)%s(<.*>)?::~?%s\($" % (whole[3], whole[3]), s[:whole.end()]) and all(x in WIDE or x in SCALARS or x in ("float", "double") or x.endswith(("*", "&")) for x in args):
+            g, empty = 2 if whole[2] else 1, 0
+            for x in args:
+                if x in WIDE and g & 1:  # 64 bits start at an odd register: the one before holds nothing
+                    empty, g = empty | 1 << g, g + 1
+                g += 0 if x in ("float", "double") else 2 if x in WIDE else 1
+            f = sum(x in ("float", "double") for x in args)
+            out[where[n]] = out.get(where[n], 0) | (1 << min(g, 8)) - 1 & ~empty | ((1 << min(f, 8)) - 1) << 8
+            if exact is not None and not whole[2] and g <= 8 and f <= 8:
+                exact[where[n]] = g, f, 0xFFFF & ~empty
+            continue
         for x in args:
             if x in ("float", "double"):
                 f += 1
@@ -150,6 +162,10 @@ def most_arguments(where):
     return out
 
 
+WIDE = {"long long", "unsigned long long"}
+# functions of the compiler and the system that no source declares: how many arguments they take, all of them in r3 and up
+FIXED = {"__udivdi3": 4, "__divdi3": 4, "__umoddi3": 4, "__moddi3": 4, "__floatdisf": 2, "__floatdidf": 2, "__floatundisf": 2, "__floatundidf": 2, "_ZdlPv": 1, "_ZdaPv": 1,
+         "OSSendMessage": 3, "OSReceiveMessage": 3, "OSJamMessage": 3, "OSCreateThread": 8, "OSJoinThread": 2, "__gh_set_errno": 1}
 SCALARS = {"bool", "char", "signed char", "unsigned char", "short", "unsigned short", "int", "unsigned int", "long", "unsigned long"}
 
 
@@ -236,11 +252,21 @@ def compile_unit(path, extra=()):
         pass
     first = [os.path.join(ROOT, i) for i in ("include", "src", "include/revolution", "libs/JSystem/include")]
     src = os.path.join(ROOT if mine else refbuild.TP, path)
+    if path.startswith("tools/inline/"):  # functions that are only there to be written out: not one in place of another
+        extra = (*extra, "-Xclang", "-mno-constructor-aliases", "-fno-inline")
+    if path.endswith(".cpp"):  # by the same name, for the start-up function has it
+        whole = os.path.join(out + ".d.src", os.path.basename(path))
+        os.makedirs(os.path.dirname(whole), exist_ok=True)
+        text = f'#include "{src}"\n#include "{os.path.join(ROOT, "tools", "template_statics.h")}"\n'
+        if not os.path.exists(whole) or open(whole).read() != text:
+            open(whole, "w").write(text)
+        src = whole
     r = subprocess.run([*refbuild.CLANG, *refbuild.arguments(path, refbuild.VERSION, first), "-g", "-DTPHD=1", "-fwrapv-pointer", *extra,
                         "-MD", "-MF", out + ".d", "-S", "-emit-llvm", src, "-o", out + ".ll"], cwd=refbuild.TP, capture_output=True, text=True, errors="replace")
     if r.returncode:
         raise SystemExit("does not compile: " + path + "\n" + "\n".join(
             x for x in r.stderr.splitlines() if "error" in x or "note" in x)[:3000])
+    join_starts(out + ".ll")
     mark_calls(out + ".ll")
     subprocess.run([*refbuild.CLANG, "--target=powerpc-unknown-eabi", "-mcpu=750", "-O2", "-ffunction-sections", "-fdata-sections", "-Wno-everything", "-mllvm", "-ppc-global-merge=false",
                     "-c", out + ".ll", "-o", out + ".o"], check=True)
@@ -292,6 +318,24 @@ def extent(t, named):
         return (at + most - 1) // most * most, most
     size = {"i1": 1, "i8": 1, "i16": 2, "i64": 8, "double": 8, "opaque": 0}.get(t, 4)
     return size, size or 1
+
+
+def join_starts(path):
+    """the original's compiler makes one start-up function a file: first the file's own variables, then the static members of templates"""
+    text = open(path, errors="replace").read()
+    m = re.search(r"^@llvm\.global_ctors = .*$", text, re.M)
+    todo = re.findall(r"ptr @([^\s,]+), ptr", m[0]) if m else []
+    first = [n for n in todo if n.strip('"').startswith("_GLOBAL__sub_I_")]
+    if not todo or todo == first:
+        return
+    name = first[0] if first else "_GLOBAL__sub_I_" + os.path.basename(re.search(r'^source_filename = "(.*)"', text, re.M)[1])
+    if first:
+        text = text.replace("@" + name, "@__own_variables")
+        todo = ["__own_variables"] + [n for n in todo if n != name]
+    entry = f"@llvm.global_ctors = appending global [1 x {{ i32, ptr, ptr }}] [{{ i32, ptr, ptr }} {{ i32 65535, ptr @{name}, ptr null }}]"
+    text = re.sub(r"^@llvm\.global_ctors = .*$", lambda _: entry, text, count=1, flags=re.M)
+    text += f"\ndefine internal void @{name}() {{\n" + "".join(f"  call void @{n}() alwaysinline\n" for n in todo) + "  ret void\n}\n"
+    open(path, "w").write(text)
 
 
 def mark_calls(path):
@@ -754,7 +798,10 @@ class Unit:
                 if "panic" in n or n == "OSPanic":  # its texts name the source file, with the path of whoever built it
                     g = f = uses = 0
                 lines.append(f"sig {at:X} {g} {f} {less} {back} {uses} " + " ".join(f"{r} {z}" for r, z in outs if z))
-        limit = most_arguments({**self.code, **self.where})
+        exact, told = {}, {jumps.get(self.where[n], self.where[n]) for n in self.sigs if n in self.where}
+        limit = most_arguments({**self.code, **self.where}, exact)
+        exact.update((a, (FIXED[n], 0, 0xFFFF)) for n, a in {**IMPORTS, **self.code, **self.where}.items() if n in FIXED and a < OURS)
+        lines += [f"sig {jumps.get(a, a):X} {g} {f} 0 0 {USES.get(a, 0xFFFF) & m}" for a, (g, f, m) in exact.items() if jumps.get(a, a) not in told]
         lines += [f"reads {x:X} {m & limit.get(x, 0xFFFF):X}" for x, m in USES.items()]
         # functions without arguments: whatever lies in the registers does not count
         lines += [f"sig {jumps.get(a, a):X} 0 0 0 0 0" for n, a in {**self.code, **self.where}.items() if n not in self.sigs and a < OURS and (plain_name(n) or n in NO_ARGUMENTS)]

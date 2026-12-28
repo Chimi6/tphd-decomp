@@ -53,6 +53,7 @@
 |---|---|
 | `named` | we are sure which function it is, but it differs from the source we have |
 | `written` | no difference found, but some instructions never ran |
+| `copy` | the same code as a verified inline function, once more for another source file (see "Copies") |
 | `verified` | no difference found, and every instruction ran on both sides, in runs that were compared to the end (a jump that never ran does not count: it does nothing by itself) |
 
 Also not counted is code that can never run, which one of the two compilers left in: asking for memory in the constructor of
@@ -95,6 +96,39 @@ What is one function in our source can be several in the original: its compiler 
 A function without a name that is called from one place only is run as a part of its caller. It is listed as `NAME.part`,
 and it is `verified` when the caller was found equal and every instruction of the part ran.
 
+## Start-up functions
+
+Each source file has one function that runs before `main` and builds the file's global objects. The executable has a table of all 1,063.
+Clang makes one for the file's own variables and one more for each static member of a template: the checker joins them, in this order.
+The original's compiler also builds `JASPoolAllocObject<Z2SoundHandlePool>::memPool_` in nearly every file, behind a guard word that is
+shared by all (0x1012F600: 1 once the pool is built). `tools/template_statics.h` makes ours do that in every file that has the header.
+The word at 0x100D3B00 is the first record (next, object, destructor) of the list of what to destroy at the end of the program;
+only the first file's start-up function uses it, for the same pool. The list is not compared, the building of the objects is.
+
+`tools/starts.py` finds the file: a start-up function is the last function of its file, so what lies between two of them belongs to one
+file that has one. That names the function; it counts only if the checker finds that it builds the same objects at the same
+addresses with the same arguments, in the same order. In a sample of 90 of the 930 files placed like this, 82 did. Most of the others
+do not have the sound header in our source, or have it where the original does not.
+
+## Copies
+
+The original's compiler wrote inline functions and templates out in every source file that used them, ours merges them.
+`tools/copies.py` compares the machine code of a function without a name with that of verified ones. It is a copy only if
+
+- every instruction is the same word, or a branch or a half of an address;
+- every call goes to the same function or to one that is itself a copy by this rule, every jump inside to the same place;
+- every address is the same, or that of a constant that is read with one instruction and has the same bytes, of the same
+  text, or of the class table of the same class, its entries being the same or copies. Data that can be written has to be the same variable;
+- a destructor that is registered for a global object is registered for the same object;
+- it has at least six instructions, only one name fits, that name is an inline function, and its place among the
+  start-up functions tells the source file.
+
+What is equal but fails the last point is not counted. Copies are a state of their own, not `verified`: the checker has run one of them only.
+`tools/copies.py --test` changes one word in each of up to 300 copies (a call's target, an offset, a constant, an address), and the same
+in functions that are equal but not counted. All 300 and 238 changes were noticed. `--groups N` lists the largest groups of equal functions without a verified one.
+
+`tools/inline/` has files that make our compiler write out inline functions it would always build in, so that one of each can be checked.
+
 ## How far to trust it
 
 It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 95.2 % of 9,462
@@ -127,6 +161,22 @@ A function whose name says that it is outside of a class and has no arguments ge
 `OSPanic` counts as a call, but its texts, file and line do not.
 
 For a function that is only declared, its name tells which arguments point to a number or pointer it may set.
+
+### Arguments that may be leftovers
+
+A call can be made by code of the original that runs on both sides (a part that one side has built in), or go to a function nobody has declared.
+Then it is not known which registers hold arguments. A difference in one that may be an argument marks the proof as `weak`, and the function
+does not count as verified. `WEAK=1` in the environment, with `FLOWLOG=<file>`, writes down each such call and register.
+What is certainly no argument leaves no doubt:
+
+- When code of the original starts on our side, the registers that by its name and its instructions cannot be arguments get a marker value.
+  A marker that reaches a call of that code is a leftover. Should the code use the register after all, the marker shows up as a difference.
+- The same goes for r4 and f1 after that code has called a function whose declaration says that it does not return anything there.
+- Only runs that count as equal can leave a doubt: one that is left out, or repeated in another way, proves nothing either way.
+- The second argument of a destructor says whether to free the memory: only that bit is compared.
+
+The name of a constructor tells exactly how many arguments it has, so they are all compared, also when nobody declares it; a wrong one is a difference and
+no doubt. The same holds for the compiler's helpers for 64-bit numbers, `operator delete` and some system functions, from a table (`FIXED` in `tools/check.py`).
 
 The language does not say in which order the arguments of one call are worked out. So a value for a call may be read before or
 after the other calls that only make arguments for the same call; everything else has to be in the original's order.

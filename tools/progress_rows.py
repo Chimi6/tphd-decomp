@@ -1,6 +1,6 @@
 """Writes the progress page's data, page/functions.csv: one row per function, no code and no game data.
 
-address,size,area,file,name,state     state: 0 to do, 1 named, 2 written, 3 verified
+address,size,area,file,name,state     state: 0 to do, 1 named, 2 written, 3 verified, 4 copy of a verified one
 Names and states come from config/progress.csv (address,file,name,state).
 """
 import bisect
@@ -11,7 +11,7 @@ import os
 
 from rpx import ROOT
 
-STATES = {"named": 1, "written": 2, "verified": 3}
+STATES = {"named": 1, "written": 2, "verified": 3, "copy": 4}
 
 
 def area_of(path):
@@ -55,7 +55,7 @@ def main():
         w.writerows(out)
     code = sum(total.values())
     print(f"{len(out)} functions, {code} bytes; verified {total[3] / code:.2%}, written {total[2] / code:.2%}, "
-          f"named {total[1] / code:.2%}")
+          f"named {total[1] / code:.2%}, copies of verified ones {total[4] / code:.2%}")
     by = collections.Counter()
     for r in out:
         by[r[2]] += r[1]
