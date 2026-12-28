@@ -554,7 +554,7 @@ cPhs_Step daNpc_zrA_c::create() {
     }
 
     if (res_count == i) {
-        if (!fopAcM_entrySolidHeap(this, createHeapCallBack, 0x80007280)) {
+        if (!fopAcM_entrySolidHeap(this, createHeapCallBack, 0x80007680)) {
             return cPhs_ERROR_e;
         }
 

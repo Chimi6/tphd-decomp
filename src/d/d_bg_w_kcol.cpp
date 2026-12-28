@@ -1938,14 +1938,7 @@ bool dBgWKCol::RoofChk(dBgS_RoofChk* param_0) {
                         sp0A = true;
                         JUT_ASSERT(0xac8, !isnan(tmp_height_kcw));
                         JUT_ASSERT(0xacb, -INF < tmp_height_kcw && tmp_height_kcw < INF);
-                        bool sp08 = true;
-                        if (!(tmp_height_kcw - m_pkc_head->m_area_min_pos.y >= 0.0f)) {
-                            OS_PANIC(0xacf, "Failed assertion tmp_height_kcw - m_pkc_head->m_area_min_pos.y >= 0.0f");
-                            sp0C = 0;
-                            if (sp0C == 0) {
-                                sp08 = false;
-                            }
-                        }
+                        // HD: no assertion about the height here
                         sp30 = tmp_height_kcw - m_pkc_head->m_area_min_pos.y;
                     }
                 }
