@@ -53,6 +53,7 @@
 |---|---|
 | `named` | we are sure which function it is, but it differs from the source we have |
 | `written` | no difference found, but some instructions never ran |
+| `copy` | the same code as a verified inline function, once more for another source file (see "Copies") |
 | `verified` | no difference found, and every instruction ran on both sides, in runs that were compared to the end (a jump that never ran does not count: it does nothing by itself) |
 
 Also not counted is code that can never run, which one of the two compilers left in: asking for memory in the constructor of
@@ -108,6 +109,23 @@ only the first file's start-up function uses it, for the same pool. The list is 
 file that has one. That names the function; it counts only if the checker finds that it builds the same objects at the same
 addresses with the same arguments, in the same order. In a sample of 90 of the 930 files placed like this, 82 did. Most of the others
 do not have the sound header in our source, or have it where the original does not.
+
+## Copies
+
+The original's compiler wrote inline functions and templates out in every source file that used them, ours merges them.
+`tools/copies.py` compares the machine code of a function without a name with that of verified ones. It is a copy only if
+
+- every instruction is the same word, or a branch or a half of an address;
+- every call goes to the same function or to one that is itself a copy by this rule, every jump inside to the same place;
+- every address is the same, or that of a constant that is read with one instruction and has the same bytes, of the same
+  text, or of the class table of the same class, its entries being the same or copies. Data that can be written has to be the same variable;
+- a destructor that is registered for a global object is registered for the same object;
+- it has at least six instructions, only one name fits, that name is an inline function, and its place among the
+  start-up functions tells the source file.
+
+What is equal but fails the last point is not counted. Copies are a state of their own, not `verified`: the checker has run one of them only.
+`tools/copies.py --test` changes one word in each of up to 300 copies (a call's target, an offset, a constant, an address), and the same
+in functions that are equal but not counted. All 300 and 238 changes were noticed. `--groups N` lists the largest groups of equal functions without a verified one.
 
 ## How far to trust it
 
