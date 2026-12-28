@@ -18,6 +18,21 @@
    can write there; at the end, every call returns 1 (or 0) and memory is full of 0 (or 1), for code that counts how many of 50
    things are so. If that helps, as many calls as the constants the function compares with, and a few more or fewer, return 1.
    A number that is compared with a constant is also made equal to it, one less and one more, so that a limit that is off by one shows.
+   What is still missing then is hunted. The checker follows a run that came near a missing piece of code, branch by branch:
+   - The branch that was left the wrong way nearest to the goal is turned, by a change of the input that keeps the branches needed
+     before it as they were: all comparisons with the same field are looked at together. If they contradict each other, a call in between changes the field.
+     The next run shows what has to be turned next, up to 40 times, and every other hunt turns the branch where the goal was lost for good instead.
+   - Where no way back from a comparison is known (a sine, a product of two inputs, a table), one input that the value depends on is
+     still known. Numbers are tried for it, and the search goes on where the two sides come closer. Counters and flags have none:
+     then one of the branches before is turned, also one in a function that was called.
+   - What the function has written itself can only be changed by a later call, one that can write there.
+   - "Not a number" is replaced where it was compared, a null pointer gets an object, an endless loop an end.
+   - When a hunt reaches something new, the same is done with eight other memories, so that the new code is not seen with one input only.
+   - Inputs that came nearer than all before are kept for the next hunts. After 30 hunts for one branch without anything new, or half as much
+     time again as the search before, it ends.
+   - A field that has to be the address of a text or table gets each side's own address of it, once both sides have compared the same
+     field with equal texts or tables. Any other address of the program that our code does not name is not tried.
+   These runs are compared like all others; code that the data flow below proves unreachable is not hunted.
 5. The game's constants are as they are after start-up: the original's 1,063 start-up functions are run first, and so are ours.
 6. A callee counts as built in only if the other side has no call of it anywhere (or it just looks something up), and the
    input that led there is tried again with eight other memories.
@@ -38,6 +53,7 @@
 |---|---|
 | `named` | we are sure which function it is, but it differs from the source we have |
 | `written` | no difference found, but some instructions never ran |
+| `copy` | the same code as a verified inline function, once more for another source file (see "Copies") |
 | `verified` | no difference found, and every instruction ran on both sides, in runs that were compared to the end (a jump that never ran does not count: it does nothing by itself) |
 
 Also not counted is code that can never run, which one of the two compilers left in: asking for memory in the constructor of
@@ -79,6 +95,39 @@ the null pointer itself is read through. 37 functions were given up. 3,141 of 60
 What is one function in our source can be several in the original: its compiler kept constructors and long helpers apart.
 A function without a name that is called from one place only is run as a part of its caller. It is listed as `NAME.part`,
 and it is `verified` when the caller was found equal and every instruction of the part ran.
+
+## Start-up functions
+
+Each source file has one function that runs before `main` and builds the file's global objects. The executable has a table of all 1,063.
+Clang makes one for the file's own variables and one more for each static member of a template: the checker joins them, in this order.
+The original's compiler also builds `JASPoolAllocObject<Z2SoundHandlePool>::memPool_` in nearly every file, behind a guard word that is
+shared by all (0x1012F600: 1 once the pool is built). `tools/template_statics.h` makes ours do that in every file that has the header.
+The word at 0x100D3B00 is the first record (next, object, destructor) of the list of what to destroy at the end of the program;
+only the first file's start-up function uses it, for the same pool. The list is not compared, the building of the objects is.
+
+`tools/starts.py` finds the file: a start-up function is the last function of its file, so what lies between two of them belongs to one
+file that has one. That names the function; it counts only if the checker finds that it builds the same objects at the same
+addresses with the same arguments, in the same order. In a sample of 90 of the 930 files placed like this, 82 did. Most of the others
+do not have the sound header in our source, or have it where the original does not.
+
+## Copies
+
+The original's compiler wrote inline functions and templates out in every source file that used them, ours merges them.
+`tools/copies.py` compares the machine code of a function without a name with that of verified ones. It is a copy only if
+
+- every instruction is the same word, or a branch or a half of an address;
+- every call goes to the same function or to one that is itself a copy by this rule, every jump inside to the same place;
+- every address is the same, or that of a constant that is read with one instruction and has the same bytes, of the same
+  text, or of the class table of the same class, its entries being the same or copies. Data that can be written has to be the same variable;
+- a destructor that is registered for a global object is registered for the same object;
+- it has at least six instructions, only one name fits, that name is an inline function, and its place among the
+  start-up functions tells the source file.
+
+What is equal but fails the last point is not counted. Copies are a state of their own, not `verified`: the checker has run one of them only.
+`tools/copies.py --test` changes one word in each of up to 300 copies (a call's target, an offset, a constant, an address), and the same
+in functions that are equal but not counted. All 300 and 238 changes were noticed. `--groups N` lists the largest groups of equal functions without a verified one.
+
+`tools/inline/` has files that make our compiler write out inline functions it would always build in, so that one of each can be checked.
 
 ## How far to trust it
 

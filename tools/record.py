@@ -2,6 +2,7 @@
 
 verified: the checker found no difference and every instruction ran on both sides
 written:  no difference, but some instructions never ran
+copy:     the same code as a verified inline function, once more for another source file (tools/copies.py)
 named:    the matcher is sure which function it is, but it differs from the source we have
 
 What our source has in one function can be several in the original. Such a part has no name of its own: it is listed as
@@ -12,6 +13,7 @@ import csv
 import os
 import re
 
+import copies
 from check import INLINE
 from rpx import ROOT
 
@@ -55,6 +57,9 @@ def main():
             if rows.get(r["address"], ("", "", "named"))[2] == "named":
                 rows[r["address"]] = (r["file"], r["name"], "verified")
                 count += 1
+    found, left = copies.find(copies.Code(), {at: r for at, r in rows.items()})
+    rows.update((f"{a:08X}", (f, n, "copy")) for a, (f, n, _) in found.items())
+    print("equal to a verified one, but not counted:", {k: len(v) for k, v in left.items()})
     with open(os.path.join(ROOT, "config", "progress.csv"), "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(("address", "file", "name", "state"))
