@@ -20775,3 +20775,6 @@ address,file,name
 02C44290,libs/JSystem/src/JAudio2/JAIStream.cpp,_GLOBAL__sub_I_JAIStream.cpp
 02C44AB0,libs/JSystem/src/JAudio2/JAIStreamMgr.cpp,_GLOBAL__sub_I_JAIStreamMgr.cpp
 02002040,tools/inline/pools.cpp,_ZN10JASMemPoolI17Z2SoundHandlePoolED2Ev
+022B9590,src/d/actor/d_a_e_mm.cpp,_ZL12e_mm_defenceP10e_mm_class
+021FB8B0,src/d/actor/d_a_e_bi.cpp,_ZL10e_bi_disapP10e_bi_class
+02BF8F0C,,_Z12cReq_CommandP18request_base_classh
