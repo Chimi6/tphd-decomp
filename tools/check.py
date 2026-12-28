@@ -27,7 +27,7 @@ import scenes
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 57  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 58  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport", "_Z9JUTReportiiPKcz", "printf",
             "__cxa_atexit"}  # debug messages, and destructors the game never gets to: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen", "strchr", "strrchr", "strncmp", "strncpy", "memcmp"}  # done by the engine itself: often built into the caller
@@ -236,11 +236,19 @@ def compile_unit(path, extra=()):
         pass
     first = [os.path.join(ROOT, i) for i in ("include", "src", "include/revolution", "libs/JSystem/include")]
     src = os.path.join(ROOT if mine else refbuild.TP, path)
+    if path.endswith(".cpp"):  # by the same name, for the start-up function has it
+        whole = os.path.join(out + ".d.src", os.path.basename(path))
+        os.makedirs(os.path.dirname(whole), exist_ok=True)
+        text = f'#include "{src}"\n#include "{os.path.join(ROOT, "tools", "template_statics.h")}"\n'
+        if not os.path.exists(whole) or open(whole).read() != text:
+            open(whole, "w").write(text)
+        src = whole
     r = subprocess.run([*refbuild.CLANG, *refbuild.arguments(path, refbuild.VERSION, first), "-g", "-DTPHD=1", "-fwrapv-pointer", *extra,
                         "-MD", "-MF", out + ".d", "-S", "-emit-llvm", src, "-o", out + ".ll"], cwd=refbuild.TP, capture_output=True, text=True, errors="replace")
     if r.returncode:
         raise SystemExit("does not compile: " + path + "\n" + "\n".join(
             x for x in r.stderr.splitlines() if "error" in x or "note" in x)[:3000])
+    join_starts(out + ".ll")
     mark_calls(out + ".ll")
     subprocess.run([*refbuild.CLANG, "--target=powerpc-unknown-eabi", "-mcpu=750", "-O2", "-ffunction-sections", "-fdata-sections", "-Wno-everything", "-mllvm", "-ppc-global-merge=false",
                     "-c", out + ".ll", "-o", out + ".o"], check=True)
@@ -292,6 +300,24 @@ def extent(t, named):
         return (at + most - 1) // most * most, most
     size = {"i1": 1, "i8": 1, "i16": 2, "i64": 8, "double": 8, "opaque": 0}.get(t, 4)
     return size, size or 1
+
+
+def join_starts(path):
+    """the original's compiler makes one start-up function a file: first the file's own variables, then the static members of templates"""
+    text = open(path, errors="replace").read()
+    m = re.search(r"^@llvm\.global_ctors = .*$", text, re.M)
+    todo = re.findall(r"ptr @([^\s,]+), ptr", m[0]) if m else []
+    first = [n for n in todo if n.strip('"').startswith("_GLOBAL__sub_I_")]
+    if not todo or todo == first:
+        return
+    name = first[0] if first else "_GLOBAL__sub_I_" + os.path.basename(re.search(r'^source_filename = "(.*)"', text, re.M)[1])
+    if first:
+        text = text.replace("@" + name, "@__own_variables")
+        todo = ["__own_variables"] + [n for n in todo if n != name]
+    entry = f"@llvm.global_ctors = appending global [1 x {{ i32, ptr, ptr }}] [{{ i32, ptr, ptr }} {{ i32 65535, ptr @{name}, ptr null }}]"
+    text = re.sub(r"^@llvm\.global_ctors = .*$", lambda _: entry, text, count=1, flags=re.M)
+    text += f"\ndefine internal void @{name}() {{\n" + "".join(f"  call void @{n}() alwaysinline\n" for n in todo) + "  ret void\n}\n"
+    open(path, "w").write(text)
 
 
 def mark_calls(path):

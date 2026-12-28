@@ -95,6 +95,20 @@ What is one function in our source can be several in the original: its compiler 
 A function without a name that is called from one place only is run as a part of its caller. It is listed as `NAME.part`,
 and it is `verified` when the caller was found equal and every instruction of the part ran.
 
+## Start-up functions
+
+Each source file has one function that runs before `main` and builds the file's global objects. The executable has a table of all 1,063.
+Clang makes one for the file's own variables and one more for each static member of a template: the checker joins them, in this order.
+The original's compiler also builds `JASPoolAllocObject<Z2SoundHandlePool>::memPool_` in nearly every file, behind a guard word that is
+shared by all (0x1012F600: 1 once the pool is built). `tools/template_statics.h` makes ours do that in every file that has the header.
+The word at 0x100D3B00 is the first record (next, object, destructor) of the list of what to destroy at the end of the program;
+only the first file's start-up function uses it, for the same pool. The list is not compared, the building of the objects is.
+
+`tools/starts.py` finds the file: a start-up function is the last function of its file, so what lies between two of them belongs to one
+file that has one. That names the function; it counts only if the checker finds that it builds the same objects at the same
+addresses with the same arguments, in the same order. In a sample of 90 of the 930 files placed like this, 82 did. Most of the others
+do not have the sound header in our source, or have it where the original does not.
+
 ## How far to trust it
 
 It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 95.2 % of 9,462
