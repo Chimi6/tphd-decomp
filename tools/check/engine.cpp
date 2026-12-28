@@ -580,11 +580,24 @@ bool close(double a, double b) { if (a == b || (std::isnan(a) && std::isnan(b)))
 bool same(u32 a, u32 b, bool& approx) { if (a == b || (in_stack(a) && in_stack(b))) return true; if ((a | b) << 1 == 0) { approx = true; return true; } /* -0 */ float x = u2f(a), y = u2f(b); if (((a >> 23 & 255) && (b >> 23 & 255)) || a << 1 == 0 || b << 1 == 0) if (std::isfinite(x) && std::isfinite(y) && (std::fabs(x) < 1e12 && std::fabs(y) < 1e12) && (std::fabs(x) > 1e-12 || std::fabs(y) > 1e-12) && close(x, y)) { approx = true; return true; } if (std::isnan(x) && std::isnan(y)) return true; return false; }
 
 std::unordered_map<u32, u8> state;  // memory as the original has it, while comparing
+// The original keeps a copy of some class tables (and of the inline functions in them) for each source file. Two are the same if they are
+// for the same type - the word that identifies it is one for the whole program, and the names are equal - and as long as each other, entry by entry equal.
+bool same_code(u32 a, u32 b, int deep = 0) { if (a == b) return true; const auto x = func_size.find(a), y = func_size.find(b); if (x == func_size.end() || y == func_size.end() || x->second != y->second || deep > 4) return false;
+    std::map<int, u32> high; for (u32 k = 0; k < x->second; k += 4) { const u32 v = word_at(a + k), w = word_at(b + k); if (v == w && v >> 26 != 18) continue; if ((v ^ w) >> 26) return false; const int op = v >> 26;
+        if (op == 18) { if ((v ^ w) & 3) return false; auto to = [&](u32 at, u32 i) { return (i & 2 ? 0 : at) + ((s32)(i << 6) >> 6 & ~3); }; const u32 p = to(a + k, v), q = to(b + k, w); if (p - a == q - b && p - a < x->second) continue; if (!same_code(p, q, deep + 1)) return false; }
+        else if ((op >= 12 && op <= 15 || op == 24 || op >= 32 && op < 56) && v >> 16 == w >> 16) continue;  // an address: another copy of the same table
+        else return false; } return true; }
+bool same_table(u32 x, u32 y) { static std::map<std::pair<u32, u32>, bool> known; if ((x | y) & 3 || std::min(x, y) < 0x10000000 || std::max(x, y) >= 0x100D3B00) return false; if (auto q = known.find({x, y}); q != known.end()) return q->second; bool& out = known[{x, y}]; out = false;
+    const u32 p = word_at(x + 4), q = word_at(y + 4); if (word_at(x) != word_at(y) || !p || !q || word_at(p) != 0x100D1258 || word_at(q) != 0x100D1258 || word_at(p + 8) < 0x1012E000 || word_at(p + 8) != word_at(q + 8)) return false;
+    for (u32 n = word_at(p + 4), m = word_at(q + 4), k = 0;; k += 4) { const u32 v = word_at(n + k); if (!n || !m || v != word_at(m + k) || k > 400) return false; if ((v - 0x01010101) & ~v & 0x80808080) break; }
+    for (u32 k = 8; k < 0x800; k += 8) { const u32 f = word_at(x + k + 4), g = word_at(y + k + 4); const bool c = func_size.count(f), d = func_size.count(g); if (c != d) return false; if (!c) return out = k > 8; if (word_at(x + k) != word_at(y + k) || !same_code(f, g)) return false; }
+    return false; }
+
 struct Diff { std::string text; int call = -1; u32 ta = 0, tb = 0; };
 bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& weak) {
     char t[400]; size_t la = 0, lb = 0;
     std::function<bool(u32, u32, int)> twin = [&](u32 x, u32 y, int deep) {  // the same text, constant or list at another address
-        const Image *ix = image_at(x), *iy = image_at(y); if (!ix || !iy || !iy->constant) return false;
+        const Image *ix = image_at(x), *iy = image_at(y); if (!ix || !iy || !iy->constant) return false; if (same_table(x, y)) return true;
         if (u8 m = a.rd8(x); m && m == b.rd8(y)) {  // text: up to its end
             for (u32 n = 0; n < 1024; n++) { u8 m = a.rd8(x + n), o = b.rd8(y + n); if (m != o || (m && m < 32 && m != 9 && m != 10 && m != 13 && m != 27)) break; if (!m) { if (n > 1 || (n && ix->constant)) return true; break; } } }
         auto z = objects.upper_bound(y); bool in = z != objects.begin() && y - std::prev(z)->first < std::max(std::prev(z)->second, 1u);

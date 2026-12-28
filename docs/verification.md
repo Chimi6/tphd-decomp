@@ -103,6 +103,10 @@ In the runs in which calls change memory, the pointer from an object to its clas
 
 Of a struct that is passed, only the bytes count that the callee may read. Bytes are left out only if the data flow over the callee followed every use of the pointer.
 
+The original has some class tables, and the inline functions in them, once for each source file. Two of its tables count as one if their type
+information has the same identity (one word for the whole program) and the same name, and if they have the same length and equal entries:
+the same function, or a copy with the same code apart from addresses.
+
 The language does not say in which order the arguments of one call are worked out. So a value for a call may be read before or
 after the other calls that only make arguments for the same call; everything else has to be in the original's order.
 
