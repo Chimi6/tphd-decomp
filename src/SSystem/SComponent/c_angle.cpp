@@ -189,13 +189,11 @@ void cSPolar::Val(const cXyz& xyz) {
 }
 
 cXyz cSPolar::Xyz() const {
-    f32 ang1Cos;
-    f32 ang2Cos;
-    f32 ang1Sin = mRadial * (f32)sin(mAngle1.Radian());
-    ang2Cos = (f32)cos(mAngle2.Radian());
-    ang1Cos = mRadial * (f32)cos(mAngle1.Radian());
-    f32 ang2Sin = sin(mAngle2.Radian());
-    return cXyz(ang1Sin * ang2Sin, ang1Cos, ang1Sin * ang2Cos);
+    f32 radiusXZ = mRadial * (f32)sin(mAngle1.Radian());
+    f32 x = radiusXZ * (f32)sin(mAngle2.Radian());
+    f32 y = mRadial * (f32)cos(mAngle1.Radian());
+    f32 z = radiusXZ * (f32)cos(mAngle2.Radian());
+    return cXyz(x, y, z);
 }
 
 void cSPolar::Globe(cSGlobe* globe) const {

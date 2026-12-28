@@ -905,61 +905,6 @@ BOOL cDyl_Unlink(s16 i_ProfName) {
     return FALSE;
 }
 
-// HD: the actors are always in memory. What a freshly loaded module would have found in its static
-// variables is set by these when the first one of a kind is made. The names are ours.
-void daE_PO_resetStatic();
-void daObjZraMark_resetStatic();
-void daB_DS_resetStatic();
-void daE_ZS_resetStatic();
-void daNpc_Ks_resetStatic();
-void daE_GM_resetStatic();
-void daE_GI_resetStatic();
-
-int cDyl_Link(s16 i_ProfName) {
-    if (i_ProfName >= ARRAY_SIZEU(DMC)) {
-        OSReport_Error("cDyl_Link i_ProfName=%d\n", i_ProfName);
-        return cPhs_ERROR_e;
-    }
-
-    DynamicModuleControlBase* d = DMC[i_ProfName];
-    if (d == NULL) {
-        return cPhs_COMPLEATE_e;
-    }
-
-    if (!d->isLinked()) {
-        switch (i_ProfName) {
-        case fpcNm_E_PO_e:
-            daE_PO_resetStatic();
-            break;
-        case fpcNm_ZRA_MARK_e:
-            daObjZraMark_resetStatic();
-            break;
-        case fpcNm_B_DS_e:
-            daB_DS_resetStatic();
-            break;
-        case fpcNm_E_ZS_e:
-            daE_ZS_resetStatic();
-            break;
-        case fpcNm_NPC_KS_e:
-            daNpc_Ks_resetStatic();
-            break;
-        case fpcNm_E_GM_e:
-            daE_GM_resetStatic();
-            break;
-        case fpcNm_E_GI_e:
-            daE_GI_resetStatic();
-            break;
-        }
-    }
-
-    if (d->link()) {
-        return cPhs_COMPLEATE_e;
-    }
-
-    OSReport_Error("cDyl_Link: リンクに失敗しました。諦めます\n");
-    return cPhs_ERROR_e;
-}
-
 int cDyl_LinkASync(s16 i_ProfName) {
     #if DEBUG
     cCc_Check();
@@ -968,7 +913,7 @@ int cDyl_LinkASync(s16 i_ProfName) {
     JUT_ASSERT(266, DMC_initialized);
 
     if (!cDyl_Initialized) {
-        // HD: a report less
+        OS_REPORT_ERROR("初期化が終わってないのに呼んでもらっても困ります %d\n", i_ProfName);
         return cPhs_INIT_e;
     }
 
@@ -1014,7 +959,7 @@ static int cDyl_InitCallback(void* param_0) {
     #if PLATFORM_GCN
     void* strTbl = JKRGetResource("/dvd/str/Final/Release/frameworkF.str");
     #elif PLATFORM_WII
-    void* strTbl = JKRGetResource("/dvd/str/Rfinal/Release/RframeworkF.str");
+    void* strTbl = JKRGetResource("/dvd/str/Rfinal/Release/Rframework.str");  // HD: without the F
     #else
     void* strTbl = JKRGetResource("/dvd/str/Final/Release/frameworkF.str");
     #endif

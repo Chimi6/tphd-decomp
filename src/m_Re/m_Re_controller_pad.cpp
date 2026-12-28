@@ -1340,7 +1340,7 @@ void mReCPd::read() {
                         }
                     } else {
                         m_pad[i].m_stickAngle =
-                            RAD2S((f32)atan2(ex_status.fs.stick.x, -ex_status.fs.stick.y));
+                            RAD2S(atan2f(ex_status.fs.stick.x, -ex_status.fs.stick.y));
                     }
                 }
 
