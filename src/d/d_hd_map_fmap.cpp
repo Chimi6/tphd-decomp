@@ -261,7 +261,7 @@ void dGamepad_Fmap_c::draw(bool i_isFrame) {
     J2DGrafContext* graf = dComIfGp_getCurrentGrafPort();
     graf->setPort();
     if (i_isFrame) {
-        mpBaseScreen->draw(0.0f, 0.0f, dComIfGp_getCurrentGrafPort());
+        mpBaseScreen->draw(0.0f, 0.0f, graf);
     }
     if (mpMapPicture != NULL && mpMapPane != NULL) {
         // the map lies on whole pixels of the GamePad
@@ -272,7 +272,7 @@ void dGamepad_Fmap_c::draw(bool i_isFrame) {
         f32 height = mpMapPicture->getTexture(0)->getHeight() * (1.0f / PAD_SCALE_Y);
         mpMapPicture->draw(x, y, width, height, false, false, false);
     }
-    mpMapScreen->draw(0.0f, 0.0f, dComIfGp_getCurrentGrafPort());
+    mpMapScreen->draw(0.0f, 0.0f, graf);
 }
 
 void dGamepad_Fmap_c::readFieldData() {
