@@ -54,6 +54,15 @@
 8. A run is left out, not counted as equal, if the original itself loses its return address in it and ours does not: the made-up
    input led it past the end of a table on its stack, which no real input does. The other way round it is a difference.
 
+9. A variable that the original leaves unset on some way is kept by its compiler in one of the registers r14 to r31 or f14 to f31, which the
+   function has saved at its start: what it reads there is what its caller left. So when a run differs and the original has saved such registers, the original runs again
+   four times with other numbers in them (0, all bits, two others). What changes in the arguments of its calls, its writes and its result depends on a variable
+   without a value and is not compared, all the rest is. If bits of the register went into a word as they are, only these bits are left out. If the way through the code
+   changes, what comes before the first call that differs is compared, and then the run is left out: `[the way depends on a register the original never set x3]`.
+   This is only ever asked about the original. A variable that ours leaves unset where the original sets it is a difference like any other.
+   Where ours passes something else than the original's leftover, the line says so: `[the original never set f1 at 0287C7DC x130]` is the argument in f1 of the call at that address.
+   Our source has probably set a variable there that the original's source did not.
+
 | State in `config/progress.csv` | Means |
 |---|---|
 | `named` | we are sure which function it is, but it differs from the source we have |
