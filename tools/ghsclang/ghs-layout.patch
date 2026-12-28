@@ -156,6 +156,44 @@ index 8112783..a33ea95 100644
    if (!getCodeGenOpts().CXXCtorDtorAliases)
      return true;
  
+diff --git a/clang/lib/CodeGen/CGCall.cpp b/clang/lib/CodeGen/CGCall.cpp
+index 08cb986..989f55c 100644
+--- a/clang/lib/CodeGen/CGCall.cpp
++++ b/clang/lib/CodeGen/CGCall.cpp
+@@ -20,6 +20,7 @@
+ #include "CGDebugInfo.h"
+ #include "CGRecordLayout.h"
+ #include "CodeGenFunction.h"
++#include "GhsOrder.h"
+ #include "CodeGenModule.h"
+ #include "CodeGenPGO.h"
+ #include "QualTypeMapper.h"
+@@ -5082,8 +5083,11 @@ void CodeGenFunction::EmitCallArgs(
+ 
+   // Evaluate each argument in the appropriate order.
+   size_t CallArgsStart = Args.size();
++  llvm::SmallVector<unsigned, 16> Turns;
++  if (LeftToRight && getLangOpts().CPlusPlus)
++    ghs::argumentOrder(AC.getDecl(), ArgRange, Turns);
+   for (unsigned I = 0, E = ArgTypes.size(); I != E; ++I) {
+-    unsigned Idx = LeftToRight ? I : E - I - 1;
++    unsigned Idx = LeftToRight ? (Turns.empty() ? I : Turns[I]) : E - I - 1;
+     CallExpr::const_arg_iterator Arg = ArgRange.begin() + Idx;
+     unsigned InitialArgSize = Args.size();
+     // If *Arg is an ObjCIndirectCopyRestoreExpr, check that either the types of
+@@ -5113,6 +5117,12 @@ void CodeGenFunction::EmitCallArgs(
+     }
+   }
+ 
++  if (!Turns.empty() && Args.size() == CallArgsStart + Turns.size()) {
++    llvm::SmallVector<CallArg, 16> Made(Args.begin() + CallArgsStart, Args.end());
++    for (unsigned I = 0; I != Turns.size(); ++I)
++      Args[CallArgsStart + Turns[I]] = Made[I];
++  }
++
+   if (!LeftToRight) {
+     // Un-reverse the arguments we just evaluated so they match up with the LLVM
+     // IR function.
 diff --git a/clang/lib/CodeGen/CGClass.cpp b/clang/lib/CodeGen/CGClass.cpp
 index 39b8e50..c1458ea 100644
 --- a/clang/lib/CodeGen/CGClass.cpp
@@ -935,10 +973,10 @@ index 0000000..7aa4d23
 +} // namespace ghs
 diff --git a/clang/lib/CodeGen/GhsOrder.h b/clang/lib/CodeGen/GhsOrder.h
 new file mode 100644
-index 0000000..86aa140
+index 0000000..4fe5ac4
 --- /dev/null
 +++ b/clang/lib/CodeGen/GhsOrder.h
-@@ -0,0 +1,246 @@
+@@ -0,0 +1,270 @@
 +// The order in which the Green Hills compiler works out the two sides of an operator when one of them makes a call.
 +// The rules and how often the game follows them: docs/verification.md.
 +#pragma once
@@ -1152,6 +1190,30 @@ index 0000000..86aa140
 +    return Order::RightFirst;    // f() + (x + 5), f not inline
 +  }
 +  return Order::Source;
++}
++// The arguments of a call that make calls themselves are worked out before those that are only read; an address or a
++// class object keeps its turn. Not if the called function is built in or is
++// memcpy. Turns stays empty if that changes nothing.
++template <class Range>
++inline void argumentOrder(const clang::Decl *Callee, const Range &Args, llvm::SmallVectorImpl<unsigned> &Turns) {
++  const auto *F = llvm::dyn_cast_or_null<clang::FunctionDecl>(Callee);
++  if (F && (inlineBody(F) || (F->getIdentifier() && F->getName() == "memcpy")))
++    return;
++  llvm::SmallVector<unsigned, 16> Late;
++  bool Swapped = false;
++  unsigned I = 0;
++  for (const clang::Expr *A : Args) {
++    if (makesCall(A) || !A->isPRValue() || A->getType()->isRecordType() ||
++        A->IgnoreParenCasts()->getType()->isArrayType()) {
++      Swapped |= !Late.empty();
++      Turns.push_back(I++);
++    } else
++      Late.push_back(I++);
++  }
++  if (Swapped)
++    Turns.append(Late.begin(), Late.end());
++  else
++    Turns.clear();
 +}
 +// In f()->x = y the call comes before y is read.
 +inline bool placeFirst(const clang::ASTContext &C, const clang::BinaryOperator *E) {
