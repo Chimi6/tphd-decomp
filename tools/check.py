@@ -1028,6 +1028,9 @@ class Unit:
                 raise SystemExit(f"the engine stopped ({r.returncode}) in {self.path}: {r.stdout[-300:]}")
             taken, learned, text, last, done, votes, guesses = \
                 set(self.bind.values()), {}, None, None, False, collections.Counter(), collections.Counter()
+            if os.environ.get("FLOWLOG") and r.stderr:  # with FLOW=1: see docs/verification.md
+                with open(os.environ["FLOWLOG"], "a") as log:
+                    log.write("".join(f"{self.path} {x}\n" for x in r.stderr.splitlines()))
             for x in r.stdout.splitlines():
                 m = re.match(r"(SAME|DIFF|NORUN) (\S+) ?(.*)", x)
                 if m:
