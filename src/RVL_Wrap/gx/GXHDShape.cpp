@@ -39,16 +39,15 @@ void GXHD_initShapes() {
 }
 
 static inline void freeShape(u32 i_place) {
-    GXHD_Shape* shape = GXHD_shapeTable[i_place];
-    if (!shape->isLoaded) {
-        MEMFreeToDefaultHeap(shape->vertices);
-        MEMFreeToDefaultHeap(shape->indices);
+    if (!GXHD_shapeTable[i_place]->isLoaded) {
+        MEMFreeToDefaultHeap(GXHD_shapeTable[i_place]->vertices);
+        MEMFreeToDefaultHeap(GXHD_shapeTable[i_place]->indices);
     }
-    shape->isLoaded = false;
-    shape->vertices = NULL;
-    shape->indices = NULL;
-    shape->isValid = false;
-    GXHD_freeShapes[--GXHD_shapeNum] = shape;
+    GXHD_shapeTable[i_place]->isLoaded = false;
+    GXHD_shapeTable[i_place]->vertices = NULL;
+    GXHD_shapeTable[i_place]->indices = NULL;
+    GXHD_shapeTable[i_place]->isValid = false;
+    GXHD_freeShapes[--GXHD_shapeNum] = GXHD_shapeTable[i_place];
 }
 
 void GXHD_removeAllShapes() {
