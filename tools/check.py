@@ -128,16 +128,28 @@ def results_through_arguments(sigs, names):
             g += {"f": 0, "d": 0, "l": 2 + (g & 1)}.get(k, 1)
 
 
-def most_arguments(where):
-    """address -> which of the argument registers (as in USES) a function with that name can have at most"""
+def most_arguments(where, exact=None):
+    """address -> which of the argument registers (as in USES) a function with that name can have at most; exact: gets those whose name tells it for certain"""
     todo = [n for n, a in where.items() if n.startswith("_Z") and not n.startswith(("_ZT", "_ZG", "_ZZ")) and a < OURS]
     plain = subprocess.run(["c++filt"], input="\n".join(todo), capture_output=True, text=True).stdout.split("\n")
     out = {}
     for n, s in zip(todo, plain):
         args = split_arguments(s)
-        if args is None or "operator" in s or "..." in args:
+        if args is None or "..." in args:
             continue
         g = f = 0
+        whole = re.search(r"[CD][0-3]E", n) and re.match(r"(.*::)?(~?)(\w+)\(", s)  # a constructor or destructor: it has an object, and its result has no place
+        if whole and re.search(r"(^|::)%s(<.*>)?::~?%s\($" % (whole[3], whole[3]), s[:whole.end()]) and all(x in WIDE or x in SCALARS or x in ("float", "double") or x.endswith(("*", "&")) for x in args):
+            g, empty = 2 if whole[2] else 1, 0
+            for x in args:
+                if x in WIDE and g & 1:  # 64 bits start at an odd register: the one before holds nothing
+                    empty, g = empty | 1 << g, g + 1
+                g += 0 if x in ("float", "double") else 2 if x in WIDE else 1
+            f = sum(x in ("float", "double") for x in args)
+            out[where[n]] = out.get(where[n], 0) | (1 << min(g, 8)) - 1 & ~empty | ((1 << min(f, 8)) - 1) << 8
+            if exact is not None and not whole[2] and g <= 8 and f <= 8:
+                exact[where[n]] = g, f, 0xFFFF & ~empty
+            continue
         for x in args:
             if x in ("float", "double"):
                 f += 1
@@ -150,6 +162,10 @@ def most_arguments(where):
     return out
 
 
+WIDE = {"long long", "unsigned long long"}
+# functions of the compiler and the system that no source declares: how many arguments they take, all of them in r3 and up
+FIXED = {"__udivdi3": 4, "__divdi3": 4, "__umoddi3": 4, "__moddi3": 4, "__floatdisf": 2, "__floatdidf": 2, "__floatundisf": 2, "__floatundidf": 2, "_ZdlPv": 1, "_ZdaPv": 1,
+         "OSSendMessage": 3, "OSReceiveMessage": 3, "OSJamMessage": 3, "OSCreateThread": 8, "OSJoinThread": 2, "__gh_set_errno": 1}
 SCALARS = {"bool", "char", "signed char", "unsigned char", "short", "unsigned short", "int", "unsigned int", "long", "unsigned long"}
 
 
@@ -754,7 +770,10 @@ class Unit:
                 if "panic" in n or n == "OSPanic":  # its texts name the source file, with the path of whoever built it
                     g = f = uses = 0
                 lines.append(f"sig {at:X} {g} {f} {less} {back} {uses} " + " ".join(f"{r} {z}" for r, z in outs if z))
-        limit = most_arguments({**self.code, **self.where})
+        exact, told = {}, {jumps.get(self.where[n], self.where[n]) for n in self.sigs if n in self.where}
+        limit = most_arguments({**self.code, **self.where}, exact)
+        exact.update((a, (FIXED[n], 0, 0xFFFF)) for n, a in {**IMPORTS, **self.code, **self.where}.items() if n in FIXED and a < OURS)
+        lines += [f"sig {jumps.get(a, a):X} {g} {f} 0 0 {USES.get(a, 0xFFFF) & m}" for a, (g, f, m) in exact.items() if jumps.get(a, a) not in told]
         lines += [f"reads {x:X} {m & limit.get(x, 0xFFFF):X}" for x, m in USES.items()]
         # functions without arguments: whatever lies in the registers does not count
         lines += [f"sig {jumps.get(a, a):X} 0 0 0 0 0" for n, a in {**self.code, **self.where}.items() if n not in self.sigs and a < OURS and (plain_name(n) or n in NO_ARGUMENTS)]

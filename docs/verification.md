@@ -126,6 +126,9 @@ What is certainly no argument leaves no doubt:
 - Only runs that count as equal can leave a doubt: one that is left out, or repeated in another way, proves nothing either way.
 - The second argument of a destructor says whether to free the memory: only that bit is compared.
 
+The name of a constructor tells exactly how many arguments it has, so they are all compared, also when nobody declares it; a wrong one is a difference and
+no doubt. The same holds for the compiler's helpers for 64-bit numbers, `operator delete` and some system functions, from a table (`FIXED` in `tools/check.py`).
+
 The language does not say in which order the arguments of one call are worked out. So a value for a call may be read before or
 after the other calls that only make arguments for the same call; everything else has to be in the original's order.
 
