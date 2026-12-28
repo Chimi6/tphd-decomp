@@ -220,6 +220,8 @@ extern u8 GXHD_shaderReady;
 int GXHD_getOption(int i_no);
 void GXHD_flushState(int i_normal, int i_colors, int i_texCoords, int i_mtxMode, int);
 void GXHD_countDraw(int i_kind);
+/* the vertices behind this display list have changed */
+void GXHD_invalidateShape(const void* i_displayList);
 /* what every instance has of its own: a list with one entry each, and which of GXHD_InstanceFlag an entry holds */
 void GXHD_setInstanceArray(const void* i_array, u32 i_stride);
 void GXHD_setInstancing(u32 i_flags, u32 i_num);
