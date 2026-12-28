@@ -143,7 +143,8 @@ void daDemo00_c::setBaseMtx() {
 
     if (mground2 != 0) {
         if (sp38.y != -G_CM3D_F_INF) {
-            cBgS_PolyInfo* polyInfo = &mModel.mBgc->mGndChk;
+            dBgS_GndChk* gndChk = &mModel.mBgc->mGndChk;
+            cBgS_PolyInfo* polyInfo = gndChk;
             bVar1 = dComIfG_Bgsp().GetTriPla(*polyInfo, &plane);
         }
 
@@ -1656,7 +1657,8 @@ int daDemo00_c::draw() {
             mDoLib_project(&sp98, &spa4);
 
             if (spa4.x >= -700.0f && spa4.x < 1600.0f && spa4.y >= -200.0f && spa4.y < 600.0f) {
-                cBgS_PolyInfo* polyInfo = &mModel.mBgc->mGndChk;
+                dBgS_GndChk* gndChk = &mModel.mBgc->mGndChk;
+                cBgS_PolyInfo* polyInfo = gndChk;
                 if (mModel.mID.field_0x18 == 0 || mModel.mID.field_0x18 == 1) {
                     cXyz spbc = sp98 + mModel.mShadow->field_0x4;
                     spbc.y = mModel.mBgc->field_0x54 + f31;
