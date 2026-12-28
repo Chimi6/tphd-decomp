@@ -141,7 +141,7 @@ void mDoLib_2Dto3D(f32 i_x, f32 i_y, f32 i_z, Vec* o_dst) {
 
     f32 fovy = dComIfGd_getView()->fovy;
     f32 aspect = dComIfGd_getView()->aspect;
-    f32 temp_f3 = tan(DEG_TO_RAD(0.5f * fovy));
+    f32 temp_f3 = tanf(DEG_TO_RAD(0.5f * fovy));
     Vec sp8;
     sp8.x = (i_x * i_z) * (temp_f3 * aspect);
     sp8.y = (i_y * -i_z) * temp_f3;
