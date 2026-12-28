@@ -62,6 +62,8 @@ vector<u32> dictionary;
 u32 helper_lo = 0, helper_hi = 0;  // the compiler's shared "save/restore registers" routines: part of the caller
 bool helper(u32 a) { return a >= helper_lo && a < helper_hi || a >= 0x02C42DDC && a < 0x02C42E70; }  // the second: the same for code built for size
 
+Image first;  // the original's data before the start of the program
+std::unordered_map<u32, u8> plain; bool starting = false;  // a start-up function is checked; what our variables hold without one
 Image begun, begun_mask;  // objects the start of the program fills: their values, and which bytes those are
 std::unordered_map<u32, u32> alias;  // a second copy of a library function -> the first
 std::map<u32, u32> objects;  // our variables: address -> length
@@ -194,12 +196,14 @@ struct Machine {
     static bool fixed(u32 a) { return a == 0x1012F4A8 || (a >= 0x1012E3EC && a < 0x1012E3FC); }  // variables that nobody changes: the size of the header of arrays, 0 and 1 of the matrix functions
     u32 initial(u32 a) {  // aligned word
         if (a == 0x1012F4A8) return 8;
+        if (starting && a >= first.addr && a < 0x10300000) {  // nothing has been built yet: a variable of ours that has its value from the compiler, the original's data, or anything
+            const u32 o = a - first.addr; const bool in_data = o + 4 <= first.data.size(); if (in_data || plain.count(a)) { u32 v = 0; for (u32 k = 0; k < 4; k++) { auto q = plain.find(a + k); v = v << 8 | (sideB && q != plain.end() ? q->second : in_data ? first.data[o + k] : 0); } return v; } }
         if (a >= STACK_TOP && !slots.empty()) if (auto s = slots.find(a); s != slots.end()) { auto q = in.set.find({1, a}); return narrow(q != in.set.end() ? q->second : plausible(mix(in.seed ^ (u64)a << 20)), s->second); }
         auto s = in.set.find({1, a}); if (s != in.set.end()) { if (sideB && !in.ours.empty()) if (auto q = in.ours.find({1, a}); q != in.ours.end()) return q->second; return with_bools(a, s->second); }
         if (in.scene) if (auto q = in.scene->find(a); q != in.scene->end()) return q->second;
         if (auto* i = image_at(a)) { u32 v = 0; for (int k = 0; k < 4; k++) { u32 o = a + k - i->addr; v = v << 8 | (o < i->data.size() ? i->data[o] : 0); }
             return v; }
-        if (startup) return 0; u32 v; if (u32 o = a - begun.addr; o + 4 <= begun_mask.data.size() && begun_mask.data[o]) { v = 0; for (int k = 0; k < 4; k++) v = v << 8 | begun.data[o + k]; return v; }
+        if (startup) return 0; u32 v; if (u32 o = a - begun.addr; !starting && o + 4 <= begun_mask.data.size() && begun_mask.data[o]) { v = 0; for (int k = 0; k < 4; k++) v = v << 8 | begun.data[o + k]; return v; }
         if (in.calm && floats.count(a)) { const u64 h = mix(in.seed ^ (u64)a << 20); const float f = nice(h); return f2u(f ? f : 1 + (h >> 40 & 15)); }
         if (in.filled) return in.filled & 1; v = plausible(mix(in.seed ^ (u64)a << 20)); return with_bools(a, v || !in.solid ? v : object(a)); }
     // what call n does to memory in the "mutate" runs: decided by the address alone, so both sides see the same
@@ -667,7 +671,7 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
         std::map<u32, std::pair<int, int>> v; std::set<u32> words; for (size_t i = la; i < ea; i++) words.insert(a.log[i].first & ~3); for (size_t i = lb; i < eb; i++) words.insert(b.log[i].first & ~3);
         // the values at the segment's end, from the writes up to there
         std::unordered_map<u32, u8> va, vb; std::unordered_set<u32> bare; for (size_t i = la; i < ea; i++) { va[a.log[i].first] = a.log[i].second; if (a.log[i].bare) bare.insert(a.log[i].first); else if (!bare.empty()) bare.erase(a.log[i].first); } for (size_t i = lb; i < eb; i++) vb[b.log[i].first] = b.log[i].second;
-        for (u32 x : words) { if (!end && unseen(x)) continue; u32 p = 0, q = 0; for (int k = 0; k < 4; k++) { auto i = va.find(x + k), j = vb.find(x + k); int m = i != va.end() ? i->second : -1, o = j != vb.end() ? j->second : -1; u8 base = 0; if (m < 0 || o < 0) { auto& st = state; auto s = st.find(x + k); base = s != st.end() ? s->second : a.initial(x) >> (24 - 8 * k); } if (bare.count(x + k)) m = o = 0;  /* the original never set it */ p = p << 8 | (u8)(m < 0 ? base : m); q = q << 8 | (u8)(o < 0 ? base : o); }
+        for (u32 x : words) { if (!end && unseen(x)) continue; u32 p = 0, q = 0; for (int k = 0; k < 4; k++) { auto i = va.find(x + k), j = vb.find(x + k); int m = i != va.end() ? i->second : -1, o = j != vb.end() ? j->second : -1; u8 base = 0; if (m < 0 || o < 0) { auto& st = state; auto s = st.find(x + k); base = s != st.end() ? s->second : (m < 0 ? a : b).initial(x) >> (24 - 8 * k); } if (bare.count(x + k)) m = o = 0;  /* the original never set it */ p = p << 8 | (u8)(m < 0 ? base : m); q = q << 8 | (u8)(o < 0 ? base : o); }
             auto count_of = [&](std::unordered_map<u32, u8>& v) { u32 z = 0; for (int k = 4; k < 8; k++) { auto i = v.find(x + k); if (i == v.end()) return 0u; z = z << 8 | i->second; } return z; };
             if (p == 1 && !q && count_of(va) == ~0u && count_of(vb) == ~0u) continue;  // new T[0]: the original notes a size of 1
             bool part = false; if (p != q) for (int k = 0; k < 4; k++) part |= !va.count(x + k) && !vb.count(x + k);  // a byte or a half word was written: no float, whatever the rest looks like
@@ -977,6 +981,7 @@ struct Flow {
 };
 
 void check(const Fn& fn, int runs, bool verbose) {
+    starting = fn.name.starts_with("_GLOBAL__");
     bools.clear(); bool_pages.reset(); floats.clear(); tables.clear(); dictionary.clear(); { Input z; std::set<u32> e; Machine m(z, false, fn.a, fn.sa, e); for (u32 p = fn.a; p < fn.a + fn.sa; p += 4) { u32 w = m.fetch(p); int o = w >> 26; if (o == 10 || o == 11 || o == 14) { u32 v = o == 10 ? w & 0xFFFF : (u32)(s32)(int16_t)w; dictionary.push_back(v); } } }
     std::set<u32> calls_a, calls_b; { Input z; std::set<u32> e; Machine m(z, true, fn.b, fn.sb, e); for (auto [s, at, n] : {std::tuple(&calls_a, fn.a, fn.sa), std::tuple(&calls_b, fn.b, fn.sb)}) for (u32 p = at; p < at + n; p += 4) { u32 w = m.fetch(p); if (w >> 26 == 18) { u32 t = (w & 2 ? 0 : p) + ((s32)(w << 6) >> 6 & ~3); s->insert(t); } } }
     auto plain = [&](u32 t) { if (func_size[t] > 0x40) return false; Input z; std::set<u32> e; Machine m(z, false, t, func_size[t], e); for (u32 p = t; p < t + func_size[t]; p += 4) { u32 w = m.fetch(p); int o = w >> 26; if (w == 0x4E800020 || o == 7 || o == 10 || o == 11 || o == 14 || o == 15 || o == 16 && !(w & 1) || o == 20 || o == 21 || o >= 24 && o <= 29 || o >= 32 && o <= 35 || o >= 40 && o <= 43 || o == 48 || o == 50 || o == 31 && (w >> 1 & 1023) != 467 && !(w >> 1 & 128 && (w >> 1 & 31) == 23)) continue; return false; } return true; };
@@ -1229,6 +1234,8 @@ int main(int argc, char** argv) {
     while (std::getline(f, line)) { std::istringstream s(line); std::string k; s >> k;
         if (k == "image") { std::string p; int c; Image i; s >> std::hex >> i.addr >> std::dec >> c >> p; std::ifstream g(p, std::ios::binary); i.data.assign(std::istreambuf_iterator<char>(g), {}); i.constant = c; images.push_back(std::move(i)); }
         else if (k == "begun") { std::string p, q; s >> std::hex >> begun.addr >> p >> q; std::ifstream g(p, std::ios::binary), h(q, std::ios::binary); begun.data.assign(std::istreambuf_iterator<char>(g), {}); begun_mask.data.assign(std::istreambuf_iterator<char>(h), {}); }
+        else if (k == "first") { std::string p; s >> std::hex >> first.addr >> p; std::ifstream g(p, std::ios::binary); first.data.assign(std::istreambuf_iterator<char>(g), {}); }
+        else if (k == "plain") { u32 a; std::string h; s >> std::hex >> a >> h; for (size_t i = 0; i + 1 < h.size(); i += 2) plain[a + i / 2] = std::stoul(h.substr(i, 2), nullptr, 16); }
         else if (k == "alias") { u32 a, b; s >> std::hex >> a >> b; alias[a] = b; }
         else if (k == "helper") s >> std::hex >> helper_lo >> helper_hi;
         else if (k == "size") { u32 a, n; s >> std::hex >> a >> n; func_size[a] = n; }

@@ -1,6 +1,6 @@
 """Does the checker notice mistakes? Breaks one instruction in functions that passed and counts how often it still passes.
 
-  tools/check_selftest.py [pattern of the files] [number of files]      after tools/check.py --all
+  tools/check_selftest.py [pattern of the files] [number of files] [part of the function's name]      after tools/check.py --all
 """
 import collections
 import csv
@@ -71,6 +71,11 @@ def one(path):
                     d = int.from_bytes(image[p:p + 4], "big") & 0x03FFFFFC
                     if p + check.OURS + d - ((d & 0x02000000) << 1) in {u.where[m] for m in check.MESSAGES if m in u.where}:
                         continue
+                if b and n.startswith("_GLOBAL__") and b[0] == "constant or address":  # what is only told to the list for the end of the program
+                    q = next((q for q in range(p, at - check.OURS + z, 4) if image[q] >> 2 == 18 and image[q + 3] & 1), None)
+                    d = int.from_bytes(image[q:q + 4], "big") & 0x03FFFFFC if q else 0
+                    if q and q + check.OURS + d - ((d & 0x02000000) << 1) == u.where.get("__cxa_atexit"):
+                        b = "for the end of the program", b[1]
                 if b:
                     places.append((p, *b))
             if places:
@@ -92,11 +97,12 @@ def one(path):
 def main():
     global SHARED
     pattern, count = sys.argv[1] if len(sys.argv) > 1 else "", int(sys.argv[2]) if len(sys.argv) > 2 else 60
+    part = sys.argv[3] if len(sys.argv) > 3 else ""
     size, builtins = check.prepare()
     passed = collections.defaultdict(set)
     for r in csv.DictReader(open(os.path.join(ROOT, "build", "results.csv"))):
         m = re.search(r"original=(\d+)/(\d+) ours=(\d+)/(\d+)", r["text"])
-        if r["state"] == "SAME" and m[1] == m[2] and m[3] == m[4] and int(m[4]) >= 6 and re.search(pattern, r["file"]) \
+        if r["state"] == "SAME" and m[1] == m[2] and m[3] == m[4] and int(m[4]) >= 6 and re.search(pattern, r["file"]) and part in r["name"] \
                 and " weak" not in r["text"] and " order=" not in r["text"]:  # only what counts as verified
             passed[r["file"]].add(r["name"])
     files = random.Random(1).sample(sorted(passed), min(count, len(passed)))

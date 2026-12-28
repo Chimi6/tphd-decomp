@@ -105,10 +105,18 @@ shared by all (0x1012F600: 1 once the pool is built). `tools/template_statics.h`
 The word at 0x100D3B00 is the first record (next, object, destructor) of the list of what to destroy at the end of the program;
 only the first file's start-up function uses it, for the same pool. The list is not compared, the building of the objects is.
 
+While one of these functions is checked, nothing is built yet: the original's data is as it is in the file, and memory without data holds
+anything but zero. (All other functions find the objects built.) So an object that ours does not build shows, also one that would be all zeros.
+A variable of ours that the compiler has filled itself, with no code for it, starts with that value on our side, for the original may
+build it now. Where such a variable lies is found by the class table in it, if the original has one object of that class only, or
+by its contents after the start, if they fit in one place only within 2 KB of what the start-up function names.
+
 `tools/starts.py` finds the file: a start-up function is the last function of its file, so what lies between two of them belongs to one
 file that has one. That names the function; it counts only if the checker finds that it builds the same objects at the same
-addresses with the same arguments, in the same order. In a sample of 90 of the 930 files placed like this, 82 did. Most of the others
+addresses with the same arguments, in the same order. In a sample of 138 files 132 did. The others
 do not have the sound header in our source, or have it where the original does not.
+Of 708 mistakes planted in such functions, all but one were noticed (94 of them calls left out), apart from the 149 in what is only told to
+the list for the end of the program.
 
 ## Copies
 
