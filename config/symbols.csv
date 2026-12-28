@@ -20754,3 +20754,4 @@ address,file,name
 02C34478,src/Z2AudioCS/SpkSpeakerCtrl.cpp,_GLOBAL__sub_I_SpkSpeakerCtrl.cpp
 02C44290,libs/JSystem/src/JAudio2/JAIStream.cpp,_GLOBAL__sub_I_JAIStream.cpp
 02C44AB0,libs/JSystem/src/JAudio2/JAIStreamMgr.cpp,_GLOBAL__sub_I_JAIStreamMgr.cpp
+02002040,tools/inline/pools.cpp,_ZN10JASMemPoolI17Z2SoundHandlePoolED2Ev

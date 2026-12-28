@@ -236,6 +236,8 @@ def compile_unit(path, extra=()):
         pass
     first = [os.path.join(ROOT, i) for i in ("include", "src", "include/revolution", "libs/JSystem/include")]
     src = os.path.join(ROOT if mine else refbuild.TP, path)
+    if path.startswith("tools/inline/"):  # functions that are only there to be written out: not one in place of another
+        extra = (*extra, "-Xclang", "-mno-constructor-aliases", "-fno-inline")
     if path.endswith(".cpp"):  # by the same name, for the start-up function has it
         whole = os.path.join(out + ".d.src", os.path.basename(path))
         os.makedirs(os.path.dirname(whole), exist_ok=True)

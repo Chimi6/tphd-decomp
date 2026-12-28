@@ -127,6 +127,8 @@ What is equal but fails the last point is not counted. Copies are a state of the
 `tools/copies.py --test` changes one word in each of up to 300 copies (a call's target, an offset, a constant, an address), and the same
 in functions that are equal but not counted. All 300 and 238 changes were noticed. `--groups N` lists the largest groups of equal functions without a verified one.
 
+`tools/inline/` has files that make our compiler write out inline functions it would always build in, so that one of each can be checked.
+
 ## How far to trust it
 
 It is a test, not a proof. `tools/check_selftest.py` breaks single instructions in functions that passed: 95.2 % of 9,462
