@@ -817,9 +817,13 @@ struct Flow {
         return any; }
     static u8 outcomes(int kind, const Range& a, const Range& b) { const s64 al = kind == 1 ? a.lo : a.ulo, ah = kind == 1 ? a.hi : a.uhi, bl = kind == 1 ? b.lo : b.ulo, bh = kind == 1 ? b.hi : b.uhi;
         return (al < bh ? 8 : 0) | (ah > bl ? 4 : 0) | (al <= bh && bl <= ah && !a.meet(b).empty() ? 2 : 0); }
+    Range from_facts(const State& s, u32 id) const { for (auto& g : s.g) if (g.id == id) return g.r; auto q = s.facts.find(id); return q != s.facts.end() ? q->second : Range{}; }
     void compare(State& s, int c, int kind, Reg a, Reg b) {
         Field& f = s.c[c]; f = {}; f.kind = kind; f.a = a; f.b = b; if (kind == 3) { auto [al, ah] = value(s, a.id); auto [bl, bh] = value(s, b.id); f.can = (al < bh ? 8 : 0) | (ah > bl ? 4 : 0) | (al <= bh && bl <= ah ? 2 : 0); } else f.can = outcomes(kind, a.r, b.r);  // runs that compare "not a number" do not count
         if (a.id && a.id == b.id) f.can &= 3;
+        // two places at known distances from the same address: no object goes round the end of the memory
+        if ((kind == 2 || kind == 1) && a.id && b.id && a.id != b.id) { auto split = [&](u32 id) { const Shape& h = shapes[id]; return h[0] == (OPERATION | 1 << 8) ? std::pair(h[1], (s32)h[2]) : std::pair(id, 0); }; const auto x = split(a.id), y = split(b.id);
+            if (x.first == y.first && x.second != y.second) { f.can &= 13; if (Range base = from_facts(s, x.first); kind == 2 && base.ulo >= 0x00100000 && base.uhi <= 0xFFF00000 && std::abs(x.second) < 0x100000 && std::abs(y.second) < 0x100000) f.can &= x.second < y.second ? 8 : 4; } }
         if (kind < 3) if (auto q = s.order.find(name({COMPARE, (u32)(3 - kind), a.id, b.id}, {a.id, b.id})); q != s.order.end() && q->first) f.can &= q->second == 2 ? 2 : q->second & 2 ? 15 : 13;  // equal is equal, signed or not
         for (int turn : {0, 1}) if (auto q = s.order.find(name({COMPARE, (u32)kind, turn ? b.id : a.id, turn ? a.id : b.id}, {turn ? b.id : a.id, turn ? a.id : b.id})); q != s.order.end() && q->first) f.can &= turn ? turned(q->second) : q->second; }
     static Range below(const Range& a, const Range& b, int kind, u8 can) {  // what a can be when comparing it with b gives one of these
@@ -850,7 +854,9 @@ struct Flow {
     // The second flow keeps a state for each round of a loop: ways on which the counters hold different known numbers do not meet, up to ROUNDS of them.
     // A counter that has had more than ROUNDS / 8 values at a place no longer keeps ways apart there.
     bool split; vector<int> counters; std::map<vector<u32>, u32> rounds; std::map<u32, std::set<u32>> rounds_at; std::map<std::pair<u32, int>, std::set<u32>> values_at; static constexpr size_t ROUNDS = 500;
-    u64 place(u32 pc, const State& s) { if (!split) return (u64)pc << 32; vector<u32> v; for (int k : counters) { const Range& r = k == 32 ? s.ctr : s.g[k].r; bool one = r.one(); if (one) { auto& had = values_at[{pc, k}]; if (!had.count((u32)r.ulo)) { if (had.size() >= ROUNDS / 8) one = false; else had.insert((u32)r.ulo); } } v.push_back(one); v.push_back(one ? (u32)r.ulo : 0); }
+    u64 place(u32 pc, const State& s) { if (!split) return (u64)pc << 32; vector<u32> v; for (int k : counters) { Range r = k == 32 ? s.ctr : s.g[k].r; u32 base = 0;
+            if (k < 32 && !r.one() && s.g[k].id) if (const Shape& h = shapes[s.g[k].id]; h[0] == (OPERATION | 1 << 8)) { base = h[1]; r = Range::of(h[2]); }  // so far from another address
+            v.push_back(base); bool one = r.one(); if (one) { auto& had = values_at[{pc, k}]; if (!had.count((u32)r.ulo)) { if (had.size() >= ROUNDS / 8) one = false; else had.insert((u32)r.ulo); } } v.push_back(one); v.push_back(one ? (u32)r.ulo : 0); }
         const u32 id = rounds.try_emplace(v, rounds.size() + 1).first->second; auto& had = rounds_at[pc]; if (!had.count(id)) { if (had.size() >= ROUNDS) return (u64)pc << 32; had.insert(id); } return (u64)pc << 32 | id; }
     std::set<s64> limits;  // the numbers the code compares with: a range that grows with every round stops there first
     s64 above(s64 v, s64 most) const { auto q = limits.lower_bound(v); return q == limits.end() || *q > most ? most : *q; }
