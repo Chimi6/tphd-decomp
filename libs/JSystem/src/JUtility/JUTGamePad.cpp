@@ -81,7 +81,8 @@ int JUTGamePad::sClampMode = EClampStick;
 u32 JUTGamePad::sRumbleSupported;
 
 u32 JUTGamePad::read() {
-    sRumbleSupported = PADRead(mPadStatus);
+    PADRead(mPadStatus);
+    sRumbleSupported = 1;  // HD: whatever PADRead says
 
     switch (sClampMode) {
     case EClampStick:
@@ -198,9 +199,9 @@ void JUTGamePad::checkResetCallback(OSTime holdTime) {
     }
 }
 
-f32 JUTGamePad::CStick::sPressPoint = 0.5f;
+const f32 JUTGamePad::CStick::sPressPoint = 0.5f;
 
-f32 JUTGamePad::CStick::sReleasePoint = 0.25f;
+const f32 JUTGamePad::CStick::sReleasePoint = 0.25f;
 
 u32 JUTGamePad::C3ButtonReset::sResetPattern = PAD_BUTTON_START | PAD_BUTTON_X | PAD_BUTTON_B;
 

@@ -73,7 +73,7 @@ void dSv_player_status_a_c::init() {
     unk29 = 0;
     mTransformStatus = TF_STATUS_HUMAN;
 
-    unk31[0] = 0;  // HD: not the other two
+    mMapZoom = 0;  // HD: not the other two
 }
 
 void dSv_player_status_a_c::setSelectItemIndex(int i_no, u8 i_slotNo) {
