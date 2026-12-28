@@ -17,11 +17,14 @@
    when a place in memory was looked at before and is needed with another value now, a call in between changes it, if that callee
    can write there; at the end, every call returns 1 (or 0) and memory is full of 0 (or 1), for code that counts how many of 50
    things are so. If that helps, as many calls as the constants the function compares with, and a few more or fewer, return 1.
+   A number that is compared with a constant is also made equal to it, one less and one more, so that a limit that is off by one shows.
 5. The game's constants are as they are after start-up: the original's 1,063 start-up functions are run first, and so are ours.
 6. A callee counts as built in only if the other side has no call of it anywhere (or it just looks something up), and the
    input that led there is tried again with eight other memories.
 7. Compared: the return value, memory written between calls and at the end, and each call's target, order and arguments,
-   including those on the stack and structs the callee only reads. Floats may differ in the last digits. Debug messages
+   including those on the stack (the original's compiler passes floats after the eighth as doubles there, ours does not) and
+   structs the callee only reads. Floats may differ in the last digits; a byte or a half word that was written has to be the same,
+   whatever number it makes with the bytes around it. Debug messages
    are no part of it: HD left some out and translated others. Nor is the registration of destructors for the end of the
    program, which never comes.
 8. A run is left out, not counted as equal, if the original itself loses its return address in it and ours does not: the made-up
@@ -56,8 +59,18 @@ through a pointer that is not a row of jumps, too many changes) nothing is left 
 - Two texts are compared word by word, and letter by letter where the words differ. If the constant ones end with the last byte of a
   word at that place, "the words differ but no letter does" cannot be.
 
-`FLOW=1` in the environment makes the flow for every function and prints `FLOW` for an instruction that ran although it was called
-unreachable. None did in 200 functions of all states.
+`FLOW=1` in the environment makes the flow for every function, and `FLOWLOG=<file>` collects what the engine says about it
+(`check.py` shows none of it otherwise):
+
+- `FLOW`: an instruction ran although it was called unreachable. That is a mistake in the flow.
+- `WILD`: the same, but only in runs that had read or written at an address where the console has no memory before that (for a way that
+  can only end in such an access: that went through it). The interpreter lets a run read there and go on, the game would stop.
+  So the claim holds for the game.
+- `FLOWN` and `LOST`: address, size, instructions that ran and instructions called unreachable, for each flow made or given up.
+- `DEAD`: an instruction of ours that was not counted, for whatever reason.
+
+In 7,879 functions of 140 files there was no `FLOW`. `WILD` appeared in two of them, where a null test follows a use of the pointer or
+the null pointer itself is read through. 37 functions were given up. 3,141 of 607,490 instructions were called unreachable.
 
 What is one function in our source can be several in the original: its compiler kept constructors and long helpers apart.
 A function without a name that is called from one place only is run as a part of its caller. It is listed as `NAME.part`,
@@ -85,7 +98,7 @@ never return null). Also runs in which our side reads past the end of one of our
 were of such a kind, it does not count as verified. What our source reads as a `bool` holds 0 or 1.
 
 Two different addresses count as equal when both point to the same text, or to constant tables with the same contents over
-their whole length. A function that is nothing but a jump counts as the one it jumps to.
+their whole length. An empty text without a name has to be one of ours: two places in the original's data are not the same. A function that is nothing but a jump counts as the one it jumps to.
 
 ## What the original's compiler does differently
 
