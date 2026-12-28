@@ -898,7 +898,7 @@ address,file,name
 029D15F8,,_ZN12dMenu_Fmap_c18decodeFieldMapDataEv
 029D1864,,_ZN12dMenu_Fmap_c16decodePortalDataEv
 029D19BC,,_ZN12dMenu_Fmap_c13onRoomDataBitEi
-029D19E0,,_ZN12dMenu_Fmap_c15readRoomDzsDataEPPvjPKc
+029D19E0,,_ZN12dMenu_Fmap_c15readRoomDzsDataEPPvmPKc
 029D1B18,,_ZN12dMenu_Fmap_c13isRoomDataBitEi
 029D1B40,,_ZN12dMenu_Fmap_c12readRoomDataEPKcP23dMenu_Fmap_stage_data_cPvih
 029D1DE8,,_ZN12dMenu_Fmap_c20getNowFmapRegionDataEv
@@ -5885,9 +5885,9 @@ address,file,name
 1012C92C,,GXHD_copyShaders
 102816D8,,GXHD_mainColorBuffer
 1021EFD4,,GXHD_depthTexture
-02AE71F4,src/m_Do/m_Do_graphic.cpp,_ZL15initColorBufferP14GX2ColorBufferjjjj
-02AE7264,src/m_Do/m_Do_graphic.cpp,_ZL15initDepthBufferP14GX2DepthBufferjjjj
-02AE7358,src/m_Do/m_Do_graphic.cpp,_ZL11initTextureP10GX2Texturejjjjjj
+02AE71F4,src/m_Do/m_Do_graphic.cpp,_ZL15initColorBufferP14GX2ColorBuffermmmm
+02AE7264,src/m_Do/m_Do_graphic.cpp,_ZL15initDepthBufferP14GX2DepthBuffermmmm
+02AE7358,src/m_Do/m_Do_graphic.cpp,_ZL11initTextureP10GX2Texturemmmmmm
 02AED350,,_ZN13mDoGph_gInf_c7bloom_c6removeEv
 1012B344,src/m_Do/m_Do_graphic.cpp,_ZL15l_halfBufferKey
 10182A90,src/m_Do/m_Do_graphic.cpp,_ZL15l_halfBufferObj
@@ -9405,8 +9405,8 @@ address,file,name
 02BDC730,,GXLoadTexMtxIndx
 02BDB730,,GXSetTevColorS10
 02BDC428,,memcmp
-02BDAE14,src/RVL_Wrap/gx/GXPixel.cpp,_ZL17setBlendKeepAlphajj
-02BDB7E4,src/RVL_Wrap/gx/GXTev.cpp,_ZL15simplifyCompareRjRh
+02BDAE14,src/RVL_Wrap/gx/GXPixel.cpp,_ZL17setBlendKeepAlphamm
+02BDB7E4,src/RVL_Wrap/gx/GXTev.cpp,_ZL15simplifyCompareRmRh
 02BDBEF8,,GXInitTexObjCI
 02BDA0C8,,GXGetTexObjFmt
 100C3750,src/RVL_Wrap/gx/GXPixel.cpp,_ZL9l_compare
