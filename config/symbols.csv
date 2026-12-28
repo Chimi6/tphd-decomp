@@ -8452,7 +8452,7 @@ address,file,name
 02678B58,src/d/actor/d_a_npc_yelia.cpp,_ZN8daNpcT_c10initializeEv
 026918E8,src/d/actor/d_a_npc_zant.cpp,_ZN12daNpc_Zant_c5resetEv
 026911F8,src/d/actor/d_a_npc_zant.cpp,_ZN8daNpcT_c10initializeEv
-028AE504,src/d/actor/d_a_tag_smk_emt.cpp,_ZN13daTagSmkEmt_c6DeleteEv
+028AD3A4,src/d/actor/d_a_tag_smk_emt.cpp,_ZN13daTagSmkEmt_c6DeleteEv
 10136D18,src/d/actor/d_a_e_sg.cpp,_ZL11target_info
 101352B0,src/d/actor/d_a_do.cpp,_ZL11target_info
 100F4C44,src/d/actor/d_a_npc_grc.cpp,_ZN11daNpc_grC_c11mEvtCutListE
@@ -9758,8 +9758,8 @@ address,file,name
 02721AC4,src/d/actor/d_a_obj_gomikabe.cpp,_ZN15daObjGOMIKABE_c9CheckCullEv
 0278A034,src/d/actor/d_a_obj_lp.cpp,_ZL13set_pos_checkP12obj_lp_classi
 027AC0EC,src/d/actor/d_a_obj_lv6FurikoTrap.cpp,_ZN17daLv6FurikoTrap_c4moveEv
-10112FB8,src/d/actor/d_a_obj_lv6FurikoTrap.cpp,_ZZN17daLv6FurikoTrap_c7ExecuteEPPA3_A4_fE4posy
-10112FC4,src/d/actor/d_a_obj_lv6FurikoTrap.cpp,_ZZN17daLv6FurikoTrap_c7ExecuteEPPA3_A4_fE4posx
+10112FB8,src/d/actor/d_a_obj_lv6FurikoTrap.cpp,_ZZN17daLv6FurikoTrap_c7ExecuteEPPA3_A4_fE4posx
+10112FC4,src/d/actor/d_a_obj_lv6FurikoTrap.cpp,_ZZN17daLv6FurikoTrap_c7ExecuteEPPA3_A4_fE4posy
 1010D6C0,src/d/actor/d_a_obj_crvhahen.cpp,_ZL9l_arcName
 02709D48,src/d/actor/d_a_obj_fchain.cpp,_ZL22daObjFchain_createHeapP10fopAc_ac_c
 100622B0,src/d/actor/d_a_obj_fchain.cpp,_ZL9l_arcName
@@ -9782,7 +9782,6 @@ address,file,name
 10142774,src/d/actor/d_a_obj_iceblock.cpp,_ZGVZN13daObjIceBlk_c10checkBgHitEvE16l_check_offsetXZ
 10142778,src/d/actor/d_a_obj_iceblock.cpp,_ZGVZN13daObjIceBlk_c12checkWallPreEsE16l_check_offsetXY
 1014277C,src/d/actor/d_a_obj_iceblock.cpp,_ZGVZN13daObjIceBlk_c9checkFallEvE16l_check_offsetXZ
-10113900,src/d/actor/d_a_obj_magne_arm.cpp,_ZZN11daObjMarm_c9create1stEvE9l_ct_func
 02497CF4,,_ZN8daNpcT_c13tgHitCallBackEP10fopAc_ac_cP12dCcD_GObjInfS1_S3_
 0249163C,,_Z16daNpcT_judgeRaceP5dPathPP10fopAc_ac_cP16daNpcT_pntData_ciPi
 02AA72B0,,_ZN16dSv_light_drop_c15setLightDropNumEhh
@@ -19096,3 +19095,4 @@ address,file,name
 10143F28,src/d/actor/d_a_obj_msima.cpp,_ZL7chain_p
 02822524,src/d/actor/d_a_obj_stopper.cpp,_ZN14daObjStopper_c6createEv
 10143F58,src/d/actor/d_a_obj_msima.cpp,_ZL8chain_p2
+100B0BF0,,_ZTV7JKRHeap
