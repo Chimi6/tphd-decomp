@@ -95,7 +95,7 @@ u32 plausible(u64 h) { u32 k = h % 100; u64 v = h >> 8;
 // Where a value came from and what was done to it, so that it can be worked out backwards which input gives a wanted value.
 // kind and a: the input, see Key. when: how many calls there had been when it was read. integers: ((source * mul + k) rotated left by rot & m) + k2; floats: (source * fm + fa),
 // squared if sq is set, * gm + ga. sra: shifted right by so much, keeping the sign, in place of the rotation. conv 1: a float made from an integer, 2: an integer made from a float.
-struct Origin { u8 kind = 0, size = 4, rot = 0, conv = 0, sra = 0; bool sx = false, wrap = false, masked = false, zero = false, clz = false, flip = false, flt = false, sq = false; u32 a = 0, raw = 0, k = 0, m = ~0u, k2 = 0; s32 mul = 1; u8 bare = 0; u16 when = 0; double fm = 1, fa = 0, gm = 1, ga = 0;
+struct Origin { bool own = false; u32 word = 0; /* own: the function wrote there itself, only a call after that can change it; the word it found */ u8 kind = 0, size = 4, rot = 0, conv = 0, sra = 0; bool sx = false, wrap = false, masked = false, zero = false, clz = false, flip = false, flt = false, sq = false; u32 a = 0, raw = 0, k = 0, m = ~0u, k2 = 0; s32 mul = 1; u8 bare = 0; u16 when = 0; double fm = 1, fa = 0, gm = 1, ga = 0;
     bool plain() const { return kind && kind != 8 && !conv && !flt && !masked && !zero && !clz && !flip && mul == 1 && !k && !k2; }
     bool whole() const { return kind && kind != 8 && !zero && !clz && !flip && (conv == 2 || !flt) && conv != 1; }  // an integer
     bool number() const { return kind && kind != 8 && (conv == 1 || (flt && !conv)); } };  // a float
@@ -176,7 +176,7 @@ struct Machine {
     u8 wrote = 0xFF; int hint = -1; vector<std::pair<int, u32>> hints; std::string fault; u64 steps = 0; int depth = 0;
     std::set<std::pair<u32, int>> *edges = nullptr, *fresh = nullptr; std::set<u32>* seen = nullptr; std::set<u32>* sane = nullptr; bool wild = false;  /* what ran before the first access to an address the game has no memory at */
     struct Event; vector<Event>* trail = nullptr;  // every branch of the run, when somebody asks for it
-    struct Want { std::pair<u32, int> edge; Key key; u32 value; vector<std::pair<Key, u32>> more; u32 when = 0; }; vector<std::pair<u32, u32>> texts; Origin octr; vector<Want> mends;  // changes of the input that would let the game get through here: an object where a pointer was null, an end for an endless loop
+    struct Want { std::pair<u32, int> edge; Key key; u32 value; vector<std::pair<Key, u32>> more; u32 when = 0; bool own = false; }; vector<std::pair<u32, u32>> texts; Origin octr; vector<Want> mends;  // changes of the input that would let the game get through here: an object where a pointer was null, an end for an endless loop
     vector<Want> wants;
 
     Machine(const Input& i, bool b, u32 l, u32 s, const std::set<u32>& e) : in(i), sideB(b), lo(l), size(s), expand(e) {}
@@ -236,7 +236,7 @@ struct Machine {
         else { if (auto s = little.find(a); s != little.end() && s->second.second == n) { u32 v = rd(a, n); return extend(s->second.first, v, v, n); }
             if (auto s = spill.find(a & ~3); s != spill.end() && s->second.plain() && s->second.size == 4 && (a & 3) + n <= 4) return bits(s->second, rd(a & ~3, 4), 8 * ((a & 3) + n) & 31, n == 1 ? 0xFF : 0xFFFF); }
         if (in_stack(a) && a < STACK_TOP) return {};
-        if (dirty(a)) return {}; auto* i = image_at(a); if (i && i->constant) { Origin o; o.raw = a; return o; }  // a constant: kind 0, raw is where it lies
+        if (dirty(a)) { if (!trail || calls.empty()) return {}; Origin o; o.own = true; o.word = rd(a & ~3, 4); o.kind = 1; o.a = a; o.size = n; o.raw = rd(a, n); o.when = std::min<size_t>(calls.size(), 65535); return o; } auto* i = image_at(a); if (i && i->constant) { Origin o; o.raw = a; return o; }  // a constant: kind 0, raw is where it lies
        
         Origin o; o.kind = 1; o.a = a; o.size = n; o.raw = rd(a, n); o.when = std::min<size_t>(calls.size(), 65535); return o; }
 
@@ -333,7 +333,7 @@ struct Machine {
     bool put(const Origin& o, u32 u, Want& w) {
         w.more.clear();
         if (o.kind != 1) { w.key = {o.kind, o.a}; w.value = u; return true; }
-        u32 at = o.a & ~3; if ((o.a & 3) + o.size > 4) return false; auto q = in.set.find({1, at}); u32 word = q != in.set.end() ? q->second : initial(at);
+        u32 at = o.a & ~3; if ((o.a & 3) + o.size > 4) return false; auto q = in.set.find({1, at}); u32 word = o.own ? o.word : q != in.set.end() ? q->second : initial(at); w.own = o.own;
         int sh = 8 * (4 - (o.a & 3) - o.size); u32 mk = (o.size == 4 ? ~0u : (1u << 8 * o.size) - 1) << sh; w.key = {1, at}; w.when = o.when; w.value = (word & ~mk) | (u << sh & mk); if (o.size < 4) w.more = {{w.key, w.value}};  // not to be taken for an address of the program
         paired(o, u, w); return true; }
     vector<std::pair<Origin, Origin>> equal;  // pairs of the input this run needed to be equal: one is only changed together with the other
@@ -362,7 +362,24 @@ struct Machine {
     struct Part { Cmp c; u8 mean; bool want; }; struct Logic { bool any = false; vector<Part> parts; }; std::shared_ptr<Logic> logic[32];
     std::shared_ptr<Logic> told(int b, bool no) { std::shared_ptr<Logic> l; if (logic[b]) l = std::make_shared<Logic>(*logic[b]); else if (cmp[b >> 2].type && cmp[b >> 2].mean[b & 3]) { l = std::make_shared<Logic>(); l->parts.push_back({cmp[b >> 2], cmp[b >> 2].mean[b & 3], true}); } if (l && no) { l->any = !l->any; for (auto& p : l->parts) p.want = !p.want; } return l; }
     static std::shared_ptr<Logic> joined(std::shared_ptr<Logic> a, std::shared_ptr<Logic> b, bool any) { if (!a || !b) return {}; if ((a->parts.size() > 1 && a->any != any) || (b->parts.size() > 1 && b->any != any) || a->parts.size() + b->parts.size() > 8) return {}; a->any = any; a->parts.insert(a->parts.end(), b->parts.begin(), b->parts.end()); return a; }
-    struct Event { u32 at; bool taken, wantbit; Cmp c; u8 mean; std::shared_ptr<Logic> logic; };
+    struct Event { u32 at; bool taken, wantbit; Cmp c; u8 mean; std::shared_ptr<Logic> logic; Origin l, r; };  // l, r: an input each side depends on somehow, where no way back is known
+    static Origin root(const Origin& o) { Origin q; if (!o.kind || o.kind == 8) return q; q.kind = o.kind; q.size = o.size; q.a = o.a; q.when = o.when; q.own = o.own; q.word = o.word; q.raw = o.raw; q.flt = o.flt || o.conv == 2; return q; }
+    Origin roots[64], sides[8][2]; std::unordered_map<u32, Origin> kept_roots;  // only in runs with a trail: for each register (r0-r31, f0-f31), comparison and word written the input its value depends on
+    bool follow() {  // one step, and what its result depends on
+        const u32 w = fetch(pc), was = pc; const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31, B = w >> 11 & 31, C = w >> 6 & 31, x = w >> 1 & 1023; const size_t before = calls.size();
+        auto g = [&](int k) { return og[k].kind && og[k].kind != 8 ? root(og[k]) : roots[k]; }; auto f = [&](int k) { return of[k].kind && of[k].kind != 8 ? root(of[k]) : roots[32 + k]; };
+        auto either = [&](const Origin& a, const Origin& b) { return !a.kind ? b : !b.kind ? a : mix(in.seed * 5 + was + in.set.size()) & 1 ? a : b; };
+        const bool idx = op == 31, load = op >= 32 && op <= 35 || op >= 40 && op <= 43 || op >= 48 && op <= 51 || idx && (x == 23 || x == 87 || x == 279 || x == 343 || x == 535 || x == 599 || x == 55 || x == 119 || x == 311 || x == 375), store = op >= 36 && op <= 39 || op == 44 || op == 45 || op >= 52 && op <= 55 || idx && (x == 151 || x == 215 || x == 407 || x == 663 || x == 727 || x == 983 || x == 183 || x == 247 || x == 439);
+        if (load) { const u32 a = (A ? r[A] : 0) + (idx ? r[B] : (u32)(s32)(int16_t)w); const bool real = op >= 48 || idx && x >= 535; if (!step()) return false; auto q = kept_roots.find(a & ~3); roots[real * 32 + D] = q != kept_roots.end() ? q->second : idx ? either(g(B), g(A)) : Origin{}; return true; }
+        if (store) { const bool real = op >= 52 || idx && (x == 663 || x == 727 || x == 983); const u32 a = (A ? r[A] : 0) + (idx ? r[B] : (u32)(s32)(int16_t)w); Origin o = real ? f(D) : g(D); if (o.kind) { kept_roots[a & ~3] = o; if (op == 54 || op == 55) kept_roots[(a & ~3) + 4] = o; } else kept_roots.erase(a & ~3); return step(); }
+        Origin made; int to = -1, field = -1; Origin l, m;
+        switch (op) { case 7: case 8: case 12: case 13: case 14: case 15: to = D; made = A || op < 14 ? g(A) : Origin{}; break; case 20: to = A; made = either(g(D), g(A)); break; case 21: case 24: case 25: case 26: case 27: case 28: case 29: to = A; made = g(D); break; case 23: to = A; made = either(g(D), g(B)); break;
+            case 10: case 11: field = D >> 2; l = g(A); break;
+            case 31: if (x == 0 || x == 32) { field = D >> 2; l = g(A); m = g(B); } else if (x == 339) { to = D; } else if (x == 824 || x == 26 || x == 922 || x == 954) { to = A; made = g(D); } else if (x == 24 || x == 536 || x == 792 || x == 28 || x == 60 || x == 124 || x == 284 || x == 316 || x == 412 || x == 444 || x == 476) { to = A; made = either(g(D), g(B)); } else if ((x & 511) == 104 || (x & 511) == 202 || (x & 511) == 200 || (x & 511) == 234 || (x & 511) == 232) { to = D; made = g(A); } else if ((x & 511) == 266 || (x & 511) == 40 || (x & 511) == 235 || (x & 511) == 10 || (x & 511) == 8 || (x & 511) == 138 || (x & 511) == 136 || (x & 511) == 491 || (x & 511) == 459 || (x & 511) == 75 || (x & 511) == 11) { to = D; made = either(g(A), g(B)); } break;
+            case 59: case 63: { const int y = x & 31; if (op == 63 && (x == 0 || x == 32)) { field = D >> 2; l = f(A); m = f(B); } else if (y == 23 || y >= 28) { to = 32 + D; made = either(f(A), either(f(B), f(C))); } else if (y == 25) { to = 32 + D; made = either(f(A), f(C)); } else if (y == 18 || y == 20 || y == 21) { to = 32 + D; made = either(f(A), f(B)); } else if (x != 583 && x != 711 && x != 38 && x != 70 && x != 134) { to = 32 + D; made = f(B); } break; } }
+        if ((op == 31 || op >= 20 && op < 30) && w & 1 || op == 13 || op == 28 || op == 29) { field = 0; l = made; }
+        if (field >= 0) sides[field][0] = l, sides[field][1] = m; if (op == 19 && x != 16 && x != 528 && D >> 2 != A >> 2) for (int k : {0, 1}) sides[D >> 2][k] = sides[A >> 2][k];
+        if (!step()) return false; if (to >= 0) roots[to] = made; if (calls.size() != before) { for (int k = 0; k < 13; k++) roots[k] = {}; for (int k = 32; k < 46; k++) roots[k] = {}; } return true; }
     static Key key(const Origin& o) { return {o.kind, o.kind == 1 ? o.a & ~3 : o.a}; }
     // what a value would be if the word of the input it came from were u; false if that cannot be told
     static bool value(const Origin& o, u32 u, s64& iv, double& fv) {
@@ -386,7 +403,7 @@ struct Machine {
         bool uses = false; const int a = whole(now, uses); if (!uses && !e.logic || a < 0 || a == e.wantbit) return -1; const int b = whole(then, uses); return !uses || b < 0 ? -1 : a == b; }
     vector<Want> nans;  // everyday numbers where one that is none was compared
     void steer(u32 at, int bi, bool taken, bool wantbit) {
-        if (!edges) return; if (trail && trail->size() < 6000) trail->push_back({at, taken, wantbit, cmp[bi >> 2], cmp[bi >> 2].mean[bi & 3], logic[bi]}); fresh->insert({at, taken}); const bool stuck = steps > 50000 && mends.empty(); auto& wants = stuck ? mends : this->wants;
+        if (!edges) return; if (trail && trail->size() < 6000) trail->push_back({at, taken, wantbit, cmp[bi >> 2], cmp[bi >> 2].mean[bi & 3], logic[bi], sides[bi >> 2][0], sides[bi >> 2][1]}); fresh->insert({at, taken}); const bool stuck = steps > 50000 && mends.empty(); auto& wants = stuck ? mends : this->wants;
         if (!stuck && !logic[bi]) beside(at, cmp[bi >> 2], cmp[bi >> 2].mean[bi & 3]);
         if (!stuck && edges->count({at, !taken})) return;
         Want w; w.edge = {at, !taken}; turn(cmp[bi >> 2], cmp[bi >> 2].mean[bi & 3], logic[bi], wantbit, w, wants); }
@@ -470,7 +487,7 @@ struct Machine {
     const std::unordered_map<u32, u32>* localp = nullptr; std::unordered_map<u32, u32> local;
 
     u32 fetch(u32 a) { if (auto* i = image_at(a)) { u32 o = a - i->addr; if (o + 4 <= i->data.size()) return i->data[o] << 24 | i->data[o + 1] << 16 | i->data[o + 2] << 8 | i->data[o + 3]; } return 0; }
-    void run(u32 start) { pc = start; while (step()) if (++steps > 60000) { fault = "too long"; break; } }
+    bool longer = false; void run(u32 start) { pc = start; while (trail ? follow() : step()) if (++steps > (longer ? 300000 : 60000)) { fault = "too long"; break; } }
     bool bad(u32 w) { char b[64]; snprintf(b, 64, "unknown instruction %08X at %08X", w, pc); fault = b; return false; }
     bool step();
 };
@@ -959,6 +976,8 @@ void check(const Fn& fn, int runs, bool verbose) {
    
     typedef std::pair<int, std::pair<u32, int>> Goal; std::map<Goal, std::deque<Input>> goals; std::map<Goal, int> tries, again_at; std::map<Goal, std::deque<Input>> near, moved; std::map<Goal, int> moves; const int TRIES = 40;  // inputs made to reach a branch that never ran, by branch
     int aimed = 0, seeds = 0, calmed = 0, uniform = 0; auto goals_met = [&] { for (auto* e : {&ea, &eb}) for (auto [at, way] : *e) if ((way == 0 || way == 1) && !e->count({at, !way})) return false; return true; }; u64 work = 0, mending = 0; const u64 WORK = 1000000ull * std::min(runs, 300);  /* about 2 seconds for 200 runs */ u64 gained = 0, extra = 0; size_t have_run = 0, before_uniform = 0; auto working = [&] { return work < WORK && work - gained < WORK / 5 + extra; }; int ok = 0, skipped = 0, tried = 0, excused = 0; bool approx = false, weak = false; int order = 0; std::string why, first, other; std::map<std::string, int> faults; std::map<Goal, int> attempts;
+    std::set<u32> named; { Input z; std::set<u32> e; Machine m(z, true, fn.b, fn.sb, e); u32 high[32] = {}; for (u32 p = fn.b; p < fn.b + fn.sb; p += 4) { const u32 w = m.fetch(p); const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31; if ((op == 12 || op == 13 || op == 14) && high[A]) named.insert(high[A] + (int16_t)w); if (op == 24 && high[D]) named.insert(high[D] | (w & 0xFFFF)); if (op == 15 && !A) high[D] = w << 16; else if (op != 16 && op != 11 && op != 10 && op < 36) high[D] = 0; } }
+    auto foreign = [&](u32 v) { return image_at(v) && !named.count(v); };  // an address of the program that our code does not use: it may have another one for the same thing
     struct Found { bool lost; std::set<u32> reached, nowhere; }; std::map<u32, std::pair<std::unique_ptr<Found>, size_t>> flows;  // the data flows made so far, and with how many callees built in
     // jumps that never ran do nothing by themselves, and a constructor built in for a member first asks whether its address is null, to allocate it: "object + offset" never is
     const bool object = [&] { for (auto k : {"C1E", "C2E", "D0Ev", "D1Ev", "D2Ev"}) if (fn.name.find(k) != std::string::npos) return true; return false; }();  // as in start()
@@ -1031,47 +1050,72 @@ void check(const Fn& fn, int runs, bool verbose) {
         return c; };
     // The way to a branch that never ran: a run that came near it is followed branch by branch. The last one after which the goal could
     // not be reached any more is turned by a change of the input that leaves the needed ones before it as they are, and so on.
-    struct Hunt { Goal goal; Input in; std::map<Key, u32> fixed; int depth = 0, same = 0, mends = 0; u32 last = 0; u64 dice = 0; }; std::optional<Hunt> hunt, onward;
-    std::map<Goal, int> hunted; u64 hunting = 0; int won = 0; size_t looked = ~size_t(0); vector<Goal> open; static const u64 share = getenv("HUNT") ? atoi(getenv("HUNT")) : 100; const u64 HUNTING = WORK / 100 * share; const int HUNTS = 16;
-    std::map<std::pair<int, u32>, vector<bool>> ways;  // from which instructions a branch can be reached
-    auto leads = [&](int side, u32 to) -> const vector<bool>& { auto& w = ways[{side, to}]; if (!w.empty()) return w; const u32 lo = side ? fn.b : fn.a, n = (side ? fn.sb : fn.sa) / 4; w.assign(n, false); Input z; Machine m(z, true, lo, 4 * n, expand);
+    struct Hunt { Goal goal; Input in; std::map<std::pair<u32, Key>, vector<std::pair<u32, double>>> tried; std::map<Key, u32> fixed; int depth = 0, same = 0, mends = 0; int same_most = 6; u32 last = 0; u64 dice = 0; bool plain = false, longer = false; }; std::optional<Hunt> hunt, onward;
+    std::map<Goal, int> hunted; std::map<Goal, std::pair<int, double>> nearest;  // how near the nearest run came: branches between, then the difference of the two sides
+    u64 hunting = 0; int won = 0; size_t looked = ~size_t(0); vector<Goal> open; static const u64 share = getenv("HUNT") ? atoi(getenv("HUNT")) : 100; const u64 HUNTING = WORK / 100 * share; const int HUNTS = 30;
+    std::map<std::pair<int, u32>, vector<int>> ways; const int FAR = 1 << 20;  // how many branches lie between an instruction and the goal
+    auto leads = [&](int side, u32 to) -> const vector<int>& { auto& w = ways[{side, to}]; if (!w.empty()) return w; const u32 lo = side ? fn.b : fn.a, n = (side ? fn.sb : fn.sa) / 4; w.assign(n, FAR); Input z; Machine m(z, true, lo, 4 * n, expand);
         vector<vector<u32>> from(n); auto edge = [&](u32 p, u32 t) { if (t - lo < 4 * n) from[(t - lo) / 4].push_back(p); };
         for (u32 p = 0; p < n; p++) { const u32 at = lo + 4 * p, i = m.fetch(at); const int op = i >> 26; if (op == 18 && !(i & 1)) { edge(p, at + ((s32)(i << 6) >> 6 & ~3)); continue; } if (op == 16 && !(i & 1)) edge(p, at + (int16_t)(i & 0xFFFC));
             if (op == 19 && !(i & 1) && (i >> 1 & 1023) == 528) for (u32 t = at + 4; m.fetch(t) >> 26 == 18 && !(m.fetch(t) & 1) && t - at < 1024; t += 4) edge(p, t);
             if (op == 19 && !(i & 1) && (i >> 21 & 20) == 20 && ((i >> 1 & 1023) == 16 || (i >> 1 & 1023) == 528)) continue; edge(p, at + 4); }
-        vector<u32> todo{(to - lo) / 4}; w[todo[0]] = true; while (!todo.empty()) { const u32 p = todo.back(); todo.pop_back(); for (u32 q : from[p]) if (!w[q]) { w[q] = true; todo.push_back(q); } } return w; };
+        std::deque<u32> todo{(to - lo) / 4}; w[todo[0]] = 0; while (!todo.empty()) { const u32 p = todo.front(); todo.pop_front(); for (u32 q : from[p]) { const int op = m.fetch(lo + 4 * q) >> 26, far = w[p] + (op == 16 || op == 19); if (far < w[q]) { w[q] = far; if (far == w[p]) todo.push_front(q); else todo.push_back(q); } } } return w; };
     auto beyond = [&](int side, u32 at, bool taken) { Input z; Machine m(z, true, 0, 0, expand); return taken ? at + (int16_t)(m.fetch(at) & 0xFFFC) : at + 4; };
     auto pursue = [&] {
         if (hunting >= HUNTING) return false; if (onward) { hunt = onward; onward.reset(); return true; }
         if (looked != sa.size() + sb.size()) { looked = sa.size() + sb.size(); open.clear(); for (int s : {0, 1}) { auto& ran = s ? sb : sa; const u32 lo = s ? fn.b : fn.a, n = s ? fn.sb : fn.sa; auto c = idle(ran, lo, n);
             for (auto [at, way] : s ? eb : ea) if ((way == 0 || way == 1) && at - lo < n && !(s ? eb : ea).count({at, !way})) { Input z; if (Machine(z, true, lo, n, expand).fetch(at) >> 26 != 16) continue; const u32 t = beyond(s, at, !way); if (t - lo < n && !ran.count(t) && !c.count(t)) open.push_back({s, {at, !way}}); } } }
         const Goal* best = nullptr; for (auto& g : open) if (int k = hunted[g]; k < HUNTS && (!best || k < hunted[*best]) && !near[g].empty() && !(g.first ? eb : ea).count(g.second)) best = &g; if (!best) return false;
-        const int k = hunted[*best]++; auto& q = near[*best]; Hunt h; h.goal = *best; h.in = q[(q.size() - 1 + k) % q.size()]; if (k >= (int)q.size()) h.in.seed += 30000000ull * k; h.dice = mix(best->second.first * 64ull + k); hunt = h; return true; };
+        const int k = hunted[*best]++; auto& q = near[*best]; Hunt h; h.goal = *best; h.in = q[(q.size() - 1 + k) % q.size()]; if (k % 4 == 3) h.in.seed += 30000000ull * k; h.dice = mix(best->second.first * 64ull + k); h.plain = k % 2; h.longer = k % 8 > 5; hunt = h; return true; };
     // after a run: what to change next
     auto follow = [&](Machine& a, Machine& b, const vector<Machine::Event>& trail, bool there) {
         onward.reset(); if (hunt->depth >= 40) return; Hunt h = *hunt; h.depth++; h.in.mutate = false; Machine& m = h.goal.first ? b : a; const u32 lo = h.goal.first ? fn.b : fn.a, n = h.goal.first ? fn.sb : fn.sa; h.dice = mix(h.dice + 1);
         auto force = [&](const Machine::Want& w) { auto one = [&](Key k, u32 v) { if (auto q = h.fixed.find(k); q != h.fixed.end() && q->second != v) return false; h.in.set[k] = v; h.fixed[k] = v; return true; }; if (w.more.empty()) return one(w.key, w.value); for (auto& [k, v] : w.more) if (auto q = h.fixed.find(k); q != h.fixed.end() && q->second != v) return false; for (auto& [k, v] : w.more) one(k, v); return true; };
         auto heal = [&] {  // the run does not count, or ended early
             if (++h.mends > 12) return; bool done = false; if (a.nan || b.nan) { for (auto* x : {&a, &b}) for (auto& w : x->nans) done |= !h.in.set.count(w.key) && force(w); if (!done && !h.in.calm) h.in.calm = done = true; }
-            if (!done) for (auto* x : {&a, &b}) if (!done) { size_t k = 0; for (auto& w : x->mends) if (!k++ || k <= x->nulls) done |= force(w); }
+            if (!done) for (auto* x : {&a, &b}) if (!done) { size_t k = 0; for (auto& w : x->mends) if (!k++ || k <= x->nulls) done |= force(w); if (h.mends % 2 == 0 && x->mends.size() > x->nulls) done |= force(x->mends[x->nulls + h.dice % (x->mends.size() - x->nulls)]); }
             if (!done && a.null_write && !h.in.solid) h.in.solid = done = true; if (done) onward = h; };
         if (there) { if (!a.fault.empty() || !b.fault.empty() || a.nan || b.nan || a.null_write) heal(); return; }
-        const u32 to = h.goal.second.first; auto& can = leads(h.goal.first, to); auto ahead = [&](u32 at, bool taken) { const u32 t = beyond(0, at, taken); return t - lo < n && can[(t - lo) / 4]; };
-        vector<int> todo; int gone = -1; vector<int> hits; for (int i = 0; i < (int)trail.size(); i++) { auto& e = trail[i]; if (e.at - lo >= n) continue; if (e.at == to) hits.push_back(i); else if (!ahead(e.at, e.taken) && ahead(e.at, !e.taken)) gone = i; }
-        if (!hits.empty()) { todo.push_back(hits[h.dice % 3 ? hits.size() - 1 : 0]); if (hits.size() > 1) todo.push_back(hits[(h.dice >> 8) % hits.size()]); } else if (gone >= 0) todo.push_back(gone); else { heal(); return; }
-        const int first = todo[0]; if (trail[first].at == h.last) { if (++h.same > 6) return; } else h.same = 0, h.last = trail[first].at;
-        for (int k = 0; k < 6 && first > 0; k++) { const int j = mix(h.dice + k) % first; if (trail[j].at - lo < n && ahead(trail[j].at, !trail[j].taken)) todo.push_back(j); }  // a detour
-        for (int i : todo) { auto e = trail[i]; vector<Machine::Want> all; Machine::Want w0; m.turn(e.c, e.mean, e.logic, e.wantbit, w0, all); if (all.empty()) continue;
+        const u32 to = h.goal.second.first; auto& can = leads(h.goal.first, to); auto far = [&](u32 at, bool taken) { const u32 t = beyond(0, at, taken); return t - lo < n ? can[(t - lo) / 4] : FAR; };
+        vector<int> hits, close; int best = FAR; for (int i = 0; i < (int)trail.size(); i++) { auto& e = trail[i]; if (e.at - lo >= n) continue; if (e.at == to) { hits.push_back(i); continue; } const int there = far(e.at, !e.taken); if (there >= FAR || there >= far(e.at, e.taken)) continue; if (there < best) best = there, close.clear(); if (there == best) close.push_back(i); }
+        if (h.plain && hits.empty()) for (int i = (int)trail.size() - 1; i >= 0; i--) if (auto& e = trail[i]; e.at - lo < n && far(e.at, e.taken) >= FAR && far(e.at, !e.taken) < FAR) { close = {i}; break; }  // where the goal was lost for good
+        auto gap = [&](const Machine::Event& e) { if (e.logic || !e.c.type) return 1e30; const double d = e.c.type == 1 ? (double)(e.c.il - e.c.ir) : e.c.fl - e.c.fr; return std::isnan(d) ? 1e30 : std::fabs(d); };
+        auto& line = hits.empty() ? close : hits; const bool early = !a.fault.empty() || !b.fault.empty(); if (line.empty() || early && hits.empty() && h.dice >> 40 & 1) { heal(); return; }
+        int least = line[0]; for (int i : line) if (gap(trail[i]) < gap(trail[least])) least = i;
+        {   std::pair<int, double> now{hits.empty() ? 1 + best : 0, gap(trail[least])}; auto f = nearest.find(h.goal); if (!early && (f == nearest.end() || now < f->second)) { nearest[h.goal] = now; auto& q = near[h.goal]; q.push_back(hunt->in); q.back().mutate = false; if (q.size() > 8) q.pop_front(); } }
+        const int first = h.dice % 4 < 2 ? line.back() : h.dice % 4 == 2 ? line[(h.dice >> 8) % line.size()] : least; vector<int> todo{first};
+        if (trail[first].at == h.last) { if (++h.same > h.same_most) return; } else h.same = 0, h.last = trail[first].at;
+        {   std::set<u32> had{trail[first].at}; vector<int> before; for (int j = first - 1; j >= 0 && before.size() < 24; j--) if (had.insert(trail[j].at).second && (trail[j].at - lo >= n || far(trail[j].at, !trail[j].taken) < FAR)) before.push_back(j);  // a detour, rather by one of the last branches, also one in a function that was called
+            for (int k = 1; k < 9 && !before.empty(); k++) { const u64 d = mix(h.dice + k); if (k & 1) { const int j = (d >> 24) % first; if (trail[j].at - lo < n && far(trail[j].at, !trail[j].taken) < FAR) todo.push_back(j); } else todo.push_back(before[(d & 0xFFFF) % before.size() * ((d >> 16 & 0xFF) + 1) / 256]); } }
+        if (h.same % 3 == 2) std::rotate(todo.begin(), todo.begin() + 1, todo.end());
+        auto word = [&](const Origin& o) { const Key k = Machine::key(o); auto q = h.in.set.find(k); return o.own ? o.word : q != h.in.set.end() ? q->second : k.kind == 1 ? m.initial(k.a) : o.raw; };
+        auto needed = [&](int i, const Key& k, bool strict) { vector<const Machine::Event*> need; for (int j = 0; j < i && need.size() < 60; j++) { auto& p = trail[j]; if (p.at - lo >= n) continue; const int here = far(p.at, p.taken), there = far(p.at, !p.taken); if (here >= FAR || there <= here || !strict && there < FAR) continue;
+                auto uses = [&](const Origin& o) { const Key x = Machine::key(o); return o.kind && x.kind == k.kind && x.a == k.a; }; bool u = uses(p.c.l) || uses(p.c.r); if (p.logic) for (auto& x : p.logic->parts) u |= uses(x.c.l) || uses(x.c.r); if (u) need.push_back(&p); } return need; };
+        auto change = [&](int when, u32 at, u32 v) {  // a call changes it, the last one before that can write there
+            if (in_stack(at) || image_at(at) && image_at(at)->constant || h.in.later.size() > 7) return false; for (int c = std::min<int>(when, m.calls.size()) - 1, k = 0; c >= 0 && k < 12; c--, k++) if (m.reached(at, c)) { h.in.later[{(u32)c, at}] = v; return true; } return false; };
+        auto set = [&](const Key& k, int when, bool own, u32 v) { if (own) return change(when, k.a, v); auto l = h.in.later.end(); if (when) for (auto x = h.in.later.begin(); x != h.in.later.end(); ++x) if (x->first.second == k.a && (int)x->first.first < when) l = x; if (l != h.in.later.end()) l->second = v; else h.in.set[k] = v; return true; };
+        auto single = [](const Machine::Want& w) { return w.more.empty() ? w.value : w.more[0].second; }; auto alike = [](const Key& x, const Key& y) { return x.kind == y.kind && x.a == y.a; };
+        auto exact = [&](int i) { auto e = trail[i]; vector<Machine::Want> all; Machine::Want w0; m.turn(e.c, e.mean, e.logic, e.wantbit, w0, all); if (all.empty()) return false;
             std::rotate(all.begin(), all.begin() + (h.dice >> 16) % all.size(), all.end());
-            for (auto& w : all) { if (w.more.size() > 1) { if (force(w)) { onward = h; return; } continue; }
-                const Key k = w.key; const u32 v0 = w.more.empty() ? w.value : w.more[0].second; auto q = h.in.set.find(k); const u32 now = q != h.in.set.end() ? q->second : k.kind == 1 ? m.initial(k.a) : e.c.l.kind == k.kind && e.c.l.a == k.a ? e.c.l.raw : e.c.r.raw;
-                vector<const Machine::Event*> need; vector<u32> values{v0}; for (auto& x : all) if (x.more.size() < 2 && !(x.key < k) && !(k < x.key)) values.push_back(x.more.empty() ? x.value : x.more[0].second);
-                for (int j = 0; j < i && need.size() < 60; j++) { auto& p = trail[j]; if (p.at - lo >= n || !ahead(p.at, p.taken) || ahead(p.at, !p.taken) && p.at != to) continue; auto uses = [&](const Origin& o) { const Key x = Machine::key(o); return o.kind && x.kind == k.kind && x.a == k.a; }; bool u = uses(p.c.l) || uses(p.c.r); if (p.logic) for (auto& x : p.logic->parts) u |= uses(x.c.l) || uses(x.c.r); if (u) need.push_back(&p); }
-                if (!need.empty()) for (auto* p : need) for (bool bit : {false, true}) { auto x = *p; vector<Machine::Want> more; m.turn(x.c, x.mean, x.logic, bit, w0, more); for (auto& y : more) if (y.more.size() < 2 && !(y.key < k) && !(k < y.key) && values.size() < 200) values.push_back(y.more.empty() ? y.value : y.more[0].second); }
-                bool found = false; if (auto f = h.fixed.find(k); f == h.fixed.end()) for (u32 v : values) { if (v != v0 && m.stays(e, k, now, v) != 0) continue; bool all_stay = true; for (auto* p : need) if (m.stays(*p, k, now, v) == 0) { all_stay = false; break; } if (!all_stay) continue;
-                    auto l = h.in.later.end(); if (w.when) for (auto x = h.in.later.begin(); x != h.in.later.end(); ++x) if (x->first.second == k.a && x->first.first < w.when) l = x; if (l != h.in.later.end()) l->second = v; else h.in.set[k] = v; found = true; break; }
-                if (!found && w.when && k.kind == 1 && h.in.later.size() < 6 && !in_stack(k.a) && !image_at(k.a)) { h.in.later[{w.when - 1, k.a}] = v0; found = true; }  // looked at before, and needed as it was: a call in between changes it
-                if (found) { onward = h; return; } } } };
+            for (auto& w : all) { if (w.more.size() > 1) { if (!w.own && force(w)) return true; continue; }
+                const Key k = w.key; const u32 v0 = single(w); if (w.more.empty() && foreign(v0)) continue;  // an address of the program: another one on the other side
+                if (w.own) { if (change(w.when, k.a, v0)) return true; continue; } if (h.fixed.count(k)) continue;
+                const u32 now = word(alike(Machine::key(e.c.l), k) ? e.c.l : e.c.r); vector<u32> values{v0}; for (auto& x : all) if (x.more.size() < 2 && alike(x.key, k)) values.push_back(single(x)); const size_t own = values.size();
+                for (bool strict : {true, false}) { auto need = needed(i, k, strict); values.resize(own); for (auto* p : need) for (bool bit : {false, true}) { auto x = *p; vector<Machine::Want> more; m.turn(x.c, x.mean, x.logic, bit, w0, more); for (auto& y : more) if (y.more.size() < 2 && alike(y.key, k) && values.size() < 200 && !foreign(single(y))) values.push_back(single(y)); }
+                    for (u32 v : values) { if (v != v0 && m.stays(e, k, now, v) != 0) continue; bool all_stay = true; for (auto* p : need) if (m.stays(*p, k, now, v) == 0) { all_stay = false; break; } if (all_stay && set(k, w.when, false, v)) return true; } }
+                if (w.when && k.kind == 1 && change(w.when, k.a, v0)) return true; }  // looked at before, and needed as it was: a call in between changes it
+            return false; };
+        // no way back is known, only an input the value depends on: try numbers, and go where the difference gets smaller
+        auto search = [&](int i) { auto& e = trail[i]; Origin o = h.dice >> 20 & 1 ? e.l : e.r; if (!o.kind) o = e.l.kind ? e.l : e.r; if (!o.kind) return false; const Key k = Machine::key(o); if (h.fixed.count(k)) return false;
+            const u32 now = word(o); s64 iv = 0; double x = 0; if (!Machine::value(o, now, iv, x)) x = 1; else if (!o.flt) x = (s32)iv; auto& had = h.tried[{e.at, k}]; const double d = e.logic || !e.c.type ? 0 : e.c.type == 1 ? (double)(e.c.il - e.c.ir) : e.c.fl - e.c.fr; if (std::isfinite(d)) had.push_back({f2u((float)x), d}); h.same_most = 14;
+            auto need = needed(i, k, false); for (int t = 0; t < 8; t++) { const u64 c = mix(h.dice + 77 + t); double y; const std::pair<u32, double>*lo = nullptr, *hi = nullptr; for (auto& q : had) { if (q.second < 0 && (!lo || q.second > lo->second)) lo = &q; if (q.second > 0 && (!hi || q.second < hi->second)) hi = &q; }
+                if (t < 2 && lo && hi && c % 4) y = ((double)u2f(lo->first) + u2f(hi->first)) / 2; else if (t < 2 && had.size() > 1 && c % 4 && had.back().second != had[had.size() - 2].second && had.back().first != had[had.size() - 2].first) { auto &p = had[had.size() - 2], &q = had.back(); const double x0 = u2f(p.first), x1 = u2f(q.first); y = x1 - 1.1 * q.second * (x1 - x0) / (q.second - p.second); }
+                else if (o.flt) switch (c >> 8 & 7) { case 0: y = -x; break; case 1: y = x * 2; break; case 2: y = x / 2; break; case 3: y = x + 1; break; case 4: y = x * 10; break; case 5: y = 0; break; default: y = nice(c >> 16); }
+                else switch (c >> 8 & 7) { case 0: y = x + 1; break; case 1: y = x - 1; break; case 2: y = (c >> 16) % 8; break; case 3: y = (c >> 16) & 0xFF; break; case 4: y = (c >> 16) & 0xFFFF; break; case 5: y = -x; break; case 6: y = x * 2; break; default: y = dictionary.empty() ? 0 : (s32)dictionary[(c >> 16) % dictionary.size()]; }
+                if (!std::isfinite(y) || std::fabs(y) > 2e9) continue; u32 u = o.flt ? f2u((float)y) : (u32)(s64)std::nearbyint(y); if (o.kind == 1 && o.size < 4) u &= (1u << 8 * o.size) - 1; Machine::Want w; if (!m.put(o, u, w)) return false; const u32 v = single(w); if (v == now || w.more.size() > 1 || w.more.empty() && foreign(v)) continue;
+                bool all_stay = true; for (auto* p : need) if (m.stays(*p, k, now, v) == 0) { all_stay = false; break; } if (all_stay && set(k, o.when, o.own, v)) return true; }
+            return false; };
+        for (int i : todo) if (exact(i) || search(i)) { onward = h; return; } };
     for (int i = 0;; i++) {
         Input in; bool have = false; Goal goal{-1, {}};
         const bool more = tried < runs * 4;  // of the runs that are not aimed at a branch
@@ -1098,7 +1142,7 @@ void check(const Fn& fn, int runs, bool verbose) {
                 if (best != moved.end()) { goal = best->first; in = best->second.front(); best->second.pop_front(); moves[goal]++; have = true; aimed++; } } }
         if (!have) break;
         for (int again = 0, stale = 0;; again++) {
-            Machine a(in, false, fn.a, fn.sa, expand), b(in, true, fn.b, fn.sb, expand); b.local = locals; b.local.erase(fn.b); std::set<u32> s1, s2; std::set<std::pair<u32, int>> f1, f2; a.edges = &ea; b.edges = &eb; a.fresh = &f1; b.fresh = &f2; a.seen = &s1; b.seen = &s2; static const bool flow = getenv("FLOW"); std::set<u32> t1, t2; if (flow) a.sane = &t1, b.sane = &t2; vector<Machine::Event> trail; if (hunt) (goal.first ? b : a).trail = &trail; start(a, fn); start(b, fn); b.run(fn.b); if (b.retry && bools.size() + floats.size() < 20000) { again--; continue; } a.ours = &b.calls; a.run(fn.a); if (a.retry && floats.size() < 20000) { again--; continue; } { u64 n = a.steps + b.steps + 10000 + 200 * (a.pages.size() + b.pages.size()); if (hunt) hunting += n; else work += n; if (in.mended) mending += n; if (hunt) follow(a, b, trail, (goal.first ? f2 : f1).count(goal.second) > 0); }
+            Machine a(in, false, fn.a, fn.sa, expand), b(in, true, fn.b, fn.sb, expand); b.local = locals; b.local.erase(fn.b); std::set<u32> s1, s2; std::set<std::pair<u32, int>> f1, f2; a.edges = &ea; b.edges = &eb; a.fresh = &f1; b.fresh = &f2; a.seen = &s1; b.seen = &s2; static const bool flow = getenv("FLOW"); std::set<u32> t1, t2; if (flow) a.sane = &t1, b.sane = &t2; vector<Machine::Event> trail; if (hunt) { (goal.first ? b : a).trail = &trail; a.longer = b.longer = hunt->longer; } start(a, fn); start(b, fn); b.run(fn.b); if (b.retry && bools.size() + floats.size() < 20000) { again--; continue; } a.ours = &b.calls; a.run(fn.a); if (a.retry && floats.size() < 20000) { again--; continue; } { u64 n = a.steps + b.steps + 10000 + 200 * (a.pages.size() + b.pages.size()); if (hunt) hunting += n; else work += n; if (in.mended) mending += n; if (hunt) follow(a, b, trail, (goal.first ? f2 : f1).count(goal.second) > 0); }
             // the original itself loses its return address: the input made it write past a table on its stack, which no real one does
             if (b.fault.empty() && a.fault.starts_with("return to an odd address")) { skipped++; faults["the original overwrote its return address"]++; break; }
             if (a.fault.empty() != b.fault.empty() && a.fault != "too long" && b.fault != "too long") { why = "original: " + (a.fault.empty() ? "fine" : a.fault) + "; ours: " + (b.fault.empty() ? "fine" : b.fault); goto fail; }
@@ -1136,7 +1180,7 @@ void check(const Fn& fn, int runs, bool verbose) {
             if (!cut && b.fault.empty()) { for (auto* m : {&a, &b}) if (m->sane) { sane.insert(m->sane->begin(), m->sane->end()); if (!m->wild) whole.insert(m->sane->begin(), m->sane->end()); }
                 sa.insert(s1.begin(), s1.end()); sb.insert(s2.begin(), s2.end()); ea.insert(f1.begin(), f1.end()); eb.insert(f2.begin(), f2.end()); if (size_t n = sa.size() + sb.size() + ea.size() + eb.size(); n > have_run) { have_run = n; gained = work; if (hunt) { won++; hunted[goal] = 0; } } }  // only what was really compared
             aim: for (int s : {0, 1}) for (auto [at, way] : s ? f2 : f1) if (way == 0 || way == 1) if (Goal g{s, {at, !way}}; !(s ? eb : ea).count(g.second)) { auto& q = near[g]; if (q.size() < 4) { q.push_back(in); q.back().mutate = false; } }
-            for (auto* m : {&a, &b}) for (auto& w : m->wants) { if (w.more.empty() && image_at(w.value)) continue; /* an address of the program: another one on the other side */ Goal g{m == &b, w.edge}; if ((m == &a ? ea : eb).count(w.edge) || attempts[g] >= (w.edge.second >= Machine::BESIDE ? 4 : TRIES * 2)) continue; attempts[g]++; Input n = in; n.mutate = false; if (w.more.empty()) n.set[w.key] = w.value; else for (auto& [k, v] : w.more) n.set[k] = v; goals[g].push_back(n);
+            for (auto* m : {&a, &b}) for (auto& w : m->wants) { if (w.own || w.more.empty() && foreign(w.value)) continue; /* an address of the program: another one on the other side */ Goal g{m == &b, w.edge}; if ((m == &a ? ea : eb).count(w.edge) || attempts[g] >= (w.edge.second >= Machine::BESIDE ? 4 : TRIES * 2)) continue; attempts[g]++; Input n = in; n.mutate = false; if (w.more.empty()) n.set[w.key] = w.value; else for (auto& [k, v] : w.more) n.set[k] = v; goals[g].push_back(n);
                 // the same place was looked at before, and what it held then is needed to get here: a call in between changes it
                 if (w.edge.second < Machine::BESIDE && w.when && w.key.kind == 1 && w.more.size() < 2 && in.later.size() < 6 && !in_stack(w.key.a) && !image_at(w.key.a)) { Input l = in; l.mutate = false; l.later[{w.when - 1, w.key.a}] = w.value; if (auto& q = moved[g]; q.size() < 12) q.push_back(l); }
                 if (attempts[g] == 1 && w.edge.second < Machine::BESIDE && queue.size() < 2000) for (u32 k = 1; k <= 2; k++) { n.seed = in.seed + 1000000 * k; queue.push_back(n); } }
