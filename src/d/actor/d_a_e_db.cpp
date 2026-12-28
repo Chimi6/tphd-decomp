@@ -1918,6 +1918,14 @@ static void anm_se_set(e_db_class* i_this) {
     }
 }
 
+static inline void delete_emitter(const u32& i_id) {
+    JPABaseEmitter* emitter = dComIfGp_particle_getEmitter(i_id);
+    if (emitter != NULL) {
+        emitter->deleteAllParticle();
+        dComIfGp_particle_levelEmitterOnEventMove(i_id);
+    }
+}
+
 static int daE_DB_Execute(e_db_class* i_this) {
     fopAc_ac_c* actor = &i_this->enemy;
     cXyz sp4C;
@@ -1929,6 +1937,15 @@ static int daE_DB_Execute(e_db_class* i_this) {
         cXyz effpos(actor->current.pos);
 
         dComIfGp_particle_set(effname, &effpos, NULL, &effsize);
+
+        // HD: the particles that are still there go too
+        for (int i = 0; i < 3; i++) {
+            delete_emitter(i_this->field_0x123c[i]);
+        }
+        delete_emitter(i_this->field_0x1248);
+        delete_emitter(i_this->field_0x124c);
+        delete_emitter(i_this->field_0x1250);
+
         fopAcM_delete(actor);
         return 1;
     }
@@ -2188,6 +2205,20 @@ static int daE_DB_Create(fopAc_ac_c* i_this) {
             i_this->current.angle.x = -0x8000;
             i_this->shape_angle.x = -0x8000;
             a_this->field_0x850 = 1;
+        } else if (a_this->arg0 == 3) {
+            // HD: a fourth kind that is already cut off its stalk
+            i_this->current.angle.x = -0x8000;
+            i_this->shape_angle.x = -0x8000;
+            a_this->action = ACTION_ESCAPE;
+            a_this->mode = 0;
+            a_this->field_0x84e = 5000;
+            a_this->field_0x850 = 0;
+            i_this->speedF = 0.0f;
+            i_this->speed.y = 5.0f;
+            a_this->timers[1] = 45;
+            i_this->field_0x560 = i_this->health = 10;
+            a_this->field_0x864 = 20.0f;
+            a_this->size = l_HIO.appear_size;
         }
 
         a_this->leaf_actor_id = fopAcM_createChild(fpcNm_E_DB_LEAF_e, fopAcM_GetID(i_this), 0, &i_this->current.pos, fopAcM_GetRoomNo(i_this), &i_this->shape_angle, NULL, -1, NULL);
