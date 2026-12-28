@@ -32,6 +32,11 @@
      time again as the search before, it ends.
    - A field that has to be the address of a text or table gets each side's own address of it, once both sides have compared the same
      field with equal texts or tables. Any other address of the program that our code does not name is not tried.
+   - Where the branch before the goal depends on no input but on how often a loop went round, the hunt turns the branch at which the loop
+     was left, and goes on as long as the loop goes round more often. In the same way, a loop that passed the goal and was left later is made to go on.
+   - What a call before has put into a place counts as its value there, not what the memory held at the start.
+   A text that is made equal to a constant one is filled up to the end of its last word with what fills the constant: the original compares whole words.
+   Numbers that lie among the addresses of the code but are not the start of a function (the ids of sounds) are tried like other numbers.
    These runs are compared like all others; code that the data flow below proves unreachable is not hunted.
 5. The game's constants are as they are after start-up: the original's 1,063 start-up functions are run first, and so are ours.
 6. A callee counts as built in only if the other side has no call of it anywhere (or it just looks something up), and the
@@ -48,6 +53,23 @@
    What only the original left unset does not count, and where the callee's code cannot be followed nothing is said to be read.
 8. A run is left out, not counted as equal, if the original itself loses its return address in it and ours does not: the made-up
    input led it past the end of a table on its stack, which no real input does. The other way round it is a difference.
+
+9. A variable that the original leaves unset on some way is kept by its compiler in one of the registers r14 to r31 or f14 to f31, which the
+   function has saved at its start: what it reads there is what its caller left. So when a run differs and the original has saved such registers, the original runs again
+   four times with other numbers in them (0, all bits, two others). What changes in the arguments of its calls, its writes and its result depends on a variable
+   without a value and is not compared, all the rest is. If bits of the register went into a word as they are, only these bits are left out. If the way through the code
+   changes, what comes before the first call that differs is compared, and then the run is left out: `[the way depends on a register the original never set x3]`.
+   This is only ever asked about the original. A variable that ours leaves unset where the original sets it is a difference like any other.
+   Where ours passes something else than the original's leftover, the line says so: `[the original never set f1 at 0287C7DC x130]` is the argument in f1 of the call at that address.
+   Our source has probably set a variable there that the original's source did not.
+10. A made-up number of elements can be larger than the array, and the loop then writes over the number itself, which the original has read once and ours reads again.
+   When a run differs, the original runs once more and is watched: which numbers in memory its loops count to (they get into the count register, or are compared
+   with a register), and whether a store that went on from place to place in such a loop writes over one of them. What comes before the call in front of that store is compared, then
+   the run is left out: `[a loop of the original wrote over the number it counts to x21]`. With a real number of elements this cannot happen, and smaller numbers are compared as always.
+11. The original's compiler leaves out a null test after the pointer was used, ours keeps it. When a run differs, and the original had read or written outside
+   0x00100000 to 0xFFF00000 before, where the console has no memory, the game would have stopped there: what comes before is compared, then the run is left out and the search goes on with
+   objects in place of the null pointers. That only ours reads there is no excuse. From the first such run on, only runs in which the original
+   stays inside the memory show that an instruction was compared; what had run only in others counts as not run. If no such run was equal, the proof is `weak`.
 
 | State in `config/progress.csv` | Means |
 |---|---|
@@ -75,6 +97,18 @@ through a pointer that is not a row of jumps, too many changes) nothing is left 
   `this` and the place for a returned object. Small types, what our source reads as a `bool`, and results of functions that return
   small types have their ranges. The hidden argument of a destructor is known, and so are constants in memory that cannot be written.
 - Floats have ranges too: clamping a number twice leaves a second test that never holds. "Not a number" does not count, as in the runs.
+- The range of a float also goes through sums, products, absolute values and the choice of the smaller or larger of two, each time a little
+  wider than any rounding. So a time that was limited to 100 is never above 2147483648, and `|x| < -0.9` never holds.
+- A range that grows with every round of a loop stops at the numbers the code compares with, before it is given up. The count register has a range too.
+- What was written to a place is known when it is read again, as long as only places at other distances from the same address were written
+  in between. A write through another address or a call ends it.
+- Two places at known distances from the same address are compared by these distances: no object goes round the end of the memory.
+- If something is still open, a second flow keeps ways apart on which a counter, or a register that is set to a number in one place and compared
+  with one in another, holds different known numbers (or distances from one address). So it goes through a loop with a constant number of rounds
+  round by round and finds what a `switch` in it never gets to, or the end of a clearing loop that is unrolled. A counter with more than 62 values at one place, or more
+  than 500 combinations there, are taken together again; if that leaves something open, it is tried with 140 and 2,000, which only small functions
+  can afford. Each try has a limit of work and of memory (about 100 MB), and proves nothing when it gets there.
+  It is only made late, when the hunts have found nothing for a while, and not in the short runs that learn addresses. An instruction is unreachable if one of the two flows proves it.
 - What can only end in a read or write through null is no way of the game either, such as `p ? &p->x : nullptr` with the result used at once.
 - Two texts are compared word by word, and letter by letter where the words differ. If the constant ones end with the last byte of a
   word at that place, "the words differ but no letter does" cannot be.
