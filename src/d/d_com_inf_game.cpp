@@ -2609,6 +2609,13 @@ void dComIfGp_calcNowRegion() {
         }
     }
 
+    // HD: one stage always belongs to region 9
+    if (strcmp(dComIfGp_getStartStageName(), "R_SP107") == 0) {
+        for (int i = 0; i < 64; i++) {
+            dStage_roomControl_c::setRegionNo(i, 9);
+        }
+    }
+
     dComIfGp_getFieldMapArchive2()->removeResourceAll();
 }
 
