@@ -16,7 +16,7 @@
    a run that got somewhere new but compared "not a number" is done again with everyday numbers where the function reads floats;
    when a place in memory was looked at before and is needed with another value now, a call in between changes it, if that callee
    can write there; at the end, every call returns 1 (or 0) and memory is full of 0 (or 1), for code that counts how many of 50
-   things are so.
+   things are so. If that helps, as many calls as the constants the function compares with, and a few more or fewer, return 1.
 5. The game's constants are as they are after start-up: the original's 1,063 start-up functions are run first, and so are ours.
 6. A callee counts as built in only if the other side has no call of it anywhere (or it just looks something up), and the
    input that led there is tried again with eight other memories.
