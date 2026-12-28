@@ -35,7 +35,7 @@ static f32 cutDeadZone(f32 i_value, f32 i_border) {
     if (sign * i_value < i_border) {
         return 0.0f;
     }
-    return (i_value - sign * i_border) / (1.0f - i_border);
+    return -(sign * i_border - i_value) / (1.0f - i_border);
 }
 
 static f32 cutDeadZone2(f32 i_value, f32 i_border) {

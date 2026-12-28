@@ -16419,3 +16419,7 @@ address,file,name
 1028EE64,,g_inputNullVector
 1012D578,src/d/d_input_table.cpp,_ZL12l_nullVector
 02C41E4C,,atanf
+02AE6FA8,src/m_Do/m_Do_ext.cpp,_ZN10J3DMtxCalcD2Ev
+02AE6FE4,src/m_Do/m_Do_ext.cpp,_ZN19J3DMtxCalcNoAnmBaseD2Ev
+02AE7014,src/m_Do/m_Do_ext.cpp,_ZN17J3DMtxCalcAnmBaseD2Ev
+02AE6FF8,src/m_Do/m_Do_ext.cpp,_ZN17J3DMtxCalcAnmBase15setAnmTransformEP15J3DAnmTransform
