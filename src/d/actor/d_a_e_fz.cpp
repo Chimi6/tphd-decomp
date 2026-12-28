@@ -462,7 +462,7 @@ void daE_FZ_c::executeWait() {
 void daE_FZ_c::executeMove() {
     switch (mActionPhase) {
     case 0:
-        field_0x710 = l_HIO.field_0x08 + cM_rndFX(l_HIO.field_0x34);
+        field_0x710 = cM_rndFX(l_HIO.field_0x34) + l_HIO.field_0x08;
         mActionPhase = 1;
     case 1:
         cLib_addCalcAngleS2(&current.angle.y, mAngleFromPlayer, 8, 256);

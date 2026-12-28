@@ -461,7 +461,7 @@ void FlagCloth2_c::initFlagPos(cXyz* param_0, fopAc_ac_c* param_1) {
         for (int j = 0; j < 6; j++, pPos++) {
             pPos->set(0.0f, dVar7, dVar8);
             if (i != 0 && i != 30) {
-                pPos->x += cM_rndFX(10.0f);
+                pPos->x = 0.0f + cM_rndFX(10.0f);
                 pPos->y += cM_rndFX(10.0f);
                 pPos->z += cM_rndFX(10.0f);
             }

@@ -338,10 +338,10 @@ static void e_db_appear(e_db_class* i_this) {
         leaf_anm_init(i_this, 0x13, 10.0f, 2, 1.0f);
         i_this->mode = 1;
 
-        i_this->field_0x674.x = actor->home.pos.x + cM_rndFX(100.0f);
-        i_this->field_0x674.z = actor->home.pos.z + cM_rndFX(100.0f);
+        i_this->field_0x674.x = cM_rndFX(100.0f) + actor->home.pos.x;
+        i_this->field_0x674.z = cM_rndFX(100.0f) + actor->home.pos.z;
         if (i_this->field_0x850 != 0) {
-            i_this->field_0x674.y = actor->home.pos.y - (170.0f + cM_rndFX(50.0f));
+            i_this->field_0x674.y = -(170.0f + cM_rndFX(50.0f)) + actor->home.pos.y;
         } else {
             i_this->field_0x674.y = 170.0f + actor->home.pos.y + cM_rndFX(50.0f);
         }
@@ -451,7 +451,7 @@ static void e_db_wait(e_db_class* i_this) {
         if (i_this->arg2 == 1) {
             i_this->timers[1] = 30.0f + cM_rndF(20.0f);
         } else {
-            i_this->timers[1] = l_HIO.attack_freq + cM_rndF(l_HIO.attack_freq);
+            i_this->timers[1] = cM_rndF(l_HIO.attack_freq) + l_HIO.attack_freq;
         }
 
         i_this->timers[0] = 0;
@@ -459,11 +459,11 @@ static void e_db_wait(e_db_class* i_this) {
     case 1:
         if (i_this->timers[0] == 0) {
             i_this->timers[0] = 10.0f + cM_rndF(30.0f);
-            i_this->field_0x674.x = actor->home.pos.x + cM_rndFX(100.0f);
-            i_this->field_0x674.z = actor->home.pos.z + cM_rndFX(100.0f);
+            i_this->field_0x674.x = cM_rndFX(100.0f) + actor->home.pos.x;
+            i_this->field_0x674.z = cM_rndFX(100.0f) + actor->home.pos.z;
 
             if (i_this->field_0x850 != 0) {
-                i_this->field_0x674.y = actor->home.pos.y - (170.0f + cM_rndFX(50.0f));
+                i_this->field_0x674.y = -(170.0f + cM_rndFX(50.0f)) + actor->home.pos.y;
             } else {
                 i_this->field_0x674.y = 170.0f + actor->home.pos.y + cM_rndFX(50.0f);
             }
@@ -1776,7 +1776,7 @@ static void action(e_db_class* i_this) {
 
     if (!spA) {
         sp70 = actor->current.pos - actor->home.pos;
-        i_this->field_0x840 = i_this->field_0x844 * ((0.2f + TREG_F(1)) * sp70.abs());
+        i_this->field_0x840 = ((0.2f + TREG_F(1)) * sp70.abs()) * i_this->field_0x844;
         if (i_this->field_0x840 > 25.0f + TREG_F(7)) {
             i_this->field_0x840 = 25.0f + TREG_F(7);
         }

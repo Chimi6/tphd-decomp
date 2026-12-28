@@ -859,7 +859,7 @@ int daArrow_c::procReturnInit(int param_0) {
     mProcFunc = &daArrow_c::procReturn;
     speedF = 0.0f;
 
-    s16 rnd_y = cM_rndFX(8192.0f) + (current.angle.y + 0x8000);
+    s16 rnd_y = (current.angle.y + 0x8000) + cM_rndFX(8192.0f);
     s16 sVar6;
 
     if (param_0 != 0) {

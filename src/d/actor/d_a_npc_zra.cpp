@@ -98,7 +98,7 @@ void daNpc_zrA_Path_c::setNextIdxDst(cXyz param_0) {
 }
 
 BOOL daNpc_zrA_Path_c::chkPassedDstXZ(cXyz i_pos) {
-    return mPosDst + field_0x10 <= (mPosition - i_pos).absXZ();
+    return (mPosition - i_pos).absXZ() >= mPosDst + field_0x10;
 }
 
 BOOL daNpc_zrA_Path_c::getDstPosDstXZ(cXyz i_pos, cXyz& o_pnt) {

@@ -470,9 +470,9 @@ static void e_s1_wait(e_s1_class* i_this) {
                 i_this->mAction = ACT_PATH;
                 i_this->mMode = 0;
             } else {
-                random_home.x = a_this->home.pos.x + cM_rndFX(300.0f);
+                random_home.x = cM_rndFX(300.0f) + a_this->home.pos.x;
                 random_home.y = a_this->home.pos.y;
-                random_home.z = a_this->home.pos.z + cM_rndFX(300.0f);
+                random_home.z = cM_rndFX(300.0f) + a_this->home.pos.z;
 
                 dist_from_home = random_home - a_this->current.pos;
 
@@ -522,7 +522,7 @@ static void e_s1_wait(e_s1_class* i_this) {
     cLib_addCalc2(&a_this->speedF, target_speed, 1.0f, 1.0f);
     cLib_addCalcAngleS2(&a_this->current.angle.y, i_this->mTargetAngle, 8, angle_step);
 
-    if (i_this->mTimers[2] == 0 && pl_check(i_this, i_this->mSearchRange)) {
+    if (i_this->mTimers[2] == 0 && pl_check(i_this, i_this->mSearchRange + l_HIO.field_0x2c)) {
         i_this->mAction = ACT_FIGHT_RUN;
         i_this->mMode = 0;
     }
@@ -597,7 +597,7 @@ static void e_s1_fight_run(e_s1_class* i_this) {
         break;
     }
 
-    if (!pl_check(i_this, i_this->mSearchRange + 50.0f)) {
+    if (!pl_check(i_this, i_this->mSearchRange + 50.0f + l_HIO.field_0x2c)) {
         i_this->mAction = ACT_WAIT;
         i_this->mMode = 2;
     } else if (pl_at_check(i_this, l_HIO.field_0x18)) {
@@ -688,13 +688,13 @@ static void e_s1_bibiri(e_s1_class* i_this) {
     case 0:
         anm_init(i_this, ANM_SHRINK, 5.0f, J3DFrameCtrl::EMode_LOOP, 1.0f + cM_rndFX(0.1f));
         i_this->mpMorf->setFrame(cM_rndF(15.0f));
-        i_this->mTimers[0] = l_HIO.mReactionTime + cM_rndF(10.0f);
+        i_this->mTimers[0] = cM_rndF(10.0f) + l_HIO.mReactionTime;
         i_this->mMode = 1;
         /* fallthrough */
     case 1:
         if (pl_at_check(i_this, 10.0f + l_HIO.mReactionDist)) {
             if (daPy_getPlayerActorClass()->checkWolfThreat()) {
-                i_this->mTimers[0] = l_HIO.mReactionTime + cM_rndF(10.0f);
+                i_this->mTimers[0] = cM_rndF(10.0f) + l_HIO.mReactionTime;
             }
         }
 
@@ -800,7 +800,7 @@ static void e_s1_path(e_s1_class* i_this) {
 
     cLib_addCalc2(&i_this->speedF, target_speed, 1.0f, 1.0f);
 
-    if (pl_check(i_this, i_this->mSearchRange)) {
+    if (pl_check(i_this, i_this->mSearchRange + l_HIO.field_0x2c)) {
         i_this->mAction = ACT_FIGHT_RUN;
         i_this->mMode = 0;
     }

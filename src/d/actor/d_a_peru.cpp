@@ -286,7 +286,7 @@ int daPeru_c::Draw() {
     if (matAnm != NULL) {
         J3DModelData* modelData = mpMorf[0]->getModel()->getModelData();
         u16 eyeballMat = getEyeballMaterialNo();
-        modelData->getMaterialNodePointer(eyeballMat)->setMaterialAnm(matAnm);
+        modelData->getMaterialNodePointer(eyeballMat)->setMaterialAnm(mpMatAnm[0]);
     }
     return draw(0, 0, mpHIO->m.inner.field_0x0C, NULL, 100.0f, 0, field_0xe80, 0);
 }

@@ -439,8 +439,8 @@ int daNpc_Taro_c::Draw() {
     daNpcT_MatAnm_c* matAnm = mpMatAnm[0];
     if (matAnm != NULL) {
         J3DModelData* modelData = mpMorf[0]->getModel()->getModelData();
-        J3DMaterial* material = modelData->getMaterialNodePointer(getEyeballMaterialNo());
-        material->setMaterialAnm(matAnm);
+        u16 eyeballMat = getEyeballMaterialNo();
+        modelData->getMaterialNodePointer(eyeballMat)->setMaterialAnm(mpMatAnm[0]);
     }
 
     return draw(FALSE, 0, mRealShadowSize, NULL, 100.0f, 0, 0, 0);

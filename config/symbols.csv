@@ -16478,3 +16478,11 @@ address,file,name
 02C35380,,SISetSamplingRate
 02C3AECC,,SCIGetSystemSettings
 02C3B054,,_SCIReadSysConfig
+10135D90,src/d/actor/d_a_e_mb.cpp,_ZL6L_pos1
+10135D9C,src/d/actor/d_a_e_mb.cpp,_ZL6L_pos2
+10135DA8,src/d/actor/d_a_e_mb.cpp,_ZL6L_Hpos
+10135DB4,src/d/actor/d_a_e_mb.cpp,_ZL6R_pos1
+10135DC0,src/d/actor/d_a_e_mb.cpp,_ZL6R_pos2
+10135DCC,src/d/actor/d_a_e_mb.cpp,_ZL6R_Hpos
+10135DD8,src/d/actor/d_a_e_mb.cpp,_ZL5c_pos
+0287D420,src/d/actor/d_a_obj_zraMark.cpp,_ZN16_ZraMark_Hahen_cC2Ev

@@ -973,7 +973,10 @@ void daB_GG_c::St_DemoAction() {
 
         field_0x5bc = 100.0f + yREG_F(9);
         speedF = field_0x5bc;
-        field_0x5c0 = (sp58.y - current.pos.y) / (current.pos.absXZ(sp58) / speedF);
+        {
+            f32 time = current.pos.absXZ(sp58) / speedF;
+            field_0x5c0 = (sp58.y - current.pos.y) / time;
+        }
         speed.y = field_0x5c0;
         mMode = 10;
         break;
@@ -993,7 +996,10 @@ void daB_GG_c::St_DemoAction() {
 
         field_0x5bc = 100.0f + yREG_F(9);
         speedF = field_0x5bc;
-        field_0x5c0 = (sp58.y - current.pos.y) / (current.pos.absXZ(sp58) / speedF);
+        {
+            f32 time = current.pos.absXZ(sp58) / speedF;
+            field_0x5c0 = (sp58.y - current.pos.y) / time;
+        }
         speed.y = field_0x5c0;
         mMode = 10;
         break;
@@ -1217,7 +1223,10 @@ void daB_GG_c::Md_DemoAction() {
             SetAnm(BCK_GGA_ATTACK_2, 2, 5.0f, 1.0f);
             field_0x5bc = 100.0f;
             speedF = field_0x5bc;
-            field_0x5c0 = (out_pos[mInOutPosIdx].y - current.pos.y) / (current.pos.absXZ(out_pos[mInOutPosIdx]) / speedF);
+            {
+                f32 time = current.pos.absXZ(out_pos[mInOutPosIdx]) / speedF;
+                field_0x5c0 = (out_pos[mInOutPosIdx].y - current.pos.y) / time;
+            }
             speed.y = field_0x5c0;
         } else if (mAnm == BCK_GGA_ATTACK_2) {
             mSound.startCreatureSoundLevel(Z2SE_EN_GG_ATK_MOVE, 0, -1);
@@ -2195,7 +2204,10 @@ void daB_GG_c::FlyAction() {
 
 bool daB_GG_c::F_A_TargetMove(cXyz param_0, u8 param_1) {
     field_0x5ba = cLib_targetAngleY(&current.pos, &param_0);
-    field_0x5c0 = (param_0.y - current.pos.y) / (current.pos.absXZ(param_0) / speedF);
+    {
+        f32 time = current.pos.absXZ(param_0) / speedF;
+        field_0x5c0 = (param_0.y - current.pos.y) / time;
+    }
     speedF = field_0x5bc;
     speed.y = field_0x5c0;
 
@@ -2221,7 +2233,10 @@ bool daB_GG_c::F_A_TargetMove(cXyz param_0, u8 param_1) {
 
 bool daB_GG_c::F_A_TargetMove(cXyz param_0) {
     field_0x5ba = cLib_targetAngleY(&current.pos, &param_0);
-    field_0x5c0 = (param_0.y - current.pos.y) / (current.pos.absXZ(param_0) / speedF);
+    {
+        f32 time = current.pos.absXZ(param_0) / speedF;
+        field_0x5c0 = (param_0.y - current.pos.y) / time;
+    }
     speedF = field_0x5bc;
     speed.y = field_0x5c0;
 
@@ -2247,7 +2262,10 @@ void daB_GG_c::F_A_MoveAction() {
 
             field_0x5bc = 70.0f;
             speedF = field_0x5bc;
-            field_0x5c0 = (in_pos[mInOutPosIdx].y - current.pos.y) / (current.pos.absXZ(in_pos[mInOutPosIdx]) / speedF);
+            {
+                f32 time = current.pos.absXZ(in_pos[mInOutPosIdx]) / speedF;
+                field_0x5c0 = (in_pos[mInOutPosIdx].y - current.pos.y) / time;
+            }
             speed.y = field_0x5c0;
             current.angle.y = cLib_targetAngleY(&out_pos[mInOutPosIdx], &in_pos[mInOutPosIdx]);
             mMode++;

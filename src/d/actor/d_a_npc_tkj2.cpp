@@ -446,7 +446,7 @@ static cXyz return_pos_get(npc_tkj2_class* i_this) {
         gnd_chk.SetPos(&sp90);
         sp90.y = dComIfG_Bgsp().GroundCross(&gnd_chk);
 
-        if (fabsf(player->current.pos.y - dComIfG_Bgsp().GroundCross(&gnd_chk)) < 50.0f) {
+        if (fabsf(-dComIfG_Bgsp().GroundCross(&gnd_chk) + player->current.pos.y) < 50.0f) {
             return sp90;
         }
     }
@@ -632,7 +632,8 @@ static void npc_tkj2_return(npc_tkj2_class* i_this) {
     i_this->mpModelMorf->setPlaySpeed(i_this->field_0xa98);
     cLib_addCalc2(&a_this->speedF, 20.0f, fVar1, 2.0f);
     i_this->field_0x5d0 = VREG_F(0);
-    cLib_addCalc2(&a_this->speed.y, (i_this->field_0x5b8.y + 100.0f + XREG_F(0) - a_this->current.pos.y) / (i_this->field_0x5b8.absXZ(a_this->current.pos) / a_this->speedF),
+    f32 time = i_this->field_0x5b8.absXZ(a_this->current.pos) / a_this->speedF;
+    cLib_addCalc2(&a_this->speed.y, (i_this->field_0x5b8.y + 100.0f + XREG_F(0) - a_this->current.pos.y) / time,
                   0.2f, XREG_F(2) + 1.5f);
 
     if (i_this->field_0x5eb != 0) {

@@ -346,11 +346,11 @@ static void e_yh_appear(e_yh_class* i_this) {
         leaf_anm_init(i_this, 20, 10.0f, 2, 1.0f);
         i_this->field_0x670 = 1;
         
-        i_this->field_0x678.x = a_this->home.pos.x + cM_rndFX(100.0f);
-        i_this->field_0x678.z = a_this->home.pos.z + cM_rndFX(100.0f);
+        i_this->field_0x678.x = cM_rndFX(100.0f) + a_this->home.pos.x;
+        i_this->field_0x678.z = cM_rndFX(100.0f) + a_this->home.pos.z;
         
         if (i_this->field_0x854 != 0) {
-            i_this->field_0x678.y = a_this->home.pos.y - (170.0f + cM_rndFX(50.0f));
+            i_this->field_0x678.y = -(170.0f + cM_rndFX(50.0f)) + a_this->home.pos.y;
         } else {
             i_this->field_0x678.y = a_this->home.pos.y + 170.0f + cM_rndFX(50.0f);
         }
@@ -463,17 +463,17 @@ static void e_yh_wait(e_yh_class* i_this) {
         if (i_this->field_0x5b6 == 1) {
             i_this->field_0x698[1] = cM_rndF(20.0f) + 30.0f;
         } else {
-            i_this->field_0x698[1] = l_HIO.mAttackFreq + cM_rndF(l_HIO.mAttackFreq);
+            i_this->field_0x698[1] = cM_rndF(l_HIO.mAttackFreq) + l_HIO.mAttackFreq;
         }
         i_this->field_0x698[0] = 0;
         break;
     case 1:
         if (i_this->field_0x698[0] == 0) {
             i_this->field_0x698[0] = cM_rndF(30.0f) + 10.0f;
-            i_this->field_0x678.x = a_this->home.pos.x + cM_rndFX(100.0f);
-            i_this->field_0x678.z = a_this->home.pos.z + cM_rndFX(100.0f);
+            i_this->field_0x678.x = cM_rndFX(100.0f) + a_this->home.pos.x;
+            i_this->field_0x678.z = cM_rndFX(100.0f) + a_this->home.pos.z;
             if (i_this->field_0x854 != 0) {
-                i_this->field_0x678.y = a_this->home.pos.y - (170.0f + cM_rndFX(50.0f));
+                i_this->field_0x678.y = -(170.0f + cM_rndFX(50.0f)) + a_this->home.pos.y;
             } else {
                 i_this->field_0x678.y = a_this->home.pos.y + 170.0f + cM_rndFX(50.0f);
             }
@@ -1803,7 +1803,7 @@ static void action(e_yh_class* i_this) {
     
     if (!bVar2) {
         cXyz diff = a_this->current.pos - a_this->home.pos;
-        i_this->field_0x844 = i_this->field_0x848 * (0.2f * diff.abs());
+        i_this->field_0x844 = (0.2f * diff.abs()) * i_this->field_0x848;
         
         if (i_this->field_0x844 > 25.0f) {
             i_this->field_0x844 = 25.0f;

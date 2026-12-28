@@ -315,7 +315,8 @@ void daB_ZANT_c::setBck(int i_resID, u8 i_attr, f32 i_morf, f32 i_speed) {
 }
 
 bool daB_ZANT_c::checkBck(int i_resID) {
-    return mpModelMorf->getAnm() == (J3DAnmTransform*)dComIfG_getObjectRes("B_zan", i_resID) ? TRUE : FALSE;
+    mDoExt_McaMorfSO* morf = mpModelMorf;
+    return (J3DAnmTransform*)dComIfG_getObjectRes("B_zan", i_resID) == morf->getAnm() ? TRUE : FALSE;
 }
 
 void daB_ZANT_c::setActionMode(int i_action, int i_mode) {
@@ -1685,7 +1686,7 @@ void daB_ZANT_c::executeFly() {
                 field_0x703 = 8;
             }
 
-            mFlyWarpPosID = (f32)mFlyWarpPosID + cM_rndF(1.9f) + 1.0f;
+            mFlyWarpPosID = cM_rndF(1.9f) + (f32)mFlyWarpPosID + 1.0f;
             mFlyWarpPos = fly_warp_pos[mFlyWarpPosID % 3];
             field_0x711 = 1;
             setActionMode(ACT_SMALL_ATTACK, 0);
@@ -1790,7 +1791,7 @@ void daB_ZANT_c::executeFlyGround() {
         if (mLastAction == ACT_DAMAGE || mLastAction == ACT_CONFUSE) {
             field_0x70c = 0;
             gravity = 0.0f;
-            mFlyWarpPosID = (f32)mFlyWarpPosID + cM_rndF(1.9f) + 1.0f;
+            mFlyWarpPosID = cM_rndF(1.9f) + (f32)mFlyWarpPosID + 1.0f;
             mFlyWarpPos = fly_warp_pos[mFlyWarpPosID % 3];
             field_0x711 = 2;
             setActionMode(ACT_WARP, 1);
@@ -1806,7 +1807,7 @@ void daB_ZANT_c::executeFlyGround() {
         if (field_0x6f0 == 0) {
             field_0x70c = 0;
             gravity = 0.0f;
-            mFlyWarpPosID = (f32)mFlyWarpPosID + cM_rndF(1.9f) + 1.0f;
+            mFlyWarpPosID = cM_rndF(1.9f) + (f32)mFlyWarpPosID + 1.0f;
             mFlyWarpPos = fly_warp_pos[mFlyWarpPosID % 3];
             field_0x711 = 2;
             setActionMode(ACT_WARP, 1);
