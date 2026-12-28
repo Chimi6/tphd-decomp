@@ -18,6 +18,20 @@
    can write there; at the end, every call returns 1 (or 0) and memory is full of 0 (or 1), for code that counts how many of 50
    things are so. If that helps, as many calls as the constants the function compares with, and a few more or fewer, return 1.
    A number that is compared with a constant is also made equal to it, one less and one more, so that a limit that is off by one shows.
+   What is still missing then is hunted. The checker follows a run that came near a missing piece of code, branch by branch:
+   - The branch that was left the wrong way nearest to the goal is turned, by a change of the input that keeps the branches needed
+     before it as they were: all comparisons with the same field are looked at together. If they contradict each other, a call in between changes the field.
+     The next run shows what has to be turned next, up to 40 times, and every other hunt turns the branch where the goal was lost for good instead.
+   - Where no way back from a comparison is known (a sine, a product of two inputs, a table), one input that the value depends on is
+     still known. Numbers are tried for it, and the search goes on where the two sides come closer. Counters and flags have none:
+     then one of the branches before is turned, also one in a function that was called.
+   - What the function has written itself can only be changed by a later call, one that can write there.
+   - "Not a number" is replaced where it was compared, a null pointer gets an object, an endless loop an end.
+   - Inputs that came nearer than all before are kept for the next hunts. After 30 hunts for one branch without anything new, or as much
+     time again as the search before, it ends.
+   - A field that has to be the address of a text or table gets each side's own address of it, once both sides have compared the same
+     field with equal texts or tables. Any other address of the program that our code does not name is not tried.
+   These runs are compared like all others; code that the data flow below proves unreachable is not hunted.
 5. The game's constants are as they are after start-up: the original's 1,063 start-up functions are run first, and so are ours.
 6. A callee counts as built in only if the other side has no call of it anywhere (or it just looks something up), and the
    input that led there is tried again with eight other memories.
