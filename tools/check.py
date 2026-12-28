@@ -725,7 +725,7 @@ class Unit:
                     if x == "l" and slot & 1:
                         uses, slot = uses & ~(1 << slot), slot + 1
                     slot += {"l": 2, "f": 0, "d": 0}.get(x, 1)
-                if "panic" in n:  # its texts name the source file, with the path of whoever built it
+                if "panic" in n or n == "OSPanic":  # its texts name the source file, with the path of whoever built it
                     g = f = uses = 0
                 lines.append(f"sig {at:X} {g} {f} {less} {back} {uses} " + " ".join(f"{r} {z}" for r, z in outs if z))
         limit = most_arguments({**self.code, **self.where})

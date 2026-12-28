@@ -111,6 +111,8 @@ A run in which a pointer from the input happens to lie in the function's own par
 
 A function whose name says that it is outside of a class and has no arguments gets none compared. The same goes for a few system functions such as `OSGetTime`.
 
+`OSPanic` counts as a call, but its texts, file and line do not.
+
 The language does not say in which order the arguments of one call are worked out. So a value for a call may be read before or
 after the other calls that only make arguments for the same call; everything else has to be in the original's order.
 
