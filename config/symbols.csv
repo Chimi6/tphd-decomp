@@ -19768,3 +19768,4 @@ address,file,name
 02A53820,,_ZN14dMeterString_c10isLeadByteEi
 02AF7664,,_ZN6mReCPd3Pad11clearUpDownEv
 02BA01B4,,_ZN10JUTGamePad18checkResetCallbackEx
+1012C790,src/RVL_Wrap/gd/GDBase.cpp,_ZL10overflowcb
