@@ -20806,3 +20806,14 @@ address,file,name
 02565920,,_ZN14daNpcKasiKyu_c13chkFindPlayerEv
 025696FC,,_ZN15daNpcKasiMich_c13chkFindPlayerEv
 024A00CC,,_ZN8daNpcF_c6setMtxEv
+10007820,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c20checkReinRideBgCheckEvE14horseLocalLeft
+1000782C,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c20checkReinRideBgCheckEvE15horseLocalRight
+10007838,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c20checkReinRideBgCheckEvE14horseLocalBack
+10007844,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c20checkReinRideBgCheckEvE13boarLocalLeft
+10007850,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c20checkReinRideBgCheckEvE14boarLocalRight
+1002BAD4,src/d/actor/d_a_horse.cpp,_ZZN9daHorse_c12setCollisionEvE12localHeadPos
+100163B4,src/d/actor/d_a_cstatue.cpp,_ZZN11daCstatue_c9setMatrixEvE18normalLocalBallPos
+100163C0,src/d/actor/d_a_cstatue.cpp,_ZZN11daCstatue_c9setMatrixEvE17smallLocalBallPos
+100163CC,src/d/actor/d_a_cstatue.cpp,_ZZN11daCstatue_c9setMatrixEvE16bossLocalBallPos
+10138F48,src/d/actor/d_a_mg_rod.cpp,_ZGVZL8uki_mainP13dmg_rod_classE6sp_pos
+10138A0C,src/d/actor/d_a_mg_rod.cpp,_ZZL8uki_mainP13dmg_rod_classE6sp_pos
