@@ -310,3 +310,18 @@ void dHdScreen_setMenuOnly(int i_isMenuOnly) { GXHD_isMenuOnly[GXHD_frameNo ^ 1]
 int func_02BDE9F8() { return GXHD_isMenuOnly[GXHD_frameNo]; }
 void dHdScreen_setMapOnly(int i_isMapOnly) { GXHD_isMapOnly[GXHD_frameNo ^ 1] = i_isMapOnly; }
 int func_02BDEA28() { return GXHD_isMapOnly[GXHD_frameNo]; }
+
+// the depth comes from the copy of the screen that the processor can read; the place is given as on the GameCube
+void GXPeekZ(u16 i_x, u16 i_y, u32* o_z) {
+    if (GXHD_depthPixels == NULL) {
+        *o_z = 0xFFFFFF;
+        return;
+    }
+
+    int x = (f32)i_x * 1920.0f / 640.0f + 0.5f;
+    int y = (f32)i_y * 1080.0f / 456.0f + 0.5f;
+    if (GXHD_isDepthMirror) {
+        x = 1919 - x;
+    }
+    *o_z = ((u32*)GXHD_depthPixels)[y * 1920 + x] & 0xFFFFFF;
+}

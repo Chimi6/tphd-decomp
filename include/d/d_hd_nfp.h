@@ -55,7 +55,9 @@ struct CommonInfo {
 };  // Size: 0x40
 
 struct RegisterInfo {
-    /* 0x00 */ u32 field_0x0[0xA8 / 4];
+    /* 0x00 */ u32 field_0x0[0x60 / 4];
+    /* 0x60 */ u16 mName[11];  // what the owner calls it, with a zero at the end
+    /* 0x76 */ u8 field_0x76[0xA8 - 0x76];
 };  // Size: 0xA8
 
 struct ApplicationAreaCreateInfo {

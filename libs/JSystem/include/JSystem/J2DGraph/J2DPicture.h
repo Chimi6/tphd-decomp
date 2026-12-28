@@ -210,6 +210,7 @@ public:
     void setCornerColor(JUtility::TColor c0) {
         setCornerColor(c0, c0, c0, c0);
     }
+    JUtility::TColor getCornerColor(int i_no) const { return mCornerColor[i_no]; }
 
 protected:
     /* 0x100 */ JUTTexture* mTexture[2];

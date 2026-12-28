@@ -1043,7 +1043,7 @@ static void do_hang(do_class* i_this) {
 
         cMtx_YrotS(*calc_mtx, i_this->mHangAngleY);
         vec1.x = 0.0f;
-        vec1.y = 0.0f;
+        vec1.y = i_this->mScale.z * 0.0f;
         vec1.z = i_this->mScale.z * 28.0f;
         MtxPosition(&vec1, &vec2);
         cLib_addCalc2(&i_this->current.pos.x, i_this->mHangPos.x + vec2.x, 1.0f,

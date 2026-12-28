@@ -152,6 +152,12 @@ void dInputMap_updateAll(f32 i_time);  // reads the controllers of all maps
 
 // a group of actions that belongs to one part of the game ("InGame", "Hawkeye")
 struct dInputContextRef_c {
+    dInputContextRef_c() {}
+    dInputContextRef_c(const char* i_name) {
+        mName = i_name;
+        mMap = 0;
+        g_inputMaps[0]->findContext(this, i_name);
+    }
     dInputContext_c* get() {
         dInputMap_c* map = g_inputMaps[mMap];
         if (map->mVersion != (u32)mVersion) {

@@ -22,6 +22,8 @@ static inline void initTexObj(GXHD_TexObj* o_tex, u32 i_image, u32 i_width, u32 
     }
 }
 
+extern "C" u32 GXHD_getImageSize(u32 i_width, u32 i_height, u32 i_bits, u32 i_blockWidth, u32 i_blockHeight);
+
 extern "C" {
 
 void GXInitTexObj(GXTexObj* o_tex, void* i_image, u16 i_width, u16 i_height, GXTexFmt i_format,
@@ -63,6 +65,83 @@ void GXInitTlutObj(GXTlutObj* o_tlut, void* i_lut, GXTlutFmt i_format, u16 i_num
 
 void GXLoadTlut(GXTlutObj* i_tlut, u32 i_name) {
     GXHD_tlut[i_name] = i_tlut;
+}
+
+/* a picture is never smaller than one block */
+u32 GXHD_getImageSize(u32 i_width, u32 i_height, u32 i_bits, u32 i_blockWidth, u32 i_blockHeight) {
+    if (i_width < i_blockWidth) {
+        i_width = i_blockWidth;
+    }
+    if (i_height < i_blockHeight) {
+        i_height = i_blockHeight;
+    }
+    return (i_width * i_bits >> 3) * i_height;
+}
+
+u32 GXGetTexBufferSize(u16 i_width, u16 i_height, u32 i_format, u8 i_mipmap, u8 i_maxLod) {
+    u32 width = i_width;
+    u32 height = i_height;
+    u32 bits = 8;  // HD: what an unknown format goes on with is left open there
+    u32 blockWidth = 4;
+    u32 blockHeight = 4;
+    switch (i_format) {
+    case GX_TF_I4:
+    case GX_TF_CMPR:
+    case GX_CTF_R4:
+    case GX_CTF_Z4:
+        bits = 4;
+        blockWidth = 8;
+        blockHeight = 8;
+        break;
+    case GX_TF_I8:
+    case GX_TF_IA4:
+    case GX_TF_C8:
+    case GX_TF_Z8:
+    case GX_CTF_RA4:
+    case GX_CTF_A8:
+    case GX_CTF_R8:
+    case GX_CTF_G8:
+    case GX_CTF_B8:
+    case GX_CTF_Z8M:
+    case GX_CTF_Z8L:
+        bits = 8;
+        blockWidth = 8;
+        blockHeight = 4;
+        break;
+    case GX_TF_IA8:
+    case GX_TF_RGB565:
+    case GX_TF_RGB5A3:
+    case GX_TF_Z16:
+    case GX_CTF_RA8:
+    case GX_CTF_RG8:
+    case GX_CTF_GB8:
+    case GX_CTF_Z16L:
+        bits = 16;
+        blockWidth = 4;
+        blockHeight = 4;
+        break;
+    case GX_TF_RGBA8:
+    case GX_TF_Z24X8:
+        bits = 32;
+        blockWidth = 4;
+        blockHeight = 4;
+        break;
+    default:
+        OSPanic(__FILE__, __LINE__, "Unsupported texture format");
+        break;
+    }
+
+    u32 size = GXHD_getImageSize(width, height, bits, blockWidth, blockHeight);
+    if (i_mipmap) {
+        while (width > 1 && height > 1 && i_maxLod != 0) {
+            i_maxLod--;
+            size = (size + 0x1F) & ~0x1F;
+            width >>= 1;
+            height >>= 1;
+            size += GXHD_getImageSize(width, height, bits, blockWidth, blockHeight);
+        }
+    }
+    return size;
 }
 
 }

@@ -10,6 +10,7 @@
 #include "JSystem/JKernel/JKRExpHeap.h"
 #include "d/actor/d_a_alink.h"
 #include "d/d_com_inf_game.h"
+#include "d/d_hd_nfp.h"
 #include "d/d_item.h"
 #include "d/d_map_path_dmap.h"
 #include "d/d_menu_fmap.h"
@@ -3092,4 +3093,24 @@ f32 dComIfGp_magnifyDamage(f32 i_rate) {
 
 bool dComIfGp_isNoHeart() {
     return dComIfGs_getHeroMode() || dComIfG_getHdTrial() != NULL;
+}
+
+// HD: the figure that opened the Cave of Shadows
+static dHdFigureStart_c l_figureStart;
+static nn::nfp::TagId l_figureTagId;
+static u16 l_figureName[11];
+
+void dHdFigure_setStart() {
+    memcpy(&l_figureTagId, &dHdNfp_getTagInfo()->mTagId, sizeof(l_figureTagId));
+    memcpy(&l_figureStart, &dHdNfp_getQuickStart()->mLevel, sizeof(l_figureStart));
+    memcpy(l_figureName, dHdNfp_getRegisterInfo()->mName, sizeof(l_figureName));
+    l_figureName[10] = 0;
+}
+
+const nn::nfp::TagId* dHdFigure_getTagId() {
+    return &l_figureTagId;
+}
+
+dHdFigureStart_c* dHdFigure_getStart() {
+    return &l_figureStart;
 }

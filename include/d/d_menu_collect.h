@@ -149,6 +149,7 @@ public:
     dMenu_save_c* getSaveScreen() { return mpSaveScrn; }
     J2DPicture* getBlackTex() { return mpBlackTex; }
     u8 getSubWindowOpenCheck() { return mSubWindowOpenCheck; }
+    void setSubWindowOpenCheck(u8 i_check) { mSubWindowOpenCheck = i_check; }  // HD: new
 
 private:
     JKRExpHeap* mpHeap;
@@ -304,6 +305,17 @@ public:
     bool isKeyCheck();
     bool isOutCheck();
     void moveReader(bool i_canOpen);  // HD: new
+
+    // HD: the sounds while hearts or arrows are filled up, one for each heart and for two arrows; the names are ours
+    void setHeartSe(int i_life) {
+        mArrowSe = 0;
+        mHeartSe = (i_life + 3) / 4;
+    }
+    void setArrowSe(int i_num) {
+        mHeartSe = 0;
+        mArrowSe = (i_num + 1) / 2;
+    }
+    dMenu_Collect2D_c* getCollect2D() { return mpCollect2D; }
 
 private:
     dMenu_Collect2D_c* mpCollect2D;

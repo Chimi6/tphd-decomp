@@ -77,6 +77,8 @@ public:
     /* 0xF */ u8 field_0xf;
 };
 
+extern dMs_HIO_c g_msHIO;
+
 class dMenu_save_c {
 public:
     enum {

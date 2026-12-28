@@ -277,7 +277,7 @@ public:
 
 private:
     /* 0x00 */ u8 mDemoType;  // HD: u16 before
-    /* 0x01 */ u8 field_hd_0x1;
+    /* 0x01 */ bool mIsBlackLock;  // HD: the GamePad is black because of this demo
     /* 0x02 */ s16 mDemoMoveAngle;
     /* 0x04 */ s16 mTimer;
     /* 0x06 */ s16 mParam2;

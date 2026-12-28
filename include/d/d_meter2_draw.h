@@ -128,6 +128,8 @@ public:
     void changeTextureItemB(u8);
     void changeTextureItemXY(int, u8);
     void setAlphaAnimeMin(CPaneMgrAlpha*, s16);
+    void setAlphaAnimeHalf(CPaneMgrAlpha*, s16);  // HD: new
+    void setAlphaButtonAnimeHalf();  // HD: new
     void setAlphaAnimeMax(CPaneMgrAlpha*, s16);
     void setItemNum(u8, u8, u8);
     void drawItemNum(u8, f32);
@@ -146,6 +148,7 @@ public:
     bool isBButtonShow(bool);
     s16 getButtonTimer();
     void initWolfButton();
+    void moveItemInit();  // HD: new
     void drawItemBMove();
     void initTouchButton();
 
@@ -198,8 +201,8 @@ private:
     /* 0x080 */ J2DScreen* mpKanteraScreen;
     /* 0x084 */ J2DScreen* mpPikariScreen;
     /* 0x088 */ J2DPicture* mpItemNumTex[4][3];
-    /* 0x0B8 */ CPaneMgr* field_0xb8[2];
-    /* 0x0C0 */ CPaneMgr* field_0xc0;
+    /* 0x0B8 */ J2DPicture* field_0xb8[2];
+    /* 0x0C0 */ J2DPicture* field_0xc0;
     /* 0x0C4 */ int field_0xc4;
     /* 0x0C8 */ dKantera_icon_c* mpKanteraMeter[4];
     /* 0x0D8 */ CPaneMgr* mpParent;
@@ -353,7 +356,7 @@ private:
     /* 0x85C */ u16 field_0x85c;
     /* 0x85E */ s16 field_0x85e[4];
     /* 0x866 */ s16 mTouchBlinkTimer[5];
-    /* 0x870 */ u16 field_0x870;
+    /* 0x870 */ s16 field_0x870;
     /* 0x872 */ s16 mItemBMoveTimer;
     /* 0x874 */ s16 mLightDropPikariTimer;
     /* 0x876 */ u8 field_0x876;

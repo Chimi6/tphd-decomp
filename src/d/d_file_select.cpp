@@ -17,8 +17,10 @@
 #include "d/d_lib.h"
 #include "d/d_map_gx.h"
 #include "d/d_menu_collect.h"
+#include "d/d_menu_save.h"
 #include "d/d_menu_window.h"
 #include "d/d_meter2_info.h"
+#include "d/d_meter_HIO.h"
 #include "d/d_msg_string.h"
 #include "d/d_s_play.h"
 #include "f_op/f_op_msg_mng.h"
@@ -1143,6 +1145,10 @@ void dFile_select_c::makeRecInfo(u8 i_dataNo) {
     }
 }
 
+// the system's account library
+extern "C" s32 GetUuid__Q2_2nn3actFP7ACTUuid(u8* o_id);
+void dComIfGp_setHeartColorChange(bool i_change);
+
 // HD: new, reads the figures (amiibo) while the menu of a slot is open
 int figureDialogMove(dHdDialog_c* i_dialog, void* i_fileSelect);
 
@@ -1187,6 +1193,58 @@ int figureWriteCallback(dHdDialog_c* i_dialog, void* i_fileSelect) {
     i_dialog->setType(4);
     i_dialog->setCallback(figureDialogMove, i_fileSelect);
     return 0;
+}
+
+// HD: new, the figure was read: asks what to do with it and writes the file's number onto it
+int figureDialogMove(dHdDialog_c* i_dialog, void* i_fileSelect) {
+    dFile_select_c* fileSelect = (dFile_select_c*)i_fileSelect;
+    nn::Result result = i_dialog->mResult;
+    if (result.isSuccess()) {
+        if (i_dialog->getMessage() == 0x602 || i_dialog->getMessage() == 0x603 || i_dialog->getMessage() == 0x5F7) {
+            if (i_dialog->getSelect() != 0) {
+                dHdDialog_c::startSe(7);
+                return 0;
+            }
+
+            int slot = fileSelect->getSelectNum();
+            int isPro = dHdController_c::getInstance()->getType() == dHdController_c::HYBRID_PRO_e;
+            dHdDialog_c::startSe(6);
+            GetUuid__Q2_2nn3actFP7ACTUuid(dHdNfp_getQuickStart()->mUserId);
+            dHdNfp_getQuickStart()->mPlace = isPro << 4 | (slot & 0xF);
+            i_dialog->setText(0x625);
+            i_dialog->setButtons(dHdDialogWindow_c::TEXT_NONE_e, dHdDialogWindow_c::TEXT_NONE_e,
+                                 dHdDialogWindow_c::TEXT_NONE_e, -1);
+            i_dialog->setType(5);
+            i_dialog->setWriteData(7, dHdNfp_getTagInfo());
+            i_dialog->setCallback(figureWriteCallback, i_fileSelect);
+            i_dialog->open(1);
+            return 1;
+        }
+
+        dHdNfpData_c* data = dHdNfp_getQuickStart();
+        s8 place = data->mPlace;
+        dHdDialog_c::startSe(5);
+        if (place >= 0) {
+            u8 id[0x10];
+            if (GetUuid__Q2_2nn3actFP7ACTUuid(id) >= 0 && memcmp(id, data->mUserId, sizeof(id)) != 0) {
+                // it belongs to another user
+                i_dialog->setText(0x5F7);
+            } else {
+                i_dialog->setText(0x603);
+            }
+        } else {
+            i_dialog->setText(0x602);
+        }
+        i_dialog->setButtons(0x618, 0x619, dHdDialogWindow_c::TEXT_NONE_e, 1);
+        i_dialog->open(1);
+        return 1;
+    }
+
+    if (result.isIn(nn::Result::MODULE_GAME_e, 3, 4)) {
+        dHdDialog_c::startSe(7);
+        return 0;
+    }
+    return l_defaultCallback(i_dialog, i_fileSelect);
 }
 
 // HD: new
@@ -5338,10 +5396,333 @@ void dFile_select_c::setBackTxt(u32 i_msgId) {
     }
 }
 
-void dDlst_FileSelGuide_c::draw() {
+void dDlst_FileSelIc_c::draw() {
     ScrGuide->draw(0.0f, 0.0f, dComIfGp_getCurrentGrafPort());
 }
 
-void dDlst_FileSelCont_c::draw() {
+void dDlst_FileSelCs_c::draw() {
     ScrCont->draw(0.0f, 0.0f, dComIfGp_getCurrentGrafPort());
+}
+
+// HD: new, the guide with the A and B buttons
+void dFile_select_c::screenSetGuide() {
+    mGuideSel.ScrGuide = new J2DScreen();
+    mGuideSel.ScrGuide->setPriority("zelda_file_select_icon_parts_revo.blo", 0x20000, mpArchive);
+
+    mGuideAbtnPane = new CPaneMgr(mGuideSel.ScrGuide, MULTI_CHAR('g_abtn_n'), 0, NULL);
+    mGuideAbtnPane->paneTrans(g_drawHIO.mCollectScreen.mButtonAPosX, g_drawHIO.mCollectScreen.mButtonAPosY);
+    mGuideAbtnPane->scale(g_drawHIO.mCollectScreen.mButtonAScale, g_drawHIO.mCollectScreen.mButtonAScale);
+
+    mGuideAtxtPane = new CPaneMgr(mGuideSel.ScrGuide, MULTI_CHAR('a_text_n'), 0, NULL);
+    mGuideAtxtPane->paneTrans(g_drawHIO.mCollectScreen.mButtonATextPosX, g_drawHIO.mCollectScreen.mButtonATextPosY);
+    mGuideAtxtPane->scale(g_drawHIO.mCollectScreen.mButtonATextScale, g_drawHIO.mCollectScreen.mButtonATextScale);
+
+    // B is moved like A
+    mGuideBbtnPane = new CPaneMgr(mGuideSel.ScrGuide, MULTI_CHAR('g_bbtn_n'), 0, NULL);
+    mGuideBbtnPane->paneTrans(g_drawHIO.mCollectScreen.mButtonAPosX, g_drawHIO.mCollectScreen.mButtonAPosY);
+    mGuideBbtnPane->scale(g_drawHIO.mCollectScreen.mButtonAScale, g_drawHIO.mCollectScreen.mButtonAScale);
+
+    mGuideBtxtPane = new CPaneMgr(mGuideSel.ScrGuide, MULTI_CHAR('b_text_n'), 0, NULL);
+    mGuideBtxtPane->paneTrans(g_drawHIO.mCollectScreen.mButtonATextPosX, g_drawHIO.mCollectScreen.mButtonATextPosY);
+    mGuideBtxtPane->scale(g_drawHIO.mCollectScreen.mButtonATextScale, g_drawHIO.mCollectScreen.mButtonATextScale);
+
+    dPaneClass_showNullPane(mGuideSel.ScrGuide);
+
+    mAcceptTxt[0] = (J2DTextBox*)mGuideSel.ScrGuide->search(MULTI_CHAR('cont_at1'));
+    mBackTxt[0] = (J2DTextBox*)mGuideSel.ScrGuide->search(MULTI_CHAR('cont_bt1'));
+    mAcceptBtn = (J2DPicture*)mGuideSel.ScrGuide->search(MULTI_CHAR('a_btn_cp'));
+    mBackBtn = (J2DPicture*)mGuideSel.ScrGuide->search(MULTI_CHAR('b_btn_cp'));
+    mAcceptTxt[0]->setFont(mDoExt_getMesgFont());
+    mBackTxt[0]->setFont(mDoExt_getMesgFont());
+    mAcceptTxt[0]->setString(0x20, "");
+    mBackTxt[0]->setString(0x20, "");
+
+    mAcceptTxt[1] = (J2DTextBox*)mGuideSel.ScrGuide->search(MULTI_CHAR('cont_at'));
+    mBackTxt[1] = (J2DTextBox*)mGuideSel.ScrGuide->search(MULTI_CHAR('cont_bt'));
+    mAcceptBtn = (J2DPicture*)mGuideSel.ScrGuide->search(MULTI_CHAR('a_btn_cp'));
+    mBackBtn = (J2DPicture*)mGuideSel.ScrGuide->search(MULTI_CHAR('b_btn_cp'));
+    mAcceptTxt[1]->setFont(mDoExt_getMesgFont());
+    mBackTxt[1]->setFont(mDoExt_getMesgFont());
+    mAcceptTxt[1]->setString(0x20, "");
+    mBackTxt[1]->setString(0x20, "");
+}
+
+// HD: new, the message window
+void dFile_select_c::screenSetMsg() {
+    mMsgSel.ScrMsg = new J2DScreen();
+    mMsgSel.ScrMsg->setPriority("zelda_file_select_popup.blo", 0x20000, mpArchive);
+    dPaneClass_showNullPane(mMsgSel.ScrMsg);
+
+    void* bck = JKRGetNameResource("zelda_file_select_popup.bck", mpArchive);
+    mMsgBck = (J2DAnmTransform*)J2DAnmLoaderDataBase::load(bck);
+    mMsgBck->searchUpdateMaterialID(mMsgSel.ScrMsg);
+
+    mMsgBasePane = new CPaneMgr(mMsgSel.ScrMsg, MULTI_CHAR('Nm_02'), 0, NULL);
+    mMsgBasePane->setAlphaRate(0.0f);
+    mMsgSel.ScrMsg->setAnimation(mMsgBck);
+    mMsgBck->setFrame(2849.0f);
+    mMsgSel.ScrMsg->animationTransform();
+
+    if (dComIfGp_getLanguage() != 0) {
+        mMsgSel.ScrMsg->search(MULTI_CHAR('w_msg_jp'))->hide();
+        mMsgTxt = (J2DTextBox*)mMsgSel.ScrMsg->search(MULTI_CHAR('ms_for_2'));
+        mMsgTxt->setString(0x200, "");
+        mMsgTxt->setFont(mDoExt_getMesgFont());
+    } else {
+        mMsgTxt = (J2DTextBox*)mMsgSel.ScrMsg->search(MULTI_CHAR('w_msg_jp'));
+        mMsgSel.ScrMsg->search(MULTI_CHAR('ms_for_2'))->hide();
+        mMsgTxt->setString(0x200, "");
+        mMsgTxt->setFont(mDoExt_getMesgFont());
+    }
+}
+
+// HD: new, which controller plays: the GamePad or the Pro Controller
+void dFile_select_c::screenSetCont() {
+    static u32 l_msgNum[2] = {0x142, 0x143};
+    static u64 l_tagNameJ[2] = {MULTI_CHAR('conj1'), MULTI_CHAR('conj2')};
+    static u64 l_tagNameU[2] = {MULTI_CHAR('conf1'), MULTI_CHAR('conf2')};
+
+    mContSel.ScrCont = new J2DScreen();
+    mContSel.ScrCont->setPriority("zelda_file_select_controller.blo", 0x20000, mpArchive);
+    dPaneClass_showNullPane(mContSel.ScrCont);
+
+    l_contObj = new dCsr_mng_c::bloObj_c();
+    l_contObj->create(mContSel.ScrCont, 2, 6, 0);
+    dCsr_mng_c::entryObj(l_contObj);
+
+    void* bck = JKRGetNameResource("zelda_file_select_controller.bck", mpArchive);
+    mContBck = (J2DAnmTransform*)J2DAnmLoaderDataBase::load(bck);
+    mContBck->searchUpdateMaterialID(mContSel.ScrCont);
+    mContPane = mContSel.ScrCont->search(MULTI_CHAR('Nm_02'));
+    mContSel.ScrCont->setAnimation(mContBck);
+    mContBck->setFrame(10.0f);
+    mContSel.ScrCont->animationTransform();
+
+    mContSelPane[0] = new CPaneMgr(mContSel.ScrCont, MULTI_CHAR('cont_1'), 0, NULL);
+    mContSelPane[1] = new CPaneMgr(mContSel.ScrCont, MULTI_CHAR('cont_2'), 0, NULL);
+    mContBgPane[0] = new CPaneMgr(mContSel.ScrCont, MULTI_CHAR('bgon1'), 0, NULL);
+    mContBgPane[1] = new CPaneMgr(mContSel.ScrCont, MULTI_CHAR('bgon2'), 0, NULL);
+    mContBgPane[0]->setAlpha(0);
+    mContBgPane[1]->setAlpha(0);
+
+    char textBuf[0x40];
+    if (dComIfGp_getLanguage() != 0) {
+        for (int i = 0; i < 2; i++) {
+            mContSel.ScrCont->search(l_tagNameJ[i])->hide();
+            fopMsgM_messageGet(textBuf, l_msgNum[i]);
+            ((J2DTextBox*)mContSel.ScrCont->search(l_tagNameU[i]))->setString(textBuf);
+            ((J2DTextBox*)mContSel.ScrCont->search(l_tagNameU[i]))->setFont(mDoExt_getMesgFont());
+        }
+    } else {
+        for (int i = 0; i < 2; i++) {
+            mContSel.ScrCont->search(l_tagNameU[i])->hide();
+            fopMsgM_messageGet(textBuf, l_msgNum[i]);
+            ((J2DTextBox*)mContSel.ScrCont->search(l_tagNameJ[i]))->setString(textBuf);
+            ((J2DTextBox*)mContSel.ScrCont->search(l_tagNameJ[i]))->setFont(mDoExt_getMesgFont());
+        }
+    }
+}
+
+// HD: new, the choice of the controller comes in
+void dFile_select_c::contSelectInit() {
+    bool isHeaderTxtChange = headerTxtChangeAnm();
+    bool isContMove = contMoveAnm();
+    bool isSelAlpha = mContBgPane[mContNum]->alphaAnime(g_fsHIO.base_effect_appear_frames, 0, 0xff, 1);
+    bool isLastAlpha = mContBgPane[mLastContNum]->alphaAnime(g_fsHIO.base_effect_appear_frames, 0xff, 0, 1);
+
+    if (isHeaderTxtChange && isContMove && isSelAlpha && isLastAlpha) {
+        setAcceptTxt(0x40C);
+        contCursorShow();
+        mDataSelProc = DATASELPROC_CONT_SELECT;
+    }
+}
+
+inline void dFile_select_c::contSelectAnmSet() {
+    if (mContNum == 1) {
+        contMoveAnmInitSet(39, 30);
+    } else {
+        contMoveAnmInitSet(30, 39);
+    }
+    mContBgPane[mContNum]->alphaAnimeStart(0);
+    mContBgPane[mLastContNum]->alphaAnimeStart((255 - mContBgPane[mLastContNum]->getAlpha()) *
+                                               g_msHIO.mEffectDispFrames / 255);
+    mDataSelProc = DATASELPROC_CONT_SELECT_MOVE_ANM;
+}
+
+// HD: new
+void dFile_select_c::contSelect() {
+    mContBgPane[mContNum]->alphaAnimeLoop(0x3c, 0xff, 0x80, 0);
+    stick->checkTrigger();
+
+    int touchNum = 0xFF;
+    u64 tag;
+    if (getTouchTag(&tag)) {
+        touchNum = getTouchCont(tag);
+    } else if (l_csr->m_touch_pane == NULL) {
+        mTouchNum = 0xFF;
+    } else {
+        touchNum = mTouchNum;
+    }
+
+    if (mContNum != 0xFF && (dMw_A_TRIGGER() || (mTouchNum == mContNum && l_csr->isTouchEnd()))) {
+        dMeter2Info_set2DVibrationM();
+        if (mContNum == 0) {
+            mDoAud_seStart(Z2SE_SY_CURSOR_OK, NULL, 0, 0);
+            dHdController_c::getInstance()->select(dHdController_c::DRC_e);
+            contMoveAnmInitSet(19, 10);
+            mDataSelProc = DATASELPROC_CONT_TO_DATA_SELECT;
+            mSelIcon->setAlphaRate(0.0f);
+        } else if (!dHdController_c::getInstance()->isConnected(dHdController_c::PRO_e)) {
+            // asks for the Pro Controller
+            mDoAud_seStart(Z2SE_SY_CURSOR_CANCEL, NULL, 0, 0);
+            msgTxtSet(0x156);
+            mMsgBasePane->alphaAnimeStart(0);
+            msgMoveAnmInitSet(2849, 2859);
+            mDataSelProc = DATASELPROC_CONT_TO_MANUAL;
+            mSelIcon->setAlphaRate(0.0f);
+        } else {
+            mDoAud_seStart(Z2SE_SY_CURSOR_OK, NULL, 0, 0);
+            dHdController_c::getInstance()->select(dHdController_c::HYBRID_PRO_e);
+            contMoveAnmInitSet(59, 50);
+            mDataSelProc = DATASELPROC_CONT_TO_DATA_SELECT;
+            mSelIcon->setAlphaRate(0.0f);
+        }
+    } else if (touchNum != 0xFF) {
+        bool isMoved = mContNum != touchNum;
+        mLastContNum = mContNum;
+        mContNum = touchNum;
+        if (isMoved) {
+            mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 1, 0);
+            dMeter2Info_set2DVibration();
+            contSelectAnmSet();
+        }
+    } else if (dHdPad_isMenuRight()) {
+        if (mContNum == 0) {
+            mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
+            mLastContNum = mContNum;
+            mContNum = 1;
+            contSelectAnmSet();
+        }
+    } else if (dHdPad_isMenuLeft()) {
+        if (mContNum == 1) {
+            mDoAud_seStart(Z2SE_SY_MENU_CURSOR_COMMON, NULL, 0, 0);
+            mLastContNum = mContNum;
+            mContNum = 0;
+            contSelectAnmSet();
+        }
+    }
+}
+
+// HD: new
+void dFile_select_c::contSelectMoveAnm() {
+    bool isContMove = contMoveAnm();
+    bool isSelAlpha = mContBgPane[mContNum]->alphaAnime(g_fsHIO.base_effect_appear_frames, 0, 0xff, 1);
+    bool isLastAlpha = mContBgPane[mLastContNum]->alphaAnime(g_fsHIO.base_effect_appear_frames, 0xff, 0, 1);
+
+    if (isContMove && isSelAlpha && isLastAlpha) {
+        contCursorShow();
+        mDataSelProc = DATASELPROC_CONT_SELECT;
+    }
+}
+
+// HD: new
+void dFile_select_c::contToDataSelect() {
+    if (contMoveAnm()) {
+        mCardCheckProc = MEMCARDCHECKPROC_STAT_CHECK;
+        mDataSelProc = DATASELPROC_MEMCARD_CHECK_MAIN;
+    }
+}
+
+// HD: new, the window that asks for the Pro Controller opens
+void dFile_select_c::contToManual() {
+    bool isMsgMove = msgMoveAnm();
+    bool isMsgAlpha = mMsgBasePane->alphaAnime(10, 0, 0xff, 1);
+
+    if (isMsgMove && isMsgAlpha) {
+        setAcceptTxt(0);
+        setBackTxt(0x3F9);
+        mDataSelProc = DATASELPROC_CONT_DATA_MOVE;
+    }
+}
+
+// HD: new, waits until the Pro Controller is there or the player goes back
+void dFile_select_c::contDataMove() {
+    stick->checkTrigger();
+
+    if (dMw_B_TRIGGER()) {
+        mDoAud_seStart(Z2SE_SY_CURSOR_CANCEL, NULL, 0, 0);
+        mMsgBasePane->alphaAnimeStart(0);
+        msgMoveAnmInitSet(2859, 2849);
+        mIsContFound = false;
+        mDataSelProc = DATASELPROC_CONT_DATA_MOVE_WAIT;
+    } else if (dHdController_c::getInstance()->isConnected(dHdController_c::PRO_e)) {
+        mDoAud_seStart(Z2SE_SY_CURSOR_OK, NULL, 0, 0);
+        dHdController_c::getInstance()->select(dHdController_c::HYBRID_PRO_e);
+        mMsgBasePane->alphaAnimeStart(0);
+        msgMoveAnmInitSet(2859, 2849);
+        mIsContFound = true;
+        mDataSelProc = DATASELPROC_CONT_DATA_MOVE_WAIT;
+    }
+}
+
+// HD: new
+void dFile_select_c::contDataMoveWait() {
+    bool isMsgMove = msgMoveAnm();
+    bool isMsgAlpha = mMsgBasePane->alphaAnime(10, 0xff, 0, 1);
+
+    if (isMsgMove && isMsgAlpha) {
+        if (mIsContFound) {
+            contMoveAnmInitSet(59, 50);
+            mDataSelProc = DATASELPROC_CONT_TO_DATA_SELECT;
+        } else {
+            setAcceptTxt(0x40C);
+            setBackTxt(0);
+            contCursorShow();
+            mDataSelProc = DATASELPROC_CONT_SELECT;
+        }
+    }
+}
+
+// HD: new, from the slots back to the choice of the controller
+void dFile_select_c::menuToContMove() {
+    bool isHeaderTxtChange = headerTxtChangeAnm();
+    bool isBaseMove = selectDataBaseMoveAnm();
+
+    if (isHeaderTxtChange && isBaseMove) {
+        setBackTxt(0);
+        if (dHdController_c::getInstance()->getType() != dHdController_c::HYBRID_PRO_e) {
+            mContNum = 0;
+            mLastContNum = 1;
+            contMoveAnmInitSet(10, 19);
+        } else {
+            mLastContNum = 0;
+            mContNum = 1;
+            contMoveAnmInitSet(50, 59);
+        }
+        mContBgPane[0]->alphaAnimeStart(0);
+        mContBgPane[1]->alphaAnimeStart(0);
+        // until the choice is made both of them work
+        dHdController_c::getInstance()->select(dHdController_c::HYBRID_ALL_e);
+        mDataSelProc = DATASELPROC_CONT_SELECT_INIT;
+    }
+}
+
+// HD: new, after the question about the Hero mode
+void dFile_select_c::gameStart() {
+    mDoAud_seStart(Z2SE_ENTER_GAME, NULL, 0, 0);
+    setSaveDataToGame();
+    dComIfGp_setHeartColorChange(false);
+
+    if (field_0x0268 == 0) {
+        dComIfGs_getSaveData()->getPlayer().getPlayerInfo().setHeroMode(true);
+        g_mapNotMirrored = false;
+    } else {
+        dComIfGs_getSaveData()->getPlayer().getPlayerInfo().setHeroMode(false);
+    }
+    mSelIcon->setAlphaRate(0.0f);
+    modoruTxtDispAnmInit(0);
+    ketteiTxtDispAnmInit(0);
+    yesnoMenuMoveAnmInitSet(1149, 1139);
+    msgMoveAnmInitSet(2859, 2849);
+    mDataSelProc = DATASELPROC_NEXT_MODE_WAIT;
 }

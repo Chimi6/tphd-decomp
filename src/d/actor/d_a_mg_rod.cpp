@@ -5762,7 +5762,7 @@ static void play_camera_u(dmg_rod_class* i_this) {
         i_this->play_cam_timer = 0;
     case 11: {
         cMtx_YrotS(*calc_mtx, player->shape_angle.y);
-        spCC.x = ZREG_F(16) - 100.0f;
+        spCC.x = 100.0f + ZREG_F(16);  // HD: from the other side
         spCC.y = 50.0f + (150.0f + ZREG_F(17));
         spCC.z = (50.0f + ZREG_F(18)) - 200.0f;
         MtxPosition(&spCC, &spB4);
