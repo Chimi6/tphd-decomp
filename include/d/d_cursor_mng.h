@@ -117,6 +117,8 @@ public:
     };
 
     struct ccObj_c : obj_c {
+        ccObj_c() { m_actor_id = -1; }  // no actor
+
         virtual ~ccObj_c(void);
         virtual u32 signature(void) const {
             return 'cc  ';
