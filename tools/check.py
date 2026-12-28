@@ -166,11 +166,12 @@ def names():
     code, data, local = {}, {}, {}
     p = os.path.join(ROOT, "build", "bound.json")
     if os.path.exists(p):
-        code.update({n: int(a, 16) for n, a in json.load(open(p)).items() if not n.startswith(("_ZL", "_ZN12_GLOBAL__N_1"))})
+        code.update({n: int(a, 16) for n, a in json.load(open(p)).items() if not n.startswith(("_ZL", "_ZN12_GLOBAL__N_1", "__cxx_global_var_init"))})
     p = os.path.join(ROOT, "build", "matches.csv")
     if os.path.exists(p):
         rows = [(r["file"], r["name"], int(r["address"], 16), float(r["score"]), float(r["gap"])) for r in csv.DictReader(open(p))]
         area = {}
+        rows = [r for r in rows if not r[1].startswith("__cxx_global_var_init")]  # every file has functions with these names, the original has none
         for f, n, x, score, gap in rows:
             if score > 3 and gap > 0.5:
                 local[f, n] = x
