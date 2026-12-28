@@ -366,8 +366,7 @@ JKRHeap* daPy_anmHeap_c::setAnimeHeap() {
     return mDoExt_setCurrentHeap(mAnimeHeap);
 }
 
-#if !PLATFORM_WII
-#include "assets/l_sightDL__d_a_player.h"
+extern "C" u8 l_sightDL[];  // 1011A260: the display list of the mark, 0x80 bytes
 
 void daPy_sightPacket_c::draw() {
     GXTexObj texObj;
@@ -410,7 +409,6 @@ void daPy_sightPacket_c::setSightImage(ResTIMG* i_img) {
     mpImg = i_img;
     mpData = (u8*)i_img + i_img->imageOffset;
 }
-#endif
 
 extern "C" {
 void IMEnableDim();
