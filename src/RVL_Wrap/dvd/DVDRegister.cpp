@@ -58,7 +58,7 @@ struct DVDHD_AsyncBuffer {
     /* 0x000 */ u8 state;
     /* 0x004 */ s32 fileHandle;
     /* 0x008 */ void* buffer;
-    /* 0x00C */ s32 position;
+    /* 0x00C */ u32 position;
     /* 0x010 */ u8 cmdBlock[0xA80];
     /* 0xA90 */ s32 size;
     /* 0xA94 */ u32 field_0xa94;
@@ -302,13 +302,13 @@ s32 DVDReadPrio(DVDFileInfo* i_info, void* o_data, s32 i_length, s32 i_offset, s
         OSInitMessageQueue(&queue, messages, DVDHD_AsyncBuffer::NUM);
 
         DVDHD_AsyncBuffer* buffers = (DVDHD_AsyncBuffer*)i_info->asyncBuffers;
-        s32 readPos = 0;
-        s32 unpackPos = 0;
+        u32 readPos = 0;
+        u32 unpackPos = 0;
         s32 wait = FALSE;
         while (done < length) {
             for (int i = 0; i < DVDHD_AsyncBuffer::NUM; i++) {
                 DVDHD_AsyncBuffer* buffer = &buffers[i];
-                if (buffer->state == DVDHD_AsyncBuffer::STATE_FREE && readPos < entry->packedSize) {
+                if (buffer->state == DVDHD_AsyncBuffer::STATE_FREE && readPos < (u32)entry->packedSize) {
                     DVDHD_AsyncData async;
                     async.callback = NULL;
                     async.param = buffer;
