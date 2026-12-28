@@ -817,8 +817,8 @@ void ZeldaProItems::move() {
             return;
         }
         f32 rate = 40.0f / dist;
-        mFlyX += distX * rate;
-        mFlyY += distY * rate;
+        mFlyX += (targetX - mFlyX) * rate;
+        mFlyY += (targetY - mFlyY) * rate;
         mFlyScaleX += (1.0f - mFlyScaleX) * rate;
         mFlyScaleY += (1.0f - mFlyScaleY) * rate;
     }

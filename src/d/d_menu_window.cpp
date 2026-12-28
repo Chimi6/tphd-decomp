@@ -1482,16 +1482,17 @@ void dMw_c::dMw_capture_delete() {
 void dMw_c::dMw_ring_create(u8 i_origin) {
     markMemSize();
     dComIfGp_setHeapLockFlag(1);
+    dHdPadScreen_c* padScreen = g_padScreen;
 
     // HD: the reference's ring is not made any more, the items are on the GamePad
     if (mpPadRing == NULL && dHdController_c::getInstance()->getType() != dHdController_c::DRC_e) {
         mpPadRing = new ZeldaProItems();
         mpPadRing->update();
-        mpPadRing->show(1, g_padScreen->mpItems);
+        mpPadRing->show(1, padScreen->mpItems);
         mpPadRing->select(0);
-        g_padScreen->mItemsLock++;
+        padScreen->mItemsLock++;
     }
-    g_padScreen->openRing();
+    padScreen->openRing();
 
     if (mpCapture == NULL) {
         mpCapture = new dDlst_MENU_CAPTURE_c();
