@@ -1054,7 +1054,7 @@ void check(const Fn& fn, int runs, bool verbose) {
     // not be reached any more is turned by a change of the input that leaves the needed ones before it as they are, and so on.
     struct Hunt { Goal goal; Input in; std::map<std::pair<u32, Key>, vector<std::pair<u32, double>>> tried; std::map<Key, u32> fixed; int depth = 0, same = 0, mends = 0; int same_most = 6; u32 last = 0; u64 dice = 0; bool plain = false, longer = false; }; std::optional<Hunt> hunt, onward;
     std::map<Goal, int> hunted; std::map<Goal, std::pair<int, double>> nearest;  // how near the nearest run came: branches between, then the difference of the two sides
-    u64 hunting = 0; int won = 0; size_t looked = ~size_t(0); vector<Goal> open; static const u64 share = getenv("HUNT") ? atoi(getenv("HUNT")) : 100; const u64 HUNTING = WORK / 100 * share; const int HUNTS = 30;
+    u64 hunting = 0; std::deque<Input> echoes; size_t looked = ~size_t(0); vector<Goal> open; static const u64 share = getenv("HUNT") ? atoi(getenv("HUNT")) : 100; const u64 HUNTING = WORK / 100 * share; const int HUNTS = 30;
     std::map<std::pair<int, u32>, vector<int>> ways; const int FAR = 1 << 20;  // how many branches lie between an instruction and the goal
     auto leads = [&](int side, u32 to) -> const vector<int>& { auto& w = ways[{side, to}]; if (!w.empty()) return w; const u32 lo = side ? fn.b : fn.a, n = (side ? fn.sb : fn.sa) / 4; w.assign(n, FAR); Input z; Machine m(z, true, lo, 4 * n, expand);
         vector<vector<u32>> from(n); auto edge = [&](u32 p, u32 t) { if (t - lo < 4 * n) from[(t - lo) / 4].push_back(p); };
@@ -1130,7 +1130,8 @@ void check(const Fn& fn, int runs, bool verbose) {
         if (!have && working()) { auto best = goals.end(); int n = TRIES; for (auto q = goals.begin(); q != goals.end();) { if (q->second.empty() || (q->first.first ? eb : ea).count(q->first.second)) { q = goals.erase(q); continue; } if (tries[q->first] < n) { n = tries[q->first]; best = q; } ++q; }
             if (best != goals.end()) { goal = best->first; in = best->second.front(); best->second.pop_front(); tries[goal]++; have = true; aimed++; } }
         random(); queued();
-        hunt.reset(); if (!have && pursue()) { in = hunt->in; goal = hunt->goal; have = true; aimed++; }
+        hunt.reset(); if (!have && !echoes.empty()) { in = echoes.front(); echoes.pop_front(); have = true; aimed++; }  // what a hunt reached is seen with other memory too
+        if (!have && pursue()) { in = hunt->in; goal = hunt->goal; have = true; aimed++; }
         if (!have && working()) {  // nothing left to aim with: the inputs that came near a missing branch, with other memory
             for (auto q = near.begin(); q != near.end() && !have;) { if ((q->first.first ? eb : ea).count(q->first.second) || again_at[q->first] >= 24) { q = near.erase(q); continue; }
                 int& n = again_at[q->first]; in = q->second[n % q->second.size()]; in.mutate = false; in.seed += 10000000ull * ++n; have = true; aimed++; }
@@ -1183,7 +1184,7 @@ void check(const Fn& fn, int runs, bool verbose) {
                 excused++; faults[a.null_write ? in.solid ? "equal, but wrote through null in spite of objects" : "equal, but wrote through null" : a.unset ? "equal, but compared an unset register" : a.loose || b.loose ? "equal, but read past a table" : "equal, but not-a-number"]++; if (a.null_write) repair(true); else if (a.nan || b.nan) soothe(); if (a.unset) goto aim; break; }
             else { ok++; }
             if (!cut && b.fault.empty()) { for (auto* m : {&a, &b}) if (m->sane) { sane.insert(m->sane->begin(), m->sane->end()); if (!m->wild) whole.insert(m->sane->begin(), m->sane->end()); }
-                sa.insert(s1.begin(), s1.end()); sb.insert(s2.begin(), s2.end()); ea.insert(f1.begin(), f1.end()); eb.insert(f2.begin(), f2.end()); if (size_t n = sa.size() + sb.size() + ea.size() + eb.size(); n > have_run) { have_run = n; gained = work; if (hunt) { won++; hunted[goal] = 0; } } }  // only what was really compared
+                sa.insert(s1.begin(), s1.end()); sb.insert(s2.begin(), s2.end()); ea.insert(f1.begin(), f1.end()); eb.insert(f2.begin(), f2.end()); if (size_t n = sa.size() + sb.size() + ea.size() + eb.size(); n > have_run) { have_run = n; gained = work; if (hunt) { hunted[goal] = 0; if (echoes.size() < 200) for (u32 k = 1; k <= 8; k++) { Input n = in; n.seed = in.seed + 5000000ull * k; n.mutate = k == 8; echoes.push_back(n); } } } }  // only what was really compared
             aim: for (int s : {0, 1}) for (auto [at, way] : s ? f2 : f1) if (way == 0 || way == 1) if (Goal g{s, {at, !way}}; !(s ? eb : ea).count(g.second)) { auto& q = near[g]; if (q.size() < 4) { q.push_back(in); } }
             for (auto* m : {&a, &b}) for (auto& w : m->wants) { if (w.own || w.more.empty() && foreign(w.value)) continue; /* an address of the program: another one on the other side */ Goal g{m == &b, w.edge}; if ((m == &a ? ea : eb).count(w.edge) || attempts[g] >= (w.edge.second >= Machine::BESIDE ? 4 : TRIES * 2)) continue; attempts[g]++; Input n = in; n.mutate = false; if (w.more.empty()) n.set[w.key] = w.value; else for (auto& [k, v] : w.more) n.set[k] = v; goals[g].push_back(n);
                 // the same place was looked at before, and what it held then is needed to get here: a call in between changes it

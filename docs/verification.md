@@ -27,6 +27,7 @@
      then one of the branches before is turned, also one in a function that was called.
    - What the function has written itself can only be changed by a later call, one that can write there.
    - "Not a number" is replaced where it was compared, a null pointer gets an object, an endless loop an end.
+   - When a hunt reaches something new, the same is done with eight other memories, so that the new code is not seen with one input only.
    - Inputs that came nearer than all before are kept for the next hunts. After 30 hunts for one branch without anything new, or as much
      time again as the search before, it ends.
    - A field that has to be the address of a text or table gets each side's own address of it, once both sides have compared the same
