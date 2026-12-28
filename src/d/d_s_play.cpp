@@ -1038,18 +1038,6 @@ bool dScnPly_c::resetGame() {
         if (mDoRst::isReset()) {
             field_0x1d4 = 1;
         }
-    } else {
-        #if VERSION != VERSION_SHIELD_DEBUG
-        if (dComIfGp_getNextStagePoint() == -4 || (dComIfGs_getLastSceneMode() & 0xF) == 0xC ||
-            !strcmp(dComIfGp_getNextStageName(), "F_SP109") ||
-            (!strcmp(dComIfGp_getNextStageName(), "F_SP116") &&
-             dComIfGp_getNextStageRoomNo() == 1 && dComIfGp_getNextStageLayer() == 9))
-        {
-            if (!dStage_roomControl_c::resetArchiveBank(0)) {
-                return false;
-            }
-        }
-        #endif
     }
 
     dComIfG_setBrightness(255);

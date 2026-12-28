@@ -19690,3 +19690,5 @@ address,file,name
 1012C444,,_ZN10JUTGamePad13C3ButtonReset18sResetOccurredPortE
 1012C44A,,_ZN10JUTGamePad13C3ButtonReset19sResetSwitchPushingE
 1012C44B,,_ZN10JUTGamePad13C3ButtonReset14sResetOccurredE
+1011DAFC,,_ZN12dDlst_list_c5mWipeE
+1012B3BE,,_ZN13mDoGph_gInf_c5mFadeE
