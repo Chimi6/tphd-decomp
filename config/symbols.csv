@@ -9532,7 +9532,7 @@ address,file,name
 020025C0,src/d/d_hd_nfp.cpp,_ZL10isDataKindi
 020025D0,,_Z20dHdNfp_updateRequestm
 02002CC0,,_Z17dHdNfp_updateIdlev
-02002D24,src/d/d_hd_nfp.cpp,_ZL10threadMainPv
+02002D24,src/d/d_hd_nfp.cpp,_ZL10threadMainiPPKc
 02002F9C,src/d/d_hd_nfp.cpp,_ZL11sendRequesti
 02003008,,_Z10dHdNfp_endv
 020030B4,,_Z13dHdNfp_isDonev

@@ -5,6 +5,9 @@
 #include <cstring>
 #include <revolution/os.h>
 
+// this thread is made by the console's own function, not by the one that stands in for the Wii's
+#undef OSCreateThread
+
 // HD: this file is new. A thread of its own asks the system for the figure (amiibo) on the GamePad.
 // The game sends it requests and looks at the counters: a request is done when all three are equal.
 
@@ -23,6 +26,8 @@ struct SYSArguments_c {
 };  // Size: 0x30
 
 extern "C" {
+BOOL OSCreateThread(OSThread* o_thread, int (*i_main)(int, const char**), int i_argc, const char** i_argv, void* i_stack,
+                    u32 i_stackSize, s32 i_priority, u8 i_attr);
 void OSCoherencyBarrier();
 BOOL OSWaitEventWithTimeout(void* i_event, s64 i_time);
 void OSInitMessageQueueEx(OSMessageQueue* o_queue, OSMessage* i_buffer, s32 i_num, const char* i_name);
@@ -397,7 +402,7 @@ static void sleep() {
     OSSleepTicks((u64)OS_TIMER_CLOCK * 16 / 1000);
 }
 
-static void* threadMain(void*) {
+static int threadMain(int, const char**) {
     mDoHdThreadBusy_c busy;
     initLibrary();
 
@@ -436,7 +441,7 @@ static void* threadMain(void*) {
     } while (request != dHdNfp_REQUEST_END_e);
 
     Finalize__Q2_2nn3nfpFv();
-    return NULL;
+    return 0;
 }
 
 void dHdNfp_init() {
@@ -452,7 +457,7 @@ void dHdNfp_init() {
         OSCoherencyBarrier();
         OSInitMessageQueueEx(&l_queue, l_messages, ARRAY_SIZE(l_messages), "AmiiboInterfaceMessageQueue");
         l_stack = MEMAllocFromDefaultHeap(STACK_SIZE);
-        OSCreateThread(&l_thread, threadMain, NULL, (u8*)l_stack + STACK_SIZE, STACK_SIZE, 16, 9);
+        OSCreateThread(&l_thread, threadMain, 0, NULL, (u8*)l_stack + STACK_SIZE, STACK_SIZE, 16, 9);
         OSSetThreadName(&l_thread, "AmiiboInterfaceThread");
         OSResumeThread(&l_thread);
     }
