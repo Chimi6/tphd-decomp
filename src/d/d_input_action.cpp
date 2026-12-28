@@ -1,5 +1,3 @@
-#include "d/dolzel.h" // IWYU pragma: keep
-
 #include "d/d_input_table.h"
 
 // HD: this file is new. An action: a button, a stick or both, under a name.

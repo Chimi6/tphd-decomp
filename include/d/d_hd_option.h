@@ -12,39 +12,6 @@ void GX2SetTVGamma(f32 i_gamma);
 void GX2SetDRCGamma(f32 i_gamma);
 }
 
-// how strongly an action answers: one number, or one for each axis (-1 turns it around)
-struct dInputScale_c {
-    /* 0x00 */ union {
-        f32 mValue;
-        dInputStick_c* mAxis;
-    };
-};
-
-class dInputScaleRef_c;
-void dInputMap_findScale(dInputMap_c* i_map, dInputScaleRef_c* o_scale, const char* i_name);
-
-class dInputScaleRef_c {
-public:
-    dInputScaleRef_c(const char* i_name) {
-        mName = i_name;
-        mMap = 0;
-        dInputMap_findScale(g_inputMaps[0], this, i_name);
-    }
-
-    dInputScale_c* get() {
-        dInputMap_c* map = g_inputMaps[mMap];
-        if (map->mVersion != (u32)mVersion) {
-            dInputMap_findScale(map, this, mName);
-        }
-        return mScale;
-    }
-
-    /* 0x0 */ dInputScale_c* mScale;
-    /* 0x4 */ const char* mName;
-    /* 0x8 */ s16 mMap;
-    /* 0xA */ s16 mVersion;
-};
-
 inline void dMo_setCameraInvert(u8 i_invert) {
     static dInputScaleRef_c l_camera("CameraControl");
 

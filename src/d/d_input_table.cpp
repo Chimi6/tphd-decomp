@@ -1,4 +1,3 @@
-#include "d/dolzel.h" // IWYU pragma: keep
 
 #include "d/d_input_table.h"
 #include "m_Do/m_Do_hd_controller.h"
@@ -17,6 +16,10 @@ static T* findList(int i_num, u8*& io_place) {
     T* list = (T*)io_place;
     io_place += i_num * sizeof(T);
     return i_num > 0 ? list : NULL;
+}
+
+void dInputTable_toVector(f32** io_vector, const dInputTable_c* i_table) {
+    i_table->toPointer(io_vector);
 }
 
 bool dInputTable_c::resolve() {
@@ -39,12 +42,12 @@ bool dInputTable_c::resolve() {
     mContexts = findList<dInputContext_c>(mContextNum, place);
 
     for (int i = mVectorStart; i < mNumberNum; i++) {
-        toPointer(&mNumbers[i]);
+        dInputTable_toVector(&mNumbers[i], this);
     }
 
     bool isOk = true;
     for (int i = 0; i < mAxisNum; i++) {
-        toPointer(&mAxes[i].mValue);
+        dInputTable_toVector(&mAxes[i].mValue, this);
     }
     for (int i = 0; i < mFactorNum; i++) {
         isOk = mFactors[i].resolve(this) && isOk;
@@ -187,7 +190,7 @@ bool dInputSet_c::resolve(dInputTable_c* i_table) {
 
 bool dInputFactor_c::resolve(dInputTable_c* i_table) {
     if ((u32)mName & VECTOR_e) {
-        i_table->toPointer(&mAxis);
+        dInputTable_toVector((f32**)&mAxis, i_table);
         mName = (const char*)((u32)mName & ~VECTOR_e);
     }
     i_table->toPointer(&mName);

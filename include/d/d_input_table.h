@@ -1,7 +1,6 @@
 #ifndef D_D_INPUT_TABLE_H
 #define D_D_INPUT_TABLE_H
 
-#include "d/d_hd_option.h"
 #include "d/d_input_action.h"
 
 namespace SRInput {
@@ -176,6 +175,9 @@ struct dInputContext_c {
     /* 0x18 */ int mActionNum;
     /* 0x1C */ u8 mFlags;
 };  // Size: 0x20
+
+struct dInputTable_c;
+void dInputTable_toVector(f32** io_vector, const dInputTable_c* i_table);
 
 // the head of the file, the lists follow in the order of the members
 struct dInputTable_c {

@@ -399,7 +399,7 @@ void dInputValue_c::update(f32 i_time) {
 
 bool dInputValue_c::resolve(dInputTable_c* i_table) {
     if (getDimension() > 1) {
-        i_table->toPointer(&mVector);
+        dInputTable_toVector(&mVector, i_table);
     }
     bool isOk = mA.resolve(i_table, mKindA);
     isOk = mB.resolve(i_table, mKindB) && isOk;
