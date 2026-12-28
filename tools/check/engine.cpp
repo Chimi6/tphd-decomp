@@ -249,6 +249,7 @@ struct Machine {
         if (n == "strlen") { u32 k = 0; while (k < 0x1000 && rd8(r[3] + k)) k++; r[3] = k; return true; }
         if (n == "strcmp") { u32 k = 0; while (k < 0x1000 && rd8(r[3] + k) && rd8(r[3] + k) == rd8(r[4] + k)) k++; r[3] = (u32)rd8(r[3] + k) - rd8(r[4] + k); return true; }
         if (n == "strchr") { u32 k = 0; u8 w = r[4]; while (k < 0x1000 && rd8(r[3] + k) && rd8(r[3] + k) != w) k++; r[3] = rd8(r[3] + k) == w ? r[3] + k : 0; return true; }
+        if (n == "strrchr") { u32 k = 0, at = 0; const u8 w = r[4]; do if (rd8(r[3] + k) == w) at = r[3] + k; while (rd8(r[3] + k) && ++k < 0x1000); r[3] = at; return true; }
         if (n == "strncmp" || n == "memcmp") { u32 k = 0, d = 0; for (; k < r[5] && k < 0x10000 && !d; k++) { u8 x = rd8(r[3] + k); d = (u32)x - rd8(r[4] + k); if (!x && n == "strncmp") break; } r[3] = d; return true; }
         if (n == "strncpy") { bool end = false; if (r[5] > 0x10000) { fault = "large strncpy"; return true; } for (u32 k = 0; k < r[5]; k++) { u8 x = end ? 0 : rd8(r[4] + k); end |= !x; wr8(r[3] + k, x); } return true; }
         if (n == "strcpy" || n == "strcat") { u32 k = 0, j = 0; if (n == "strcat") while (j < 0x1000 && rd8(r[3] + j)) j++; do wr8(r[3] + j + k, rd8(r[4] + k)); while (rd8(r[4] + k) && ++k < 0x1000); return true; }
@@ -261,7 +262,7 @@ struct Machine {
     void call(u32 target, bool indirect) {
         if (auto q = alias.find(target); q != alias.end()) target = q->second;
         auto bi = builtins.find(target);
-        if (bi != builtins.end()) { u32 keep = r[3], t1 = r[3], t2 = r[4]; builtin(bi->second); bool cmp = bi->second == "strcmp"; if (cmp || bi->second == "strlen" || bi->second == "strchr" || bi->second == "strncmp" || bi->second == "memcmp") keep = r[3]; clobber(target); r[3] = keep; og[3] = {}; if (cmp) { og[3].kind = 8; og[3].a = texts.size(); texts.push_back({t1, t2}); } return; }
+        if (bi != builtins.end()) { u32 keep = r[3], t1 = r[3], t2 = r[4]; builtin(bi->second); bool cmp = bi->second == "strcmp"; if (cmp || bi->second == "strlen" || bi->second == "strchr" || bi->second == "strrchr" || bi->second == "strncmp" || bi->second == "memcmp") keep = r[3]; clobber(target); r[3] = keep; og[3] = {}; if (cmp) { og[3].kind = 8; og[3].a = texts.size(); texts.push_back({t1, t2}); } return; }
         if ((target == 0x02B96030 || target == 0x02B96038) && !r[3]) { clobber(target); return; }  // delete of nothing
         if (indirect && in.moves() && octr.kind == 1) for (auto [x, v] : loaded) if (v && octr.a - v < 0x1000 && (octr.a - v) % 8 == 4 && x - r[3] < 0x4000 && !in_stack(x)) for (u32 y : {x, octr.a}) if (tables.insert(y).second) retry = true;  // a virtual call: nothing changes the class of an object
         Call c; c.target = target; c.indirect = indirect; c.written = wrote; c.at = pc; c.log = log.size(); c.hint = hint; if (hint >= 0) c.fills = hints; hint = -1;
