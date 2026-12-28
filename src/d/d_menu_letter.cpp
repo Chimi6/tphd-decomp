@@ -124,13 +124,14 @@ void dMenu_Letter_c::setLetter(int i_index, int i_page) {
     mpString->getStringPage(mTextID, i_page, mLineMax, mpText, mpRubyText, NULL, NULL, 0);
     mPageMax = mpString->getPageMax(mLineMax);
 
-    mpBaseScreen->setText(0xaf2, MULTI_CHAR('pageText'), false);
+    dMenuElement_Screen* screen = mpBaseScreen;
+    screen->setText(0xaf2, MULTI_CHAR('pageText'), false);
     char* stringPtr =
-        ((J2DTextBox*)mpBaseScreen->getScreen()->search(MULTI_CHAR('pageText')))->getStringPtr();
+        ((J2DTextBox*)screen->getScreen()->search(MULTI_CHAR('pageText')))->getStringPtr();
     char buffer[128];
     sprintf(buffer, stringPtr, i_page + 1, mPageMax);
     strcpy(stringPtr, buffer);
-    mpBaseScreen->setVisible(MULTI_CHAR('pageTurn'), mPageMax > 1);
+    screen->setVisible(MULTI_CHAR('pageTurn'), mPageMax > 1);
 }
 
 void dMenu_Letter_c::init() {
@@ -164,11 +165,12 @@ void dMenu_Letter_c::_create() {
     mPage = 0;
     field_0x58 = 0;
 
-    mpIconScreen =
+    dMenuElement_ButtonHelp* icon =
         new dMenuElement_ButtonHelp(mpArchive, "zelda_collect_soubi_do_icon_parts_revo.blo",
                              MULTI_CHAR('n_all2'), mpString);
-    mpIconScreen->setAButtonString(0);
-    mpIconScreen->setBButtonString(0x3f9);
+    mpIconScreen = icon;
+    icon->setAButtonString(0);
+    icon->setBButtonString(0x3f9);
 
     if (dComIfGp_getLanguage() == 0) {
         mpText = (J2DTextBox*)mpBaseScreen->getScreen()->search(MULTI_CHAR('lett_j_t'));
@@ -247,8 +249,9 @@ void dMenu_Letter_c::_move() {
     mpMenuScreen->move();
     mpTitleScreen->move();
     mpIconScreen->move();
-    mpBaseScreen->setAlpha(MULTI_CHAR('PICT_LA0'), mPage > 0 ? 255 : 96);
-    mpBaseScreen->setAlpha(MULTI_CHAR('PICT_RA0'), mPage + 1 < mPageMax ? 255 : 96);
+    dMenuElement_Screen* screen = mpBaseScreen;
+    screen->setAlpha(MULTI_CHAR('PICT_LA0'), mPage > 0 ? 255 : 96);
+    screen->setAlpha(MULTI_CHAR('PICT_RA0'), mPage + 1 < mPageMax ? 255 : 96);
     mDoExt_setCurrentHeap(heap);
 }
 

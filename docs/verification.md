@@ -126,7 +126,10 @@ Our clang is changed to do the same (`tools/ghsclang/ghs-layout.patch`), so that
 - A local `static` number whose value is a sum, difference or quotient of floats gets it when the code first runs, behind a guard
   word (2 cases); the square of a constant does not (1 case).
 - `a[i]` of an array variable with one element reads element 0, but `a[i]` that is an array itself and is only pointed to counts `i`. Other constant tables are read, not folded into the code. The square of a constant is worked out by the compiler.
-- The difference of two pointers is divided as any other number: the compiler does not rely on it having no remainder.
+- The difference of two pointers is divided as any other number: the compiler does not rely on it having no remainder. If the
+  size is a power of two it is a plain shift, rounded down (8 bytes: 67 plain, none corrected for negative numbers).
+- A `bool` is tested as a whole byte, not by its lowest bit.
+- In a constructor or destructor a virtual call on `this` goes directly to the class's own function.
 - A reference may be null after all: code that asks for it is kept.
 - `p->~T()` with an inline destructor does nothing when `p` is null.
 - In an inline function a local `static` array or class object with a constant value gets it when the code first runs, behind a guard word; in other functions it is plain data.
@@ -160,8 +163,11 @@ variable of its own in the source. The object of a call may be read before or af
 its arguments (`p->q->f(g())`: 312 after, 120 before); the checker accepts both.
 In `(a - x) / (f() / y)` the original makes the call first (5 of 5, in two files).
 
-For a virtual call `p->f(g())` the pointer to the class table is read before `g` is called, and `p` again after it. The
-function's place in the table is read before `g` too if `g` is a function without arguments (383 to 2), otherwise mostly after it
+For a virtual call `p->f(g())` the pointer to the class table is read before `g` is called. `p` itself, if it is a member, is kept
+over the call (131 to 29 where the function's place is read after `g`, without the material loaders). In the loaders, where an
+inline function returns `p` (`a->getP()->f(g())`), it is mostly read again (102 to 42), so our compiler does that for inline
+functions only. The function's place in the table is read before `g` too if `g` is a function without arguments (383 to 2) or if
+`g` is the only call and a virtual function of the same object without arguments that returns no class, as in `p->f(p->g() | 1)`; otherwise mostly after it
 (277 to 146 for direct calls with arguments or an object, most of the 146 in the material loaders; 122 to 124 for virtual
 ones). If an expression makes several calls, the class table pointers for all of its virtual calls are read before
 the first call, unless an inline function that itself calls something is part of the expression.

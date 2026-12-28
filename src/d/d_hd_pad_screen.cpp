@@ -332,8 +332,9 @@ void dHdPadScreen_c::move() {
     mIsActive &= func_02BDEA28() || (!func_02BDE9B0() && !func_02BDE9F8());
     bool isActive = mIsActive;
 
-    mpDmap->move(mMode == MODE_MAP_e);
-    mpFmap->move(mMode == MODE_MAP_e);
+    bool isMap = mMode == MODE_MAP_e;
+    mpDmap->move(isMap);
+    mpFmap->move(isMap);
 
     if (func_02BDE9B0()) {
         mpLogoText->setAlpha(107.0f * cM_scos(mLogoTextAngle) + 148.0f);
