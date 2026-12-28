@@ -124,6 +124,7 @@ What is certainly no argument leaves no doubt:
   A marker that reaches a call of that code is a leftover. Should the code use the register after all, the marker shows up as a difference.
 - The same goes for r4 and f1 after that code has called a function whose declaration says that it does not return anything there.
 - Only runs that count as equal can leave a doubt: one that is left out, or repeated in another way, proves nothing either way.
+- The second argument of a destructor says whether to free the memory: only that bit is compared.
 
 The language does not say in which order the arguments of one call are worked out. So a value for a call may be read before or
 after the other calls that only make arguments for the same call; everything else has to be in the original's order.
