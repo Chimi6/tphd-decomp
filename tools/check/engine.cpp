@@ -186,6 +186,7 @@ struct Machine {
     bool no_value(u32 v) const { return v >= 0xBAD0000E && v <= 0xBAD0001F && kept >> (v & 31) & 1; }
     static bool never_set(u32 v) { return v >= 0xBAD0000E && v <= 0xBAD0001F; }  // r14-r31 as start() leaves them
     bool null_write = false;  // wrote through null: the game never gets here
+    bool stale = false;  // found class tables that calls may have changed in this run: once more
     bool retry = false;  // the input has to change: see "bools"
     bool startup = false;  // the program is starting: untouched memory is zero, and every call is really made
     static bool fixed(u32 a) { return a == 0x1012F4A8 || (a >= 0x1012E3EC && a < 0x1012E3FC); }  // variables that nobody changes: the size of the header of arrays, 0 and 1 of the matrix functions
@@ -205,7 +206,7 @@ struct Machine {
         for (u32 o : own) if (a >= o && a < o + 0x1000) return false;
         const Call& c = calls[n]; auto w = writes.find(c.target); if (c.indirect || w == writes.end()) return true;
         for (auto& e : w->second) { const s64 at = e.k == 9 ? 0 : c.r[e.k]; if (a + 4 > at + e.lo && a < at + e.hi) return true; } return false; }
-    bool changes(u32 a, u32 n) { if (fixed(a) || tables.count(a) || in.quiet.count(n) || mix(in.seed + n * 7919 + ((u64)a << 24)) % 6) return false; if (!reached(a, n)) return false; auto* i = image_at(a); return !(i && (i->constant || in.still)); }
+    bool changes(u32 a, u32 n) { if (fixed(a) || in.quiet.count(n) || mix(in.seed + n * 7919 + ((u64)a << 24)) % 6) return false; if (!tables.empty() && tables.count(a) || !reached(a, n)) return false; auto* i = image_at(a); return !(i && (i->constant || in.still)); }
     u32 changed(u32 a, u32 n) { return with_bools(a, plausible(mix(in.seed * 5 + n * 104729 + ((u64)a << 21)))); }
     u32 current(u32 a) { if (in.mutate && !in_stack(a)) for (int n = (int)calls.size() - 1; n >= 0; n--) if (changes(a, n)) return changed(a, n); return initial(a); }
     Page* page(u32 a) { u32 p = a >> 12; if (p != lastp) { auto& q = pages[p];
@@ -220,6 +221,7 @@ struct Machine {
     u8 rd8(u32 a) { return page(a)->d[a & 4095]; }
     u32 rd(u32 a, int n) { u32 v = 0; for (int k = 0; k < n; k++) v = v << 8 | rd8(a + k); return v; }
     u64 rd64(u32 a) { u64 h = rd(a, 4); return h << 32 | rd(a + 4, 4); }
+    void forget(u32 a, u32 end, u8 keep) { while (a < end) { const u32 stop = std::min(end, (a | 4095) + 1); if (auto q = pages.find(a >> 12); q != pages.end() && q->second) for (u32 k = a & 4095; k < (a & 4095) + stop - a; k++) q->second->dirty[k] &= keep; a = stop; } }  // what is known about these bytes
     void wr8(u32 a, u8 v, bool quiet = false) { if (!little.empty()) { little.erase(a); little.erase(a & ~1); } if (!spill.empty()) { spill.erase(a & ~3); if (doubles) spill.erase((a & ~7) | 1); } if (a < 0x1000) null_write = true; Page* p = page(a); p->d[a & 4095] = v; p->dirty[a & 4095] = 3; if (!holes.empty()) holes.erase(a); if (!in_stack(a) && !quiet) log.push_back({a, v}); }
     std::unordered_set<u32> holes; vector<std::pair<u32, u32>> given;  // bytes copied from what was never set; locals a callee may have set
     bool hollow(u32 a) { if (holes.count(a)) return true; if (!in_stack(a) || a >= r[1] + 0x4000 || a < r[1] + 8 || dirty(a)) return false; for (auto [x, y] : given) if (a >= x && a < y) return false; return true; }
@@ -265,14 +267,14 @@ struct Machine {
         auto bi = builtins.find(target);
         if (bi != builtins.end()) { u32 keep = r[3], t1 = r[3], t2 = r[4]; builtin(bi->second); bool cmp = bi->second == "strcmp"; if (cmp || bi->second == "strlen" || bi->second == "strchr" || bi->second == "strrchr" || bi->second == "strncmp" || bi->second == "memcmp") keep = r[3]; clobber(target); r[3] = keep; og[3] = {}; if (cmp) { og[3].kind = 8; og[3].a = texts.size(); texts.push_back({t1, t2}); } return; }
         if ((target == 0x02B96030 || target == 0x02B96038) && !r[3]) { clobber(target); return; }  // delete of nothing
-        if (indirect && in.moves() && octr.kind == 1) for (auto [x, v] : loaded) if (v && octr.a - v < 0x1000 && (octr.a - v) % 8 == 4 && x - r[3] < 0x4000 && !in_stack(x)) for (u32 y : {x, octr.a}) if (tables.insert(y).second) retry = true;  // a virtual call: nothing changes the class of an object
+        if (indirect && in.moves() && octr.kind == 1) for (auto [x, v] : loaded) if (v && octr.a - v < 0x1000 && (octr.a - v) % 8 == 4 && x - r[3] < 0x4000 && !in_stack(x)) for (u32 y : {x, octr.a}) if (tables.insert(y).second) stale = true;  // a virtual call: nothing changes the class of an object
         Call c; c.target = target; c.indirect = indirect; c.written = wrote; c.at = pc; c.log = log.size(); c.hint = hint; if (hint >= 0) c.fills = hints; hint = -1;
         for (int k = 0; k < 8; k++) { c.r[k] = r[3 + k]; c.f[k] = f[1 + k].a; }
         for (int k = 0; k < 8; k++) if (in_stack(c.r[k]) && c.r[k] >= r[1]) { auto w = writes.find(target); if (indirect || w == writes.end()) given.push_back({c.r[k], c.r[k] + 0x400}); else for (auto& e : w->second) if (e.k == k) given.push_back({c.r[k] + e.lo, c.r[k] + e.hi}); }
         for (int k = 0; k < 8; k++) if (in_stack(c.r[k]) && c.r[k] >= r[1] && c.r[k] < STACK_TOP && !startup) {  // a local variable: what the callee reads of it
             const u32 p = c.r[k]; const auto* e = indirect ? nullptr : &Peek::of(target, 3)[k];
             if (e && e->reads.any()) for (u32 j = 0; j < Peek::MOST && p + j < STACK_TOP; j += 4) { u8 m = 0, z = 0; for (u32 i = 0; i < 4; i++) { const u32 x = p + j + i; const u8 w = page(x)->dirty[x & 4095]; const bool hole = holes.count(x) > 0; m = m << 1 | (e->reads[j + i] && w & 2 && !hole); z = z << 1 | (e->reads[j + i] && (!w || hole)); } if (m | z) c.shown.push_back({(u8)k, (u16)j, rd(p + j, 4), m, z}); }
-            const bool all = !e || e->writes.all(); for (u32 j = 0; j < (all ? 0x400 : Peek::MOST) && p + j < STACK_TOP; j++) if (all || e->writes[j]) page(p + j)->dirty[p + j & 4095] &= 1; }
+            const bool all = !e || e->writes.all(); if (all) forget(p, std::min(p + 0x400, STACK_TOP), 1); else if (e->writes.any()) for (u32 j = 0; j < Peek::MOST && p + j < STACK_TOP; j++) if (e->writes[j]) forget(p + j, p + j + 1, 1); }
         if (pc == 0x02C3C5C8 && c.r[0] == 9) c.r[0] = 8;  // new T[0]: the original asks for at least one byte behind the count
         Origin arg_origin[16]; for (int k = 0; k < 8; k++) { arg_origin[k] = og[3 + k]; arg_origin[8 + k] = of[1 + k]; }
         u32 n = calls.size(); calls.push_back(c); if (n > 500) steps += 100;  /* what a call costs grows with the number of calls before it */ u64 h = mix(in.seed * 1000003 + n);
@@ -282,7 +284,7 @@ struct Machine {
             if (s->second.g <= 8) for (int k = 8; k < s->second.f; k++) {  // so do the floats after the eighth: the original's compiler makes them doubles there, ours does not
                 if (c.at >= 0x03000000) { calls.back().stack.push_back(rd(r[1] + 8 + 4 * (k - 8), 4)); continue; }
                 const u32 p = r[1] + 8 + 8 * (k - 8); const float v = (float)std::bit_cast<double>((u64)rd(p, 4) << 32 | rd(p + 4, 4)); calls.back().stack.push_back(std::bit_cast<u32>(v)); }
-            for (auto [reg, bytes] : s->second.in) for (int k = 0; k < bytes; k++) { const auto* e = !indirect && in_stack(c.r[reg]) ? &Peek::of(target, 3)[reg] : nullptr; calls.back().seen.push_back(in_stack(c.r[reg]) ? rd8(c.r[reg] + k) : 0); calls.back().bare.push_back(in_stack(c.r[reg]) && c.r[reg] + k < STACK_TOP && !dirty(c.r[reg] + k) || e && e->all && k < Peek::MOST && !e->reads[k]); /* never set, or never read by the callee */ } }
+            for (auto [reg, bytes] : s->second.in) { const auto* e = !indirect && in_stack(c.r[reg]) ? &Peek::of(target, 3)[reg] : nullptr; for (int k = 0; k < bytes; k++) { calls.back().seen.push_back(in_stack(c.r[reg]) ? rd8(c.r[reg] + k) : 0); calls.back().bare.push_back(in_stack(c.r[reg]) && c.r[reg] + k < STACK_TOP && !dirty(c.r[reg] + k) || e && e->all && k < Peek::MOST && !e->reads[k]); /* never set, or never read by the callee */ } } }
         auto arg = [&](int i) { return i < 8 ? c.r[i] : rd(r[1] + 8 + 4 * (i - 8), 4); };  // more than eight: on the stack
         if (s != sigs.end()) for (auto [reg, bytes] : s->second.out) { if (reg >= 300) { u32 p = arg(reg - 300); if (in_stack(p)) { wr8(p, 'A' + h % 26, true); wr8(p + 1, 0, true); spill.erase(p & ~3); spill.erase((p + 1) & ~3); } continue; }  // a buffer for a text
             u32 p = arg(reg % 100); if ((reg >= 200 && !in_stack(p)) || p < 0x1000) continue; /* this: only a local object; null: the caller does not want it */ for (int k = 0; k < bytes; k += 4) { u32 v = filled(h, n, reg, k); for (int j = 0; j < std::min(4, bytes - k); j++) wr8(p + k + j, v >> (24 - 8 * j), true); if (bytes - k >= 4) spill[p + k] = fill_origin(n, reg, k, v); } }
@@ -508,7 +510,7 @@ bool Machine::step() {
     case 25: setg(A, r[D] | ui << 16); break; case 26: { Origin o = og[D]; if (ui != 1) o = {}; else if (o.zero) { o.zero = false; if (o.masked && (o.m & (o.m - 1))) o = {}; } else if (o.whole() && r[D] < 2) o.zero = true; else o = {}; setg(A, r[D] ^ ui, o); break; } case 27: { Origin o = og[D]; if (ui == 0x8000 && o.kind && o.kind != 8 && !o.conv && !o.flt) o.flip ^= 1; else o = {}; setg(A, r[D] ^ ui << 16, o); break; }
     case 28: case 29: { u32 m = op == 28 ? ui : ui << 16; Origin o = og[D]; if (!o.whole() || (o.masked && (r[D] & ~m))) o = {}; else if (!o.masked) { o.masked = true; o.rot = 0; o.m = m; } setg(A, r[D] & m, o); rec(r[A], og[A]); break; }
     case 32: load(ea(), 4, false, false); break; case 33: load(ea(), 4, false, true); break; case 34: load(ea(), 1, false, false); break; case 35: load(ea(), 1, false, true); break;
-    case 36: store(ea(), 4, false); break; case 37: if (A == 1 && imm < 0) for (u32 k = r[1] + imm; k != r[1]; k++) page(k)->dirty[k & 4095] = 0; store(ea(), 4, true); break; case 38: store(ea(), 1, false); break; case 39: store(ea(), 1, true); break;
+    case 36: store(ea(), 4, false); break; case 37: if (A == 1 && imm < 0) forget(r[1] + imm, r[1], 0); store(ea(), 4, true); break; case 38: store(ea(), 1, false); break; case 39: store(ea(), 1, true); break;
     case 40: load(ea(), 2, false, false); break; case 41: load(ea(), 2, false, true); break; case 42: load(ea(), 2, true, false); break; case 43: load(ea(), 2, true, true); break;
     case 44: store(ea(), 2, false); break; case 45: store(ea(), 2, true); break;
     case 46: { u32 a = ea(); for (int k = D; k < 32; k++, a += 4) { Origin o = from(a, 4); setg(k, rd(a, 4), o); } break; }
@@ -954,8 +956,8 @@ void check(const Fn& fn, int runs, bool verbose) {
             if (working()) { auto best = moved.end(); int n = 24; for (auto q = moved.begin(); q != moved.end();) { if (q->second.empty() || (q->first.first ? eb : ea).count(q->first.second)) { q = moved.erase(q); continue; } if (moves[q->first] < n) { n = moves[q->first]; best = q; } ++q; }
                 if (best != moved.end()) { goal = best->first; in = best->second.front(); best->second.pop_front(); moves[goal]++; have = true; aimed++; } } }
         if (!have) break;
-        for (int again = 0;; again++) {
-            Machine a(in, false, fn.a, fn.sa, expand), b(in, true, fn.b, fn.sb, expand); b.local = locals; b.local.erase(fn.b); std::set<u32> s1, s2; std::set<std::pair<u32, int>> f1, f2; a.edges = &ea; b.edges = &eb; a.fresh = &f1; b.fresh = &f2; a.seen = &s1; b.seen = &s2; static const bool flow = getenv("FLOW"); std::set<u32> t1, t2; if (flow) a.sane = &t1, b.sane = &t2; start(a, fn); start(b, fn); b.run(fn.b); if (b.retry && bools.size() + floats.size() + tables.size() < 20000) { again--; continue; } a.ours = &b.calls; a.run(fn.a); if (a.retry && floats.size() + tables.size() < 20000) { again--; continue; } { u64 n = a.steps + b.steps + 10000 + 200 * (a.pages.size() + b.pages.size()); work += n; if (in.mended) mending += n; }
+        for (int again = 0, stale = 0;; again++) {
+            Machine a(in, false, fn.a, fn.sa, expand), b(in, true, fn.b, fn.sb, expand); b.local = locals; b.local.erase(fn.b); std::set<u32> s1, s2; std::set<std::pair<u32, int>> f1, f2; a.edges = &ea; b.edges = &eb; a.fresh = &f1; b.fresh = &f2; a.seen = &s1; b.seen = &s2; static const bool flow = getenv("FLOW"); std::set<u32> t1, t2; if (flow) a.sane = &t1, b.sane = &t2; start(a, fn); start(b, fn); b.run(fn.b); if (b.retry && bools.size() + floats.size() < 20000) { again--; continue; } a.ours = &b.calls; a.run(fn.a); if (a.retry && floats.size() < 20000) { again--; continue; } { u64 n = a.steps + b.steps + 10000 + 200 * (a.pages.size() + b.pages.size()); work += n; if (in.mended) mending += n; }
             // the original itself loses its return address: the input made it write past a table on its stack, which no real one does
             if (b.fault.empty() && a.fault.starts_with("return to an odd address")) { skipped++; faults["the original overwrote its return address"]++; break; }
             if (a.fault.empty() != b.fault.empty() && a.fault != "too long" && b.fault != "too long") { why = "original: " + (a.fault.empty() ? "fine" : a.fault) + "; ours: " + (b.fault.empty() ? "fine" : b.fault); goto fail; }
@@ -969,6 +971,7 @@ void check(const Fn& fn, int runs, bool verbose) {
             if (cut) { skipped++; faults[a.fault]++; }
             else if (!b.fault.empty()) { skipped++; faults["ours: " + b.fault]++; }
             else if (!compare(a, b, fn, d, approx, weak)) {
+                if (in.moves() && (a.stale || b.stale) && stale < 12) { stale++; again--; continue; }
                 if (in.moves()) {  // the calls whose results go straight into the arguments of the next one: what they change may be read before or after
                     std::set<u32> q; for (auto i = a.feeds.rbegin(); i != a.feeds.rend(); ++i) { bool all = true; for (u32 k = i->first + 1; k < i->second && all; k++) all = q.count(k) > 0; if (all) q.insert(i->first); }
                     q.insert(in.quiet.begin(), in.quiet.end()); if (q.size() > in.quiet.size() && again < 40) { in.quiet = q; continue; } }
