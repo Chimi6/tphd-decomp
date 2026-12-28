@@ -538,7 +538,7 @@ static void drawUsedHeapSize() {
 
 static int dScnPly_Draw(dScnPly_c* i_this) {
     static s16 l_wipeType[] = {
-        0, 0, 17, 2, 2, 1, 3, 1, 4, 4, 5, 5, 6, 7, 0, 0, 2, 2, 2, 2, 2, 8, 8,
+        0, 0, fpcNm_OVERLAP2_e, 2, 2, 1, 3, 1, 4, 4, 5, 5, 6, 7, 0, 0, 2, 2, 2, 2, 2, 8, 8,
     };
 
     #if DEBUG
