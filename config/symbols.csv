@@ -20786,3 +20786,7 @@ address,file,name
 101388B8,src/d/actor/d_a_mant.cpp,_ZL9l_tlutObj
 100E37A0,,l_Egnd_mantDL
 02C01CF4,,_Z20dInputTable_toVectorPPfPK13dInputTable_c
+02BAEB18,,_ZN12JASSeqParser6cmdRetEP8JASTrackPm
+02BAEC54,,_ZN12JASSeqParser8cmdLoopEEP8JASTrackPm
+02BAEB84,,_ZN12JASSeqParser6cmdJmpEP8JASTrackPm
+02BAEC28,,_ZN12JASSeqParser8cmdLoopSEP8JASTrackPm
