@@ -7984,7 +7984,6 @@ address,file,name
 10131238,,_ZN18JASPoolAllocObjectI13JAISoundChildE8memPool_E
 1028EE80,,_ZN18JASPoolAllocObjectI9Z2AudibleE8memPool_E
 02B0E6FC,,_ZN13JASTaskThreadC2Eiim
-02B0D74C,,_ZN7JASHeap12initRootHeapEPvm
 02B0E2D0,,_ZN9JASKernel14getCommandHeapEv
 10192E0C,,_ZN8JASTrack10sTrackListE
 1012B760,,_ZN9JASKernel9sAramBaseE
@@ -9678,9 +9677,6 @@ address,file,name
 101353C4,src/d/actor/d_a_e_arrow.cpp,_ZGVZL9hit_checkP13e_arrow_classE11localOffset
 101353AC,src/d/actor/d_a_e_arrow.cpp,_ZZL9hit_checkP13e_arrow_classE11localOffset
 100DA4D0,src/d/actor/d_a_e_bs.cpp,_ZZL12damage_checkP10e_bs_classE7ap_name
-100DB130,src/d/actor/d_a_e_fb.cpp,_ZZN8daE_FB_c13executeDamageEvE8d_eff_id
-100DB148,src/d/actor/d_a_e_fb.cpp,_ZZN8daE_FB_c14normal_eff_setEvE8n_eff_id
-100DB134,src/d/actor/d_a_e_fb.cpp,_ZZN8daE_FB_c14normal_eff_setEvE10n_joint_id
 100DD0B8,src/d/actor/d_a_e_nest.cpp,_ZZL15bee_nest_actionP12e_nest_classE8b_eff_id
 100DD0B0,src/d/actor/d_a_e_nest.cpp,_ZZL15bee_nest_actionP12e_nest_classE8w_eff_id
 10136CD4,src/d/actor/d_a_e_sf.cpp,_ZL5l_HIO
@@ -9720,7 +9716,6 @@ address,file,name
 100DF640,src/d/actor/d_a_e_wb.cpp,_ZZL10effect_setP10e_wb_classE10w_eff_name
 100DF648,src/d/actor/d_a_e_wb.cpp,_ZZL10effect_setP10e_wb_classE11w_eff_name2
 100DF630,src/d/actor/d_a_e_wb.cpp,_ZZL10effect_setP10e_wb_classE8w_eff_id
-101352C4,src/d/actor/d_a_do.cpp,_ZL10target_bgc
 100F5EE0,src/d/actor/d_a_npc_hanjo.cpp,_ZL9l_bmdData
 100F5F00,src/d/actor/d_a_npc_hanjo.cpp,_ZL13l_resNameList
 10033360,src/d/actor/d_a_npc_jagar.cpp,_ZN17daNpc_Bou_Param_c1mE
@@ -9824,7 +9819,6 @@ address,file,name
 020EB928,src/d/actor/d_a_bullet.cpp,_ZN10daBullet_c4waitEPv
 024C6F08,src/d/actor/d_a_npc_bouS.cpp,_ZN11daNpcBouS_c11instructionEPv
 0261A864,src/d/actor/d_a_npc_shop0.cpp,_ZN13daNpc_Shop0_c4waitEPv
-100DB065,src/d/actor/d_a_e_fb.cpp,_ZL14lbl_188_bss_7C
 100DB088,src/d/actor/d_a_e_fb.cpp,_ZN12_GLOBAL__N_19cc_fb_srcE
 02AD1A6C,,_Z27fopAcM_myRoomSearchEnemyLosa
 020D3F04,src/d/actor/d_a_alldie.cpp,_ZN10daAlldie_c9isAllDeadEv
@@ -9909,8 +9903,6 @@ address,file,name
 020CF014,,_ZN9daAlink_c20checkCanoeRideTandemEv
 020CEF0C,,_ZNK9daAlink_c20getCanoeBackMaxSpeedEv
 020CEF18,,_ZNK9daAlink_c12getCanoeCresEv
-020CF08C,,_ZNK9daAlink_c14getBombGravityEv
-020CF098,,_ZNK9daAlink_c19getBombMaxFallSpeedEv
 020CF0A4,,_ZNK9daAlink_c16getBombBoundRateEv
 020CF0B0,,_ZNK9daAlink_c17getBombStopSpeedYEv
 020CF0BC,,_ZNK9daAlink_c16getBombMaxSpeedYEv
@@ -10401,7 +10393,6 @@ address,file,name
 10188B60,src/m_Re/m_Re_controller_pad.cpp,wpad_heap
 02AF4E24,,_ZN6mReCPd3Pad3Acc10cleanSwingEv
 1012B5E0,src/m_Re/m_Re_controller_pad.cpp,_ZL10l_dpdFlags
-02AF81B4,,_ZN6mReCPd9getHoldZ1Em
 02AF81E4,,_ZN6mReCPd9getTrigZ1Em
 02AF8234,,_ZN6mReCPd11getDpd2DPosEm
 02AF8264,,_ZN6mReCPd16getDpdPlayBoxPosEm
@@ -10748,12 +10739,6 @@ address,file,name
 020BCDC8,,_ZN9daAlink_c19procWolfHowlEndInitEv
 020BCE2C,,_ZN9daAlink_c15procWolfHowlEndEv
 0201615C,src/d/actor/d_a_alink.cpp,_ZL22daAlink_searchBossDoorP10fopAc_ac_cPv
-1010636C,,g_tkcDungeonWarp
-02061B98,,_ZN9daAlink_c20procBossDoorWaitInitEv
-020BCD60,,_ZN9daAlink_c16procBossDoorWaitEv
-020BCDC8,,_ZN9daAlink_c19procWolfHowlEndInitEv
-020BCE2C,,_ZN9daAlink_c15procWolfHowlEndEv
-0201615C,src/d/actor/d_a_alink.cpp,_ZL22daAlink_searchBossDoorP10fopAc_ac_cPv
 1000DB54,,_ZN21daAlinkHIO_damSwim_c01mE
 02C32364,,_ZN13Z2WolfHowlMgr14setCorrectDataEaP14Z2WolfHowlData
 10134594,src/d/actor/d_a_b_bq.cpp,_ZL5l_HIO
@@ -11008,7 +10993,6 @@ address,file,name
 1012C0B0,libs/JSystem/src/JUtility/JUTConsole.cpp,_ZL15sWarningConsole
 02BA2660,,_ZN10JUTProcBarD2Ev
 02B9DD20,,_ZN10JUTDbPrintC2EP7JUTFontP7JKRHeap
-02B9DDEC,,_ZN10JUTDbPrint5startEP7JUTFontP7JKRHeap
 02B9DE68,,_ZN10JUTDbPrint10drawStringEiiiPKh
 02B9DC34,,_Z9JUTReportiiiPKcz
 02B9CF28,,_ZN10JUTConsole7destroyEPS_
@@ -11018,8 +11002,6 @@ address,file,name
 1012C0CC,,_ZN14JUTDirectPrint12sDirectPrintE
 02B9E2D8,,_ZN14JUTDirectPrint5eraseEiiii
 02B9ED78,,_ZN14JUTDirectPrint10drawStringEttPc
-02B9F2CC,,_ZN12JUTException18setPreUserCallbackEPFvtP9OSContextmmE
-02B9F2E0,,_ZN12JUTException19setPostUserCallbackEPFvtP9OSContextmmE
 02B9F32C,,_ZN12JUTExceptionD2Ev
 1012C398,,_ZN12JUTException16sPreUserCallbackE
 1012C39C,,_ZN12JUTException17sPostUserCallbackE
@@ -15466,7 +15448,6 @@ address,file,name
 0262DECC,,_ZN10daNpcThe_cC2Ev
 0262E4F8,,_ZN10daNpcThe_c18createHeapCallBackEP10fopAc_ac_c
 0262F28C,,_ZN10daNpcThe_c7doEventEv
-0262F968,,_ZN10daNpcThe_c14doNormalActionEi
 02632904,,_ZN11daNpcTheB_c18createHeapCallBackEP10fopAc_ac_c
 02646114,,_ZN10daNpcTkj_c18createHeapCallBackEP10fopAc_ac_c
 026461F4,,_ZN10daNpcTkj_c7ExecuteEv
@@ -15811,7 +15792,6 @@ address,file,name
 025AED38,,_ZN11daNpc_Lud_c10CreateHeapEv
 025C3C84,,_ZN11daNpcMoiR_c9ctrlJointEP8J3DJointP8J3DModel
 025E84C0,,_ZN14daNpcPasser2_c9pathMoveFEv
-025EB328,,_ZN12daNpc_Post_c10setFlagAnmEiif
 025EBDCC,,_ZN12daNpc_Post_c4waitEPv
 025F0650,,_ZN11daNpcPray_c9ctrlJointEP8J3DJointP8J3DModel
 025F19AC,,_ZN11daNpcPray_c11createHeartEv
@@ -15856,8 +15836,6 @@ address,file,name
 02BEB384,,_ZN7cSPolar3ValEfss
 02C49024,,_Z17JAUNewSectionHeapb
 020E3C14,,_ZN9daBgObj_c7initAttEv
-020E49B8,,_ZN9daBgObj_c15CreateInitType0Ev
-020E4BBC,,_ZN9daBgObj_c12ExecuteType0Ev
 021CC684,,_ZN9daBdoor_c6DeleteEv
 021CC714,,_ZN9daBdoor_c10CreateInitEv
 021D1C20,,_ZN12daDbDoor00_c6DeleteEv
