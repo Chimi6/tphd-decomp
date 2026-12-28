@@ -66,6 +66,10 @@
    When a run differs, the original runs once more and is watched: which numbers in memory its loops count to (they get into the count register, or are compared
    with a register), and whether a store that went on from place to place in such a loop writes over one of them. What comes before the call in front of that store is compared, then
    the run is left out: `[a loop of the original wrote over the number it counts to x21]`. With a real number of elements this cannot happen, and smaller numbers are compared as always.
+11. The original's compiler leaves out a null test after the pointer was used, ours keeps it. When a run differs, and the original had read or written outside
+   0x00100000 to 0xFFF00000 before, where the console has no memory, the game would have stopped there: what comes before is compared, then the run is left out and the search goes on with
+   objects in place of the null pointers. That only ours reads there is no excuse. From the first such run on, only runs in which the original
+   stays inside the memory show that an instruction was compared; what had run only in others counts as not run. If no such run was equal, the proof is `weak`.
 
 | State in `config/progress.csv` | Means |
 |---|---|
