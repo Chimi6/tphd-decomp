@@ -1435,7 +1435,8 @@ void renderingPlusDoorAndCursor_c::drawTreasure(int i_afterPlayer) {
         point->mStageName[1] == '_' && mRenderedFloor == point->mFloorNo &&
         isSameMap(dComIfGp_getStartStageName(), point->mStageName) &&
         isDrawRoomIcon(point->mRoomNo, mRoomNoSingle) &&
-        (!strncmp(point->mStageName, "D_SB", 4) ||
+        // only in the Cave of Ordeals and its like the layer has to be the same too
+        (strncmp(point->mStageName, "D_SB", 4) != 0 ||
          point->mLayer == dComIfGp_getStartStageLayer()))
     {
         GXTexObj* icon = dMpath_n::m_texObjAgg.getTexObjPointer(43);
