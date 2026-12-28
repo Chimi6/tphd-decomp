@@ -2605,7 +2605,7 @@ bool dMenu_save_c::yesnoMenuMoveAnm() {
         mpNoYes[0]->getPanePtr()->setAnimation((J2DAnmTransform*)NULL);
         mpNoYes[1]->getPanePtr()->setAnimation((J2DAnmTransform*)NULL);
 
-        if (mYesNoMoveAnmFrame == 0x833 || mYesNoMoveAnmFrame == 0x8C9 ||
+        if (mYesNoMoveAnmFrame == 0x833 || mYesNoMoveAnmFrame == 0x847 || mYesNoMoveAnmFrame == 0x8C9 ||
             mYesNoMoveAnmFrame == 0xBC1) {
             field_0x9c = 1;
 
