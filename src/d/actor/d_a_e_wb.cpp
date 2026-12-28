@@ -93,8 +93,8 @@ daE_WB_HIO_c::daE_WB_HIO_c() {
     mPlayerMountedDashTime = 300;
     mSearchIgnoreDistance1 = 500.0f;
     mSearchIgnoreDistance2 = 500.0f;
-    mGuidanceDisplayDistance1 = 3500.0f;
-    mGuidanceDisplayDistance2 = 3500.0f;
+    mGuidanceDisplayDistance1 = 7000.0f;  // HD: 7000, was 3500
+    mGuidanceDisplayDistance2 = 10500.0f;  // HD: 10500, was 3500
     field_0x58 = 0;
     mNoReins = 0;
 }
