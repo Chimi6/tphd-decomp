@@ -20777,3 +20777,12 @@ address,file,name
 022B9590,src/d/actor/d_a_e_mm.cpp,_ZL12e_mm_defenceP10e_mm_class
 021FB8B0,src/d/actor/d_a_e_bi.cpp,_ZL10e_bi_disapP10e_bi_class
 02BF8F0C,,_Z12cReq_CommandP18request_base_classh
+101386A0,src/d/actor/d_a_horse.cpp,_ZL17l_frontFootOffset
+101386AC,src/d/actor/d_a_horse.cpp,_ZL16l_backFootOffset
+026F171C,src/d/actor/d_a_obj_cowdoor.cpp,_ZN11daCowdoor_c10setBaseMtxEv
+025652C8,src/d/actor/d_a_npc_kasi_kyu.cpp,_ZN14daNpcKasiKyu_c6lookatEv
+10138874,src/d/actor/d_a_mant.cpp,_ZL13lbl_277_bss_0
+10138878,src/d/actor/d_a_mant.cpp,_ZL8l_texObj
+101388B8,src/d/actor/d_a_mant.cpp,_ZL9l_tlutObj
+100E37A0,,l_Egnd_mantDL
+02C01CF4,,_Z20dInputTable_toVectorPPfPK13dInputTable_c
