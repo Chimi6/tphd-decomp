@@ -20838,12 +20838,6 @@ address,file,name
 101441F8,src/d/actor/d_a_obj_swpush.cpp,_ZGVZN11daObjSwpush5Act_c6rideCBEP4dBgWP10fopAc_ac_cS4_E11no_push_vec
 101441C8,src/d/actor/d_a_obj_swpush.cpp,_ZZN11daObjSwpush5Act_c6rideCBEP4dBgWP10fopAc_ac_cS4_E11no_push_vec
 02C28778,,_ZN11Z2SoundInfo17getStreamFilePathE10JAISoundID
-02208878,src/d/actor/d_a_e_cr.cpp,_ZL12nodeCallBackP8J3DJointi
-0265A90C,src/d/actor/d_a_npc_tr.cpp,_ZL12nodeCallBackP8J3DJointi
-02323438,src/d/actor/d_a_e_rdy.cpp,_ZL16nodeCallBack_bowP8J3DJointi
-02444298,src/d/actor/d_a_mg_fish.cpp,_ZL14nodeCallBackBBP8J3DJointi
-02830670,src/d/actor/d_a_obj_swhang.cpp,_ZL12nodeCallBackP8J3DJointi
-0284CEB8,src/d/actor/d_a_obj_tobyhouse.cpp,_ZL12nodeCallBackP8J3DJointi
 1013430C,src/d/actor/d_a_alink.cpp,_ZGVZN9daAlink_cC1EvE6inGame
 10134310,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_cC1EvE6inGame
 1014415C,src/d/actor/d_a_obj_sw.cpp,_ZGVZL11demo_cameraP12obj_sw_classE7l_throw
