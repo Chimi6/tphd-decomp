@@ -309,7 +309,7 @@ index e84e05e..b629f5b 100644
    if (getLangOpts().OpenMP && OpenMPLocalAddr.isValid()) {
      address = OpenMPLocalAddr;
 diff --git a/clang/lib/CodeGen/CGExpr.cpp b/clang/lib/CodeGen/CGExpr.cpp
-index d642d46..b54e1b6 100644
+index d642d46..5d1a044 100644
 --- a/clang/lib/CodeGen/CGExpr.cpp
 +++ b/clang/lib/CodeGen/CGExpr.cpp
 @@ -23,6 +23,7 @@
@@ -320,6 +320,15 @@ index d642d46..b54e1b6 100644
  #include "ConstantEmitter.h"
  #include "TargetInfo.h"
  #include "clang/AST/ASTContext.h"
+@@ -2314,7 +2315,7 @@ llvm::Value *CodeGenFunction::EmitFromMemory(llvm::Value *Value, QualType Ty) {
+ 
+   llvm::Type *ResTy = ConvertType(Ty);
+   bool HasBoolRep = Ty->hasBooleanRepresentation() || Ty->isExtVectorBoolType();
+-  if (HasBoolRep && CGM.getCodeGenOpts().isConvertingBoolWithCmp0()) {
++  if (HasBoolRep && (CGM.getCodeGenOpts().isConvertingBoolWithCmp0() || ghs::on(getContext()))) {  // GHS: the whole byte is tested
+     return Builder.CreateICmpNE(
+         Value, llvm::Constant::getNullValue(Value->getType()), "loadedv");
+   }
 @@ -4970,6 +4971,11 @@ void CodeGenFunction::EmitCountedByBoundsChecking(
  
  LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
@@ -401,7 +410,7 @@ index d642d46..b54e1b6 100644
      if (RV.isScalar())
        EmitNullabilityCheck(LV, RV.getScalarVal(), E->getExprLoc());
 diff --git a/clang/lib/CodeGen/CGExprCXX.cpp b/clang/lib/CodeGen/CGExprCXX.cpp
-index 1769ab0..c99fc01 100644
+index 1769ab0..43d8b9f 100644
 --- a/clang/lib/CodeGen/CGExprCXX.cpp
 +++ b/clang/lib/CodeGen/CGExprCXX.cpp
 @@ -11,6 +11,8 @@
@@ -450,12 +459,13 @@ index 1769ab0..c99fc01 100644
  RValue CodeGenFunction::EmitCXXMemberOrOperatorCall(
      const CXXMethodDecl *MD, const CGCallee &Callee,
      ReturnValueSlot ReturnValue, llvm::Value *This, llvm::Value *ImplicitParam,
-@@ -89,11 +111,35 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorCall(
+@@ -89,11 +111,36 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorCall(
      llvm::CallBase **CallOrInvoke) {
    const FunctionProtoType *FPT = MD->getType()->castAs<FunctionProtoType>();
    CallArgList Args;
 +  // GHS: the pointer to the class table is read before the arguments are worked out, the function's place in it after.
-+  // If the arguments only call functions without arguments, both are read first. The object is read again after them.
++  // If the arguments only call functions without arguments, or one virtual function without
++  // arguments, both are read first. An object that an inline function reads is read again after them, any other is kept.
 +  llvm::Value *Table = nullptr;
 +  CGCallee Known = Callee;
 +  const bool Late = Callee.isVirtual() && CE && !RtlArgs &&
@@ -465,7 +475,7 @@ index 1769ab0..c99fc01 100644
 +      Table = Read->second;
 +    else if (Late)
 +      Table = GetVTablePtr(Callee.getThisAddress(), CGM.GlobalsInt8PtrTy, MD->getParent());
-+    if (Table && Late && llvm::all_of(CE->arguments(), [](const Expr *A) { return ghs::takesNothing(A); })) {
++    if (Table && Late && (llvm::all_of(CE->arguments(), [](const Expr *A) { return ghs::takesNothing(A); }) || ghs::oneVirtual(getContext(), CE))) {
 +      ghs::EarlyTable = Table;
 +      Known = Callee.prepareConcreteCallee(*this);
 +      Table = nullptr;
@@ -474,7 +484,7 @@ index 1769ab0..c99fc01 100644
    MemberCallInfo CallInfo = commonEmitCXXMemberOrOperatorCall(
        *this, MD, This, ImplicitParam, ImplicitParamTy, CE, Args, RtlArgs);
 +  if (const Expr *Object = Table && Late ? ghs::objectRead(CE) : nullptr;
-+      Object && This == Callee.getThisAddress().emitRawPointer(*this))
++      Object && ghs::accessor(Object) && This == Callee.getThisAddress().emitRawPointer(*this))
 +    Args[0] = CallArg(RValue::get(EmitPointerWithAlignment(Object).emitRawPointer(*this)), Args[0].getType());
    auto &FnInfo = CGM.getTypes().arrangeCXXMethodCall(
        Args, FPT, CallInfo.ReqArgs, CallInfo.PrefixSize);
@@ -487,17 +497,17 @@ index 1769ab0..c99fc01 100644
                    CE && CE == MustTailCall,
                    CE ? CE->getExprLoc() : SourceLocation());
  }
-@@ -225,7 +271,8 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
+@@ -225,7 +272,8 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
  
    const CXXMethodDecl *DevirtualizedMethod = nullptr;
    if (CanUseVirtualCall &&
 -      MD->getDevirtualizedMethod(Base, getLangOpts().AppleKext)) {
 +      (MD->getDevirtualizedMethod(Base, getLangOpts().AppleKext) ||
-+       (ghs::arrayElement(getContext(), Base)))) {
++       (ghs::arrayElement(getContext(), Base)) || ghs::ownVirtual(getContext(), CurCodeDecl, Base))) {
      const CXXRecordDecl *BestDynamicDecl = Base->getBestDynamicClassType();
      DevirtualizedMethod = MD->getCorrespondingMethodInClass(BestDynamicDecl);
      assert(DevirtualizedMethod);
-@@ -403,9 +450,19 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
+@@ -403,9 +451,19 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
  
        QualType ThisTy =
            IsArrow ? Base->getType()->getPointeeType() : Base->getType();
@@ -517,7 +527,7 @@ index 1769ab0..c99fc01 100644
      }
      return RValue::get(nullptr);
    }
-@@ -616,7 +673,9 @@ void CodeGenFunction::EmitCXXConstructExpr(const CXXConstructExpr *E,
+@@ -616,7 +674,9 @@ void CodeGenFunction::EmitCXXConstructExpr(const CXXConstructExpr *E,
    // constructor, as can be the case with a non-user-provided default
    // constructor, emit the zero initialization now, unless destination is
    // already zeroed.
@@ -528,7 +538,7 @@ index 1769ab0..c99fc01 100644
      switch (E->getConstructionKind()) {
      case CXXConstructionKind::Delegating:
      case CXXConstructionKind::Complete:
-@@ -965,7 +1024,7 @@ static llvm::Value *EmitCXXNewAllocSize(CodeGenFunction &CGF,
+@@ -965,7 +1025,7 @@ static llvm::Value *EmitCXXNewAllocSize(CodeGenFunction &CGF,
      // If we had any possibility of dynamic overflow, make a select to
      // overwrite 'size' with an all-ones value, which should cause
      // operator new to throw.
@@ -537,7 +547,7 @@ index 1769ab0..c99fc01 100644
        size = CGF.Builder.CreateSelect(
            hasOverflow, llvm::Constant::getAllOnesValue(CGF.SizeTy), size);
    }
-@@ -1566,10 +1625,34 @@ static void EnterNewDeleteCleanup(CodeGenFunction &CGF, const CXXNewExpr *E,
+@@ -1566,10 +1626,34 @@ static void EnterNewDeleteCleanup(CodeGenFunction &CGF, const CXXNewExpr *E,
    CGF.initFullExprCleanup();
  }
  
@@ -572,7 +582,7 @@ index 1769ab0..c99fc01 100644
    // 1. Build a call to the allocation function.
    FunctionDecl *allocator = E->getOperatorNew();
  
-@@ -1704,7 +1787,7 @@ llvm::Value *CodeGenFunction::EmitCXXNewExpr(const CXXNewExpr *E) {
+@@ -1704,7 +1788,7 @@ llvm::Value *CodeGenFunction::EmitCXXNewExpr(const CXXNewExpr *E) {
    // function is allowed to return null (because it has a non-throwing
    // exception spec or is the reserved placement new) and we have an
    // interesting initializer will be running sanitizers on the initialization.
@@ -581,7 +591,7 @@ index 1769ab0..c99fc01 100644
                     (!allocType.isPODType(getContext()) || E->hasInitializer() ||
                      sanitizePerformTypeCheck());
  
-@@ -2124,6 +2207,24 @@ void CodeGenFunction::EmitCXXDeleteExpr(const CXXDeleteExpr *E) {
+@@ -2124,6 +2208,24 @@ void CodeGenFunction::EmitCXXDeleteExpr(const CXXDeleteExpr *E) {
      }
    }
  
@@ -628,7 +638,7 @@ index 27b7423..ec6b92b 100644
      }
  
 diff --git a/clang/lib/CodeGen/CGExprScalar.cpp b/clang/lib/CodeGen/CGExprScalar.cpp
-index 6f7b7e7..eeafefb 100644
+index 6f7b7e7..29a2de6 100644
 --- a/clang/lib/CodeGen/CGExprScalar.cpp
 +++ b/clang/lib/CodeGen/CGExprScalar.cpp
 @@ -18,6 +18,8 @@
@@ -697,16 +707,20 @@ index 6f7b7e7..eeafefb 100644
    if (!PromotionType.isNull())
      Result.Ty = PromotionType;
    else
-@@ -5012,7 +5047,7 @@ Value *ScalarExprEmitter::EmitSub(const BinOpInfo &op) {
+@@ -5012,7 +5047,11 @@ Value *ScalarExprEmitter::EmitSub(const BinOpInfo &op) {
    // Otherwise, do a full sdiv. This uses the "exact" form of sdiv, since
    // pointer difference in C is only defined in the case where both operands
    // are pointing to elements of an array.
 -  return Builder.CreateExactSDiv(diffInChars, divisor, "sub.ptr.div");
++  // GHS: a size that is a power of two is a plain shift, rounded down.
++  if (auto *Size = dyn_cast<llvm::ConstantInt>(divisor);
++      Size && Size->getValue().isPowerOf2() && ghs::on(CGF.getContext()))
++    return Builder.CreateAShr(diffInChars, Size->getValue().logBase2(), "sub.ptr.div");
 +  return Builder.CreateSDiv(diffInChars, divisor, "sub.ptr.div");  // GHS: does not rely on the difference being a multiple
  }
  
  Value *ScalarExprEmitter::GetMaximumShiftAmount(Value *LHS, Value *RHS,
-@@ -5468,12 +5503,17 @@ Value *ScalarExprEmitter::VisitBinAssign(const BinaryOperator *E) {
+@@ -5468,12 +5507,17 @@ Value *ScalarExprEmitter::VisitBinAssign(const BinaryOperator *E) {
      // Check if LHS is a bitfield, if RHS contains an implicit cast expression
      // we want to extract that value and potentially (if the bitfield sanitizer
      // is enabled) use it to check for an implicit conversion.
@@ -921,10 +935,10 @@ index 0000000..7aa4d23
 +} // namespace ghs
 diff --git a/clang/lib/CodeGen/GhsOrder.h b/clang/lib/CodeGen/GhsOrder.h
 new file mode 100644
-index 0000000..67cf5c7
+index 0000000..86aa140
 --- /dev/null
 +++ b/clang/lib/CodeGen/GhsOrder.h
-@@ -0,0 +1,223 @@
+@@ -0,0 +1,246 @@
 +// The order in which the Green Hills compiler works out the two sides of an operator when one of them makes a call.
 +// The rules and how often the game follows them: docs/verification.md.
 +#pragma once
@@ -1011,12 +1025,13 @@ index 0000000..67cf5c7
 +        return true;
 +  return false;
 +}
++inline bool accessor(const clang::Expr *E, unsigned Depth = 0);
 +// A variable or member that is only read.
 +inline bool plainRead(const clang::Expr *E) {
 +  const auto *Cast = clang::dyn_cast<clang::CastExpr>(bare(E));
 +  return Cast && Cast->getCastKind() == clang::CK_LValueToRValue && !makesCall(Cast);
 +}
-+// The object pointer of a virtual call p->f(...), if p is only read.
++// The object pointer of a virtual call p->f(...), if p is only read, also by an inline function: a->getP()->f(...).
 +inline const clang::Expr *objectRead(const clang::Expr *E) {
 +  using namespace clang;
 +  const auto *Call = dyn_cast_or_null<CXXMemberCallExpr>(E);
@@ -1025,7 +1040,7 @@ index 0000000..67cf5c7
 +      isa<CXXDestructorDecl>(Call->getMethodDecl()))
 +    return nullptr;
 +  const Expr *Base = Callee->getBase();
-+  return plainRead(Base) || isa<CXXThisExpr>(bare(Base)) ? Base : nullptr;
++  return plainRead(Base) || isa<CXXThisExpr>(bare(Base)) || accessor(Base) ? Base : nullptr;
 +}
 +// The virtual calls in S whose object is only read and that are always reached; Calls counts all calls. An inline
 +// function that calls something is worked out for itself, then nothing is read early and the result is false.
@@ -1063,7 +1078,7 @@ index 0000000..67cf5c7
 +  return true;
 +}
 +// A call of an inline function that does nothing but return a member.
-+inline bool accessor(const clang::Expr *E, unsigned Depth = 0) {
++inline bool accessor(const clang::Expr *E, unsigned Depth) {
 +  using namespace clang;
 +  const auto *Call = dyn_cast<CallExpr>(bare(E));
 +  if (!Call || Depth > 5 || makesCall(Call))
@@ -1096,6 +1111,28 @@ index 0000000..67cf5c7
 +    }
 +  }
 +};
++// Virtual calls on this in a constructor or destructor go to the class's own function.
++inline bool ownVirtual(const clang::ASTContext &C, const clang::Decl *In, const clang::Expr *Base) {
++  using namespace clang;
++  return on(C) && In && isa<CXXConstructorDecl, CXXDestructorDecl>(In) && isa<CXXThisExpr>(bare(Base));
++}
++// The only call among the arguments of a virtual call is a virtual one of the same object that takes nothing.
++inline bool oneVirtual(const clang::ASTContext &C, const clang::CallExpr *E) {
++  using namespace clang;
++  if (!objectRead(E))
++    return false;
++  llvm::SmallVector<const Expr *, 4> Found;
++  unsigned Calls = 0;
++  for (const Expr *A : E->arguments())
++    if (!virtualCalls(A, Found, Calls))
++      return false;
++  if (Found.size() != 1 || Calls != 1 || cast<CallExpr>(Found[0])->getNumArgs() || Found[0]->getType()->isRecordType())
++    return false;
++  llvm::FoldingSetNodeID X, Y;
++  bare(objectRead(E))->Profile(X, C, true);
++  bare(objectRead(Found[0]))->Profile(Y, C, true);
++  return X == Y;
++}
 +enum class Order { Source, RightFirst, ReadLast };
 +inline Order order(const clang::ASTContext &C, const clang::BinaryOperator *E) {
 +  using namespace clang;
