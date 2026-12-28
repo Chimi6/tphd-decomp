@@ -57,6 +57,7 @@ std::unordered_set<u32> keeps;  // functions that leave r3 as it is
 std::unordered_set<u32> dtors;  // destructors of the original that our code calls
 vector<std::pair<u32, u32>> gaps;  // between the data of our file
 std::set<u32> never;   // the allocator: stays a call, "new X" shows up as the constructor called without an object
+std::unordered_map<u32, u32> single;  // a part of a function: the only one that calls it, or refers to it at all
 std::set<u32> always;  // library routines that count as a part of their caller
 vector<u32> dictionary;
 u32 helper_lo = 0, helper_hi = 0;  // the compiler's shared "save/restore registers" routines: part of the caller
@@ -1061,7 +1062,7 @@ struct Flow {
         u32 pc = where >> 32; State s = at[where]; marked = 0;
         for (;; pc += 4) {
             if (pc >= lo + n) return; reached.insert(pc); const u32 w = code[(pc - lo) / 4]; const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31, x = w >> 1 & 1023;
-            if (op == 18) { const u32 t = (w & 2 ? 0 : pc) + ((s32)(w << 6) >> 6 & ~3); if (w & 1) call(s, pc, t); else { enter(t, s, pc); return; } }
+            if (op == 18) { const u32 t = (w & 2 ? 0 : pc) + ((s32)(w << 6) >> 6 & ~3); if (t < lo || t >= lo + n) give(t, s); if (w & 1) call(s, pc, t); else { enter(t, s, pc); return; } }
             else if (op == 16 || (op == 19 && (x == 16 || x == 528))) {
                 const bool always = D & 16, counts = !(D & 4); State go; bool can = true, on = true;
                 if (counts) { Range& c = s.ctr; if (c.one()) c = Range::of((u32)c.ulo - 1); else c = c.ulo ? Range::upto(c.ulo - 1, c.uhi - 1) : Range{}; }
@@ -1074,8 +1075,14 @@ struct Flow {
             else { stops = false; step(s, pc); if (stops) { nowhere.insert(pc); return; } if (split) passed.insert(pc); else nowhere.erase(pc); }  // a later round knows less: it may get past here
             if (heads.count(pc + 4)) { enter(pc + 4, s, pc); return; } if (op == 16) next[pc].insert(pc + 4); } }
 
-    // args: as for start(); empty for a part of a function, about which nothing is known
-    Flow(const Machine& m, u32 lo, u32 n, const std::set<u32>& expand, bool ours, const std::string& args, bool object, u32 flag = 0, size_t rounds = 0) : m(m), lo(lo), n(n), expand(expand), ours(ours), split(rounds > 0), ROUNDS(rounds) {
+    // What the arguments of a part can be: the ranges at all calls of it, for a part that is called from this function only
+    struct Given { bool any = false; std::array<Range, 8> r; std::array<std::pair<double, double>, 8> f; }; std::map<u32, Given> gave;
+    void give(u32 t, State& s) { auto q = single.find(t); if (q == single.end() || q->second != lo) return; Given& g = gave[t];
+        for (int k = 0; k < 8; k++) { const auto v = value(s, s.f[k + 1]); g.r[k] = g.any ? g.r[k].join(s.g[k + 3].r) : s.g[k + 3].r; g.f[k] = g.any ? std::pair(std::min(g.f[k].first, v.first), std::max(g.f[k].second, v.second)) : v; }
+        g.any = true; }
+
+    // args: as for start(); empty for a part of a function, about which only `from` is known, if anything
+    Flow(const Machine& m, u32 lo, u32 n, const std::set<u32>& expand, bool ours, const std::string& args, bool object, const Given* from, u32 flag = 0, size_t rounds = 0) : m(m), lo(lo), n(n), expand(expand), ours(ours), split(rounds > 0), ROUNDS(rounds) {
         for (u32 p = lo; p < lo + n; p += 4) { const u32 w = const_cast<Machine&>(m).fetch(p); code.push_back(w); if (w >> 26 == 18 && !(w & 1)) heads.insert((w & 2 ? 0 : p) + ((s32)(w << 6) >> 6 & ~3)); if (w >> 26 == 16) heads.insert((w & 2 ? 0 : p) + (int16_t)(w & 0xFFFC)); if ((w & 0xFC0007FF) == 0x4C000420) for (u32 q = p + 4; q < lo + n && const_cast<Machine&>(m).fetch(q) >> 26 == 18; q += 4) heads.insert(q); }
         {   u32 up = 0, from[32] = {}, given = 0, asked = 0; bool counts = false;  // counters: r = r + 1, also by way of other registers and with the number cut to a byte or half word on the way
             for (u32 w : code) { const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31; const int x = w >> 1 & 1023; if ((op == 12 || op == 13 || op == 14) && A && std::abs((int16_t)w) <= 64) from[D] |= 1u << A; if (op == 31 && (x == 922 || x == 954 || x == 444 && D == (int)(w >> 11 & 31)) || op == 21 && !(w >> 11 & 31) && (w >> 1 & 31) == 31) from[A] |= 1u << D; if (op == 16 && !(D & 4)) counts = true; if (op == 14 && !A) given |= 1u << D; if (op == 10 || op == 11) asked |= 1u << A;
@@ -1086,11 +1093,12 @@ struct Flow {
         s.g[1].r = Range::upto(0x00100000, 0xFFF00000); int g = 3;
         for (char c : args) { if (c == 'f' || c == 'd') continue; if (c == 'l') { g += !(g & 1); g += 2; continue; } if (g > 10) break; if (c == 'r' || c == 'y' || c == 't') s.g[g].r = Range::upto(0x00100000, 0xFFF00000); else if (auto k = std::string("bcCsS").find(c); k != std::string::npos) s.g[g].r = small(k + 1); g++; }
         if (object) s.g[3].r = Range::upto(0x00100000, 0xFFF00000);
+        if (from && from->any) for (int k = 0; k < 8; k++) { if (s.g[k + 3].r = from->r[k]; from->r[k].one()) s.g[k + 3].id = number(from->r[k].ulo); if (from->f[k].first > -INFINITY || from->f[k].second < INFINITY) s.floats[s.f[k + 1]] = from->f[k]; }
         if (flag) s.g[4] = {number(flag), Range::of(flag)};  // the hidden argument of a destructor
         for (auto& g : s.g) if (g.id && !(g.r == Range{})) s.facts[g.id] = g.r;
         at[(u64)lo << 32] = s; todo.insert((u64)lo << 32); heads.insert(lo);
         for (int k = 0; !todo.empty() && !lost; k++) { if (k > 40000 || this->split && effort > effort_most()) lost = true; const u64 where = *todo.begin(); todo.erase(todo.begin()); block(where); }
-        at.clear(); if (lost) { reached.clear(); nowhere.clear(); return; }
+        at.clear(); if (lost) { reached.clear(); nowhere.clear(); gave.clear(); return; }
         for (u32 p : passed) nowhere.erase(p);
         // what can only end in a read or write through null is no way of the game either
         for (bool more = !nowhere.empty(); more;) { more = false; for (u32 p = lo + n - 4; p >= lo; p -= 4) { if (!reached.count(p) || nowhere.count(p)) continue; const u32 w = code[(p - lo) / 4]; const int op = w >> 26; bool dead = true;
@@ -1112,11 +1120,18 @@ void check(const Fn& fn, int runs, bool verbose) {
     std::set<u32> named; { Input z; std::set<u32> e; Machine m(z, true, fn.b, fn.sb, e); u32 high[32] = {}; for (u32 p = fn.b; p < fn.b + fn.sb; p += 4) { const u32 w = m.fetch(p); const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31; if ((op == 12 || op == 13 || op == 14) && high[A]) named.insert(high[A] + (int16_t)w); if (op == 24 && high[D]) named.insert(high[D] | (w & 0xFFFF)); if (op == 15 && !A) high[D] = w << 16; else if (op != 16 && op != 11 && op != 10 && op < 36) high[D] = 0; } }
     std::map<u32, u32> twins;  // the address of a text or table in the original -> in ours
     auto foreign = [&](u32 v) { if (v >= 0x02000000 && v < 0x03000000 && !func_size.count(v)) return false;  /* a number such as the id of a sound: only the start of a function is an address there */ return image_at(v) && (!named.count(v) || v >= 0x03000000 && v < 0x04000000); };  // an address of the program that our code does not use: it may have another one for the same thing
-    bool late = false;  /* the second flow costs time: only when the hunts have found nothing for a while, and at the end */ struct Found { bool lost; std::set<u32> reached, nowhere; bool second = false; }; std::map<u32, std::pair<std::unique_ptr<Found>, size_t>> flows;  // the data flows made so far, and with how many callees built in
+    bool late = false;  /* the second flow costs time: only when the hunts have found nothing for a while, and at the end */ struct Found { bool lost; std::set<u32> reached, nowhere; std::map<u32, Flow::Given> gave; bool second = false; }; std::map<u32, std::pair<std::unique_ptr<Found>, size_t>> flows;  // the data flows made so far, and with how many callees built in
     // jumps that never ran do nothing by themselves, and a constructor built in for a member first asks whether its address is null, to allocate it: "object + offset" never is
     const bool object = [&] { for (auto k : {"C1E", "C2E", "D0Ev", "D1Ev", "D2Ev"}) if (fn.name.find(k) != std::string::npos) return true; return false; }();  // as in start()
     std::map<std::string, int> unsettled; std::set<u32> outside; std::set<std::pair<u32, int>> outer; int strayed = 0, clean = 0;  // instructions and branches seen only in runs in which the original read where no memory is; such runs with a difference; equal runs without
     vector<Wrote> shape, shape_b;  // where the original passes what it never set and ours something else; the writes as they were before the comparison
+    const auto flag_of = [&](u32 lo) -> u32 { return lo != fn.a ? 0 : fn.name.ends_with("D0Ev") ? 3 : fn.name.ends_with("D1Ev") || fn.name.ends_with("D2Ev") ? 2 : 0; };
+    // the first data flow of a function or of a part of it; `from`: what its only caller passes to a part
+    std::function<Found&(Machine&, u32, u32)> flow_of; auto from = [&](Machine& m, u32 lo) -> const Flow::Given* { auto q = single.find(lo); if (q == single.end() || lo == fn.a || q->second != fn.a && !expand.count(q->second) || q->second == lo) return nullptr;
+        for (u32 p = lo; p < lo + func_size[lo]; p += 4) if (u32 w = m.fetch(p); w >> 26 == 18 && (w & 1) && (w & 2 ? 0 : p) + ((s32)(w << 6) >> 6 & ~3) == lo) return nullptr;  // it calls itself
+        const Found& f = flow_of(m, q->second, func_size[q->second]); if (f.lost) return nullptr; auto g = f.gave.find(lo); return g == f.gave.end() ? nullptr : &g->second; };
+    flow_of = [&](Machine& m, u32 lo, u32 n) -> Found& { auto& known = flows[lo]; if (known.second != expand.size() || !known.first) { const bool own = lo == fn.a || lo == fn.b; const Flow::Given* g = from(m, lo); Flow made(m, lo, n, expand, lo >= 0x03000000, own ? fn.args : "", own && object, g, flag_of(lo));
+            known = {std::make_unique<Found>(Found{made.lost, made.reached, made.nowhere, made.gave}), expand.size()}; } return *known.first; };
     auto idle = [&](std::set<u32>& s, u32 lo, u32 n) { std::set<u32> c; Input z; std::set<u32> e, joins; Machine m(z, true, lo, n, e);
         for (u32 p = lo; p < lo + n; p += 4) { u32 i = m.fetch(p); if (i >> 26 == 18 && !(i & 3)) joins.insert(p + ((s32)(i << 6) >> 6)); if (i >> 26 == 16 && !(i & 3)) joins.insert(p + (int16_t)i); }
         auto block = [&](u32 p) { u32 q = p; while (q < lo + n && !s.count(q) && (q == p || !joins.count(q))) { c.insert(q); bool end = (m.fetch(q) & 0xFC000001) == 0x48000000; q += 4; if (end) break; } return q; };
@@ -1153,10 +1168,10 @@ void check(const Fn& fn, int runs, bool verbose) {
             return p == lo && (reg == 3 || reg == 4); };
         // what no input can reach
         bool all = true; for (u32 p = lo; p < lo + n && all; p += 4) all = s.count(p) > 0;
-        if (!all || getenv("FLOW")) { const bool own = lo == fn.a || lo == fn.b; const u32 flag = lo != fn.a ? 0 : fn.name.ends_with("D0Ev") ? 3 : fn.name.ends_with("D1Ev") || fn.name.ends_with("D2Ev") ? 2 : 0;  auto& known = flows[lo]; if (known.second != expand.size() || !known.first) { Flow made(m, lo, n, expand, lo >= 0x03000000, own ? fn.args : "", own && object, flag); known = {std::make_unique<Found>(Found{made.lost, made.reached, made.nowhere}), expand.size()}; }
-            if (Found& f = *known.first; !f.second && (late || getenv("FLOW"))) { f.second = true; bool open = f.lost; for (u32 p = lo; p < lo + n && !open; p += 4) open = !s.count(p) && f.reached.count(p);
-                for (size_t rounds : {500, 2000}) if (open || getenv("FLOW")) { Flow each(m, lo, n, expand, lo >= 0x03000000, own ? fn.args : "", own && object, flag, rounds); if (!each.split) break; if (!each.lost) { if (f.lost) { f.lost = false; f.reached = each.reached; f.nowhere = each.nowhere; } else { std::erase_if(f.reached, [&](u32 p) { return !each.reached.count(p); }); f.nowhere.insert(each.nowhere.begin(), each.nowhere.end()); } }
-                    open = f.lost; for (u32 p = lo; p < lo + n && !open; p += 4) open = !s.count(p) && f.reached.count(p); } } const Found& flow = *known.first; if (!flow.lost) for (u32 p = lo; p < lo + n; p += 4) if (!flow.reached.count(p) && !s.count(p)) c.insert(p);
+        if (!all || getenv("FLOW")) { const bool own = lo == fn.a || lo == fn.b; const u32 flag = flag_of(lo); const Flow::Given* given = from(m, lo); Found& f = flow_of(m, lo, n);
+            if (!f.second && (late || getenv("FLOW"))) { f.second = true; bool open = f.lost; for (u32 p = lo; p < lo + n && !open; p += 4) open = !s.count(p) && f.reached.count(p);
+                for (size_t rounds : {500, 2000}) if (open || getenv("FLOW")) { Flow each(m, lo, n, expand, lo >= 0x03000000, own ? fn.args : "", own && object, given, flag, rounds); if (!each.split) break; if (!each.lost) { if (f.lost) { f.lost = false; f.reached = each.reached; f.nowhere = each.nowhere; } else { std::erase_if(f.reached, [&](u32 p) { return !each.reached.count(p); }); f.nowhere.insert(each.nowhere.begin(), each.nowhere.end()); } }
+                    open = f.lost; for (u32 p = lo; p < lo + n && !open; p += 4) open = !s.count(p) && f.reached.count(p); } } const Found& flow = f; if (!flow.lost) for (u32 p = lo; p < lo + n; p += 4) if (!flow.reached.count(p) && !s.count(p)) c.insert(p);
             if (getenv("FLOW")) {  // the cross-check
                 int never = 0, ran = 0; for (u32 p = lo; p < lo + n; p += 4) { ran += sane.count(p); if (flow.lost || flow.reached.count(p)) continue; never++;
                     if (flow.nowhere.count(p) ? whole.count(p) : sane.count(p)) fprintf(stderr, "FLOW %08X ran in %s\n", p, fn.name.c_str()); else if (s.count(p)) fprintf(stderr, "WILD %08X ran in %s\n", p, fn.name.c_str()); }
@@ -1356,7 +1371,8 @@ void check(const Fn& fn, int runs, bool verbose) {
         for (u32 x : expand) if (func_size.count(x) && x != fn.a && sa.count(x)) printf(" part=%08X:%d/%u", x, cover(sa, x, func_size[x]), func_size[x] / 4 - jumps(sa, x, func_size[x]));  // what the original has as a function of its own
         if (!expand.empty()) { printf(" builtin="); for (u32 x : expand) if (!always.count(x) || sa.count(x)) printf("%08X,", x); } for (auto& [k, v] : faults) printf(" [%s x%d]", k.c_str(), v); for (auto& [k, v] : unsettled) printf(" [the original never set %s x%d]", k.c_str(), v); printf("\n");
         if (!first.empty()) printf("FIRST %s\n", first.c_str());
-        if (verbose) { printf("  aimed %d runs, %llu steps; ", aimed, (unsigned long long)work); printf("  branches of the original that went only one way (tries):"); for (auto [at, way] : ea) if (way < 2 && !ea.count({at, !way})) printf(" %08X(%d/%d)", at, tries.count({0, {at, !way}}) ? tries[{0, {at, !way}}] : 0, attempts.count({0, {at, !way}}) ? attempts[{0, {at, !way}}] : 0); printf("\n"); for (int k : {0, 1}) { auto& s = k ? sb : sa; const u32 lo = k ? fn.b : fn.a, z = k ? fn.sb : fn.sa; auto c = idle(s, lo, z); printf("  not run in %s:", k ? "ours" : "the original"); for (u32 p = lo; p < lo + z; p += 4) if (!s.count(p) && !c.count(p)) printf(" %08X", p); printf("\n"); } } }
+        if (verbose) { printf("  aimed %d runs, %llu steps; ", aimed, (unsigned long long)work); printf("  branches of the original that went only one way (tries):"); for (auto [at, way] : ea) if (way < 2 && !ea.count({at, !way})) printf(" %08X(%d/%d)", at, tries.count({0, {at, !way}}) ? tries[{0, {at, !way}}] : 0, attempts.count({0, {at, !way}}) ? attempts[{0, {at, !way}}] : 0); printf("\n"); for (int k : {0, 1}) { auto& s = k ? sb : sa; const u32 lo = k ? fn.b : fn.a, z = k ? fn.sb : fn.sa; auto c = idle(s, lo, z); printf("  not run in %s:", k ? "ours" : "the original"); for (u32 p = lo; p < lo + z; p += 4) if (!s.count(p) && !c.count(p)) printf(" %08X", p); printf("\n"); }
+            for (u32 x : expand) if (func_size.count(x) && x != fn.a && sa.count(x)) { auto c = idle(sa, x, func_size[x]); bool any = false; for (u32 p = x; p < x + func_size[x]; p += 4) if (!sa.count(p) && !c.count(p)) printf(any ? " %08X" : "  not run in the part %08X: %08X", any ? p : x, p), any = true; if (any) printf("\n"); } } }
     return;
 fail: printf("DIFF %s after %d equal runs: %s\n", fn.name.c_str(), ok, why.c_str()); if (!first.empty()) printf("FIRST %s\n", first.c_str()); }
 
@@ -1383,6 +1399,7 @@ int main(int argc, char** argv) {
         else if (k == "helper") s >> std::hex >> helper_lo >> helper_hi;
         else if (k == "size") { u32 a, n; s >> std::hex >> a >> n; func_size[a] = n; }
         else if (k == "inline") { u32 a; s >> std::hex >> a; always.insert(a); }
+        else if (k == "single") { u32 a, by; s >> std::hex >> a >> by; single[a] = by; }
         else if (k == "never") { u32 a; s >> std::hex >> a; never.insert(a); }
         else if (k == "start") { u32 a; s >> std::hex >> a; todo.push_back(a); }
         else if (k == "gap") { u32 a, n; s >> std::hex >> a >> n; gaps.push_back({a, n}); }

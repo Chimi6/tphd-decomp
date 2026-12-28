@@ -802,7 +802,7 @@ class Unit:
                     break
                 top = ONLY_CALLER[top]
             if top in whole and a not in whole and (n is None or self.address(n) != a):
-                lines.append(f"inline {a:X}")
+                lines += [f"inline {a:X}", f"single {a:X} {by:X}"]
         lines += [f"never {self.where[n]:X}" for n in NEVER if n in self.where]
         lines += [f"dtor {a:X}" for n, a in self.where.items() if re.search("D[12]Ev$", n) and a < OURS]
         for n in RUNTIME:
