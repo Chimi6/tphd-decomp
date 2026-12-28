@@ -104,6 +104,7 @@ address,file,name,state
 02009470,src/c/c_damagereaction.cpp,_ZN24JPTraceParticleCallBack47executeEP14JPABaseEmitterP15JPABaseParticle,verified
 02009AA0,src/c/c_dylink.cpp,_Z13cDyl_IsLinkeds,verified
 02009ACC,src/c/c_dylink.cpp,_Z11cDyl_Unlinks,verified
+02009AEC,src/c/c_dylink.cpp,_Z9cDyl_Links,verified
 02009C68,src/c/c_dylink.cpp,_Z14cDyl_LinkASyncs,written
 02009D4C,src/c/c_dylink.cpp,_ZL17cDyl_InitCallbackPv,verified
 02009E14,src/c/c_dylink.cpp,_Z14cDyl_InitAsyncv,verified
@@ -994,7 +995,7 @@ address,file,name,state
 02060174,src/d/actor/d_a_alink.cpp,_ZN9daAlink_c13setHangWaterYEv,verified
 02060354,src/d/actor/d_a_alink.cpp,_ZN9daAlink_c15setAttentionPosEv,verified
 02060A24,src/d/actor/d_a_alink.cpp,_ZN9daAlink_c23checkNotHeavyBootsStageEv,verified
-02060A78,src/d/actor/d_a_alink.cpp,_ZN9daAlink_c6createEv,written
+02060A78,src/d/actor/d_a_alink.cpp,_ZN9daAlink_c6createEv,verified
 020613E8,src/d/actor/d_a_alink.cpp,_ZN9daAlink_c12loadModelDVDEv,verified
 020615FC,src/d/actor/d_a_alink.cpp,_ZN9daAlink_c18setWolfSenceStatusEh,verified
 02061614,src/d/actor/d_a_alink.cpp,_ZN9daAlink_c17checkWolfLockDataEv,verified
@@ -2884,7 +2885,7 @@ address,file,name,state
 0218A6F0,src/d/actor/d_a_b_yo_ice.cpp,_ZN9daB_YOI_c13executeDamageEv,verified
 0218AA94,src/d/actor/d_a_b_yo_ice.cpp,_ZN9daB_YOI_c12executeDeathEv,verified
 0218AB04,src/d/actor/d_a_b_yo_ice.cpp,_ZN9daB_YOI_c13crack_executeEv,verified
-0218AB68,src/d/actor/d_a_b_yo_ice.cpp,_ZN9daB_YOI_c6actionEv,written
+0218AB68,src/d/actor/d_a_b_yo_ice.cpp,_ZN9daB_YOI_c6actionEv,verified
 0218AE5C,src/d/actor/d_a_b_yo_ice.cpp,_ZN9daB_YOI_c7mtx_setEv,verified
 0218AF54,src/d/actor/d_a_b_yo_ice.cpp,_ZN9daB_YOI_c6cc_setEv,verified
 0218B158,src/d/actor/d_a_b_yo_ice.cpp,_ZN9daB_YOI_c7executeEv,verified
@@ -3713,7 +3714,7 @@ address,file,name,state
 021F2838,src/d/actor/d_a_e_bee.cpp,_ZL18bee_ground_ang_setP5bee_s,verified
 021F2B54,src/d/actor/d_a_e_bee.cpp,_ZL14bee_fly_actionP11e_bee_classP5bee_s,verified
 021F35C8,src/d/actor/d_a_e_bee.cpp,_ZL15bee_nest_actionP11e_bee_classP5bee_sa,verified
-021F3E00,src/d/actor/d_a_e_bee.cpp,_ZL8bee_failP5bee_s,written
+021F3E00,src/d/actor/d_a_e_bee.cpp,_ZL8bee_failP5bee_s,verified
 021F4064,src/d/actor/d_a_e_bee.cpp,_ZL9bee_startP11e_bee_classP5bee_s,verified
 021F42F0,src/d/actor/d_a_e_bee.cpp,_ZL11bee_controlP11e_bee_class,verified
 021F4C10,src/d/actor/d_a_e_bee.cpp,_ZL15daE_Bee_ExecuteP11e_bee_class,verified
@@ -5185,7 +5186,7 @@ address,file,name,state
 022EA3C8,src/d/actor/d_a_e_po.cpp,_ZL10e_po_avoidP10e_po_class,verified
 022EA60C,src/d/actor/d_a_e_po.cpp,_ZL11e_po_searchP10e_po_class,verified
 022EAC24,src/d/actor/d_a_e_po.cpp,_ZL11e_po_attackP10e_po_class,verified
-022EB284,src/d/actor/d_a_e_po.cpp,_ZL12damage_checkP10e_po_class,written
+022EB284,src/d/actor/d_a_e_po.cpp,_ZL12damage_checkP10e_po_class,verified
 022EB618,src/d/actor/d_a_e_po.cpp,_ZL11e_po_damageP10e_po_class,verified
 022EB820,src/d/actor/d_a_e_po.cpp,_ZL13e_po_wolfbiteP10e_po_class,verified
 022EBCB4,src/d/actor/d_a_e_po.cpp,_ZL9e_po_deadP10e_po_class,written
@@ -5397,7 +5398,7 @@ address,file,name,state
 023242A4,src/d/actor/d_a_e_rdy.cpp,_ZL8pl_checkP11e_rdy_classfs,verified
 023243F4,src/d/actor/d_a_e_rdy.cpp,_ZL15move_gake_checkP11e_rdy_classf,verified
 023244CC,src/d/actor/d_a_e_rdy.cpp,_ZL9way_checkP11e_rdy_class,verified
-02324708,src/d/actor/d_a_e_rdy.cpp,_ZL10path_checkP11e_rdy_class,written
+02324708,src/d/actor/d_a_e_rdy.cpp,_ZL10path_checkP11e_rdy_class,verified
 02324984,src/d/actor/d_a_e_rdy.cpp,_ZL12e_rdy_normalP11e_rdy_class,verified
 02324F64,src/d/actor/d_a_e_rdy.cpp,_ZL15e_rdy_fight_runP11e_rdy_class,verified
 02325720,src/d/actor/d_a_e_rdy.cpp,_ZL12at_hit_checkP11e_rdy_class,verified
@@ -8649,7 +8650,7 @@ address,file,name,state
 024F978C,src/d/actor/d_a_npc_du.cpp,_ZN12dBgS_ObjAcchD2Ev,verified
 024F989C,src/d/actor/d_a_npc_fairy.cpp,_ZN8daNpcT_cC2EPK26daNpcT_faceMotionAnmData_cPK22daNpcT_motionAnmData_cPKN22daNpcT_MotionSeqMngr_c18sequenceStepData_cEiS9_iPK16daNpcT_evtData_cPPc.part,verified
 024F98D8,src/d/actor/d_a_npc_fairy.cpp,_ZN8daNpcT_cC2EPK26daNpcT_faceMotionAnmData_cPK22daNpcT_motionAnmData_cPKN22daNpcT_MotionSeqMngr_c18sequenceStepData_cEiS9_iPK16daNpcT_evtData_cPPc.part,verified
-024F997C,src/d/actor/d_a_npc_pouya.cpp,_ZN8daNpcT_cC2EPK26daNpcT_faceMotionAnmData_cPK22daNpcT_motionAnmData_cPKN22daNpcT_MotionSeqMngr_c18sequenceStepData_cEiS9_iPK16daNpcT_evtData_cPPc,verified
+024F997C,src/d/actor/d_a_npc_fairy.cpp,_ZN8daNpcT_cC2EPK26daNpcT_faceMotionAnmData_cPK22daNpcT_motionAnmData_cPKN22daNpcT_MotionSeqMngr_c18sequenceStepData_cEiS9_iPK16daNpcT_evtData_cPPc,verified
 024F9CB0,src/d/actor/d_a_npc_fairy.cpp,_ZN13daNpc_Fairy_c17ctrlJointCallBackEP8J3DJointi,verified
 024F9EBC,src/d/actor/d_a_npc_fairy.cpp,_ZN16_Fairy_Feather_c6setAnmEi,verified
 024FA020,src/d/actor/d_a_npc_fairy.cpp,_ZN16_Fairy_Feather_c6setBrkEi,verified
@@ -8671,7 +8672,7 @@ address,file,name,state
 024FB214,src/d/actor/d_a_npc_fairy.cpp,_ZN13daNpc_Fairy_c18setAfterTalkMotionEv.part,verified
 024FB2A0,src/d/actor/d_a_npc_fairy.cpp,_ZN13daNpc_Fairy_c10setAttnPosEv.part,verified
 024FB3BC,src/d/actor/d_a_npc_fairy.cpp,_ZN13daNpc_Fairy_c10setAttnPosEv.part,verified
-024FB4E0,src/d/d_shop_system.cpp,_ZN8daNpcT_cD2Ev,verified
+024FB4E0,src/d/actor/d_a_npc_fairy.cpp,_ZN8daNpcT_cD2Ev,verified
 024FB600,src/d/actor/d_a_npc_fairy.cpp,_ZN13daNpc_Fairy_cD2Ev.part,verified
 024FB67C,src/d/actor/d_a_npc_fairy.cpp,_ZN16_Fairy_Feather_c7connectEP13daNpc_Fairy_c,verified
 024FB6E8,src/d/actor/d_a_npc_fairy.cpp,_ZN16_Fairy_Feather_c4drawEP13daNpc_Fairy_c,verified
@@ -10528,7 +10529,7 @@ address,file,name,state
 025B2DC4,src/d/actor/d_a_npc_lud.cpp,_ZN8daNpcT_c12getMotionAnmE22daNpcT_motionAnmData_c,verified
 025B2EB8,src/d/actor/d_a_npc_maro.cpp,_ZN8daNpcT_cC2EPK26daNpcT_faceMotionAnmData_cPK22daNpcT_motionAnmData_cPKN22daNpcT_MotionSeqMngr_c18sequenceStepData_cEiS9_iPK16daNpcT_evtData_cPPc.part,verified
 025B2EF4,src/d/actor/d_a_npc_maro.cpp,_ZN8daNpcT_cC2EPK26daNpcT_faceMotionAnmData_cPK22daNpcT_motionAnmData_cPKN22daNpcT_MotionSeqMngr_c18sequenceStepData_cEiS9_iPK16daNpcT_evtData_cPPc.part,verified
-025B2F98,src/d/actor/d_a_npc_maro.cpp,_ZN8daNpcT_cC2EPK26daNpcT_faceMotionAnmData_cPK22daNpcT_motionAnmData_cPKN22daNpcT_MotionSeqMngr_c18sequenceStepData_cEiS9_iPK16daNpcT_evtData_cPPc,verified
+025B2F98,src/d/actor/d_a_npc_pouya.cpp,_ZN8daNpcT_cC2EPK26daNpcT_faceMotionAnmData_cPK22daNpcT_motionAnmData_cPKN22daNpcT_MotionSeqMngr_c18sequenceStepData_cEiS9_iPK16daNpcT_evtData_cPPc,verified
 025B32CC,src/d/actor/d_a_npc_maro.cpp,_ZN12daNpc_Maro_c6createEv.part,verified
 025B33B8,src/d/actor/d_a_npc_maro.cpp,_ZN12daNpc_Maro_c7getTypeEv,verified
 025B33DC,src/d/actor/d_a_npc_maro.cpp,_ZN12daNpc_Maro_c8isDeleteEv,verified
@@ -10864,7 +10865,7 @@ address,file,name,state
 025D974C,src/d/actor/d_a_npc_pachi_besu.cpp,_ZN18daNpc_Pachi_Besu_c10setAttnPosEv.part,verified
 025D9868,src/d/actor/d_a_npc_pachi_besu.cpp,_ZN18daNpc_Pachi_Besu_c10setAttnPosEv.part,verified
 025D998C,src/d/actor/d_a_npc_pachi_besu.cpp,_ZN18daNpc_Pachi_Besu_c10afterMovedEv.part,written
-025D9A6C,src/d/actor/d_a_npc_pachi_besu.cpp,_ZN8daNpcT_cD2Ev,verified
+025D9A6C,src/d/d_shop_system.cpp,_ZN8daNpcT_cD2Ev,verified
 025D9B8C,src/d/actor/d_a_npc_pachi_besu.cpp,_ZN18daNpc_Pachi_Besu_cD2Ev,verified
 025D9C64,src/d/actor/d_a_npc_pachi_besu.cpp,_ZN18daNpc_Pachi_Besu_c11afterJntAnmEi,verified
 025D9CDC,src/d/actor/d_a_npc_pachi_besu.cpp,_ZN18daNpc_Pachi_Besu_c12selectActionEv,verified
@@ -20211,13 +20212,15 @@ address,file,name,state
 028D7578,src/d/d_camera.cpp,_ZL11preparationP20camera_process_class,verified
 028D7614,src/d/d_camera.cpp,_ZL10view_setupP20camera_process_class,verified
 028D7738,src/d/d_camera.cpp,_ZN9dCamera_c2UpEv,verified
-028D77E4,src/d/d_camera.cpp,_ZL5storeP20camera_process_class,written
+028D77E4,src/d/d_camera.cpp,_ZL5storeP20camera_process_class,verified
 028D7C5C,src/d/d_camera.cpp,_ZN9dCamera_c7setViewEffff,verified
 028D7D48,src/d/d_camera.cpp,_ZN9dCamera_c21getWaterSurfaceHeightEP4cXyz,verified
 028D7E48,src/d/d_camera.cpp,_ZN14dCamForcusLine3OffEv,verified
 028D7E58,src/d/d_camera.cpp,_ZN15dCamMapToolData3SetEllP10fopAc_ac_cth,verified
 028D7FEC,src/d/d_camera.cpp,_ZN9dCamera_c12onRoomChangeEl,verified
-028D824C,src/d/d_camera.cpp,_ZN9dCamera_c15checkGroundInfoEv,written
+028D812C,src/d/d_camera.cpp,_ZN9dCamera_c15checkGroundInfoEv.part,verified
+028D8188,src/d/d_camera.cpp,_ZN9dCamera_c15checkGroundInfoEv.part,verified
+028D824C,src/d/d_camera.cpp,_ZN9dCamera_c15checkGroundInfoEv,verified
 028D88DC,src/d/d_camera.cpp,_ZN9dCamera_c14setMapToolDataEv,verified
 028D8AA4,src/d/d_camera.cpp,_ZN9dCamera_c13updateMonitorEv,verified
 028D8C9C,src/d/d_camera.cpp,_ZN12_GLOBAL__N_16limitfEfff,verified
@@ -21092,7 +21095,7 @@ address,file,name,state
 0293DEF0,src/d/d_file_select.cpp,_ZN14dFile_select_c16menuSelectAnmSetEv,verified
 0293E0B8,src/d/d_file_select.cpp,_ZN14dFile_select_c23yesnoMenuMoveAnmInitSetEii,verified
 0293E388,src/d/d_file_select.cpp,_ZN14dFile_select_c16yesnoMenuMoveAnmEv,verified
-0293E590,src/d/d_file_select.cpp,_ZN14dFile_select_c9msgTxtSetEt,written
+0293E590,src/d/d_file_select.cpp,_ZN14dFile_select_c9msgTxtSetEt,verified
 0293E650,src/d/d_file_select.cpp,_ZN14dFile_select_c18yesnoSelectMoveAnmEv,written
 0293E858,src/d/d_file_select.cpp,_ZN14dFile_select_c21yesnoWakuAlpahAnmInitEhhhh,verified
 0293E9FC,src/d/d_file_select.cpp,_ZN14dFile_select_c17msgMoveAnmInitSetEii,verified
@@ -21317,7 +21320,7 @@ address,file,name,state
 02953CD4,src/d/d_hd_map_dmap.cpp,_ZN15dGamepad_Dmap_c12iconMoveCalcEv,verified
 02954A8C,src/d/d_hd_map_dmap.cpp,_ZN15dGamepad_Dmap_c16getPlayerIconPosEaf,verified
 02954B4C,src/d/d_hd_map_dmap.cpp,_ZN15dGamepad_Dmap_c10getIconPosEaf,verified
-02955AD0,src/d/d_hd_map_dmap.cpp,_ZN15dGamepad_Dmap_c9moveItemsEv,written
+02955AD0,src/d/d_hd_map_dmap.cpp,_ZN15dGamepad_Dmap_c9moveItemsEv,verified
 029562DC,src/d/d_hd_map_dmap.cpp,_ZN15dGamepad_Dmap_c11changeFloorEb,verified
 0295638C,src/d/d_hd_map_dmap.cpp,_ZN15dGamepad_Dmap_c10keepCenterEv,verified
 02956458,src/d/d_hd_map_dmap.cpp,_ZN15dGamepad_Dmap_c10mapControlEv,verified
@@ -21371,7 +21374,7 @@ address,file,name,state
 0295C914,src/d/d_hd_map_fmap2D.cpp,_ZN21dGamepad_Fmap2DBack_c16regionOriginDrawEv,verified
 0295CB10,src/d/d_hd_map_fmap2D.cpp,_ZN21dGamepad_Fmap2DBack_c13worldGridDrawEv,verified
 0295D108,src/d/d_hd_map_fmap2D.cpp,_ZN21dGamepad_Fmap2DBack_c15worldOriginDrawEv,verified
-0295D298,src/d/d_hd_map_fmap2D.cpp,_ZN21dGamepad_Fmap2DBack_c14scrollAreaDrawEv,written
+0295D298,src/d/d_hd_map_fmap2D.cpp,_ZN21dGamepad_Fmap2DBack_c14scrollAreaDrawEv,verified
 0295D58C,src/d/d_hd_map_fmap2D.cpp,_ZN21dGamepad_Fmap2DBack_c26getMapAreaGlobalCenterPosXEv,verified
 0295D5C8,src/d/d_hd_map_fmap2D.cpp,_ZN21dGamepad_Fmap2DBack_c26getMapAreaGlobalCenterPosYEv,verified
 0295D604,src/d/d_hd_map_fmap2D.cpp,_ZN21dGamepad_Fmap2DBack_c4drawEv,written
@@ -22170,7 +22173,7 @@ address,file,name,state
 029B3850,src/d/d_menu_collect.cpp,_ZN17dMenu_Collect2D_c11setStampNumEh,verified
 029B3988,src/d/d_menu_collect.cpp,_ZN17dMenu_Collect2D_c9screenSetEv,written
 029B5564,src/d/d_menu_collect.cpp,_ZN17dMenu_Collect2D_c10initializeEv,verified
-029B55B0,src/d/d_menu_collect.cpp,_ZN17dMenu_Collect2D_c6setHIOEb,written
+029B55B0,src/d/d_menu_collect.cpp,_ZN17dMenu_Collect2D_c6setHIOEb,verified
 029B5A24,src/d/d_menu_collect.cpp,_ZN17dMenu_Collect2D_c7_createEv,written
 029B5E84,src/d/d_menu_collect.cpp,_ZN17dMenu_Collect2D_c7_deleteEv,verified
 029B6424,src/d/d_menu_collect.cpp,_ZN17dMenu_Collect2D_c13btkAnimeLoop0EP19J2DAnmTextureSRTKey,verified
@@ -22457,7 +22460,7 @@ address,file,name,state
 029D3FDC,src/d/d_menu_fmap.cpp,_ZN12dMenu_Fmap_c20yamibossArrowPosInitEv,verified
 029D40AC,src/d/d_menu_fmap.cpp,_ZN12dMenu_Fmap_c7_createEv,written
 029D4958,src/d/d_menu_fmap.cpp,_ZN12dMenu_Fmap_c14drawDebugStageEv,verified
-029D49C4,src/d/d_menu_fmap.cpp,_ZN12dMenu_Fmap_c5_moveEv,written
+029D49C4,src/d/d_menu_fmap.cpp,_ZN12dMenu_Fmap_c5_moveEv,verified
 029D4BF4,src/d/d_menu_fmap.cpp,_ZN12dMenu_Fmap_c14drawPortalIconEv,verified
 029D4CCC,src/d/d_menu_fmap.cpp,_ZN12dMenu_Fmap_c5_drawEv,verified
 029D4EE8,src/d/d_menu_fmap.cpp,_ZN12dMenu_Fmap_c11drawGamepadEv,verified
@@ -22561,7 +22564,7 @@ address,file,name,state
 029DE594,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c16regionOriginDrawEv,verified
 029DE790,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c13worldGridDrawEv,verified
 029DED88,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c15worldOriginDrawEv,verified
-029DEF18,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c14scrollAreaDrawEv,written
+029DEF18,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c14scrollAreaDrawEv,verified
 029DF1F4,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c20getMapAreaGlobalPosXEv,verified
 029DF200,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c20getMapAreaGlobalPosYEv,verified
 029DF20C,src/d/d_menu_fmap2D.cpp,_ZN18dMenu_Fmap2DBack_c26getMapAreaGlobalCenterPosXEv,verified
@@ -22722,12 +22725,12 @@ address,file,name,state
 029EE758,src/d/d_menu_letter.cpp,_ZN14dMenu_Letter_cC2EP10JKRExpHeapP9STControlP10CSTControl,verified
 029EE7E8,src/d/d_menu_letter.cpp,_ZN14dMenu_Letter_cD2Ev,verified
 029EEA04,src/d/d_menu_letter.cpp,_ZN14dMenu_Letter_c14updateReadMarkEv,verified
-029EEBA8,src/d/d_menu_letter.cpp,_ZN14dMenu_Letter_c9setLetterEii,written
+029EEBA8,src/d/d_menu_letter.cpp,_ZN14dMenu_Letter_c9setLetterEii,verified
 029EEF6C,src/d/d_menu_letter.cpp,_ZN14dMenu_Letter_c4initEv,verified
 029EEFB0,src/d/d_menu_letter.cpp,_ZN14dMenu_Letter_c7_createEv,written
 029EF4F0,src/d/d_menu_letter.cpp,_ZN14dMenu_Letter_c5_openEv,verified
 029EF5BC,src/d/d_menu_letter.cpp,_ZN14dMenu_Letter_c6_closeEv,verified
-029EF5CC,src/d/d_menu_letter.cpp,_ZN14dMenu_Letter_c5_moveEv,written
+029EF5CC,src/d/d_menu_letter.cpp,_ZN14dMenu_Letter_c5_moveEv,verified
 029EF840,src/d/d_menu_letter.cpp,_ZN14dMenu_Letter_c5_drawEv,verified
 029EF930,src/d/d_menu_letter.cpp,_ZN14dMenu_Letter_c9wait_moveEv,verified
 029EFD28,src/d/d_menu_map_common.cpp,_ZN16dMenuMapCommon_c13clearIconInfoEv,verified
@@ -22860,7 +22863,7 @@ address,file,name,state
 02A056A0,src/d/d_menu_save.cpp,_ZN12dMenu_save_c20ketteiTxtDispAnmInitEh,verified
 02A0575C,src/d/d_menu_save.cpp,_ZN12dMenu_save_c10backTxtSetEt,verified
 02A05890,src/d/d_menu_save.cpp,_ZN12dMenu_save_c20modoruTxtDispAnmInitEh,verified
-02A0594C,src/d/d_menu_save.cpp,_ZN12dMenu_save_c14questionTxtSetEt,written
+02A0594C,src/d/d_menu_save.cpp,_ZN12dMenu_save_c14questionTxtSetEt,verified
 02A059DC,src/d/d_menu_save.cpp,_ZN12dMenu_save_c22questionMoveAnmInitSetEii,verified
 02A05A70,src/d/d_menu_save.cpp,_ZN12dMenu_save_c23yesnoMenuMoveAnmInitSetEiih,verified
 02A05BEC,src/d/d_menu_save.cpp,_ZN12dMenu_save_c12headerTxtSetEt,verified
@@ -22900,7 +22903,7 @@ address,file,name,state
 02A07FBC,src/d/d_menu_save.cpp,_ZN12dMenu_save_c18selectWakuAlpahAnmEh,verified
 02A0806C,src/d/d_menu_save.cpp,_ZN12dMenu_save_c17yesnoWakuAlpahAnmEh,verified
 02A0819C,src/d/d_menu_save.cpp,_ZN12dMenu_save_c17selFileCursorShowEv,written
-02A08394,src/d/d_menu_save.cpp,_ZN12dMenu_save_c9msgTxtSetEtb,written
+02A08394,src/d/d_menu_save.cpp,_ZN12dMenu_save_c9msgTxtSetEtb,verified
 02A08438,src/d/d_menu_save.cpp,_ZN12dMenu_save_c23backSaveQuestionInitSetEv,verified
 02A0848C,src/d/d_menu_save.cpp,_ZN12dMenu_save_c11YesNoSelectEv,verified
 02A08494,src/d/d_menu_save.cpp,_ZN12dMenu_save_c9dataWriteEv,verified
@@ -23503,8 +23506,8 @@ address,file,name,state
 02A4C24C,src/d/d_meter_haihai.cpp,_ZN14dMeterHaihai_c15drawHaihaiRightEff,verified
 02A4C2F0,src/d/d_meter_haihai.cpp,_ZN14dMeterHaihai_c13drawHaihaiTopEff,verified
 02A4C394,src/d/d_meter_haihai.cpp,_ZN14dMeterHaihai_c14drawHaihaiLeftEff,verified
-02A4C438,src/d/d_meter_haihai.cpp,_ZN14dMeterHaihai_c10drawHaihaiEh,written
-02A4C7D8,src/d/d_meter_haihai.cpp,_ZN14dMeterHaihai_c10drawHaihaiEhffff,written
+02A4C438,src/d/d_meter_haihai.cpp,_ZN14dMeterHaihai_c10drawHaihaiEh,verified
+02A4C7D8,src/d/d_meter_haihai.cpp,_ZN14dMeterHaihai_c10drawHaihaiEhffff,verified
 02A4CB64,src/d/d_meter_hakusha.cpp,_ZN15dMeterHakusha_c7_createEv,verified
 02A4CF74,src/d/d_meter_hakusha.cpp,_ZN15dMeterHakusha_cC2EPv,verified
 02A4CFD8,src/d/d_meter_hakusha.cpp,_ZN15dMeterHakusha_c7_deleteEv,verified
@@ -24252,8 +24255,8 @@ address,file,name,state
 02A94954,src/d/d_pane_class.cpp,_ZN8CPaneMgr8setBlackEN8JUtility6TColorE,verified
 02A94A44,src/d/d_pane_class.cpp,_ZN8CPaneMgr13setBlackWhiteEN8JUtility6TColorES1_,verified
 02A94B50,src/d/d_pane_class.cpp,_ZN8CPaneMgr9paneTransEff,verified
-02A94BB0,src/d/d_pane_class.cpp,_ZN8CPaneMgr10paneTransXEf,written
-02A94C44,src/d/d_pane_class.cpp,_ZN8CPaneMgr10paneTransYEf,written
+02A94BB0,src/d/d_pane_class.cpp,_ZN8CPaneMgr10paneTransXEf,verified
+02A94C44,src/d/d_pane_class.cpp,_ZN8CPaneMgr10paneTransYEf,verified
 02A94CD8,src/d/d_pane_class.cpp,_ZN8CPaneMgr16childPaneSetSizeEP7J2DPaneff,verified
 02A94EC4,src/d/d_pane_class.cpp,_ZN8CPaneMgr9paneScaleEff,verified
 02A95058,src/d/d_pane_class.cpp,_ZN8CPaneMgr10scaleAnimeEsffh,verified
@@ -24448,7 +24451,7 @@ address,file,name,state
 02AA3C64,src/d/d_resorce.cpp,_ZN11dRes_info_c6setResEv,verified
 02AA3E34,src/d/d_resorce.cpp,_ZN11dRes_info_c4dumpEPS_i,verified
 02AA428C,src/d/d_resorce.cpp,_ZN11dRes_info_c9dump_longEPS_i,verified
-02AA45D4,src/d/d_resorce.cpp,_ZN11dRes_info_c14onWarpMaterialEP12J3DModelData,written
+02AA45D4,src/d/d_resorce.cpp,_ZN11dRes_info_c14onWarpMaterialEP12J3DModelData,verified
 02AA46B4,src/d/d_resorce.cpp,_ZN11dRes_info_c15offWarpMaterialEP12J3DModelData,verified
 02AA4790,src/d/d_resorce.cpp,_ZN11dRes_info_c10setWarpSRTEP12J3DModelDataRK4cXyzff,verified
 02AA48A0,src/d/d_resorce.cpp,_ZN14dRes_control_cD2Ev,verified
@@ -24544,6 +24547,7 @@ address,file,name,state
 02AA7338,src/d/d_save.cpp,_ZN17dSv_letter_info_c4initEv,verified
 02AA7390,src/d/d_save.cpp,_ZN17dSv_letter_info_c15onLetterGetFlagEi,verified
 02AA73B0,src/d/d_save.cpp,_ZNK17dSv_letter_info_c15isLetterGetFlagEi,verified
+02AA73D4,src/d/d_menu_letter.cpp,_ZN14dMenu_Letter_c9setLetterEii.part,verified
 02AA73F8,src/d/d_save.cpp,_ZNK17dSv_letter_info_c16isLetterReadFlagEi,verified
 02AA7420,src/d/d_save.cpp,_ZN15dSv_savePoint_c4initEv,verified
 02AA7484,src/d/d_save.cpp,_ZN15dSv_savePoint_c3setEPKcPK4cXyzsaasi,verified
@@ -25503,7 +25507,7 @@ address,file,name,state
 02ADBE24,src/m_Do/m_Do_dvd_thread.cpp,_ZN17mDoDvdThd_param_cC2Ev,verified
 02ADBE84,src/m_Do/m_Do_dvd_thread.cpp,_ZN17mDoDvdThd_param_c3cutEP19mDoDvdThd_command_c,verified
 02ADBED8,src/m_Do/m_Do_dvd_thread.cpp,_ZN17mDoDvdThd_param_c11waitForKickEv,verified
-02ADBF24,src/m_Do/m_Do_dvd_thread.cpp,_ZN17mDoDvdThd_param_c8mainLoopEv,verified
+02ADBF24,src/m_Do/m_Do_dvd_thread.cpp,_ZN17mDoDvdThd_param_c8mainLoopEv,written
 02ADBFE4,src/m_Do/m_Do_dvd_thread.cpp,_ZN9mDoDvdThd6finishEv,verified
 02ADC02C,src/m_Do/m_Do_dvd_thread.cpp,_ZN9mDoDvdThd4mainEPv,verified
 02ADC088,src/m_Do/m_Do_dvd_thread.cpp,_ZN9mDoDvdThd6createEl,verified
@@ -25858,7 +25862,7 @@ address,file,name,state
 02AFA004,src/d/d_hd_pad_screen.cpp,_ZN14dHdPadScreen_c8openRingEv,verified
 02AFA068,src/d/d_hd_pad_screen.cpp,_ZN14dHdPadScreen_c9closeRingEv,verified
 02AFA0C4,src/d/d_hd_pad_screen.cpp,_ZN14dHdPadScreen_c11moveButtonsEv,written
-02AFA7A0,src/d/d_hd_pad_screen.cpp,_ZN14dHdPadScreen_c4moveEv,written
+02AFA7A0,src/d/d_hd_pad_screen.cpp,_ZN14dHdPadScreen_c4moveEv,verified
 02AFAD80,src/d/d_hd_pad_screen.cpp,_ZN14dHdPadScreen_c4drawEv,verified
 02AFB054,src/d/d_hd_pad_screen.cpp,_ZN14dHdPadScreen_c8drawLogoEv,verified
 02AFB104,src/d/d_hd_pad_screen.cpp,_ZN14dHdPadScreen_c22checkMetamorphoseTouchEv,verified
@@ -26238,6 +26242,7 @@ address,file,name,state
 02B151FC,libs/JSystem/src/JMessage/resource.cpp,_ZN8JMessage6TParse16parseHeader_nextEPPKvPmm.part,written
 02B152DC,libs/JSystem/src/JMessage/resource.cpp,_ZN8JMessage18TResourceContainer10TCResource9Do_createEv.part,verified
 02B1538C,libs/JSystem/src/JMessage/resource.cpp,_ZSt11lower_boundIPKmmET_S2_S2_RKT0_,verified
+02B153D8,libs/JSystem/src/JMessage/resource.cpp,_ZNK8JMessage9TResource24toMessageIndex_messageIDEmmPb,verified
 02B155C0,libs/JSystem/src/JMessage/resource.cpp,_ZN8JMessage18TResourceContainerC2Ev.part,verified
 02B15664,libs/JSystem/src/JMessage/resource.cpp,_ZN8JMessage18TResourceContainerC2Ev,verified
 02B15718,libs/JSystem/src/JMessage/resource.cpp,_ZN8JMessage18TResourceContainer12setEncoding_Eh,verified
@@ -26545,11 +26550,13 @@ address,file,name,state
 02B26DD4,libs/JSystem/src/JStudio/JStudio_JStage/control.cpp,_ZN14JStudio_JStage12_GLOBAL__N_117createObject_JSG_INS_14TAdaptor_lightEN6JStage6TLightEEEPN7JStudio7TObjectERKNS5_3stb4data20TParse_TBlock_objectEPNS3_7TObjectEPKNS3_7TSystemE,verified
 02B26E98,libs/JSystem/src/JStudio/JStudio_JStage/control.cpp,_ZN14JStudio_JStage12_GLOBAL__N_117createObject_JSG_INS_12TAdaptor_fogEN6JStage4TFogEEEPN7JStudio7TObjectERKNS5_3stb4data20TParse_TBlock_objectEPNS3_7TObjectEPKNS3_7TSystemE,verified
 02B26F5C,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage14TAdaptor_actorC2EPKN6JStage7TSystemEPNS1_6TActorE,verified
-02B27054,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage14TAdaptor_actor14adaptor_do_endEv,written
+02B27054,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage14TAdaptor_actor14adaptor_do_endEv,verified
 02B270AC,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage14TAdaptor_actorD2Ev,verified
 02B27114,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage14TAdaptor_actor18adaptor_do_prepareEv,verified
 02B27180,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage14TAdaptor_actor11getJSG_SRT_EPKN7JStudio8TControlE,verified
-02B274F8,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage14TAdaptor_actor16adaptor_do_beginEv,written
+02B27370,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage14TAdaptor_actor16adaptor_do_beginEv.part,verified
+02B27434,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage14TAdaptor_actor16adaptor_do_beginEv.part,verified
+02B274F8,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage14TAdaptor_actor16adaptor_do_beginEv,verified
 02B275D8,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage14TAdaptor_actor11setJSG_SRT_EPKN7JStudio8TControlE,verified
 02B277E4,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage14TAdaptor_actor17adaptor_do_updateEm,verified
 02B27834,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage14TAdaptor_actor10setJSG_ID_EMN6JStage6TActorEFvmEN7JStudio4data15TEOperationDataEPKvm,verified
@@ -26571,18 +26578,19 @@ address,file,name,state
 02B27F98,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage14TAdaptor_actor26TVVOutput_ANIMATION_FRAME_D2Ev,verified
 02B27FEC,libs/JSystem/src/JStudio/JStudio_JStage/object-actor.cpp,_ZN14JStudio_JStage28TVariableValueOutput_object_INS_14TAdaptor_actorEN6JStage6TActorEED2Ev,verified
 02B28040,libs/JSystem/src/JStudio/JStudio_JStage/object-ambientlight.cpp,_ZN14JStudio_JStage21TAdaptor_ambientLightC2EPKN6JStage7TSystemEPNS1_13TAmbientLightE,verified
-02B2812C,libs/JSystem/src/JStudio/JStudio_JStage/object-ambientlight.cpp,_ZN14JStudio_JStage21TAdaptor_ambientLight14adaptor_do_endEv,written
+02B2812C,libs/JSystem/src/JStudio/JStudio_JStage/object-ambientlight.cpp,_ZN14JStudio_JStage21TAdaptor_ambientLight14adaptor_do_endEv,verified
 02B28184,libs/JSystem/src/JStudio/JStudio_JStage/object-ambientlight.cpp,_ZN14JStudio_JStage21TAdaptor_ambientLightD2Ev,verified
-02B281F0,libs/JSystem/src/JStudio/JStudio_JStage/object-ambientlight.cpp,_ZN14JStudio_JStage21TAdaptor_ambientLight16adaptor_do_beginEv,written
+02B281F0,libs/JSystem/src/JStudio/JStudio_JStage/object-ambientlight.cpp,_ZN14JStudio_JStage21TAdaptor_ambientLight16adaptor_do_beginEv,verified
 02B2828C,libs/JSystem/src/JStudio/JStudio_JStage/object-ambientlight.cpp,_ZN14JStudio_JStage21TAdaptor_ambientLight17adaptor_do_updateEm,verified
 02B2830C,libs/JSystem/src/JStudio/JStudio_JStage/object-ambientlight.cpp,_ZN14JStudio_JStage21TAdaptor_ambientLightC2EPKN6JStage7TSystemEPNS1_13TAmbientLightE.part,verified
 02B28370,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage15TAdaptor_cameraC2EPKN6JStage7TSystemEPNS1_7TCameraE,verified
-02B28464,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage15TAdaptor_camera14adaptor_do_endEv,written
+02B28464,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage15TAdaptor_camera14adaptor_do_endEv,verified
 02B284BC,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage15TAdaptor_cameraD2Ev,verified
 02B28524,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage15TAdaptor_camera18adaptor_do_prepareEv,verified
 02B2855C,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage15TAdaptor_camera16getJSG_position_EPKN7JStudio8TControlE,verified
 02B28658,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage15TAdaptor_camera22getJSG_targetPosition_EPKN7JStudio8TControlE,verified
-02B28808,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage15TAdaptor_camera16adaptor_do_beginEv,written
+02B28744,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage15TAdaptor_camera16adaptor_do_beginEv.part,verified
+02B28808,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage15TAdaptor_camera16adaptor_do_beginEv,verified
 02B288C4,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage15TAdaptor_camera16setJSG_position_EPKN7JStudio8TControlE,verified
 02B289C4,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage15TAdaptor_camera22setJSG_targetPosition_EPKN7JStudio8TControlE,verified
 02B28AB4,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage15TAdaptor_camera17adaptor_do_updateEm,verified
@@ -26597,19 +26605,20 @@ address,file,name,state
 02B28F10,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage15TAdaptor_cameraC2EPKN6JStage7TSystemEPNS1_7TCameraE.part,verified
 02B28F74,libs/JSystem/src/JStudio/JStudio_JStage/object-camera.cpp,_ZN14JStudio_JStage28TVariableValueOutput_object_INS_15TAdaptor_cameraEN6JStage7TCameraEED2Ev,verified
 02B28FC8,libs/JSystem/src/JStudio/JStudio_JStage/object-fog.cpp,_ZN14JStudio_JStage12TAdaptor_fogC2EPKN6JStage7TSystemEPNS1_4TFogE,verified
-02B290B4,libs/JSystem/src/JStudio/JStudio_JStage/object-fog.cpp,_ZN14JStudio_JStage12TAdaptor_fog14adaptor_do_endEv,written
+02B290B4,libs/JSystem/src/JStudio/JStudio_JStage/object-fog.cpp,_ZN14JStudio_JStage12TAdaptor_fog14adaptor_do_endEv,verified
 02B2910C,libs/JSystem/src/JStudio/JStudio_JStage/object-fog.cpp,_ZN14JStudio_JStage12TAdaptor_fogD2Ev,verified
 02B29174,libs/JSystem/src/JStudio/JStudio_JStage/object-fog.cpp,_ZN14JStudio_JStage12TAdaptor_fog18adaptor_do_prepareEv,verified
-02B29270,libs/JSystem/src/JStudio/JStudio_JStage/object-fog.cpp,_ZN14JStudio_JStage12TAdaptor_fog16adaptor_do_beginEv,written
+02B291AC,libs/JSystem/src/JStudio/JStudio_JStage/object-fog.cpp,_ZN14JStudio_JStage12TAdaptor_fog16adaptor_do_beginEv.part,verified
+02B29270,libs/JSystem/src/JStudio/JStudio_JStage/object-fog.cpp,_ZN14JStudio_JStage12TAdaptor_fog16adaptor_do_beginEv,verified
 02B29344,libs/JSystem/src/JStudio/JStudio_JStage/object-fog.cpp,_ZN14JStudio_JStage12TAdaptor_fog17adaptor_do_updateEm,verified
 02B293C4,libs/JSystem/src/JStudio/JStudio_JStage/object-fog.cpp,_ZNK14JStudio_JStage28TVariableValueOutput_object_INS_12TAdaptor_fogEN6JStage4TFogEEclEfPN7JStudio8TAdaptorE,verified
 02B29538,libs/JSystem/src/JStudio/JStudio_JStage/object-fog.cpp,_ZN14JStudio_JStage12TAdaptor_fogC2EPKN6JStage7TSystemEPNS1_4TFogE.part,verified
 02B2959C,libs/JSystem/src/JStudio/JStudio_JStage/object-fog.cpp,_ZN14JStudio_JStage28TVariableValueOutput_object_INS_12TAdaptor_fogEN6JStage4TFogEED2Ev,verified
 02B295F0,libs/JSystem/src/JStudio/JStudio_JStage/object-light.cpp,_ZN14JStudio_JStage14TAdaptor_lightC2EPKN6JStage7TSystemEPNS1_6TLightE,verified
-02B296C8,libs/JSystem/src/JStudio/JStudio_JStage/object-light.cpp,_ZN14JStudio_JStage14TAdaptor_light14adaptor_do_endEv,written
+02B296C8,libs/JSystem/src/JStudio/JStudio_JStage/object-light.cpp,_ZN14JStudio_JStage14TAdaptor_light14adaptor_do_endEv,verified
 02B29720,libs/JSystem/src/JStudio/JStudio_JStage/object-light.cpp,_ZN14JStudio_JStage14TAdaptor_lightD2Ev,verified
 02B29788,libs/JSystem/src/JStudio/JStudio_JStage/object-light.cpp,_ZN14JStudio_JStage14TAdaptor_light18adaptor_do_prepareEv,verified
-02B297C0,libs/JSystem/src/JStudio/JStudio_JStage/object-light.cpp,_ZN14JStudio_JStage14TAdaptor_light16adaptor_do_beginEv,written
+02B297C0,libs/JSystem/src/JStudio/JStudio_JStage/object-light.cpp,_ZN14JStudio_JStage14TAdaptor_light16adaptor_do_beginEv,verified
 02B29A60,libs/JSystem/src/JStudio/JStudio_JStage/object-light.cpp,_ZN14JStudio_JStage14TAdaptor_light17adaptor_do_updateEm,verified
 02B29CB0,libs/JSystem/src/JStudio/JStudio_JStage/object-light.cpp,_ZN14JStudio_JStage14TAdaptor_light18adaptor_do_FACULTYEN7JStudio4data15TEOperationDataEPKvm,verified
 02B29CF4,libs/JSystem/src/JStudio/JStudio_JStage/object-light.cpp,_ZNK14JStudio_JStage14TAdaptor_light20TVVOutput_direction_clEfPN7JStudio8TAdaptorE,verified
@@ -26618,7 +26627,7 @@ address,file,name,state
 02B29F24,libs/JSystem/src/JStudio/JStudio_JStage/object.cpp,_ZN14JStudio_JStage16TAdaptor_object_20adaptor_object_data_EPKvmS2_m,verified
 02B29F58,libs/JSystem/src/JStudio/JStudio_JStage/object.cpp,_ZN14JStudio_JStage16TAdaptor_object_29adaptor_object_findJSGObject_EPKc,verified
 02B29FB0,libs/JSystem/src/JStudio/JStudio_JStage/object.cpp,_ZN14JStudio_JStage16TAdaptor_object_33adaptor_object_findJSGObjectNode_EPKN6JStage7TObjectEPKc,verified
-02B29FFC,libs/JSystem/src/JStudio/JStudio_JStage/object.cpp,_ZN14JStudio_JStage16TAdaptor_object_22adaptor_object_ENABLE_EN7JStudio4data15TEOperationDataEPKvm,written
+02B29FFC,libs/JSystem/src/JStudio/JStudio_JStage/object.cpp,_ZN14JStudio_JStage16TAdaptor_object_22adaptor_object_ENABLE_EN7JStudio4data15TEOperationDataEPKvm,verified
 02B2A094,libs/JSystem/src/JStudio/JStudio_JStage/object.cpp,_ZN14JStudio_JStage27transform_toGlobalFromLocalEPA4_fRKN7JStudio8TControl39TTransform_translation_rotation_scalingEPKN6JStage7TObjectEm,verified
 02B2A134,libs/JSystem/src/JStudio/JStudio_JStage/object.cpp,_ZN14JStudio_JStage27transform_toGlobalFromLocalEPA4_fRKN7JStudio8TControl19TTransform_positionEPKN6JStage7TObjectEm,verified
 02B2A1D4,libs/JSystem/src/JStudio/JStudio_JStage/object.cpp,_ZN14JStudio_JStage27transform_toLocalFromGlobalEPA4_fRKN7JStudio8TControl39TTransform_translation_rotation_scalingEPKN6JStage7TObjectEm,verified
@@ -26729,7 +26738,7 @@ address,file,name,state
 02B3256C,libs/JSystem/src/J2DGraph/J2DOrthoGraph.cpp,_ZNK13J2DOrthoGraph11getGrafTypeEv,verified
 02B32574,libs/JSystem/src/J2DGraph/J2DDrawBatch.cpp,_Z15J2DCanDrawBatchP11J2DMaterial,verified
 02B32708,libs/JSystem/src/J2DGraph/J2DPane.cpp,_ZN7J2DPane8initiateEv,verified
-02B32944,libs/JSystem/src/J2DGraph/J2DPane.cpp,_ZN7J2DPaneC2Ev,written
+02B32944,libs/JSystem/src/J2DGraph/J2DPane.cpp,_ZN7J2DPaneC2Ev,verified
 02B32A74,libs/JSystem/src/J2DGraph/J2DPane.cpp,_ZN7J2DPane14makePaneStreamEPS_P20JSURandomInputStream,written
 02B32DF4,libs/JSystem/src/J2DGraph/J2DPane.cpp,_ZN7J2DPane16makePaneExStreamEPS_P20JSURandomInputStream,verified
 02B33024,libs/JSystem/src/J2DGraph/J2DPane.cpp,_ZN7J2DPaneC2EPS_P20JSURandomInputStreamh,verified
@@ -26777,6 +26786,7 @@ address,file,name,state
 02B35C24,libs/JSystem/src/JAWExtSystem/JAWWindow.cpp,_ZN7J2DPane7calcMtxEv,verified
 02B35C50,libs/JSystem/src/JAWExtSystem/JAWWindow.cpp,_ZN7J2DPane11setCullBackEb,verified
 02B35C98,libs/JSystem/src/JAWExtSystem/JAWWindow.cpp,_ZN7J2DPane10makeMatrixEff,verified
+02B35CF4,libs/JSystem/src/J2DGraph/J2DPicture.cpp,_ZN10J2DPictureC2EP7J2DPaneP20JSURandomInputStreamP11J2DMaterial.part,verified
 02B35D54,libs/JSystem/src/J2DGraph/J2DPicture.cpp,_ZN10J2DPicture4swapERfS0_,verified
 02B35D68,libs/JSystem/src/J2DGraph/J2DPicture.cpp,_ZN10J2DPicture11setTexCoordEPN9JGeometry5TVec2IsEEPK10JUTTexture10J2DBinding9J2DMirrorb,verified
 02B360B0,libs/JSystem/src/J2DGraph/J2DPicture.cpp,_ZN10J2DPicture11setTexCoordEPK10JUTTexture10J2DBinding9J2DMirrorb,verified
@@ -26788,7 +26798,7 @@ address,file,name,state
 02B36A28,libs/JSystem/src/J2DGraph/J2DPicture.cpp,_ZN10J2DPictureC2EP7J2DPaneP20JSURandomInputStreamP10JKRArchive,verified
 02B36AE8,libs/JSystem/src/J2DGraph/J2DPicture.cpp,_ZN10J2DPicture6removeEh.part,verified
 02B36E44,libs/JSystem/src/J2DGraph/J2DPicture.cpp,_ZN10J2DPicture6removeEh.part,verified
-02B371A0,libs/JSystem/src/J2DGraph/J2DPicture.cpp,_ZN10J2DPictureC2EP7J2DPaneP20JSURandomInputStreamP11J2DMaterial,written
+02B371A0,libs/JSystem/src/J2DGraph/J2DPicture.cpp,_ZN10J2DPictureC2EP7J2DPaneP20JSURandomInputStreamP11J2DMaterial,verified
 02B376C8,libs/JSystem/src/J2DGraph/J2DPicture.cpp,_ZN10J2DPicture16private_initiateEPK7ResTIMGPK7ResTLUT,verified
 02B377C8,libs/JSystem/src/J2DGraph/J2DPicture.cpp,_ZN10J2DPictureC2EyRKN9JGeometry5TBox2IfEEPK7ResTIMGPK7ResTLUT,verified
 02B378B0,libs/JSystem/src/J2DGraph/J2DPicture.cpp,_ZN10J2DPictureD2Ev,verified
@@ -26839,7 +26849,7 @@ address,file,name,state
 02B3A9CC,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZN12J2DPictureEx14prepareTextureEh,verified
 02B3AD20,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZN12J2DPictureEx6appendEP10JUTTexturef,verified
 02B3AD48,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZN12J2DPictureEx12rewriteAlphaEv,verified
-02B3AD60,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZN12J2DPictureExC2EP7J2DPaneP20JSURandomInputStreammP11J2DMaterial,written
+02B3AD60,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZN12J2DPictureExC2EP7J2DPaneP20JSURandomInputStreammP11J2DMaterial,verified
 02B3B128,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZN12J2DPictureExD2Ev,verified
 02B3B1B4,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZN12J2DPictureEx8initiateEPK7ResTIMGPK7ResTLUT,verified
 02B3B268,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZN12J2DPictureEx6appendEPK7ResTIMGP10JUTPalettef,verified
@@ -26887,6 +26897,7 @@ address,file,name,state
 02B3FFAC,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZN12J2DPictureEx12setAnimationEP20J2DAnmVisibilityFull,verified
 02B3FFB4,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZN12J2DPictureEx12setAnimationEP14J2DAnmVtxColor,verified
 02B40194,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZN12J2DPictureEx13animationPaneEPK15J2DAnmTransform,verified
+02B40558,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZN12J2DPictureExC2EP7J2DPaneP20JSURandomInputStreammP11J2DMaterial.part,verified
 02B40604,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZN10J2DPicture13setBlendRatioEff,verified
 02B4068C,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZNK12J2DPictureEx11getMaterialEv,verified
 02B40720,libs/JSystem/src/J2DGraph/J2DPictureEx.cpp,_ZN12J2DPictureEx6insertEPK7ResTIMGhf,verified
@@ -27030,7 +27041,7 @@ address,file,name,state
 02B4D420,libs/JSystem/src/J2DGraph/J2DWindowEx.cpp,_ZNK11J2DWindowEx13getBlackWhiteEPN8JUtility6TColorES2_.part,verified
 02B4D5B0,libs/JSystem/src/J2DGraph/J2DWindowEx.cpp,_ZN11J2DWindowEx12rewriteAlphaEv,verified
 02B4D5C8,libs/JSystem/src/J2DGraph/J2DWindowEx.cpp,_ZN11J2DWindowEx10setMinSizeEv,verified
-02B4D798,libs/JSystem/src/J2DGraph/J2DWindowEx.cpp,_ZN11J2DWindowExC2EP7J2DPaneP20JSURandomInputStreammP11J2DMaterial,written
+02B4D798,libs/JSystem/src/J2DGraph/J2DWindowEx.cpp,_ZN11J2DWindowExC2EP7J2DPaneP20JSURandomInputStreammP11J2DMaterial,verified
 02B4DA78,libs/JSystem/src/J2DGraph/J2DWindowEx.cpp,_ZN11J2DWindowEx11setTevOrderEb,verified
 02B4DE38,libs/JSystem/src/J2DGraph/J2DWindowEx.cpp,_ZN11J2DWindowEx11setTevStageEb,verified
 02B4E8DC,libs/JSystem/src/J2DGraph/J2DWindowEx.cpp,_ZN11J2DWindowExD2Ev,verified
@@ -27717,7 +27728,7 @@ address,file,name,state
 02B88324,libs/JSystem/src/JKernel/JKRAramStream.cpp,_ZN13JKRAramStream4syncEP20JKRAramStreamCommandi,verified
 02B883AC,libs/JSystem/src/JKernel/JKRAramStream.cpp,_ZN20JKRAramStreamCommandC2Ev,verified
 02B883E8,libs/JSystem/src/JKernel/JKRAramStream.cpp,_ZN13JKRAramStream24write_StreamToAram_AsyncEP18JSUFileInputStreammmmPm,verified
-02B8856C,libs/JSystem/src/JKernel/JKRAramStream.cpp,_ZN13JKRAramStream11writeToAramEP20JKRAramStreamCommand,written
+02B8856C,libs/JSystem/src/JKernel/JKRAramStream.cpp,_ZN13JKRAramStream11writeToAramEP20JKRAramStreamCommand,verified
 02B887C8,libs/JSystem/src/JKernel/JKRAramStream.cpp,_ZN13JKRAramStream3runEv,verified
 02B8883C,libs/JSystem/src/JKernel/JKRAramStream.cpp,_ZN13JKRAramStreamD2Ev,verified
 02B88C40,libs/JSystem/src/JKernel/JKRGtx.cpp,_ZL13registTextureP7ResTIMGPKv,written
@@ -27746,7 +27757,7 @@ address,file,name,state
 02B8B804,libs/JSystem/src/JKernel/JKRArchivePub.cpp,_ZN10JKRArchive5mountEPKcNS_10EMountModeEP7JKRHeapNS_15EMountDirectionE,verified
 02B8B868,libs/JSystem/src/JKernel/JKRArchivePub.cpp,_ZN10JKRArchive5mountEPvP7JKRHeapNS_15EMountDirectionE,verified
 02B8B8EC,libs/JSystem/src/JKernel/JKRArchivePub.cpp,_ZNK10JKRArchive11getDirEntryEPNS_9SDirEntryEm,verified
-02B8B974,libs/JSystem/src/JKernel/JKRArchivePub.cpp,_ZN10JKRArchive13becomeCurrentEPKc,named
+02B8B974,libs/JSystem/src/JKernel/JKRArchivePub.cpp,_ZN10JKRArchive13becomeCurrentEPKc,verified
 02B8BA14,libs/JSystem/src/JKernel/JKRArchivePub.cpp,_ZN10JKRArchive14getGlbResourceEmPKcPS_,verified
 02B8BAF8,libs/JSystem/src/JKernel/JKRArchivePub.cpp,_ZN10JKRArchive11getResourceEPKc,verified
 02B8BB88,libs/JSystem/src/JKernel/JKRArchivePub.cpp,_ZN10JKRArchive11getResourceEmPKc,verified
@@ -27812,8 +27823,9 @@ address,file,name,state
 02B90304,libs/JSystem/src/JKernel/JKRDvdFile.cpp,_ZN10JKRDvdFile8initiateEv,verified
 02B90370,libs/JSystem/src/JKernel/JKRDvdFile.cpp,_ZN10JKRDvdFileC2Ev,verified
 02B90420,libs/JSystem/src/JKernel/JKRDvdFile.cpp,_ZN10JKRDvdFile4openEPKc,verified
+02B90490,libs/JSystem/src/JKernel/JKRDvdFile.cpp,_ZN10JKRDvdFileC2EPKc,verified
 02B9055C,libs/JSystem/src/JKernel/JKRDvdFile.cpp,_ZN10JKRDvdFile4openEl,verified
-02B905CC,libs/JSystem/src/JKernel/JKRDvdFile.cpp,_ZN10JKRDvdFileC2El,written
+02B905CC,libs/JSystem/src/JKernel/JKRDvdFile.cpp,_ZN10JKRDvdFileC2El,verified
 02B90698,libs/JSystem/src/JKernel/JKRDvdFile.cpp,_ZN10JKRDvdFile5closeEv,verified
 02B9072C,libs/JSystem/src/JKernel/JKRDvdFile.cpp,_ZN10JKRDvdFileD2Ev,verified
 02B907B4,libs/JSystem/src/JKernel/JKRDvdFile.cpp,_ZN10JKRDvdFile4syncEv,verified
@@ -27822,7 +27834,7 @@ address,file,name,state
 02B909B0,libs/JSystem/src/JKernel/JKRDvdRipper.cpp,_ZL12firstSrcDatav,verified
 02B90C18,libs/JSystem/src/JKernel/JKRDvdRipper.cpp,_ZL20decompSZS_subroutinePhS_,written
 02B9127C,libs/JSystem/src/JKernel/JKRDvdRipper.cpp,_ZL20JKRDecompressFromDVDP10JKRDvdFilePvmmmmPm,verified
-02B914B8,libs/JSystem/src/JKernel/JKRDvdRipper.cpp,_ZN12JKRDvdRipper13loadToMainRAMEP10JKRDvdFilePh15JKRExpandSwitchmP7JKRHeapNS_15EAllocDirectionEmPiPm,written
+02B914B8,libs/JSystem/src/JKernel/JKRDvdRipper.cpp,_ZN12JKRDvdRipper13loadToMainRAMEP10JKRDvdFilePh15JKRExpandSwitchmP7JKRHeapNS_15EAllocDirectionEmPiPm,named
 02B91A1C,libs/JSystem/src/JKernel/JKRDvdRipper.cpp,_ZN12JKRDvdRipper13loadToMainRAMElPh15JKRExpandSwitchmP7JKRHeapNS_15EAllocDirectionEmPiPm,verified
 02B920F0,libs/JSystem/src/JKernel/JKRExpHeap.cpp,_ZN10JKRExpHeap9CMemBlock8initiateEPS0_S1_mhh,verified
 02B92110,libs/JSystem/src/JKernel/JKRExpHeap.cpp,_ZN10JKRExpHeapC2EPvmP7JKRHeapb,verified
@@ -27886,7 +27898,7 @@ address,file,name,state
 02B950B8,libs/JSystem/src/JKernel/JKRFileFinder.cpp,_ZN12JKRArcFinder12findNextFileEv,verified
 02B95150,libs/JSystem/src/JKernel/JKRFileFinder.cpp,_ZN12JKRArcFinderC2EP10JKRArchivell,verified
 02B95220,libs/JSystem/src/JKernel/JKRFileFinder.cpp,_ZN12JKRDvdFinder12findNextFileEv,verified
-02B952A8,libs/JSystem/src/JKernel/JKRFileFinder.cpp,_ZN12JKRDvdFinderC2EPKc,written
+02B952A8,libs/JSystem/src/JKernel/JKRFileFinder.cpp,_ZN12JKRDvdFinderC2EPKc,verified
 02B95354,libs/JSystem/src/JKernel/JKRFileFinder.cpp,_ZN12JKRDvdFinderD2Ev,verified
 02B953E4,libs/JSystem/src/JKernel/JKRFileLoader.cpp,_ZN13JKRFileLoader7unmountEv,verified
 02B95470,libs/JSystem/src/JKernel/JKRFileLoader.cpp,_ZN13JKRFileLoader15fetchVolumeNameEPclPKc,verified
@@ -28480,6 +28492,7 @@ address,file,name,state
 02BB7D60,libs/JSystem/src/JStudio/JStudio/functionvalue.cpp,_ZN7JStudio24TFunctionValue_compositeC2Ev,verified
 02BB7DE8,libs/JSystem/src/JStudio/JStudio/functionvalue.cpp,_ZN7JStudio24TFunctionValue_composite15getAttributeSetEv,verified
 02BB7E00,libs/JSystem/src/JStudio/JStudio/functionvalue.cpp,_ZN7JStudio24TFunctionValue_composite10initializeEv,verified
+02BB7E5C,libs/JSystem/src/JStudio/JStudio/functionvalue.cpp,_ZN7JStudio24TFunctionValue_composite13composite_rawERKN7JGadget15TVector_pointerIPNS_14TFunctionValueEEERKNS0_5TDataEd,verified
 02BB7EA4,libs/JSystem/src/JStudio/JStudio/functionvalue.cpp,_ZN7JStudio24TFunctionValue_composite15composite_indexERKN7JGadget15TVector_pointerIPNS_14TFunctionValueEEERKNS0_5TDataEd,verified
 02BB8080,libs/JSystem/src/JStudio/JStudio/functionvalue.cpp,_ZN7JStudio24TFunctionValue_composite19composite_parameterERKN7JGadget15TVector_pointerIPNS_14TFunctionValueEEERKNS0_5TDataEd,verified
 02BB80E4,libs/JSystem/src/JStudio/JStudio/functionvalue.cpp,_ZN7JStudio24TFunctionValue_composite13composite_addERKN7JGadget15TVector_pointerIPNS_14TFunctionValueEEERKNS0_5TDataEd,verified
@@ -29158,7 +29171,7 @@ address,file,name,state
 02BEDCB0,src/SSystem/SComponent/c_cc_d.cpp,_ZNK12cCcD_SphAttr7CrossCoERK14cCcD_ShapeAttrPf,verified
 02BEDCE4,src/SSystem/SComponent/c_cc_s.cpp,_ZN4cCcS11ClrAtHitInfEv,verified
 02BEDD94,src/SSystem/SComponent/c_cc_s.cpp,_ZN4cCcS11ClrTgHitInfEv,verified
-02BEDE50,src/SSystem/SComponent/c_cc_s.cpp,_ZN4cCcS12ChkNoHitAtTgEP8cCcD_ObjS1_,written
+02BEDE50,src/SSystem/SComponent/c_cc_s.cpp,_ZN4cCcS12ChkNoHitAtTgEP8cCcD_ObjS1_,verified
 02BEDF70,src/SSystem/SComponent/c_cc_s.cpp,_ZN4cCcS19SetAtTgCommonHitInfEP8cCcD_ObjS1_P4cXyz,written
 02BEE184,src/SSystem/SComponent/c_cc_s.cpp,_ZN4cCcS7ChkAtTgEv,written
 02BEE5F0,src/SSystem/SComponent/c_cc_s.cpp,_ZN4cCcS11ClrCoHitInfEv,verified
@@ -29192,6 +29205,7 @@ address,file,name,state
 02BF047C,src/SSystem/SComponent/c_lib.cpp,_Z17cLib_targetAngleXPK4cXyzS1_,verified
 02BF04DC,src/SSystem/SComponent/c_lib.cpp,_Z14cLib_offsetPosP4cXyzPKS_sS2_,verified
 02BF0544,src/SSystem/SComponent/c_lib.cpp,_Z19cLib_distanceAngleSss,verified
+02BF055C,src/SSystem/SComponent/c_lib.cpp,_Z7MtxInitv,verified
 02BF0570,src/SSystem/SComponent/c_lib.cpp,_Z8MtxTransfffh,verified
 02BF05D4,src/SSystem/SComponent/c_lib.cpp,_Z8MtxScalefffh,verified
 02BF0638,src/SSystem/SComponent/c_lib.cpp,_Z11MtxPositionP4cXyzS0_,verified
@@ -29667,7 +29681,7 @@ address,file,name,state
 02C11D24,src/Z2AudioLib/Z2LinkMgr.cpp,_ZN14Z2CreatureLink14startLinkVoiceE10JAISoundIDa,verified
 02C120D8,src/Z2AudioLib/Z2LinkMgr.cpp,_ZN14Z2CreatureLink14startLinkSoundE10JAISoundIDma,verified
 02C1242C,src/Z2AudioLib/Z2LinkMgr.cpp,_ZN18Z2LinkSoundStarter10startSoundE10JAISoundIDP14JAISoundHandlePKN9JGeometry5TVec3IfEEmfffffm,verified
-02C13590,src/Z2AudioLib/Z2LinkMgr.cpp,_ZN14Z2CreatureLinkC2Ev,written
+02C13590,src/Z2AudioLib/Z2LinkMgr.cpp,_ZN14Z2CreatureLinkC2Ev,verified
 02C13680,src/Z2AudioLib/Z2LinkMgr.cpp,_ZN14Z2CreatureLink4initEP3VecS1_S1_,verified
 02C1372C,src/Z2AudioLib/Z2LinkMgr.cpp,_ZN14Z2CreatureLink19startLinkSoundLevelE10JAISoundIDma,verified
 02C14004,src/Z2AudioLib/Z2LinkMgr.cpp,_ZN14Z2CreatureLink9frameworkEma,verified
@@ -29843,7 +29857,7 @@ address,file,name,state
 02C2B6C8,src/Z2AudioLib/Z2SoundObject.cpp,_ZN21Z2DopplerSoundObjBase15startLevelSoundE10JAISoundIDma,verified
 02C2B768,src/Z2AudioLib/Z2SoundObject.cpp,_ZN15Z2SoundObjAnimeC2Ev,verified
 02C2B7CC,src/Z2AudioLib/Z2SoundObject.cpp,_ZN15Z2SoundObjAnime10ageSounds_Ev,verified
-02C2B934,src/Z2AudioLib/Z2SoundObject.cpp,_ZN15Z2SoundObjAnime9initAnimeEPvbff,written
+02C2B934,src/Z2AudioLib/Z2SoundObject.cpp,_ZN15Z2SoundObjAnime9initAnimeEPvbff,verified
 02C2BB6C,src/Z2AudioLib/Z2SoundObject.cpp,_ZN15Z2SoundObjAnime10playsSoundEPK22JAUSoundAnimationSoundRKN9JGeometry5TVec3IfEEf,verified
 02C2BBE0,src/Z2AudioLib/Z2SoundObject.cpp,_ZN15Z2SoundObjAnime10getSoundIDEPK22JAUSoundAnimationSoundRKN9JGeometry5TVec3IfEEf,verified
 02C2BBE8,src/Z2AudioLib/Z2SoundObject.cpp,_ZN15Z2SoundObjAnime15startSoundInnerERKN9JGeometry5TVec3IfEEfP14Z2SoundStarterma,verified
@@ -29969,7 +29983,7 @@ address,file,name,state
 02C3482C,src/Z2AudioLib/Z2AudioArcLoader.cpp,_ZN16Z2AudioArcLoader8readBFCAEPKv,verified
 02C348C8,src/Z2AudioLib/Z2AudioArcLoader.cpp,_ZN16Z2AudioArcLoader15readCommandMoreEm,verified
 02C3496C,src/Z2AudioLib/Z2AudioArcLoader.cpp,_ZN16Z2AudioArcLoaderD2Ev,verified
-02C36554,src/m_Re/m_Re_controller_pad.cpp,_ZN6mReCPd3Pad3Acc11calcSttsRemEv.part,verified
+02C36554,libs/JSystem/src/JStudio/JStudio_JStage/object-light.cpp,_ZN14JStudio_JStage14TAdaptor_light16adaptor_do_beginEv.part,verified
 02C3659C,src/m_Re/m_Re_controller_pad.cpp,_ZN6mReCPd3Pad3Acc11calcSttsRemEv.part,verified
 02C365B4,src/d/actor/d_a_obj_lv5ychndlr.cpp,_ZN14daObjYchndlr_c7ExecuteEPPA3_A4_f.part,verified
 02C36630,src/d/actor/d_a_obj_wdStick.cpp,_ZN11daWdStick_c15mode_proc_carryEv.part,verified
