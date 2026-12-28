@@ -181,6 +181,29 @@ struct J3DMtxCalcAnimationAdaptorDefault : public J3DMtxCalcAnimationAdaptorBase
     }
 };
 
+// HD: multiplies the translation of the motion with that of the joint, for motions that models of other proportions share
+template <typename A0>
+struct J3DMtxCalcAnimationAdaptorSharedMotionT : public J3DMtxCalcAnimationAdaptorBase {
+    J3DMtxCalcAnimationAdaptorSharedMotionT(J3DAnmTransform* pAnmTransform) {}
+
+    void calc(J3DMtxCalcAnmBase* pMtxCalc) {
+        J3DTransformInfo transform;
+        J3DTransformInfo* transform_p;
+        if (pMtxCalc->getAnmTransform() != NULL) {
+            pMtxCalc->getAnmTransform()->getTransform(J3DMtxCalc::getJoint()->getJntNo(), &transform);
+            const J3DTransformInfo& joint = J3DMtxCalc::getJoint()->getTransformInfo();
+            transform.mTranslate.x *= joint.mTranslate.x;
+            transform.mTranslate.y *= joint.mTranslate.y;
+            transform.mTranslate.z *= joint.mTranslate.z;
+            transform_p = &transform;
+        } else {
+            transform_p = &J3DMtxCalc::getJoint()->getTransformInfo();
+        }
+
+        A0::calcTransform(*transform_p);
+    }
+};
+
 template <typename A0, typename B0>
 struct J3DMtxCalcAnimation : public J3DMtxCalcAnmBase {
     J3DMtxCalcAnimation(J3DAnmTransform* pAnmTransform) : J3DMtxCalcAnmBase(pAnmTransform), field_0x8(pAnmTransform) {}
