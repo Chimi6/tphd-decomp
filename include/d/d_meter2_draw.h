@@ -128,6 +128,8 @@ public:
     void changeTextureItemB(u8);
     void changeTextureItemXY(int, u8);
     void setAlphaAnimeMin(CPaneMgrAlpha*, s16);
+    void setAlphaAnimeHalf(CPaneMgrAlpha*, s16);  // HD: new
+    void setAlphaButtonAnimeHalf();  // HD: new
     void setAlphaAnimeMax(CPaneMgrAlpha*, s16);
     void setItemNum(u8, u8, u8);
     void drawItemNum(u8, f32);
@@ -353,7 +355,7 @@ private:
     /* 0x85C */ u16 field_0x85c;
     /* 0x85E */ s16 field_0x85e[4];
     /* 0x866 */ s16 mTouchBlinkTimer[5];
-    /* 0x870 */ u16 field_0x870;
+    /* 0x870 */ s16 field_0x870;
     /* 0x872 */ s16 mItemBMoveTimer;
     /* 0x874 */ s16 mLightDropPikariTimer;
     /* 0x876 */ u8 field_0x876;

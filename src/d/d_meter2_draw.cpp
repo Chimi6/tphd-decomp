@@ -3237,6 +3237,24 @@ void dMeter2Draw_c::setAlphaButtonAnimeMax() {
     mpTouchButton[2]->setAlpha(mpButtonParent->getAlphaRate() * field_0x838);
 }
 
+// HD: the buttons are half to be seen; the name is ours
+void dMeter2Draw_c::setAlphaButtonAnimeHalf() {
+    if (mpButtonParent->getAlphaRate() != g_drawHIO.mParentAlpha * g_drawHIO.mMainHUDButtonsAlpha * 0.5f) {
+        mpButtonParent->setAlphaRate(g_drawHIO.mParentAlpha * g_drawHIO.mMainHUDButtonsAlpha);
+        setAlphaAnimeHalf(mpButtonParent, 5);
+
+        if (mpUzu != NULL) {
+            mpUzu->setAlphaRate(mButtonBaseAlpha * mpButtonParent->getAlphaRate());
+        }
+    }
+
+    if (mpButtonParent2->getAlphaRate() != g_drawHIO.mParentAlpha * g_drawHIO.mMainHUDButtonsAlpha * 0.5f) {
+        mpButtonParent2->setAlphaRate(g_drawHIO.mParentAlpha * g_drawHIO.mMainHUDButtonsAlpha);
+        setAlphaAnimeHalf(mpButtonParent2, 5);
+    }
+    mpTouchButton[2]->setAlpha(mpButtonParent->getAlphaRate() * field_0x838);
+}
+
 void dMeter2Draw_c::setAlphaButtonAAnimeMin() {
     if (mpButtonA->getAlphaRate() != 0.0f) {
         mpButtonA->setAlphaRate(g_drawHIO.mButtonAAlpha *
@@ -3699,6 +3717,30 @@ void dMeter2Draw_c::changeTextureItemXY(int i_no, u8 i_itemNo) {
 
     mpItemXYPane[i_no][0]->resize(field_0x7c8[i_no], field_0x7d4[i_no]);
     mpItemXYPane[i_no][1]->resize(field_0x7c8[i_no], field_0x7d4[i_no]);
+}
+
+// HD: from both sides to one half; the name is ours
+void dMeter2Draw_c::setAlphaAnimeHalf(CPaneMgrAlpha* i_pane, s16 i_max) {
+    f32 alpha_rate = i_pane->getAlphaRate();
+    s16 alpha_timer = i_pane->getAlphaTimer();
+    if (alpha_timer > i_max) {
+        alpha_timer = i_max;
+    }
+
+    int max = i_max + i_max % 2;
+    if (alpha_timer > max / 2) {
+        alpha_timer--;
+        f32 rate = (f32)alpha_timer / (f32)max;
+        i_pane->alphaAnimeStart(alpha_timer);
+        i_pane->setAlphaRate(alpha_rate * rate);
+    } else if (alpha_timer < max / 2) {
+        alpha_timer++;
+        f32 rate = (f32)alpha_timer / (f32)max;
+        i_pane->alphaAnimeStart(alpha_timer);
+        i_pane->setAlphaRate(alpha_rate * rate);
+    } else if (i_pane->getAlphaRate() != alpha_rate * 0.5f) {
+        i_pane->setAlphaRate(alpha_rate * 0.5f);
+    }
 }
 
 void dMeter2Draw_c::setAlphaAnimeMin(CPaneMgrAlpha* i_pane, s16 i_min) {
@@ -4174,4 +4216,93 @@ void dMeter2Draw_c::showItemButtons() {
     mpWolfAttackPane[1]->hide();
     mpWolfDigPane[0]->hide();
     mpWolfDigPane[1]->hide();
+}
+
+// HD: the text of the button that is touched on the GamePad
+void dMeter2Draw_c::drawButtonTouch(u8 i_action, f32 i_posX, f32 i_posY, f32) {
+    field_0x7f8[0] = i_posX;
+    field_0x7f8[1] = i_posY;
+
+    char* str = getActionString(i_action, 0, NULL);
+    if (*str != 0) {
+        mpPointingText->show();
+    } else {
+        mpPointingText->hide();
+    }
+
+    static u64 const tag[10] = {
+        MULTI_CHAR('info_ar0'), MULTI_CHAR('info_ar1'), MULTI_CHAR('info_ar2'), MULTI_CHAR('info_ar3'),
+        MULTI_CHAR('info_ar4'), MULTI_CHAR('info_ar5'), MULTI_CHAR('info_ar6'), MULTI_CHAR('info_ar7'),
+        MULTI_CHAR('info_ar8'), MULTI_CHAR('info_ar9'),
+    };
+    if (mpPointingText != NULL) {
+        for (int i = 0; i < 10; i++) {
+            strcpy(((J2DTextBox*)mpPointingScreen->search(tag[i]))->getStringPtr(), str);
+        }
+    }
+}
+
+// HD: the four arrows around the items on the GamePad blink as long as one of them can be used
+void dMeter2Draw_c::setButtonIconHdAlpha(u32 i_status, u32 i_isOpen) {
+    static const u32 l_button[3] = {4, 8, 0x10};
+    bool isSmooth[4] = {true, true, true, true};
+    f32 alpha[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+
+    int itemNum = 0;
+    if (i_status & 0x1000000) {
+        for (int i = 0; i < 24; i++) {
+            if (dComIfGs_getLineUpItem(i) != 0xFF) {
+                itemNum++;
+            }
+        }
+    }
+
+    for (int i = 0; i < 3; i++) {
+        if (i_status & 0x1000000) {
+            if (i_isOpen == 0 && itemNum >= 2) {
+                isSmooth[i] = false;
+            } else {
+                alpha[i] = 0.0f;
+            }
+        } else if (!dMeter2Info_isUseButton(l_button[i])) {
+            getFishingType();
+            alpha[i] = 0.0f;
+        }
+    }
+
+    /* dSv_event_flag_c::M_067 - Main Event - Midna riding / not riding (ON == riding) */
+    if (getCanoeFishing() || !dComIfGs_isEventBit(0x0C10) || !dMeter2Info_isUseButton(0x800)) {
+        alpha[3] = 0.0f;
+    }
+
+    f32 blink = 0.0f;
+    if (alpha[0] != 0.0f || alpha[1] != 0.0f || alpha[2] != 0.0f || alpha[3] != 0.0f) {
+        int timer = field_0x870 + 1;
+        if (timer >= g_drawHIO.field_0x422 + g_drawHIO.field_0x424) {
+            timer = 0;
+        }
+        field_0x870 = timer;
+
+        if (field_0x870 < g_drawHIO.field_0x422) {
+            blink = (f32)field_0x870 / (f32)g_drawHIO.field_0x422;
+        } else {
+            blink = (f32)(g_drawHIO.field_0x422 + g_drawHIO.field_0x424 - field_0x870) / (f32)g_drawHIO.field_0x424;
+        }
+    } else if (field_0x870 != 0) {
+        field_0x870 = 0;
+    }
+
+    f32 rate = mpButtonXY[2]->getAlphaRate() * mpTouchArea[2]->getAlphaRate() * mpButtonParent->getAlphaRate();
+    for (int i = 0; i < 4; i++) {
+        if (!isSmooth[i]) {
+            alpha[i] = blink;
+            mTouchArrowAlpha[i] = blink;
+        } else if (alpha[i] != mTouchArrowAlpha[i]) {
+            cLib_addCalc2(&mTouchArrowAlpha[i], alpha[i], 0.4f, 0.5f);
+            if (fabsf(mTouchArrowAlpha[i] - alpha[i]) < 0.1f) {
+                mTouchArrowAlpha[i] = alpha[i];
+            }
+        }
+        mpTouchArrow[i]->setAlphaRate(mTouchArrowAlpha[i] * rate);
+    }
 }
