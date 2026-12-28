@@ -1,3 +1,4 @@
+#include <bit>
 #include <atomic>
 #include <sys/mman.h>
 #include <sys/wait.h>
@@ -210,6 +211,9 @@ struct Machine {
         auto s = sigs.find(target);
         if (s != sigs.end()) {  // what the callee can read through its arguments, as it is now
             for (int k = 8; k < s->second.g; k++) calls.back().stack.push_back(rd(r[1] + 8 + 4 * (k - 8), 4));
+            if (s->second.g <= 8) for (int k = 8; k < s->second.f; k++) {  // so do the floats after the eighth: the original's compiler makes them doubles there, ours does not
+                if (c.at >= 0x03000000) { calls.back().stack.push_back(rd(r[1] + 8 + 4 * (k - 8), 4)); continue; }
+                const u32 p = r[1] + 8 + 8 * (k - 8); const float v = (float)std::bit_cast<double>((u64)rd(p, 4) << 32 | rd(p + 4, 4)); calls.back().stack.push_back(std::bit_cast<u32>(v)); }
             for (auto [reg, bytes] : s->second.in) for (int k = 0; k < bytes; k++) { calls.back().seen.push_back(in_stack(c.r[reg]) ? rd8(c.r[reg] + k) : 0); calls.back().bare.push_back(in_stack(c.r[reg]) && c.r[reg] + k < STACK_TOP && !dirty(c.r[reg] + k)); } }
         auto arg = [&](int i) { return i < 8 ? c.r[i] : rd(r[1] + 8 + 4 * (i - 8), 4); };  // more than eight: on the stack
         if (s != sigs.end()) for (auto [reg, bytes] : s->second.out) { if (reg >= 300) { u32 p = arg(reg - 300); if (in_stack(p)) { wr8(p, 'A' + h % 26, true); wr8(p + 1, 0, true); spill.erase(p & ~3); spill.erase((p + 1) & ~3); } continue; }  // a buffer for a text
@@ -537,7 +541,7 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
             for (int k = 1; k < 8; k++) if (uses >> k & 1 && p.r[k] != q.r[k] && !(shared && q.r[k] >> 16 == 0xDEAD) && p.r[k] != 0xBAD00003 + k /* never set by the original */ && !(in_stack(p.r[k]) && in_stack(q.r[k])) && !(image_at(p.r[k]) && image_at(q.r[k]) && twin(p.r[k], q.r[k], 0))) weak = true;
             for (int k = 0; k < 8; k++) if (uses >> (8 + k) & 1 && !close(p.f[k], q.f[k]) && !(shared && q.f[k] == -7778.25 - k) && p.f[k] != -5556.5 - k) weak = true; }
         else { g = 1; f = 0; weak = true; }
-        for (size_t k = 0; k < std::min(p.stack.size(), q.stack.size()); k++) if (p.stack[k] != q.stack[k] && !(in_stack(p.stack[k]) && in_stack(q.stack[k]))) { snprintf(t, 400, "call %zu to %08X (from %08X): argument %zu on the stack is %08X, ours %08X", i, p.target, p.at, k + 8, p.stack[k], q.stack[k]); d.text = t; return false; }
+        for (size_t k = 0; k < std::min(p.stack.size(), q.stack.size()); k++) if (p.stack[k] != q.stack[k] && !(in_stack(p.stack[k]) && in_stack(q.stack[k])) && !(s->second.g <= 8 && same(p.stack[k], q.stack[k], approx))) { snprintf(t, 400, "call %zu to %08X (from %08X): argument %zu on the stack is %08X, ours %08X", i, p.target, p.at, k + 8, p.stack[k], q.stack[k]); d.text = t; return false; }
         for (size_t k = 0; k < p.seen.size(); k += 4) { u32 x = 0, y = 0; for (size_t j = k; j < k + 4; j++) { const bool any = j < p.bare.size() && p.bare[j];  /* the original passes what it never set */ x = x << 8 | (j < p.seen.size() && !any ? p.seen[j] : 0); y = y << 8 | (j < q.seen.size() && !any ? q.seen[j] : 0); }
             if ((x & ~31u) == 0xBAD00000) continue;  // a register as start() left it: the original never set this part
             if (!same(x, y, approx) && !(x >= 0x10000000 && x < 0x10300000 && twin(x, y, 0))) { snprintf(t, 400, "call %zu to %08X (from %08X): passes a struct with %08X at byte %zu, ours %08X", i, p.target, p.at, x, k, y); d.text = t; return false; } }
