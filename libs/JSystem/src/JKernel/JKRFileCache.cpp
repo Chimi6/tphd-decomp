@@ -265,7 +265,7 @@ JKRFileFinder* JKRFileCache::getFirstFile(const char* path) const {
     JKRDvdFinder* finder = new (JKRGetSystemHeap(), 0) JKRDvdFinder(name);
     JKRFreeToSysHeap(name);
 
-    if (finder->isAvailable() != true) {
+    if (!finder->isAvailable()) {
         delete finder;
         return NULL;
     }

@@ -442,6 +442,10 @@ public:
 
     void setTevColorAB(u8 a, u8 b) { field_0x2 = a << 4 | b; }
     void setTevColorCD(u8 c, u8 d) { field_0x3 = c << 4 | d; }
+    void setColorA(u8 a) { field_0x2 = field_0x2 & ~0xf0 | a << 4; }
+    void setColorB(u8 b) { field_0x2 = field_0x2 & ~0x0f | b; }
+    void setColorC(u8 c) { field_0x3 = field_0x3 & ~0xf0 | c << 4; }
+    void setColorD(u8 d) { field_0x3 = field_0x3 & ~0x0f | d; }
 
     void setTevColorOp(u8 op, u8 bias, u8 scale, u8 clamp, u8 reg) {
         field_0x1 = field_0x1 & ~0x04 | op << 2;

@@ -129,8 +129,37 @@ void J2DTextBoxEx::drawSelf(f32 param_0, f32 param_1, Mtx* p_mtx) {
                 GXSetChanMatColor(GX_ALPHA0, JUtility::TColor(mColorAlpha));
             }
 
-            print.printReturn(mStringPtr, (int)(mBounds.getWidth() + 0.0001f), (int)mBounds.getHeight(),
-                            getHBinding(), getVBinding(), field_0x10c, field_0x110, alpha);
+            // HD: the letters keep the full colour, the font's texture gives only the alpha
+            for (int i = 0; i < mMaterial->getTevBlock()->getMaxStage(); i++) {
+                if (mMaterial->getTevBlock()->getTevStage(i)->getColorA() == GX_CC_TEXC) {
+                    mMaterial->getTevBlock()->getTevStage(i)->setColorA(GX_CC_ONE);
+                }
+                if (mMaterial->getTevBlock()->getTevStage(i)->getColorB() == GX_CC_TEXC) {
+                    mMaterial->getTevBlock()->getTevStage(i)->setColorB(GX_CC_ONE);
+                }
+                if (mMaterial->getTevBlock()->getTevStage(i)->getColorC() == GX_CC_TEXC) {
+                    mMaterial->getTevBlock()->getTevStage(i)->setColorC(GX_CC_ONE);
+                }
+                if (mMaterial->getTevBlock()->getTevStage(i)->getColorD() == GX_CC_TEXC) {
+                    mMaterial->getTevBlock()->getTevStage(i)->setColorD(GX_CC_ONE);
+                }
+            }
+
+            if (getUserInfo() == 's_01') {
+                // HD: a blurred shadow, drawn as twelve copies side by side
+                static const f32 l_offsetX[4] = {-0.7f, -0.35f, 0.35f, 0.7f};
+                static const f32 l_offsetY[3] = {-0.7f, 0.0f, 0.7f};
+                for (int i = 0; i < 4; i++) {
+                    for (int j = 0; j < 3; j++) {
+                        print.locate(param_0 + mBounds.i.x + l_offsetX[i], param_1 + mBounds.i.y + l_offsetY[j]);
+                        print.printReturn(mStringPtr, (int)(mBounds.getWidth() + 0.0001f), (int)mBounds.getHeight(),
+                                          getHBinding(), getVBinding(), field_0x10c, field_0x110, alpha);
+                    }
+                }
+            } else {
+                print.printReturn(mStringPtr, (int)(mBounds.getWidth() + 0.0001f), (int)mBounds.getHeight(),
+                                  getHBinding(), getVBinding(), field_0x10c, field_0x110, alpha);
+            }
         }
     }
 }
