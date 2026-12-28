@@ -1134,7 +1134,7 @@ void check(const Fn& fn, int runs, bool verbose) {
         hunt.reset(); if (!have && !echoes.empty()) { in = echoes.front(); echoes.pop_front(); have = true; aimed++; }  // what a hunt reached is seen with other memory too
         if (!have && pursue()) { in = hunt->in; goal = hunt->goal; have = true; aimed++; }
         if (!have && working()) {  // nothing left to aim with: the inputs that came near a missing branch, with other memory
-            for (auto q = near.begin(); q != near.end() && !have;) { if ((q->first.first ? eb : ea).count(q->first.second) || again_at[q->first] >= 24) { q = near.erase(q); continue; }
+            for (auto q = near.begin(); q != near.end() && !have;) { if (q->second.empty() || (q->first.first ? eb : ea).count(q->first.second) || again_at[q->first] >= 24) { q = near.erase(q); continue; }
                 int& n = again_at[q->first]; in = q->second[n % q->second.size()]; in.mutate = false; in.seed += 10000000ull * ++n; have = true; aimed++; }
             }
         if (!have && uniform < 12 && !goals_met()) {  // then what counts how often something is so: calls that all return the same, memory full of the same
