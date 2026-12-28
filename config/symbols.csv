@@ -7925,10 +7925,10 @@ address,file,name
 02BAA28C,,_ZN9JASDriver11updateTvDacEP20AXDeviceFinalMixData
 02BAA2A0,,_ZN9JASDriver12updatePadDacEP20AXDeviceFinalMixData
 02BAA3FC,,_ZN9JASDriver14finishDSPFrameEv
-02BAA53C,,_ZN9JASDriver12mixMonoTrackEPsmPFPS0_lE
-02BAA898,,_ZN9JASDriver16mixMonoTrackWideEPsmPFPS0_lE
-02BAABF4,,_ZN9JASDriver13mixExtraTrackEPsmPFPS0_lE
-02BAAF84,,_ZN9JASDriver18mixInterleaveTrackEPsmPFPS0_lE
+02BAA53C,,_ZN9JASDriver12mixMonoTrackEPsmPFS0_lE
+02BAA898,,_ZN9JASDriver16mixMonoTrackWideEPsmPFS0_lE
+02BAABF4,,_ZN9JASDriver13mixExtraTrackEPsmPFS0_lE
+02BAAF84,,_ZN9JASDriver18mixInterleaveTrackEPsmPFS0_lE
 1012C4C8,,_ZN9JASDriver9sTvDmaDacE
 1012C4CC,,_ZN9JASDriver10sPadDmaDacE
 1012C4B8,,_ZN9JASDriver9sTvDspDacE
@@ -10189,7 +10189,7 @@ address,file,name
 02BE17F4,,_ZN15GXHD_CopyShaderD1Ev
 02BE18B0,,_ZN16GXHD_ShaderTable9removeAllEv
 02BE1998,,_ZN16GXHD_ShaderTable15loadCopyShadersEv
-02BE1BF0,,_ZN16GXHD_ShaderTable3addEjP11GXHD_Shader
+02BE1BF0,,_ZN16GXHD_ShaderTable3addEmP11GXHD_Shader
 02BE1C4C,,_ZN16GXHD_ShaderTable6reloadEv
 02BE1EB0,,_ZN16GXHD_ShaderTableC1Ev
 02BE1F60,,_ZN16GXHD_ShaderTableD1Ev
@@ -19778,3 +19778,5 @@ address,file,name
 02BDC10C,,GXHD_getImageSize
 101672EC,,g_msHIO
 02935D0C,src/d/d_file_select.cpp,memcmp
+02A32140,,_ZN13dMeter2Draw_c17setAlphaAnimeHalfEP13CPaneMgrAlphas
+02A33778,,_ZN13dMeter2Draw_c23setAlphaButtonAnimeHalfEv
