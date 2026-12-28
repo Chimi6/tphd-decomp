@@ -20819,3 +20819,11 @@ address,file,name
 10138A0C,src/d/actor/d_a_mg_rod.cpp,_ZZL8uki_mainP13dmg_rod_classE6sp_pos
 100E7978,src/d/actor/d_a_npc_cd.cpp,_ZL8l_bmdTbl
 100E7A68,src/d/actor/d_a_npc_cd.cpp,_ZL10l_bmdTWTbl
+02208878,src/d/actor/d_a_e_cr.cpp,_ZL12nodeCallBackP8J3DJointi
+02322F70,src/d/actor/d_a_e_rdy.cpp,_ZL12nodeCallBackP8J3DJointi
+02323438,src/d/actor/d_a_e_rdy.cpp,_ZL16nodeCallBack_bowP8J3DJointi
+02443D74,src/d/actor/d_a_mg_fish.cpp,_ZL12nodeCallBackP8J3DJointi
+02444298,src/d/actor/d_a_mg_fish.cpp,_ZL14nodeCallBackBBP8J3DJointi
+0265A90C,src/d/actor/d_a_npc_tr.cpp,_ZL12nodeCallBackP8J3DJointi
+02830670,src/d/actor/d_a_obj_swhang.cpp,_ZL12nodeCallBackP8J3DJointi
+0284CEB8,src/d/actor/d_a_obj_tobyhouse.cpp,_ZL12nodeCallBackP8J3DJointi

@@ -870,12 +870,8 @@ void Z2SeqMgr::changeBgmStatus(s32 status) {
                 moveTime = 30;
             }
 
-            if (status == 0xc) {
-                volume4 = 1.0f;
-                volume1 = 0.0f;
-                volume2 = 0.5f;
-                volume3 = 0.0f;
-            } else if (status == 8) {
+            // HD: 0x33 is handled like 8, 0xc has no volumes of its own
+            if (status == 8 || status == 0x33) {
                 volume4 = 0.0f;
                 volume1 = 0.5f;
                 volume2 = 1.0f;
