@@ -488,7 +488,6 @@ void daE_DT_c::setStabPos() {
 
 bool daE_DT_c::checkBeforeBg(f32 i_dist) {
     dBgS_LinChk lin_chk;
-    cM3dGPla plane;
     cXyz start, end;
     start = current.pos;
     start.y += 100.0f;
@@ -497,8 +496,8 @@ bool daE_DT_c::checkBeforeBg(f32 i_dist) {
     end.z += i_dist * cM_scos(shape_angle.y);
     lin_chk.Set(&start, &end, this);
     if (dComIfG_Bgsp().LineCross(&lin_chk)) {
-        dComIfG_Bgsp().GetTriPla(lin_chk, &plane);
-        if ((s16)(cM_atan2s(plane.mNormal.x, plane.mNormal.z) - shape_angle.y) > 0) {
+        // HD: the plane of the wall is not asked for, its normal stays zero
+        if ((s16)(cM_atan2s(0.0f, 0.0f) - shape_angle.y) > 0) {
             mTargetAngleY = shape_angle.y + 0x2000;
         } else {
             mTargetAngleY = shape_angle.y - 0x2000;
@@ -954,7 +953,7 @@ void daE_DT_c::executeWalk() {
         if (mTimer == 0) {
             setBck(ANM_STEP, J3DFrameCtrl::EMode_LOOP, 10.0f, 1.0f);
             offset.set(0.0f, 0.0f, 1500.0f);
-            s16 angle = cM_rndFX(0x2000) + fopAcM_searchPlayerAngleY(this) + 0x8000;
+            s16 angle = fopAcM_searchPlayerAngleY(this) + cM_rndFX(0x2000) + 0x8000;
             cLib_offsetPos(&mTargetPos, &home.pos, angle, &offset);
             mTargetAngleY = cLib_targetAngleY(&current.pos, &mTargetPos);
             mMode = 2;
