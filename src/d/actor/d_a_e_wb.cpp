@@ -1654,7 +1654,12 @@ static void e_wb_b_run(e_wb_class* i_this) {
                 }
 
                 if (fopAcM_searchPlayerDistanceXZ(actor) < 2000.0f + KREG_F(0)) {
-                    speed *= 1.2f;
+                    // HD: the leader gets a smaller boost while this is 2
+                    if (i_this->leader != 0 && lbl_244_bss_45 == 2) {
+                        speed *= 1.15f;
+                    } else {
+                        speed *= 1.2f;
+                    }
 
                     if (actor->speedF < l_HIO.max_speed) {
                         acceleration = 1.5f;
@@ -2919,8 +2924,9 @@ static void effect_set(e_wb_class* i_this) {
 
     s8 is_water = false;
     s8 in_water = false;
-    f32 waterY = dComIfG_Bgsp().GroundCross(&gnd_chk);
-    if (dComIfG_Bgsp().GroundCross(&obj_gnd_chk) - waterY > 0.0f) {
+    // HD: asks for the water first, then for the ground
+    f32 waterY = dComIfG_Bgsp().GroundCross(&obj_gnd_chk);
+    if (waterY - dComIfG_Bgsp().GroundCross(&gnd_chk) > 0.0f) {
         is_water = true;
     }
 
@@ -4586,6 +4592,8 @@ static void demo_camera(e_wb_class* i_this) {
         if (i_this->demo_timer == 630) {
             i_this->demo_cam_ctr.set(2272.0f, 136.0f, 1555.0f);
             i_this->demo_cam_eye.set(2056.0f, 160.0f, 1318.0f);
+            // HD: the boar is put out of the picture
+            enemy->current.pos.set(928.304f, -20.0f, 528.304f);
             i_this->demo_mode = 62;
             i_this->demo_timer = 0;
         }
@@ -4698,6 +4706,7 @@ static void demo_camera(e_wb_class* i_this) {
         i_this->demo_cam_ctr.set(1895.0, 159.0, -129.0);
         i_this->demo_cam_eye.set(1984.0, 151.0, 158.0);
         daPy_getPlayerActorClass()->changeOriginalDemo();
+        daPy_getPlayerActorClass()->changeDemoMode(1, 0, 0, 0);
         fpcM_Search(s_rddel_sub, i_this);
         boss->field_0x6d8 = 1;
     }
