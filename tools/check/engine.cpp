@@ -80,7 +80,7 @@ u32 with_bools(u32 a, u32 v) { if (bool_pages[a >> 12 & 4095]) for (int k = 0; k
 struct Key { u8 kind; u32 a; bool operator<(const Key& o) const { return kind != o.kind ? kind < o.kind : a < o.a; } };  // 1 memory word, 2 gpr arg, 3 call result, 4 fpr arg, 5 fpr result, 6 what a call wrote
 typedef std::unordered_map<u32, u32> Scene;  // tools/check/scenes.py: memory that random numbers never form
 std::unordered_map<u32, vector<Scene>> scenes;  // by function
-struct Input { u64 seed = 0; bool mutate = false, solid = false, still = false, calm = false; u8 answer = 0, filled = 0; u32 most = ~0u; int mended = 0; std::map<Key, u32> set; std::set<u32> quiet; const Scene* scene = nullptr; std::map<std::pair<u32, u32>, u32> later; bool moves() const { return mutate || !later.empty(); } };  // later: what a call changes, by its number and the address
+struct Input { u64 seed = 0; bool mutate = false, solid = false, still = false, calm = false; u8 answer = 0, filled = 0; u32 most = ~0u; int mended = 0; std::map<Key, u32> set, ours; /* ours: what our side gets instead, its own address of the same thing */ std::set<u32> quiet; const Scene* scene = nullptr; std::map<std::pair<u32, u32>, u32> later; bool moves() const { return mutate || !later.empty(); } };  // later: what a call changes, by its number and the address
 //  // answer: every call returns 1 or, if 2, 0, the first `most` calls only, the others 0; filled: the same for memory  // calm: what is read as a float is an everyday number  // quiet: calls that do not change memory in a run that is mutated  // solid: calls return objects and no word of memory is null
 
 float nice(u64 h) { static const float t[] = {0, 1, -1, 0.5f, 2, 10, 100, -10, 0.1f, 1000, -0.25f, 30, 3.5f, -200, 45, 0.01f};
@@ -195,7 +195,7 @@ struct Machine {
     u32 initial(u32 a) {  // aligned word
         if (a == 0x1012F4A8) return 8;
         if (a >= STACK_TOP && !slots.empty()) if (auto s = slots.find(a); s != slots.end()) { auto q = in.set.find({1, a}); return narrow(q != in.set.end() ? q->second : plausible(mix(in.seed ^ (u64)a << 20)), s->second); }
-        auto s = in.set.find({1, a}); if (s != in.set.end()) return with_bools(a, s->second);
+        auto s = in.set.find({1, a}); if (s != in.set.end()) { if (sideB && !in.ours.empty()) if (auto q = in.ours.find({1, a}); q != in.ours.end()) return q->second; return with_bools(a, s->second); }
         if (in.scene) if (auto q = in.scene->find(a); q != in.scene->end()) return q->second;
         if (auto* i = image_at(a)) { u32 v = 0; for (int k = 0; k < 4; k++) { u32 o = a + k - i->addr; v = v << 8 | (o < i->data.size() ? i->data[o] : 0); }
             return v; }
@@ -311,7 +311,7 @@ struct Machine {
         float fr = u2f(res(5, f2u(nice(mix(h + 3))))); f[1] = {fr, fr}; of[1] = {}; of[1].kind = 5; of[1].a = n; of[1].flt = true; wrote = 0; }
 
     // --- compares and steering
-    void icmp(int c, s64 a, s64 b, Origin l, Origin o) { if (!sideB && (never_set((u32)a) || never_set((u32)b))) unset = true; cr[c] = a < b ? 8 : a > b ? 4 : 2; for (int k = 0; k < 4; k++) logic[4 * c + k].reset(); Cmp& q = cmp[c]; q = {}; q.type = 1; q.il = a; q.ir = b; q.l = l; q.r = o; if (trail) { const u32 w = fetch(pc); q.uns = w >> 26 == 10 || w >> 26 == 31 && (w >> 1 & 1023) == 32; } }
+    void icmp(int c, s64 a, s64 b, Origin l, Origin o) { if (!sideB && (never_set((u32)a) || never_set((u32)b))) unset = true; cr[c] = a < b ? 8 : a > b ? 4 : 2; for (int k = 0; k < 4; k++) logic[4 * c + k].reset(); Cmp& q = cmp[c]; q = {}; if (trail && l.plain() && l.kind == 1 && l.size == 4 && !o.kind && image_at((u32)b)) places.push_back({key(l), (u32)b}); q.type = 1; q.il = a; q.ir = b; q.l = l; q.r = o; if (trail) { const u32 w = fetch(pc); q.uns = w >> 26 == 10 || w >> 26 == 31 && (w >> 1 & 1023) == 32; } }
     void rec(u32 v, Origin l) { icmp(0, (s32)v, 0, l, {}); }
     bool give(const Origin& o, s64 v, Want& w, bool flt, double fv, int side = 0) {  // side: the value may also lie further away in this direction
         if (!o.kind || o.kind == 8) return false;
@@ -401,6 +401,7 @@ struct Machine {
         auto whole = [&](u32 w, bool& uses) -> int { if (!e.logic) return !e.c.type || !e.mean ? -1 : is(e.c, e.mean, w, uses);
             for (auto& p : e.logic->parts) { const int v = is(p.c, p.mean, w, uses); if (v < 0) return -1; if ((v == p.want) == e.logic->any) return e.logic->any; } return !e.logic->any; };
         bool uses = false; const int a = whole(now, uses); if (!uses && !e.logic || a < 0 || a == e.wantbit) return -1; const int b = whole(then, uses); return !uses || b < 0 ? -1 : a == b; }
+    vector<std::pair<Key, u32>> places;  // inputs that were compared with an address of the program
     vector<Want> nans;  // everyday numbers where one that is none was compared
     void steer(u32 at, int bi, bool taken, bool wantbit) {
         if (!edges) return; if (trail && trail->size() < 6000) trail->push_back({at, taken, wantbit, cmp[bi >> 2], cmp[bi >> 2].mean[bi & 3], logic[bi], sides[bi >> 2][0], sides[bi >> 2][1]}); fresh->insert({at, taken}); const bool stuck = steps > 50000 && mends.empty(); auto& wants = stuck ? mends : this->wants;
@@ -977,7 +978,8 @@ void check(const Fn& fn, int runs, bool verbose) {
     typedef std::pair<int, std::pair<u32, int>> Goal; std::map<Goal, std::deque<Input>> goals; std::map<Goal, int> tries, again_at; std::map<Goal, std::deque<Input>> near, moved; std::map<Goal, int> moves; const int TRIES = 40;  // inputs made to reach a branch that never ran, by branch
     int aimed = 0, seeds = 0, calmed = 0, uniform = 0; auto goals_met = [&] { for (auto* e : {&ea, &eb}) for (auto [at, way] : *e) if ((way == 0 || way == 1) && !e->count({at, !way})) return false; return true; }; u64 work = 0, mending = 0; const u64 WORK = 1000000ull * std::min(runs, 300);  /* about 2 seconds for 200 runs */ u64 gained = 0, extra = 0; size_t have_run = 0, before_uniform = 0; auto working = [&] { return work < WORK && work - gained < WORK / 5 + extra; }; int ok = 0, skipped = 0, tried = 0, excused = 0; bool approx = false, weak = false; int order = 0; std::string why, first, other; std::map<std::string, int> faults; std::map<Goal, int> attempts;
     std::set<u32> named; { Input z; std::set<u32> e; Machine m(z, true, fn.b, fn.sb, e); u32 high[32] = {}; for (u32 p = fn.b; p < fn.b + fn.sb; p += 4) { const u32 w = m.fetch(p); const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31; if ((op == 12 || op == 13 || op == 14) && high[A]) named.insert(high[A] + (int16_t)w); if (op == 24 && high[D]) named.insert(high[D] | (w & 0xFFFF)); if (op == 15 && !A) high[D] = w << 16; else if (op != 16 && op != 11 && op != 10 && op < 36) high[D] = 0; } }
-    auto foreign = [&](u32 v) { return image_at(v) && !named.count(v); };  // an address of the program that our code does not use: it may have another one for the same thing
+    std::map<u32, u32> twins;  // the address of a text or table in the original -> in ours
+    auto foreign = [&](u32 v) { return image_at(v) && (!named.count(v) || v >= 0x03000000 && v < 0x04000000); };  // an address of the program that our code does not use: it may have another one for the same thing
     struct Found { bool lost; std::set<u32> reached, nowhere; }; std::map<u32, std::pair<std::unique_ptr<Found>, size_t>> flows;  // the data flows made so far, and with how many callees built in
     // jumps that never ran do nothing by themselves, and a constructor built in for a member first asks whether its address is null, to allocate it: "object + offset" never is
     const bool object = [&] { for (auto k : {"C1E", "C2E", "D0Ev", "D1Ev", "D2Ev"}) if (fn.name.find(k) != std::string::npos) return true; return false; }();  // as in start()
@@ -1068,7 +1070,9 @@ void check(const Fn& fn, int runs, bool verbose) {
         const Goal* best = nullptr; for (auto& g : open) if (int k = hunted[g]; k < HUNTS && (!best || k < hunted[*best]) && !near[g].empty() && !(g.first ? eb : ea).count(g.second)) best = &g; if (!best) return false;
         const int k = hunted[*best]++; auto& q = near[*best]; Hunt h; h.goal = *best; h.in = q[(q.size() - 1 + k) % q.size()]; if (k % 4 == 3) h.in.seed += 30000000ull * k; h.dice = mix(best->second.first * 64ull + k); h.plain = k % 2; h.longer = k % 8 > 5; hunt = h; return true; };
     // after a run: what to change next
+    auto rd_text = [&](u32 p) { std::string t; auto* i = image_at(p); for (u32 o = i ? p - i->addr : 0; i && o < i->data.size() && i->data[o] && t.size() < 200; o++) t += i->data[o]; return t; };
     auto follow = [&](Machine& a, Machine& b, const vector<Machine::Event>& trail, bool there) {
+        for (auto& [k, x] : a.places) for (auto& [q, y] : b.places) if (!(k < q) && !(q < k) && x != y && !twins.count(x)) { bool text = rd_text(x).size() > 1 && rd_text(x) == rd_text(y); if (text || same_table(x, y)) twins[x] = y; }
         onward.reset(); if (hunt->depth >= 40) return; Hunt h = *hunt; h.depth++; h.in.mutate = false; Machine& m = h.goal.first ? b : a; const u32 lo = h.goal.first ? fn.b : fn.a, n = h.goal.first ? fn.sb : fn.sa; h.dice = mix(h.dice + 1);
         auto force = [&](const Machine::Want& w) { auto one = [&](Key k, u32 v) { if (auto q = h.fixed.find(k); q != h.fixed.end() && q->second != v) return false; h.in.set[k] = v; h.fixed[k] = v; return true; }; if (w.more.empty()) return one(w.key, w.value); for (auto& [k, v] : w.more) if (auto q = h.fixed.find(k); q != h.fixed.end() && q->second != v) return false; for (auto& [k, v] : w.more) one(k, v); return true; };
         auto heal = [&] {  // the run does not count, or ended early
@@ -1098,7 +1102,7 @@ void check(const Fn& fn, int runs, bool verbose) {
         auto exact = [&](int i) { auto e = trail[i]; vector<Machine::Want> all; Machine::Want w0; m.turn(e.c, e.mean, e.logic, e.wantbit, w0, all); if (all.empty()) return false;
             std::rotate(all.begin(), all.begin() + (h.dice >> 16) % all.size(), all.end());
             for (auto& w : all) { if (w.more.size() > 1) { if (!w.own && force(w)) return true; continue; }
-                const Key k = w.key; const u32 v0 = single(w); if (w.more.empty() && foreign(v0)) continue;  // an address of the program: another one on the other side
+                const Key k = w.key; const u32 v0 = single(w); if (w.more.empty() && foreign(v0)) { for (auto [x, y] : twins) if ((x == v0 || y == v0) && k.kind == 1 && !h.in.ours.count(k)) { h.in.set[k] = x; h.in.ours[k] = y; h.fixed[k] = x; return true; } continue; }  // an address of the program: another one on the other side
                 if (w.own) { if (change(w.when, k.a, v0)) return true; continue; } if (h.fixed.count(k)) continue;
                 const u32 now = word(alike(Machine::key(e.c.l), k) ? e.c.l : e.c.r); vector<u32> values{v0}; for (auto& x : all) if (x.more.size() < 2 && alike(x.key, k)) values.push_back(single(x)); const size_t own = values.size();
                 for (bool strict : {true, false}) { auto need = needed(i, k, strict); values.resize(own); for (auto* p : need) for (bool bit : {false, true}) { auto x = *p; vector<Machine::Want> more; m.turn(x.c, x.mean, x.logic, bit, w0, more); for (auto& y : more) if (y.more.size() < 2 && alike(y.key, k) && values.size() < 200 && !foreign(single(y))) values.push_back(single(y)); }
@@ -1142,7 +1146,7 @@ void check(const Fn& fn, int runs, bool verbose) {
                 if (best != moved.end()) { goal = best->first; in = best->second.front(); best->second.pop_front(); moves[goal]++; have = true; aimed++; } } }
         if (!have) break;
         for (int again = 0, stale = 0;; again++) {
-            Machine a(in, false, fn.a, fn.sa, expand), b(in, true, fn.b, fn.sb, expand); b.local = locals; b.local.erase(fn.b); std::set<u32> s1, s2; std::set<std::pair<u32, int>> f1, f2; a.edges = &ea; b.edges = &eb; a.fresh = &f1; b.fresh = &f2; a.seen = &s1; b.seen = &s2; static const bool flow = getenv("FLOW"); std::set<u32> t1, t2; if (flow) a.sane = &t1, b.sane = &t2; vector<Machine::Event> trail; if (hunt) { (goal.first ? b : a).trail = &trail; a.longer = b.longer = hunt->longer; } start(a, fn); start(b, fn); b.run(fn.b); if (b.retry && bools.size() + floats.size() < 20000) { again--; continue; } a.ours = &b.calls; a.run(fn.a); if (a.retry && floats.size() < 20000) { again--; continue; } { u64 n = a.steps + b.steps + 10000 + 200 * (a.pages.size() + b.pages.size()); if (hunt) hunting += n; else work += n; if (in.mended) mending += n; if (hunt) follow(a, b, trail, (goal.first ? f2 : f1).count(goal.second) > 0); }
+            Machine a(in, false, fn.a, fn.sa, expand), b(in, true, fn.b, fn.sb, expand); b.local = locals; b.local.erase(fn.b); std::set<u32> s1, s2; std::set<std::pair<u32, int>> f1, f2; a.edges = &ea; b.edges = &eb; a.fresh = &f1; b.fresh = &f2; a.seen = &s1; b.seen = &s2; static const bool flow = getenv("FLOW"); std::set<u32> t1, t2; if (flow) a.sane = &t1, b.sane = &t2; vector<Machine::Event> trail, aside; if (hunt) { a.trail = &trail, b.trail = &aside; if (goal.first) std::swap(a.trail, b.trail); a.longer = b.longer = hunt->longer; } start(a, fn); start(b, fn); b.run(fn.b); if (b.retry && bools.size() + floats.size() < 20000) { again--; continue; } a.ours = &b.calls; a.run(fn.a); if (a.retry && floats.size() < 20000) { again--; continue; } { u64 n = a.steps + b.steps + 10000 + 200 * (a.pages.size() + b.pages.size()); if (hunt) hunting += n; else work += n; if (in.mended) mending += n; if (hunt) follow(a, b, trail, (goal.first ? f2 : f1).count(goal.second) > 0); }
             // the original itself loses its return address: the input made it write past a table on its stack, which no real one does
             if (b.fault.empty() && a.fault.starts_with("return to an odd address")) { skipped++; faults["the original overwrote its return address"]++; break; }
             if (a.fault.empty() != b.fault.empty() && a.fault != "too long" && b.fault != "too long") { why = "original: " + (a.fault.empty() ? "fine" : a.fault) + "; ours: " + (b.fault.empty() ? "fine" : b.fault); goto fail; }
