@@ -107,7 +107,7 @@ void daAlink_c::setIronBallModel() {
     mpHookshotLinChk->OnWaterGrp();
 
     field_0x780 = new dBgS_ObjLinChk();
-    field_0x2f1c = new dPaPo_c();
+    field_0x2f1c = new dPaPo_c;
     field_0x2f1c->init(field_0x0778, 32.0f, 64.0f);
 
     mDoExt_setCurrentHeap(prev_heap);

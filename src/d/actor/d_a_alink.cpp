@@ -2320,8 +2320,12 @@ int daAlink_c::jointControll(int i_jointNo) {
             JMAEulerToQuat(0, 0, 5000, &sp40);
             mDoMtx_QuatConcat(&sp50, &sp40, &sp30);
         }
-    } else if ((i_jointNo == 13 || i_jointNo == 12) && (checkCanoeFishingWaitAnime() || checkUnderMove0BckNoArc(ANM_CANOE_FISH_LEFT) || checkUnderMove0BckNoArc(ANM_CANOE_FISH_RIGHT))) {
-        if (i_jointNo == 13) {
+    } else if (((i_jointNo == 13 || i_jointNo == 12) &&
+                (checkUnderMove0BckNoArc(ANM_CANOE_FISH_LEFT) || checkUnderMove0BckNoArc(ANM_CANOE_FISH_RIGHT))) ||
+               // HD: the rod is held in the other hand while waiting and reeling
+               ((i_jointNo == 8 || i_jointNo == 7) && checkCanoeFishingWaitAnime()))
+    {
+        if (i_jointNo == 13 || i_jointNo == 8) {
             sp18 = field_0x3160;
         } else {
             sp18 = mFishingArm1Angle;
@@ -3655,7 +3659,11 @@ int daAlink_c::setArmMatrix() {
 
     }
 
-    if (!m_oldFrameCalc->getOldFrameFlg()) {
+    // HD: the arms stay as they are while aiming
+    if (!m_oldFrameCalc->getOldFrameFlg() || mProcID == PROC_HORSE_BOW_SUBJECT ||
+        mProcID == PROC_HORSE_HOOKSHOT_SUBJECT || mProcID == PROC_BOW_SUBJECT ||
+        mProcID == PROC_HOOKSHOT_SUBJECT)
+    {
         return 0;
     }
 
@@ -4771,6 +4779,7 @@ int daAlink_c::setStartProcInit() {
                 && !checkBowAndSlingItem(mEquipItem)
                 && mEquipItem != dItemNo_BOOMERANG_e
                 && mEquipItem != dItemNo_KANTERA_e
+                && mEquipItem != dItemNo_GHOST_LANTERN_e  // new in HD
                 && !checkHookshotItem(mEquipItem))
             )
         {
@@ -5070,7 +5079,8 @@ int daAlink_c::create() {
 
     if (mLinkAcch.GetGroundH() == -G_CM3D_F_INF
         || (startMode == 14 && !dComIfG_Bgsp().ChkMoveBG(mLinkAcch.m_gnd))
-        || (startPoint == -4 && !(portalActor = fopAcIt_Judge((fopAcIt_JudgeFunc)daAlink_searchPortal, &current.pos)))
+        || (startPoint == -4 && !(portalActor = fopAcIt_Judge((fopAcIt_JudgeFunc)daAlink_searchPortal, &current.pos))
+            && dComIfG_getHdTrial() == NULL)
         || (mRideActorID != fpcM_ERROR_PROCESS_ID_e && !fopAcM_SearchByID(mRideActorID))
         || (checkCanoeStart() && !fopAcIt_Judge((fopAcIt_JudgeFunc)daAlink_searchCanoe, NULL))
         || (checkBoarStart() && !fopAcIt_Judge((fopAcIt_JudgeFunc)daAlink_searchBoar, NULL))
@@ -6988,7 +6998,7 @@ const daAlink_BckData* daAlink_c::getMainBckData(daAlink_c::daAlink_ANM i_anmID)
         {dRes_ID_ALANM_BCK_WAITHS_e, dRes_ID_ALANM_BCK_WAITHK_e},
     };
 
-    if (mEquipItem == dItemNo_KANTERA_e) {
+    if (mEquipItem == dItemNo_KANTERA_e || mEquipItem == dItemNo_GHOST_LANTERN_e) {
         if (i_anmID == ANM_WAIT) {
             return &kandelaarAnm[0];
         }
@@ -9640,6 +9650,27 @@ void daAlink_c::setStickData() {
                             && mItemAcKeep.getActor() != NULL
                             && (checkCanoeRide() || mProcID == PROC_FISHING_CAST);
 
+        if (checkHeavyStateOn(TRUE, TRUE) &&
+            (!checkBootsOrArmorHeavy() || !checkNoResetFlg0(FLG0_WATER_IN_MOVE)))
+        {
+            if (checkWolf() && checkHeavyStateOn(TRUE, FALSE) && mSinkShapeOffset < -30.0f) {
+                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mInputFactor * 0.7f;
+            } else {
+                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mInputFactor;
+            }
+        } else if (checkBootsOrArmorHeavy()) {
+            if (checkZoraWearAbility()) {
+                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mZoraWaterInputFactor;
+            } else {
+                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mWaterInputFactor;
+            }
+        } else if ((checkWolf() && field_0x2fbc == 11 && checkWaterPolygonUnder()) ||
+                   mGndPolyAtt0 == 11)
+        {
+            onNoResetFlg0(FLG0_HEAVY_STATE);
+            mHeavySpeedMultiplier = mpHIO->mWolf.m.mUnderwaterInputRate;
+        }
+
         if (usingFishRod) {
             dmg_rod_class* mg_rod = (dmg_rod_class*)mItemAcKeep.getActor();
             mStickValue = JMAFastSqrt(SQUARE(mg_rod->getRodStickX()) + SQUARE(mg_rod->getRodStickY()));
@@ -9663,27 +9694,6 @@ void daAlink_c::setStickData() {
         }
 
         mMoveValue = mStickValue;
-        if (checkHeavyStateOn(TRUE, TRUE) &&
-            (!checkBootsOrArmorHeavy() || !checkNoResetFlg0(FLG0_WATER_IN_MOVE)))
-        {
-            if (checkWolf() && checkHeavyStateOn(TRUE, FALSE) && mSinkShapeOffset < -30.0f) {
-                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mInputFactor * 0.7f;
-            } else {
-                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mInputFactor;
-            }
-        } else if (checkBootsOrArmorHeavy()) {
-            if (checkZoraWearAbility()) {
-                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mZoraWaterInputFactor;
-            } else {
-                mHeavySpeedMultiplier = mpHIO->mItem.mIronBoots.m.mWaterInputFactor;
-            }
-        } else if ((checkWolf() && field_0x2fbc == 11 && checkWaterPolygonUnder()) ||
-                   mGndPolyAtt0 == 11)
-        {
-            onNoResetFlg0(FLG0_HEAVY_STATE);
-            mHeavySpeedMultiplier = mpHIO->mWolf.m.mUnderwaterInputRate;
-        }
-
         mMoveAngle = mStickAngle + dCam_getControledAngleY(dComIfGp_getCamera(field_0x317c));
 
         if (checkMagneBootsOn()) {
@@ -11143,7 +11153,9 @@ BOOL daAlink_c::checkAutoJumpAction() {
                     sp18 = 60.0f;
                 }
 
-                if (dComIfGs_getLife() != 0 || dComIfGs_checkBottle(dItemNo_FAIRY_e)) {
+                if (dComIfGs_getLife() != 0 ||
+                    (dComIfGs_checkBottle(dItemNo_FAIRY_e) && dComIfG_getHdTrial() == NULL))
+                {
                     if (!checkGoronSideMove() && (!checkNotAutoJumpStage() || checkWolf())) {
                         if (field_0x3178 != 3 && !checkEndResetFlg0(ERFLG0_NOT_AUTO_JUMP)) {
                             if (sp14 >= sp10
@@ -11532,11 +11544,15 @@ BOOL daAlink_c::checkUpperItemActionFly() {
 
 void daAlink_c::checkItemButtonChange() {
     if (mProcID != PROC_CANOE_PADDLE_PUT && mEquipItem != dItemNo_NONE_e && !checkEquipAnime()) {
-        u8 temp_r0;
-        for (u8 i = 0; i < 2; i++) {
-            temp_r0 = (i + 1) % 2;
+        // HD: four buttons, the one that holds the item already is kept
+        for (u8 i = 0; i < MAX_SELECT_ITEM; i++) {
+            u8 opposite = (i + 2) % MAX_SELECT_ITEM;
+            u8 previous = (i + 3) % MAX_SELECT_ITEM;
+            u8 next = (i + 1) % MAX_SELECT_ITEM;
             if (mEquipItem == dComIfGp_getSelectItem(i) &&
-                (mEquipItem != dComIfGp_getSelectItem(temp_r0) || mSelectItemId != temp_r0))
+                (dComIfGp_getSelectItem(opposite) != mEquipItem || mSelectItemId != opposite) &&
+                (dComIfGp_getSelectItem(previous) != mEquipItem || mSelectItemId != previous) &&
+                (dComIfGp_getSelectItem(next) != mEquipItem || mSelectItemId != next))
             {
                 mSelectItemId = i;
             }
@@ -20180,15 +20196,24 @@ static int daAlink_Draw(daAlink_c* i_this) {
 }
 
 daAlink_c::~daAlink_c() {
+    // HD: new
+    static dHdUiHandle_c inGame("InGame");
+    g_dHdUiMgr->release(&inGame);
+
     dComIfGp_clearPlayerStatus0(0, ~0x400030);
     dComIfGp_clearPlayerStatus1(0, 0x7FB7B78);
+
+    dCsr_mng_c::releaseCsr(&mAimCursor);
 
     #if DEBUG
     mpHIO->removeHIO();
     #endif
 
     mZ2Link.deleteKantera();
+    mZ2Link.deleteGhostLantern();
     mZ2Link.deleteObject();
+    deleteEquipItem(FALSE, FALSE);
+
     if (mpHookSound != NULL) {
         mpHookSound->deleteObject();
         mpHookSound = NULL;
@@ -20202,6 +20227,9 @@ daAlink_c::~daAlink_c() {
     if (mProcID == PROC_WARP || (mProcID == PROC_TOOL_DEMO && mProcVar2.field_0x300c != 0)) {
         changeWarpMaterial(WARP_MAT_MODE_1);
     }
+
+    mEyeHL1.remove();
+    mEyeHL2.remove();
 
     dComIfG_resDelete(&mPhaseReq, mArcName);
     if (mpArcHeap != NULL) {

@@ -1874,6 +1874,7 @@ int daAlink_c::procCoOpenTreasureInit() {
         mDoMtx_stack_c::YrotM(shape_angle.y);
         mDoMtx_stack_c::transM(60.0f, 45.0f, 30.0f);
         mpKanteraModel->setBaseTRMtx(mDoMtx_stack_c::get());
+        mpGhostLanternModel->setBaseTRMtx(mDoMtx_stack_c::get());
     }
 
     mProcVar2.field_0x300c = 0;
@@ -2568,7 +2569,7 @@ int daAlink_c::procCoGetItem() {
                     if (checkWolf()) {
                         setBlendWolfMoveAnime(mpHIO->mWolf.mWlMove.m.mNormalInterpolation);
                     } else {
-                        if (mEquipItem == dItemNo_KANTERA_e) {
+                        if (mEquipItem == dItemNo_KANTERA_e || mEquipItem == dItemNo_GHOST_LANTERN_e) {
                             field_0x2f94 = 0;
                         }
 
@@ -3197,7 +3198,7 @@ int daAlink_c::procCoQuakeWaitInit() {
 static fopAc_ac_c* daAlink_searchBossDoor(fopAc_ac_c* i_actor, void* i_data) {
     UNUSED(i_data);
 
-    if (fopAcM_GetName(i_actor) == fpcNm_L5BOSS_DOOR_e) {
+    if (fopAcM_GetName(i_actor) == fpcNm_L1MBOSS_DOOR_e) {  // HD: this number, not the L5 door
         return i_actor;
     }
 

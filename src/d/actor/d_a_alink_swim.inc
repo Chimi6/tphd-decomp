@@ -219,7 +219,6 @@ void daAlink_c::setSpeedAndAngleSwim() {
     }
 
     bool stop = false;
-    BOOL is_lock;
     f32 var_f31;
     f32 var_f30;
     s16 temp_r29;
@@ -244,7 +243,7 @@ void daAlink_c::setSpeedAndAngleSwim() {
 
         current.angle.y = shape_angle.y;
         var_f30 = 3.0f * cM_scos(shape_angle.y - temp_r29);
-    } else if (!(is_lock = checkAttentionLock()) && mProcID != PROC_SWIM_HOOKSHOT_SUBJECT) {
+    } else if (!checkAttentionLock() && mProcID != PROC_SWIM_HOOKSHOT_SUBJECT) {
         if (checkInputOnR()) {
             temp_r29 = shape_angle.y;
             if (mNormalSpeed < 0.5f) {
@@ -281,10 +280,11 @@ void daAlink_c::setSpeedAndAngleSwim() {
         if (checkZeroSpeedF()) {
             current.angle.y = shape_angle.y;
         }
+    } else if (mProcID == PROC_SWIM_HOOKSHOT_SUBJECT && !lockonButton()) {
+        // HD: only turns to the target while the lock-on button is held
+        var_f30 = 0.0f;
     } else {
-        if (is_lock) {
-            setShapeAngleToAtnActor(0);
-        }
+        setShapeAngleToAtnActor(0);
 
         if (checkInputOnR()) {
             if (getDirectionFromCurrentAngle() == DIR_BACKWARD) {

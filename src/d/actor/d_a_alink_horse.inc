@@ -57,7 +57,7 @@ BOOL daAlink_c::checkHorseDashAccept() {
     if (horse == NULL) {
         return FALSE;
     }
-    return !checkStageName("F_SP103") && !horse->checkResetStateFlg0(daHorse_c::RFLG0_UNK_80000000);
+    return !checkStageName("F_SP103") && !horse->checkStateFlg0(daHorse_c::FLG0_RODEO_MODE);
 }
 
 BOOL daAlink_c::checkCowGame() {
@@ -408,13 +408,18 @@ int daAlink_c::setSyncHorsePos() {
             mDoMtx_multVec(horse_p->getSaddleMtx(), &localHorseRun, &current.pos);
         }
 
-        csXyz sp58;
-        mDoMtx_MtxToRot(horse_p->getSaddleMtx(), &sp58);
-        shape_angle.x = sp58.x;
-        shape_angle.y = sp58.y;
-        shape_angle.z = sp58.z + -0x4000;
+        // HD: stays upright while something without a target is being thrown
+        if (checkUpperReadyThrowAnime() && mTargetedActor == NULL) {
+            shape_angle = horse_p->shape_angle;
+        } else {
+            csXyz sp58;
+            mDoMtx_MtxToRot(horse_p->getSaddleMtx(), &sp58);
+            shape_angle.x = sp58.x;
+            shape_angle.y = sp58.y;
+            shape_angle.z = sp58.z + -0x4000;
+        }
     } else {
-        if (dComIfGp_checkCameraAttentionStatus(field_0x317c, 0x20)) {
+        if (dComIfGp_checkCameraAttentionStatus(field_0x317c, 0x20) && !lockonButton()) {
             current.pos.set(horse_p->current.pos.x, horse_p->current.pos.y + 230.0f,
                             horse_p->current.pos.z);
         } else {
