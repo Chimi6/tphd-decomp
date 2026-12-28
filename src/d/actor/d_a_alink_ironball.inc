@@ -803,7 +803,8 @@ void daAlink_c::setIronBallPos() {
 
         if (dComIfG_Bgsp().LineCross(field_0x780)) {
             cM3dGPla sp118;
-            dComIfG_Bgsp().GetTriPla(*field_0x780, &sp118);
+            cBgS_PolyInfo* polyInfo = field_0x780;
+            dComIfG_Bgsp().GetTriPla(*polyInfo, &sp118);
 
             csXyz sp20(cM_atan2s(sp118.mNormal.y, sp118.mNormal.absXZ()), cM_atan2s(-sp118.mNormal.x, -sp118.mNormal.z), 0);
             dComIfGp_setHitMark(9, NULL, field_0x780->GetCrossP(), &sp20, NULL, 0);
