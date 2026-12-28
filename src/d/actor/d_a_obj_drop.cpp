@@ -228,6 +228,29 @@ int daObjDrop_c::modeNoParent() {
     return 1;
 }
 
+// HD: whether this area's drops can be taken at all
+bool daObjDrop_c::checkGetFlag() {
+    return (daPy_getPlayerActorClass()->checkCargoCarry() &&
+            strcmp(dComIfGp_getStartStageName(), "F_SP112") == 0) ||
+           dComIfGs_isLightDropGetFlag(dComIfGp_getStartStageDarkArea());
+}
+
+// HD: also asked while the drop still waits for the enemy that had it
+bool daObjDrop_c::startGet() {
+    if (!checkGetArea()) {
+        return false;
+    }
+
+    for (int i = 0; i < 3; i++) {
+        mLinePos[i] = current.pos;
+        mLineMovePos[i] = cXyz::Zero;
+        mTargetAngle[i] = csXyz::Zero;
+    }
+
+    createLineEffect();
+    return true;
+}
+
 int daObjDrop_c::modeParentWait() {
     fopAc_ac_c* pparent = fopAcM_SearchByID(parentActorID);
     if (pparent != NULL) {
@@ -243,6 +266,12 @@ int daObjDrop_c::modeParentWait() {
 
     if (daPy_getPlayerActorClass()->checkCargoCarry()) {
         mModeAction = 50;
+        setMode(MODE_WAIT_e);
+        return 1;
+    }
+
+    if (startGet()) {
+        mModeAction = 3;
         setMode(MODE_WAIT_e);
         return 1;
     }
@@ -303,7 +332,24 @@ int daObjDrop_c::modeWait() {
     case 1:
     case 2:
     case 50:
-        cLib_chaseF(&speedF, 7.5f, 0.4f);
+        if (dComIfGp_event_getMode() == 0) {
+            // HD: drifts to the player when near, slower the farther it is from its place
+            f32 player_dist = current.pos.abs(pplayer->current.pos);
+            f32 home_dist = current.pos.abs(home.pos);
+
+            if (checkGetFlag() && player_dist < 1000.0f) {
+                mTargetPos.set(pplayer->current.pos.x, pplayer->current.pos.y + 100.0f,
+                               pplayer->current.pos.z);
+                f32 rate = (home_dist < 3000.0f ? 3000.0f - home_dist : 0.0f) / 3000.0f;
+                cLib_chaseF(&speedF, 10.0f * rate * rate, 1.0f);
+            } else {
+                mTargetPos = home.pos;
+                cLib_chaseF(&speedF, 2.0f, 0.05f);
+            }
+        } else {
+            cLib_chaseF(&speedF, 7.5f, 0.4f);
+        }
+
         if (mModeAction == 1) {
             cLib_chasePos(&current.pos, mTargetPos, speedF);
         }
@@ -313,24 +359,19 @@ int daObjDrop_c::modeWait() {
 
         if (mTargetPos.abs(current.pos) < 30.0f) {
             mModeAction = 2;
+        } else {
+            mModeAction = 1;  // HD: follows a target that has moved
         }
 
-        if (checkGetArea()) {
-            for (int i = 0; i < 3; i++) {
-                mLinePos[i] = current.pos;
-                mLineMovePos[i] = cXyz::Zero;
-                mTargetAngle[i] = csXyz::Zero;
-            }
-
-            createLineEffect();
+        if (startGet()) {
             mModeAction = 3;
         }
         break;
     case 3:
         removeBodyEffect();
 
-        static const s16 target_rel_angle[] = {-0x4000, 0x0000, 0x4000};
-        static const s16 target_angle_x[] = {0x0000, 0x2000, 0x0000};
+        const s16 target_rel_angle[] = {-0x4000, 0x0000, 0x4000};
+        const s16 target_angle_x[] = {0x0000, 0x2000, 0x0000};
 
         for (int i = 0; i < 3; i++) {
             mTargetAngle[i].x = target_angle_x[i];

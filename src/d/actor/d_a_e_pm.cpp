@@ -2171,7 +2171,11 @@ void daE_PM_c::StartAction() {
             mTimer[0] = (u8)(cM_rndFX(50.0f) + 200.0f);
         }
 
-        pos.set(current.pos.x, 10000.0f, current.pos.z);
+        {
+            // HD: looks at the ground in front of him, not below his place
+            cXyz offset(0.0f, 200.0f, 200.0f);
+            cLib_offsetPos(&pos, &current.pos, shape_angle.y, &offset);
+        }
         if (mSecondEncounter) {
             current.pos.y = 10000.0f;  // HD: above the room, not below
             old.pos.y = current.pos.y;

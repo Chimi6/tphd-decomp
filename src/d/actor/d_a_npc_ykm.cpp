@@ -3454,7 +3454,7 @@ BOOL daNpc_ykM_c::race(void* param_1) {
                 angleY = cLib_targetAngleY(&field_0x14fc, &daPy_getPlayerActorClass()->current.pos);
 
                 if (field_0x1560 < 0 ||
-                    (!DEBUG || field_0x1558.field_0x0 >= 0) &&
+                    field_0x1558.field_0x0 >= 0 &&  // HD: only while he has not lost his way
                     (field_0x14fc.abs2(daPy_getPlayerActorClass()->current.pos) < 640000.0f && (angleY < -0x4000 || angleY > 0x4000))) {
                     field_0x1560 = -1;
                     mGndChk.SetPos(&daPy_getPlayerActorClass()->current.pos);
@@ -3483,11 +3483,7 @@ BOOL daNpc_ykM_c::race(void* param_1) {
                         mEvtNo = EVENT_END_SNOWBOARDRACE;
                     }
                 }
-#if DEBUG
                 else if (field_0x1558.field_0x0 < 0) {
-#else
-                if (field_0x1560 >= 0 && field_0x1558.field_0x0 < 0) {
-#endif
                     field_0x157c = 1;
                 }
             }
