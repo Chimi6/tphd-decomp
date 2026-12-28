@@ -3107,7 +3107,8 @@ cXyz* daAlink_c::getNeckAimPos(cXyz* param_0, int* param_1, int param_2) {
 
     if (!checkEventRun()) {
         if (dComIfGp_checkPlayerStatus1(0, 0x02010000)) {
-            if (mSight.getDrawFlg()) {
+            // HD: only where the sight points at something
+            if (mSight.field_0x81) {
                 return mSight.getPosP();
             } else {
                 return NULL;
@@ -9684,7 +9685,11 @@ void daAlink_c::setStickData() {
             }
 
             f32 value = JMAFastSqrt(SQUARE(stick_x) + SQUARE(stick_y));
-            if (mDoTriggerTimer >= 0 && mStickValue >= getFrontRollRate() && value < getFrontRollRate()) {
+            f32 roll_rate = 0.0f;
+            if (mDoTriggerTimer >= 0) {
+                roll_rate = getFrontRollRate();
+            }
+            if (mDoTriggerTimer >= 0 && mStickValue >= roll_rate && value < roll_rate) {
                 // HD: a stick let go right after the button still gives a roll
                 mStickValue = 0.75f;
             } else {
@@ -14963,7 +14968,7 @@ int daAlink_c::checkNewItemChange(u8 i_selItemIdx) {
                 || checkTradeItem(sel_item)
                 || (checkBottleItem(sel_item) && sel_item != dItemNo_EMPTY_BOTTLE_e)
                 || sel_item == dItemNo_SPINNER_e
-                || sel_item == dItemNo_POKE_BOMB_e
+                || (sel_item == dItemNo_POKE_BOMB_e && !checkEndResetFlg2(ERFLG2_UNK_200))  // HD: the flag
                 || sel_item == dItemNo_HORSE_FLUTE_e
                 || sel_item == dItemNo_HAWK_EYE_e
             )
@@ -14990,76 +14995,75 @@ int daAlink_c::checkNewItemChange(u8 i_selItemIdx) {
             if (cBgW_CheckBGround(mMagneBootsTopVec.y)) {
                 return ITEM_PROC_BOTTLE_DRINK;
             }
-        } else if (mLinkAcch.ChkGroundHit()) {
-            if (!checkModeFlg(0x70C52)) {
-                if (sel_item == dItemNo_SPINNER_e) {
-                    cXyz sp38(current.pos.x, current.pos.y + l_autoUpHeight, current.pos.z);
-                    cXyz sp2C(sp38);
-                    cXyz sp20;
+        } else if (hd_020D3520()) {  // HD: a virtual function: on the ground and in no special mode
+            if (sel_item == dItemNo_SPINNER_e) {
+                cXyz sp38(current.pos.x, current.pos.y + l_autoUpHeight, current.pos.z);
+                cXyz sp2C(sp38);
+                cXyz sp20;
 
-                    s16 var_r30 = 0;
-                    for (int i = 0; i < 4; i++, ANGLE_ADD_2(var_r30, 0x2000)) {
-                        sp2C.x = sp38.x + cM_ssin(var_r30) * 120.0f;
-                        sp2C.z = sp38.z + cM_scos(var_r30) * 120.0f;
+                s16 var_r30 = 0;
+                for (int i = 0; i < 4; i++, ANGLE_ADD_2(var_r30, 0x2000)) {
+                    sp2C.x = sp38.x + cM_ssin(var_r30) * 120.0f;
+                    sp2C.z = sp38.z + cM_scos(var_r30) * 120.0f;
+
+                    if (commonLineCheck(&sp38, &sp2C)) {
+                        sp2C.x = (sp38.x * 2.0f) - sp2C.x;
+                        sp2C.z = (sp38.z * 2.0f) - sp2C.z;
+                        sp20 = mLinkLinChk.GetCross();
 
                         if (commonLineCheck(&sp38, &sp2C)) {
-                            sp2C.x = (sp38.x * 2.0f) - sp2C.x;
-                            sp2C.z = (sp38.z * 2.0f) - sp2C.z;
-                            sp20 = mLinkLinChk.GetCross();
-
-                            if (commonLineCheck(&sp38, &sp2C)) {
-                                if (mLinkLinChk.GetCross().abs2XZ(sp20) < 14400.0f) {
-                                    return ITEM_PROC_NONE;
-                                }
+                            if (mLinkLinChk.GetCross().abs2XZ(sp20) < 14400.0f) {
+                                return ITEM_PROC_NONE;
                             }
                         }
                     }
-
-                    return ITEM_PROC_SPINNER_READY;
-                } else if (checkDungeonWarpItem(sel_item)) {
-                    return ITEM_PROC_DUNGEON_WARP_READY;
-                } else if (checkItemSetButton(0x108) != MAX_SELECT_ITEM &&
-                           (sel_item == dItemNo_WORM_e || sel_item == dItemNo_BEE_CHILD_e))
-                {
-                    int itemNo = dComIfGp_getSelectItem(checkItemSetButton(0x108));
-                    if (itemNo == dItemNo_WORM_ROD_e || itemNo == dItemNo_JEWEL_WORM_ROD_e) {
-                        if (sel_item == dItemNo_BEE_CHILD_e) {
-                            return ITEM_PROC_BOTTLE_DRINK;
-                        }
-                        return ITEM_PROC_NONE;
-                    }
-                    if (sel_item == dItemNo_BEE_CHILD_e &&
-                        (itemNo == dItemNo_BEE_ROD_e || itemNo == dItemNo_JEWEL_BEE_ROD_e))
-                    {
-                        return ITEM_PROC_BOTTLE_DRINK;
-                    }
-                    return ITEM_PROC_FISHING_FOOD;
-                } else if (checkDrinkBottleItem(sel_item)) {
-                    return ITEM_PROC_BOTTLE_DRINK;
-                } else if (checkOpenBottleItem(sel_item)) {
-                    return ITEM_PROC_BOTTLE_OPEN;
-                } else if (checkTradeItem(sel_item)) {
-                    return ITEM_PROC_NOT_USE_ITEM;
-                } else if (sel_item == dItemNo_HORSE_FLUTE_e) {
-                    return ITEM_PROC_GRASS_WHISTLE;
-                } else if (checkOilBottleItem(sel_item) && checkItemSetButton(0x48) != MAX_SELECT_ITEM) {
-                    return ITEM_PROC_KANDELAAR_POUR;
-                } else if (sel_item == dItemNo_HAWK_EYE_e) {
-                    if (acceptSubjectModeChange()) {
-                        return ITEM_PROC_SUBJECTIVITY;
-                    }
-                } else if (sel_item == dItemNo_POKE_BOMB_e && dComIfGp_getSelectItemNum(i_selItemIdx) &&
-                           field_0x2fcf < 2)
-                {
-                    return ITEM_PROC_PICK_PUT;
                 }
 
-                (void)0;
+                return ITEM_PROC_SPINNER_READY;
+            } else if (checkDungeonWarpItem(sel_item)) {
+                return ITEM_PROC_DUNGEON_WARP_READY;
+            } else if (checkItemSetButton(0x108) != MAX_SELECT_ITEM &&
+                       (sel_item == dItemNo_WORM_e || sel_item == dItemNo_BEE_CHILD_e))
+            {
+                int itemNo = dComIfGp_getSelectItem(checkItemSetButton(0x108));
+                if (itemNo == dItemNo_WORM_ROD_e || itemNo == dItemNo_JEWEL_WORM_ROD_e) {
+                    if (sel_item == dItemNo_BEE_CHILD_e) {
+                        return ITEM_PROC_BOTTLE_DRINK;
+                    }
+                    return ITEM_PROC_NONE;
+                }
+                if (sel_item == dItemNo_BEE_CHILD_e &&
+                    (itemNo == dItemNo_BEE_ROD_e || itemNo == dItemNo_JEWEL_BEE_ROD_e))
+                {
+                    return ITEM_PROC_BOTTLE_DRINK;
+                }
+                return ITEM_PROC_FISHING_FOOD;
+            } else if (checkDrinkBottleItem(sel_item)) {
+                return ITEM_PROC_BOTTLE_DRINK;
+            } else if (checkOpenBottleItem(sel_item)) {
+                return ITEM_PROC_BOTTLE_OPEN;
+            } else if (checkTradeItem(sel_item)) {
+                return ITEM_PROC_NOT_USE_ITEM;
+            } else if (sel_item == dItemNo_HORSE_FLUTE_e) {
+                return ITEM_PROC_GRASS_WHISTLE;
+            } else if (checkOilBottleItem(sel_item) && checkItemSetButton(0x48) != MAX_SELECT_ITEM) {
+                return ITEM_PROC_KANDELAAR_POUR;
+            } else if (sel_item == dItemNo_HAWK_EYE_e) {
+                if (acceptSubjectModeChange()) {
+                    return ITEM_PROC_SUBJECTIVITY;
+                }
+            } else if (sel_item == dItemNo_POKE_BOMB_e && dComIfGp_getSelectItemNum(i_selItemIdx) &&
+                       field_0x2fcf < 2)
+            {
+                return ITEM_PROC_PICK_PUT;
             }
         }
     } else if (sel_item != dItemNo_NONE_e && mEquipItem != sel_item) {
         if ((checkBombItem(sel_item) && !dComIfGp_getSelectItemNum(i_selItemIdx))
             || ((sel_item == dItemNo_NORMAL_BOMB_e || sel_item == dItemNo_WATER_BOMB_e) && mActiveBombNum >= 3)
+            // HD: with the flag the bomblings are taken in the hand like bombs
+            || (sel_item == dItemNo_POKE_BOMB_e && checkEndResetFlg2(ERFLG2_UNK_200)
+                && (field_0x2fcf >= 2 || !mLinkAcch.ChkGroundHit() || checkModeFlg(0x70C52)))
             || (sel_item == dItemNo_IRONBALL_e && (!mLinkAcch.ChkGroundHit() || checkModeFlg(0x70C52)))
             || (sel_item == dItemNo_KANTERA_e && (checkNoResetFlg0(FLG0_WATER_IN_MOVE) || checkEndResetFlg1(ERFLG1_UNK_4) || checkModeFlg(0x40000))))
         {

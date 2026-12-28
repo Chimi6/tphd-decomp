@@ -20826,3 +20826,5 @@ address,file,name
 02444298,src/d/actor/d_a_mg_fish.cpp,_ZL14nodeCallBackBBP8J3DJointi
 02830670,src/d/actor/d_a_obj_swhang.cpp,_ZL12nodeCallBackP8J3DJointi
 0284CEB8,src/d/actor/d_a_obj_tobyhouse.cpp,_ZL12nodeCallBackP8J3DJointi
+1013430C,src/d/actor/d_a_alink.cpp,_ZGVZN9daAlink_cC1EvE6inGame
+10134310,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_cC1EvE6inGame
