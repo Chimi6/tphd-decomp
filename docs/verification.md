@@ -7,11 +7,16 @@
 2. Both run in a small PowerPC interpreter, `tools/check/engine.cpp`, with the same registers and memory. Memory nobody has
    set gets a value made from its address, so any pointer can be followed.
 3. Calls to other functions are recorded, not run. Both sides get the same made-up result; in a third of the runs the call
-   also changes memory. If only one side has a small callee built in, it is run for real on both.
+   also changes memory (a difference in such a run only is noted, and the function does not count as verified). If only one side has a small callee built in, it is run for real on both.
 4. When a branch has gone only one way, the next inputs are made to send it the other way. For that, the interpreter knows
    for each value which input it came from and what was done to it (sums, masks, float arithmetic, conversions, texts,
    jump tables), and works backwards. A null pointer that stops a run becomes an object, an endless counter a small one.
    It goes on until every branch is reached, nothing new comes, or about two seconds have passed.
+   Conditions joined in the condition register are taken apart. Four kinds of runs are added when they are needed:
+   a run that got somewhere new but compared "not a number" is done again with everyday numbers where the function reads floats;
+   when a place in memory was looked at before and is needed with another value now, a call in between changes it, if that callee
+   can write there; at the end, every call returns 1 (or 0) and memory is full of 0 (or 1), for code that counts how many of 50
+   things are so.
 5. The game's constants are as they are after start-up: the original's 1,063 start-up functions are run first, and so are ours.
 6. A callee counts as built in only if the other side has no call of it anywhere (or it just looks something up), and the
    input that led there is tried again with eight other memories.
