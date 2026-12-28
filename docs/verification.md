@@ -109,6 +109,10 @@ through a pointer that is not a row of jumps, too many changes) nothing is left 
   than 500 combinations there, are taken together again; if that leaves something open, it is tried with 140 and 2,000, which only small functions
   can afford. Each try has a limit of work and of memory (about 100 MB), and proves nothing when it gets there.
   It is only made late, when the hunts have found nothing for a while, and not in the short runs that learn addresses. An instruction is unreachable if one of the two flows proves it.
+- A part of a function (see below) starts with what its caller passes: the ranges of the arguments r3 to r10 and f1 to f8, joined over all the calls of it. So
+  `this` is known not to be null in a constructor that was kept apart, and so are constant arguments. This holds only for a part that no other function calls, that does
+  not call itself and whose address appears nowhere else in the program, and only if the flow over the caller came to an end: the ranges of the caller hold for every
+  input, so there is no other way into the part. If one of the three is not certain, nothing is known about the arguments, as before.
 - What can only end in a read or write through null is no way of the game either, such as `p ? &p->x : nullptr` with the result used at once.
 - Two texts are compared word by word, and letter by letter where the words differ. If the constant ones end with the last byte of a
   word at that place, "the words differ but no letter does" cannot be.
