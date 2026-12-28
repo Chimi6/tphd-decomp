@@ -10123,6 +10123,7 @@ address,file,name
 1012C8E1,,GXHD_isShaderDelete
 1012C8E2,,GXHD_isInFrame
 1012C8E3,,GXHD_isDepthMirror
+02886DCC,,_ZN18daPy_sightPacket_c4drawEv
 10214C00,,GXHD_depthAperture
 10214D00,,GXHD_otherContext
 1021EE00,,GXHD_depthCopy

@@ -57,6 +57,7 @@ public:
     bool isRightDecided() { return mIsRightDecided; }  // left with the right button
 
     static mDoHdErrorViewer_c* sInstance;
+    bool isShown() const { return mIsShown != 0; }
 
 private:
     void init();
