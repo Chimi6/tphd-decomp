@@ -1462,7 +1462,10 @@ int daAlink_c::checkNextActionWolf(int param_0) {
     }
 
     BOOL rt;
-    if (!checkInputOnR() && mProcID == PROC_WOLF_WAIT_SLIP && checkWolfWaitSlipPolygon()) {
+    // HD: looking around is not left here either
+    if ((!checkInputOnR() && mProcID == PROC_WOLF_WAIT_SLIP && checkWolfWaitSlipPolygon()) ||
+        mProcID == PROC_SUBJECTIVITY)
+    {
         rt = FALSE;
     } else if (checkAttentionState()) {
         rt = procWolfAtnActorMoveInit();

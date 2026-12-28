@@ -18294,6 +18294,14 @@ int daAlink_c::execute() {
         field_0x34c8.y += (current.pos.y - pos_y) * 0.1f;
     }
 
+    // HD: an insect bomb that is carried explodes unless the flag was set in the last frame
+    daNbomb_c* bomb = (daNbomb_c*)mGrabItemAcKeep.getActor();
+    if (bomb != NULL && fopAcM_GetName(bomb) == fpcNm_NBOMB_e &&
+        !checkEndResetFlg2(ERFLG2_UNK_200) && bomb->checkStateFlg0(daNbomb_c::FLG0_INSECT_BOMB))
+    {
+        bomb->setCargoBombExplode();
+    }
+
     field_0x3798 = old.pos;
     mPrevAngleY = shape_angle.y;
     mPrevStickAngle = mStickAngle;
@@ -19146,9 +19154,10 @@ int daAlink_c::execute() {
                 // HD: all empty bottles of the four slots together
                 for (int i = 0; i < MAX_SELECT_ITEM; i++) {
                     if (dComIfGp_getSelectItem(i) == dItemNo_EMPTY_BOTTLE_e && (mUseButtonFlags & (1 << i))) {
-                        for (int j = 0; j < MAX_SELECT_ITEM; j++) {
-                            if (j != i && dComIfGp_getSelectItem(j) == dItemNo_EMPTY_BOTTLE_e) {
-                                mUseButtonFlags |= (u8)(1 << j);
+                        for (int j = 1; j < MAX_SELECT_ITEM; j++) {
+                            int slot = (i + j) % MAX_SELECT_ITEM;
+                            if (dComIfGp_getSelectItem(slot) == dItemNo_EMPTY_BOTTLE_e) {
+                                mUseButtonFlags |= (u8)(1 << slot);
                             }
                         }
                     }
