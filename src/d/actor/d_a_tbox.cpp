@@ -549,7 +549,8 @@ int daTbox_c::boxCheck() {
     cXyz vec = player->attention_info.position - current.pos;
     f32 dist2_xz = vec.abs2XZ();
     f32 dist_y = fabsf(player->current.pos.y - current.pos.y);
-    if (dist2_xz < 22500.0f && fopAcM_seenPlayerAngleY(this) < 0x2000 &&
+    // HD: 1.3 times as far
+    if (dist2_xz < 22500.0f * 1.3f * 1.3f && fopAcM_seenPlayerAngleY(this) < 0x2000 &&
                                fopAcM_seenActorAngleY(player, this) < 0x2000 && dist_y < 20.0f) {
         return true;
     } else {
@@ -909,7 +910,12 @@ int daTbox_c::demoProc() {
             dComIfGp_evmng_cutEnd(mStaffId);
         } else {
             if (field_0x97e != 0) {
-                mpAnm->setFrame(daPy_getPlayerActorClass()->getBaseAnimeFrame());
+                // HD: in the trial the wolf opens the large ones too, without an animation to follow
+                if (getShapeType() != 0 && daPy_py_c::checkNowWolf() && dComIfG_getHdTrial() != NULL) {
+                    mpAnm->setFrame(field_0x97e);
+                } else {
+                    mpAnm->setFrame(daPy_getPlayerActorClass()->getBaseAnimeFrame());
+                }
             }
 
             mpAnm->play();
@@ -1424,7 +1430,7 @@ int daTbox_c::actionOpenWait() {
         dComIfGp_event_onEventFlag(4);
 
         if (getShapeType() != SHAPE_SMALL && player->checkNowWolf() &&
-                                             !midna->checkMetamorphoseEnable()) {
+                                             !midna->checkMetamorphoseEnable() && dComIfG_getHdTrial() == NULL) {
             setAction(&daTbox_c::actionNotOpenDemo);
             mStaffId = dComIfGp_evmng_getMyStaffId(l_staff_name, NULL, 0);
             demoProc();
@@ -1439,7 +1445,8 @@ int daTbox_c::actionOpenWait() {
         }
     } else if (boxCheck()) {
         eventInfo.onCondition(4);
-        if (getShapeType() == SHAPE_SMALL) {
+        // HD: in the trial the wolf opens all of them like the small ones
+        if (getShapeType() == SHAPE_SMALL || (dComIfG_getHdTrial() != NULL && player->checkNowWolf())) {
             eventInfo.setEventName("DEFAULT_TREASURE_SIMPLE");
         } else if (player->checkNowWolf() && !midna->checkMetamorphoseEnable()) {
             eventInfo.setEventName("DEFAULT_TREASURE_NOTOPEN");
