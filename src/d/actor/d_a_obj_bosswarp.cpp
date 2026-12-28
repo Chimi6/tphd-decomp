@@ -105,7 +105,8 @@ int daObjBossWarp_c::Create() {
     }
     mBossClearMapToolId = 0xff;
 
-    if (!isFirst() || level == 8) {
+    // HD: in the Cave of Shadows the hole never waits for its event
+    if (dComIfG_getHdTrial() == NULL && (!isFirst() || level == 8)) {
         mBossWarpInEventId = dComIfGp_getEventManager().getEventIdx(this, "BOSS_WARPIN", 0xff);
         mBossWarpInMapToolId = 0xff;
         mAction = 3;
@@ -547,9 +548,10 @@ int daObjBossWarp_c::demoProc() {
         case 4:  // STONE_FALL
             if (ystone != NULL) {
                 mYstonePos = ystone->current.pos;
-                if (getNowLevel() < 3) {
+                int level = getNowLevel();
+                if (level < 3) {
                     mYstonePos.y += 50.0f;
-                } else if (getNowLevel() == 5) {
+                } else if (level == 5) {
                     mYstonePos.y = player->current.pos.y + 270.0f + 120.0f;
                     ystone->setCurrentPos(mYstonePos);
                 } else {
@@ -596,6 +598,10 @@ int daObjBossWarp_c::demoProc() {
             break;
         case 6:  // WALK_TARGET1
             dComIfGp_evmng_setGoal(&current.pos);
+            if (dComIfG_getHdTrial() != NULL) {
+                // HD: Link walks there with the stick held fully
+                daAlink_getAlinkActorClass()->field_hd_0x3968 = 1.0f;
+            }
             break;
         case 7:  // APPEAR_END
             break;
@@ -606,10 +612,6 @@ int daObjBossWarp_c::demoProc() {
             break;
         case 11:  // SETPOS
             setGoal();
-            if (dComIfG_getHdTrial() != NULL) {
-                // HD: Link walks there with the stick held fully
-                daAlink_getAlinkActorClass()->field_hd_0x3968 = 1.0f;
-            }
             break;
         case 12:  // SCALING
             mScalingUp = true;
@@ -637,6 +639,11 @@ int daObjBossWarp_c::demoProc() {
         dComIfGp_evmng_cutEnd(mStaffId);
         break;
     case 3:  // SCENE_CHG
+        // HD: at the end of a part of the Cave of Shadows Midna is hidden and the event ends for the save menu
+        if (dComIfG_getHdTrial() != NULL && mCounter++ == 0) {
+            fopAcM_offDraw(midna);
+            dComIfGp_getEvent()->remove();
+        }
         break;
     case 4:  // STONE_FALL
         if (ystone != NULL) {
