@@ -20833,3 +20833,5 @@ address,file,name
 1013778C,src/d/actor/d_a_e_ymb.cpp,_ZZN9daE_YMB_c13setBoilEffectEiE2sc
 0270E548,src/d/actor/d_a_obj_fireWood2.cpp,_ZN13daFireWood2_c10setBaseMtxEv
 026D2DE0,src/d/actor/d_a_obj_bosswarp.cpp,_ZN15daObjBossWarp_c6CreateEv
+1012FA0C,src/d/actor/d_a_obj_master_sword.cpp,_ZGVZN18daObjMasterSword_c13initCollisionEvE8ccCylSrc
+1012FA10,src/d/actor/d_a_obj_master_sword.cpp,_ZZN18daObjMasterSword_c13initCollisionEvE8ccCylSrc
