@@ -252,6 +252,11 @@ variable of its own in the source. The object of a call may be read before or af
 its arguments (`p->q->f(g())`: 312 after, 120 before); the checker accepts both.
 In `(a - x) / (f() / y)` the original makes the call first (5 of 5, in two files).
 
+Among the arguments of one call, those that make a call themselves are worked out first, those that only read a variable or
+member after them: `f(x, g())` calls `g` and then reads `x`. Counted where the code is different with and without the rule, over
+the whole game: 70 for, 7 against. An argument that is an address (`*matrix`) or a class object keeps its turn, and so do all of them if `f` is
+built in: without these two conditions it was 10 to 9 in a sample of 173 files. `memcpy` is left out too (3 functions).
+
 For a virtual call `p->f(g())` the pointer to the class table is read before `g` is called. `p` itself, if it is a member, is kept
 over the call (131 to 29 where the function's place is read after `g`, without the material loaders). In the loaders, where an
 inline function returns `p` (`a->getP()->f(g())`), it is mostly read again (102 to 42), so our compiler does that for inline

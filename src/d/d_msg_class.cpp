@@ -3562,9 +3562,7 @@ void jmessage_tRenderingProcessor::do_transY(s16 i_transY, bool unused) {
 
 void jmessage_tRenderingProcessor::do_outfont(u8 i_iconNo, u32 i_color) {
     jmessage_tReference* pReference = (jmessage_tReference*)getReference();
-    JUTFont* pFont = pReference->getFont();  // fakematch
-    f32 width = pFont->getWidth();
-    width /= pFont->getCellWidth();
+    f32 width = (f32)pReference->getFont()->getWidth() / pReference->getFont()->getCellWidth();
 
     int var_r28 = 1;
     f32 sizeX = (24.0f * field_0x44 * mTextInitScaleX);
@@ -3601,9 +3599,7 @@ void jmessage_tRenderingProcessor::do_outfont(u8 i_iconNo, u32 i_color) {
 
 void jmessage_tRenderingProcessor::do_arrow2() {
     jmessage_tReference* pReference = (jmessage_tReference*)getReference();
-    JUTFont* pFont = pReference->getFont();  // fakematch
-    f32 dVar11 = pFont->getWidth();
-    dVar11 /= pFont->getCellWidth();
+    f32 dVar11 = (f32)pReference->getFont()->getWidth() / pReference->getFont()->getCellWidth();
 
     if (field_0x14d == pReference->getSelectPos()) {
         mpOutFont->drawFont(NULL, 29,
