@@ -13,6 +13,7 @@
 #include "d/d_msg_string.h"
 #include "d/d_pane_class.h"
 #include "m_Do/m_Do_controller_pad.h"
+#include "JSystem/JAudio2/JAISoundChild.h"  // HD
 #include <cstdio>
 #include <cstring>
 

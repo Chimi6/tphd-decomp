@@ -32,6 +32,7 @@
 #include "f_op/f_op_overlap_mng.h"
 #include "m_Do/m_Do_controller_pad.h"
 #include "m_Do/m_Do_Reset.h"
+#include "JSystem/JAudio2/JAISoundChild.h"  // HD
 
 int func_02BEBC88(int);   // HD: the pad's "up"
 bool func_02BEBC40(int);  // HD: tells a touch from a button, it seems
