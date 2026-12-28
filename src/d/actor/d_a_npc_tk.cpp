@@ -520,7 +520,6 @@ bool daNPC_TK_c::executePerchDemo(int param_0) {
     cXyz pathPos;
     cXyz masterPos;
 
-    s16 unused_angle = getMasterPointer()->shape_angle.y;
 
     field_0x698 = field_0x698 + 1;
 
@@ -1839,8 +1838,9 @@ void daNPC_TK_c::executeBackHanjoDemo() {
         switch (field_0x694) {
         case 0: {
             offset.set(0.0f, 3400.0f + nREG_F(1), -2000.0f);
-            angleY = (s16)(getMasterPointer()->shape_angle.y - 0x2000);
-            cLib_offsetPos(&current.pos, &getMasterPointer()->current.pos, angleY, &offset);
+            fopAc_ac_c* master = getMasterPointer();
+            angleY = (s16)(master->shape_angle.y - 0x2000);
+            cLib_offsetPos(&current.pos, &master->current.pos, angleY, &offset);
 
             shape_angle.y = current.angle.y = angleY;
 

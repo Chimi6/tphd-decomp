@@ -6428,6 +6428,7 @@ static int dmg_rod_Delete(dmg_rod_class* i_this) {
     dMeter2Info_onWindowAccept(2);
     dMeter2Info_onWindowAccept(3);
     Z2GetAudioMgr()->changeFishingBgm(0);
+    dCsr_mng_c::onCsr();
     return 1;
 }
 

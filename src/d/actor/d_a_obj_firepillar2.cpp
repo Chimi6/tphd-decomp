@@ -267,6 +267,9 @@ void daObjFPillar2_c::actionOff() {
         if (getSwNo() != 0xff) {
             if (fopAcM_isSwitch(this, getSwNo())) {
                 mActionTimer = 1;
+            } else if (dComIfG_getHdTrial() != NULL) {
+                // HD: in the Cave of Shadows it goes on by itself
+                mActionTimer--;
             } else {
                 mActionTimer = 0;
             }
@@ -360,7 +363,8 @@ void daObjFPillar2_c::actionOn() {
     if (mActionTimer == 0) {
         target = 0.0f;
     } else {
-        if (getSwNo() != 0xff) {
+        // HD: in the Cave of Shadows it goes on by itself
+        if (getSwNo() != 0xff && dComIfG_getHdTrial() == NULL) {
             if (fopAcM_isSwitch(this, getSwNo())) {
                 mActionTimer = 0;
                 target = 0.0f;

@@ -1120,8 +1120,8 @@ void PathTrace_c::checkObstacleSub(fopAc_ac_c* pObstacle) {
         JUT_ASSERT(1822, mMyself != NULL);
         cXyz& selfPos = fopAcM_GetPosition(mMyself);
         if (mObstacle != NULL) {
-            f32 distCurObstacle = selfPos.abs2(fopAcM_GetPosition(mObstacle));
             f32 distNewObstacle = selfPos.abs2(newObstaclePos);
+            f32 distCurObstacle = selfPos.abs2(fopAcM_GetPosition(mObstacle));
             if (!(distNewObstacle < distCurObstacle)) {
                 return;
             }

@@ -912,10 +912,10 @@ void daNpc_Moi_c::setCollision() {
     }
 
     for (int i = 0; i < 4; i++) {
-        mCyl[i].ClrCoHit();
+        mCyl[i].dCcD_GObjInf::ClrCoHit();
         mCyl[i].dCcD_GObjInf::ClrTgHit();
     }
-    mCyl2.ClrCoHit();
+    mCyl2.dCcD_GObjInf::ClrCoHit();
 }
 
 int daNpc_Moi_c::drawDbgInfo() {

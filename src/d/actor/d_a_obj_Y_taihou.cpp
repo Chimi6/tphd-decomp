@@ -311,6 +311,21 @@ int daObjYtaihou_c::Create() {
     return 1;
 }
 
+// HD: is Link where he gets into the cannon?
+void daObjYtaihou_c::playerCheck() {
+    daPy_py_c* player = daPy_getLinkPlayerActorClass();
+    cXyz playerPos = player->current.pos;
+    Vec offset = {0.0f, 125.0f, 130.0f};
+    cXyz center;
+    cMtx_multVec(mMtx, &offset, &center);
+
+    f32 distXZ = (playerPos - center).absXZ();
+    mIsPlayerInside = fabsf(playerPos.y - center.y) < 75.0f && distXZ < 94.0f;
+    if (mIsPlayerInside) {
+        player->onEndResetFlg2(daPy_py_c::ERFLG2_UNK_200);
+    }
+}
+
 static const Vec l_cc_offset = {0.0f, 0.0f, -50.0f};
 
 int daObjYtaihou_c::Execute(Mtx** i_mtx) {
@@ -321,6 +336,7 @@ int daObjYtaihou_c::Execute(Mtx** i_mtx) {
     *i_mtx = &mMtx;
     eventUpdate();
     shotCheck();
+    playerCheck();
     cXyz my_vec_0;
     cMtx_multVec(mMtx, &l_cc_offset, &my_vec_0);
     mCyl.SetC(my_vec_0);

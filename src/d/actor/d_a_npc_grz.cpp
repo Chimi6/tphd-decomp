@@ -1995,8 +1995,8 @@ int daNpc_Grz_c::setPrtcl() {
     for (int i = 0; i < 1; i++) {
         BOOL bVar1 = i == 0 ? TRUE : FALSE;
         mPrtclMngr[i].mPaPo.setEffectCenter(&tevStr, &mPrtclMngr[i].mPos, bVar1, 0,
-                                            mPrtclMngr[i].field_0x0 == 1 ? &mPrtclMngr[i].mPos : NULL,
-                                            mPrtclMngr[i].field_0x0 == 1 ? &mPrtclMngr[i].mAngle : NULL, NULL,
+                                            mPrtclMngr[i].field_0x0 != 0 ? &mPrtclMngr[i].mPos : NULL,
+                                            mPrtclMngr[i].field_0x0 != 0 ? &mPrtclMngr[i].mAngle : NULL, NULL,
                                             fopAcM_GetRoomNo(this), 0.0f, speedF);
         
         if (mPrtclMngr[i].field_0x0 != 0) {

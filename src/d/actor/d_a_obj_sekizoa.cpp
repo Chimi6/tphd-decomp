@@ -590,7 +590,7 @@ void daObj_Sekizoa_c::srchActors() {
             mActorMngrs[3].entry(getSekizoaP(1));
         }
         if (mActorMngrs[4].getActorP() == NULL) {
-            mActorMngrs[4].entry(getNearestActorP(0x134));
+            mActorMngrs[4].entry(getNearestActorP(fpcNm_OBJ_SMTILE_e));
         }
         if (mActorMngrs[5].getActorP() == NULL) {
             mActorMngrs[5].entry(getEvtAreaTagP(1, 0));
@@ -599,7 +599,7 @@ void daObj_Sekizoa_c::srchActors() {
             mActorMngrs[6].entry(getEvtAreaTagP(1, 1));
         }
         if (mActorMngrs[7].getActorP() == NULL) {
-            mActorMngrs[7].entry(getNearestActorP(0x132));
+            mActorMngrs[7].entry(getNearestActorP(fpcNm_OBJ_SEKIDOOR_e));
         }
         return;
 
@@ -608,7 +608,7 @@ void daObj_Sekizoa_c::srchActors() {
             mActorMngrs[3].entry(getSekizoaP(0));
         }
         if (mActorMngrs[4].getActorP() == NULL) {
-            mActorMngrs[4].entry(getNearestActorP(0x134));
+            mActorMngrs[4].entry(getNearestActorP(fpcNm_OBJ_SMTILE_e));
         }
         if (mActorMngrs[5].getActorP() == NULL) {
             mActorMngrs[5].entry(getEvtAreaTagP(1, 0));
@@ -617,7 +617,7 @@ void daObj_Sekizoa_c::srchActors() {
             mActorMngrs[6].entry(getEvtAreaTagP(1, 1));
         }
         if (mActorMngrs[7].getActorP() == NULL) {
-            mActorMngrs[7].entry(getNearestActorP(0x132));
+            mActorMngrs[7].entry(getNearestActorP(fpcNm_OBJ_SEKIDOOR_e));
             return;
         }
         break;
