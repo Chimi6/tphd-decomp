@@ -1255,8 +1255,8 @@ void dMeter2Draw_c::initButton() {
     static u64 const item_tag[] = {MULTI_CHAR('itm_1_p'), MULTI_CHAR('itm_4_p'), MULTI_CHAR('itm_2_p')};
     static u64 const item_pane_tag[][2] = {
         {MULTI_CHAR('x_itm_pp'), MULTI_CHAR('x_itm_p1')},
-        {MULTI_CHAR('j_itm_pp'), MULTI_CHAR('j_itm_p1')},
         {MULTI_CHAR('y_itm_pp'), MULTI_CHAR('y_itm_p1')},
+        {MULTI_CHAR('j_itm_pp'), MULTI_CHAR('j_itm_p1')},
     };
     for (int i = 0; i < 3; i++) {
         mpItemXY[i] = new CPaneMgr(mpScreen, item_tag[i], 0, NULL);
