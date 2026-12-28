@@ -743,7 +743,8 @@ struct Flow {
         Range nonzero() const { Range r = *this; if (!r.ulo) r.ulo = 1; if (!r.lo) r.lo = 1; if (!r.hi) r.hi = -1; return r.tidy(); } };
     struct Reg { u32 id = 0; Range r; bool operator==(const Reg&) const = default; };  // id 0: a value without a name
     struct Field { u8 kind = 0, can = 15; u8 mean[4] = {8, 4, 2, 1}; Reg a, b; bool operator==(const Field&) const = default; };  // 1 signed, 2 unsigned, 3 float; can: the outcomes that are possible (8 less, 4 greater, 2 equal, 1 not a number)
-    struct State { bool there = false; Range ctr; Reg g[32]; u32 f[32] = {}, mem = 0; Field c[8]; std::map<u32, Range> facts; std::map<u32, u8> order; std::map<u32, std::pair<double, double>> floats;  /* the range of a float */ bool operator==(const State&) const = default; };
+    struct Held { int size = 0; Reg v; bool operator==(const Held&) const = default; };  // what was last written to or read from a place
+    struct State { bool there = false; Range ctr; std::map<std::pair<u32, u32>, Held> held;  /* by the name of an address and the distance from it: a write next to the same address leaves the others as they are, any other write ends it */ Reg g[32]; u32 f[32] = {}, mem = 0; Field c[8]; std::map<u32, Range> facts; std::map<u32, u8> order; std::map<u32, std::pair<double, double>> floats;  /* the range of a float */ bool operator==(const State&) const = default; };
     enum { DEF = 1, JOIN, ENTRY, NUMBER, OPERATION, LOAD, FIXED, COMPARE };
     typedef std::array<u32, 5> Shape;
     std::map<Shape, u32> names; vector<Shape> shapes{{}}; vector<vector<u32>> parts{{}};  // parts: the definitions a name rests on
@@ -765,6 +766,7 @@ struct Flow {
     void forget(State& s, u32 on) {
         for (int k = 0; k < 32; k++) { if (rests(s.g[k].id, on)) s.g[k].id = 0; if (rests(s.f[k], on)) s.f[k] = 0; }
         if (rests(s.mem, on)) s.mem = 0;
+        std::erase_if(s.held, [&](auto& q) { return rests(q.first.first, on); }); for (auto& [k, h] : s.held) if (rests(h.v.id, on)) h.v.id = 0;
         for (auto& c : s.c) { if (rests(c.a.id, on)) c.a.id = 0; if (rests(c.b.id, on)) c.b.id = 0; }
         std::erase_if(s.facts, [&](auto& q) { return rests(q.first, on); }); std::erase_if(s.order, [&](auto& q) { return rests(q.first, on); }); std::erase_if(s.floats, [&](auto& q) { return rests(q.first, on); }); }
     u32 make(State& s, u32 pc, u32 reg) { const u32 id = name({DEF, pc, reg}); forget(s, id); return id; }
@@ -775,6 +777,7 @@ struct Flow {
     void setf(State& s, int d, u32 id, u32 pc) { s.f[d] = id ? id : make(s, pc, 32 + d); }
     void learn(State& s, u32 id, const Range& r) {
         if (!id || shapes[id][0] == NUMBER) return; auto [q, fresh] = s.facts.try_emplace(id, r); if (!fresh) if (Range x = q->second.meet(r); !x.empty()) q->second = x;
+        for (auto& [k, h] : s.held) if (h.v.id == id) if (Range x = h.v.r.meet(r); !x.empty()) h.v.r = x;
         for (auto& g : s.g) if (g.id == id) if (Range x = g.r.meet(r); !x.empty()) g.r = x;
         for (auto& c : s.c) for (Reg* g : {&c.a, &c.b}) if (g->id == id) if (Range x = g->r.meet(r); !x.empty()) g->r = x;
         // and what it was made from
@@ -873,6 +876,7 @@ struct Flow {
         for (int k = 0; k < 32; k++) { const Range was = t.g[k].r; Range& r = t.g[k].r; r = was.join(s.g[k].r); if (wide) grow(r, was, times); }
         { const Range was = t.ctr; t.ctr = was.join(s.ctr); if (wide) grow(t.ctr, was, times); }
         for (int k = 0; k < 8; k++) { Field &a = t.c[k], &b = s.c[k]; if (a.kind != b.kind || memcmp(a.mean, b.mean, 4)) { a = {}; continue; } a.can |= b.can; for (auto [x, y] : {std::pair(&a.a, &b.a), std::pair(&a.b, &b.b)}) { if (x->id != y->id) x->id = 0; const Range was = x->r; x->r = was.join(y->r); if (wide && !(x->r == was)) x->r = {}; } }
+        std::erase_if(t.held, [&](auto& q) { auto o = s.held.find(q.first); if (o == s.held.end() || o->second.size != q.second.size) return true; Reg &a = q.second.v, &b = o->second.v; const Range was = a.r; if (a.id != b.id) a.id = 0; a.r = was.join(b.r); return wide && !(a.r == was) || !a.id && a.r == Range{}; });
         std::erase_if(t.facts, [&](auto& q) { auto o = s.facts.find(q.first); if (o == s.facts.end()) return true; Range r = q.second.join(o->second); if (wide && !(r == q.second)) return true; q.second = r; return false; });
         std::erase_if(t.order, [&](auto& q) { auto o = s.order.find(q.first); if (o == s.order.end()) return true; q.second |= o->second; return q.second == 15; });
         std::erase_if(t.floats, [&](auto& q) { auto o = s.floats.find(q.first); if (o == s.floats.end()) return true; const auto was = q.second; q.second = {std::min(was.first, o->second.first), std::max(was.second, o->second.second)}; return wide && was != q.second; });
@@ -909,11 +913,16 @@ struct Flow {
         auto read = [&](const Reg& where, int size, bool sx) {  // the name of what is read
             if (where.r.one()) if (lasting(where.r.ulo, size)) return name({FIXED, (u32)where.r.ulo, (u32)size, sx});
             return name({LOAD, where.id, s.mem, (u32)size, sx}, {where.id, s.mem}); };
+        auto spot = [&](const Reg& p) { if (p.r.one()) return std::pair(number(0), (u32)p.r.ulo); if (p.id && shapes[p.id][0] == (OPERATION | 1 << 8)) return std::pair(shapes[p.id][1], shapes[p.id][2]); return std::pair(p.id, 0u); };
         auto byte = [&](const Reg& where) { return marked && where.id == marked ? 1 : 255; };
         auto loaded = [&](const Reg& where, int size, bool sx) { const u32 id = read(where, size, sx);
+            if (auto q = s.held.find(spot(where)); q != s.held.end() && q->second.size == size && (!sx || q->second.v.r.uhi < 32768)) return q->second.v;
             if (id && shapes[id][0] == FIXED) { u32 v = 0; const u32 p = where.r.ulo; for (int k = 0; k < size; k++) v = v << 8 | (const_cast<Machine&>(m).fetch((p + k) & ~3) >> (24 - 8 * ((p + k) & 3)) & 0xFF); return Reg{0, Range::of(sx && size == 2 ? (u32)(s32)(int16_t)v : v)}; }
             return Reg{id, size == 4 ? Range{} : sx ? Range::between(-32768, 32767) : Range::upto(0, size == 1 ? byte(where) : 65535)}; };
-        auto written = [&] { s.mem = make(s, pc, 64); marked = 0; };
+        auto written = [&] { s.mem = make(s, pc, 64); s.held.clear(); marked = 0; };
+        auto stored = [&](const Reg& where, int size, const Reg* v) { const auto at = spot(where); auto keep = std::move(s.held); written(); if (!at.first) return;  // (the name of the memory is made anew: what rests on it is gone from s.held only if it is put back)
+            for (auto& [k, h] : keep) if (k.first == at.first && (s32)(k.second - at.second) >= size || k.first == at.first && (s32)(at.second - k.second) >= h.size) { const u32 on = s.mem; if (rests(k.first, on)) continue; if (rests(h.v.id, on)) h.v.id = 0; s.held[k] = h; }
+            if (v && !rests(at.first, s.mem)) { Reg x = size == 4 ? *v : rotate(*v, 0, 32 - 8 * size, 31); if (rests(x.id, s.mem)) x.id = 0; s.held[at] = {size, x}; } };
         if (op == 31 && x == 278) { marked = ours && !A ? b.id : 0; return; }
         switch (op) {
         case 7: { Range r; const s64 p = a.r.lo * imm, q = a.r.hi * imm; r = Range::between(std::min(p, q), std::max(p, q)); put(D, {oper(3, a.id, imm), r}); return; }
@@ -927,9 +936,9 @@ struct Flow {
         case 26: case 27: { const u32 k = op == 26 ? ui : ui << 16; Range r; r.may = d.r.may | k; r.tidy(); put(A, d.r.one() ? Reg{0, Range::of(d.r.ulo ^ k)} : Reg{oper(6, d.id, k), r}); return; }
         case 28: case 29: { const u32 k = op == 28 ? ui : ui << 16; Range r; r.may = d.r.may & k; r.tidy(); put(A, d.r.one() ? Reg{0, Range::of(d.r.ulo & k)} : !(d.r.may & ~k) ? d : Reg{oper(2, d.id, 0, k), r}); zero(A); return; }
         case 32: case 33: case 34: case 35: case 40: case 41: case 42: case 43: { address(s, A); const Reg where = add(A ? s.g[A] : none, imm); const int size = op < 34 ? 4 : op < 36 ? 1 : 2; const bool sx = op >= 42; if (op & 1) put(A, where);
-            put(D, loaded(where, size, sx)); return; }
+            const auto at = spot(where); put(D, loaded(where, size, sx)); if (!sx && s.g[D].id && at.first && !rests(at.first, s.g[D].id)) s.held.try_emplace(at, Held{size, s.g[D]}); return; }
         case 48: case 49: case 50: case 51: { address(s, A); const Reg where = add(A ? s.g[A] : none, imm); if (op & 1) put(A, where); setf(s, D, read(where, op < 50 ? 4 : 8, true), pc); return; }
-        case 36: case 37: case 38: case 39: case 44: case 45: case 47: case 52: case 53: case 54: case 55: address(s, A); written(); if (op & 1 && op != 47) put(A, add(s.g[A], imm)); return;
+        case 36: case 37: case 38: case 39: case 44: case 45: case 47: case 52: case 53: case 54: case 55: { address(s, A); const int size = op == 38 || op == 39 ? 1 : op == 44 || op == 45 ? 2 : op == 54 || op == 55 ? 8 : 4; if (op == 47) written(); else stored(add(A ? s.g[A] : none, imm), size, op < 47 ? &d : nullptr); if (op & 1 && op != 47) put(A, add(s.g[A], imm)); return; }
         case 46: { address(s, A); anew(s, ~0u << D, pc); return; }
         case 56: case 57: address(s, A); setf(s, D, 0, pc); if (op == 57) anew(s, 1u << A, pc); return;
         case 60: case 61: address(s, A); written(); if (op == 61) anew(s, 1u << A, pc); return;
@@ -969,8 +978,8 @@ struct Flow {
     static u32 helper_changes(u32 t, const Machine& m) { u32 c = 0; for (int k = 0; k < 80; k++, t += 4) { const u32 i = const_cast<Machine&>(m).fetch(t); if (i == 0x4E800020) return c; if ((i & 0xFC000001) == 0x48000000) { t += ((s32)(i << 6) >> 6 & ~3) - 4; continue; } c |= changed(i); } return ~0u; }
     void call(State& s, u32 pc, u32 target) {  // 0: through a pointer
         marked = 0; s.ctr = {};
-        if (target && helper(target)) { anew(s, helper_changes(target, m), pc); for (int k = 0; k < 32; k++) setf(s, k, 0, pc); s.mem = make(s, pc, 64); return; }
-        const Reg first = s.g[3]; anew(s, 0x1FF9, pc); for (int k = 0; k < 14; k++) setf(s, k, 0, pc); s.mem = make(s, pc, 64); for (int k : {0, 1, 5, 6, 7}) s.c[k] = {};
+        if (target && helper(target)) { anew(s, helper_changes(target, m), pc); for (int k = 0; k < 32; k++) setf(s, k, 0, pc); s.mem = make(s, pc, 64); s.held.clear(); return; }
+        const Reg first = s.g[3]; anew(s, 0x1FF9, pc); for (int k = 0; k < 14; k++) setf(s, k, 0, pc); s.mem = make(s, pc, 64); s.held.clear(); for (int k : {0, 1, 5, 6, 7}) s.c[k] = {};
         if (auto q = alias.find(target); q != alias.end()) target = q->second; if (!target || expand.count(target) || builtins.count(target)) return;
         auto q = sigs.find(target); if (q == sigs.end()) return;
         if (q->second.back == 5 && first.r.ulo > 0) { s.g[3].r = first.r; return; }  // a constructor returns its object
