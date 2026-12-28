@@ -446,6 +446,9 @@ u16 J2DPrint::doEscapeCode(const u8** ppu8String, u8 alpha) {
     case 'CR':  // Cursor Right
         mCursorH += getNumberF32(ppu8String, 1.0f, 0.0f, 10);
         break;
+    case 'C*':  // HD: Cursor Right, by 64ths
+        mCursorH += getNumberF32(ppu8String, 1.0f, 0.0f, 10) * (1.0f / 64.0f);
+        break;
     case 'LU':  // Line Up?
         mCursorV -= field_0x14;
         break;

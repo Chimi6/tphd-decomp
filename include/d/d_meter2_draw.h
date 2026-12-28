@@ -148,6 +148,7 @@ public:
     bool isBButtonShow(bool);
     s16 getButtonTimer();
     void initWolfButton();
+    void moveItemInit();  // HD: new
     void drawItemBMove();
     void initTouchButton();
 
@@ -200,8 +201,8 @@ private:
     /* 0x080 */ J2DScreen* mpKanteraScreen;
     /* 0x084 */ J2DScreen* mpPikariScreen;
     /* 0x088 */ J2DPicture* mpItemNumTex[4][3];
-    /* 0x0B8 */ CPaneMgr* field_0xb8[2];
-    /* 0x0C0 */ CPaneMgr* field_0xc0;
+    /* 0x0B8 */ J2DPicture* field_0xb8[2];
+    /* 0x0C0 */ J2DPicture* field_0xc0;
     /* 0x0C4 */ int field_0xc4;
     /* 0x0C8 */ dKantera_icon_c* mpKanteraMeter[4];
     /* 0x0D8 */ CPaneMgr* mpParent;

@@ -84,7 +84,6 @@ static int nodeCallBack(J3DJoint* i_joint, int param_2) {
 
 static f32 const l_eye_offset[3] = {0.0f, 430.0f, 80.0f};
 
-static f32 const l_beam_offsetPos[3] = {0.0f, 98.0f, 125.0f};
 
 void daObjLv6Bm_c::initBaseMtx() {
     cXyz sp18(0.5f, 0.5f, 1.0f);
@@ -454,7 +453,7 @@ void daObjLv6Bm_c::calcBeam() {
     mDoMtx_stack_c::multVecZero(&field_0x9e4);
     mDoMtx_stack_c::transS(field_0x9e4);
     mDoMtx_stack_c::YrotM(shape_angle.y + field_0x9c2);
-    mDoMtx_stack_c::transM(cXyz(l_beam_offsetPos[0], l_beam_offsetPos[1], l_beam_offsetPos[2]));
+    mDoMtx_stack_c::transM(cXyz(0.0f, 98.0f, 125.0f));
     mDoMtx_stack_c::multVecZero(&field_0x9e4);
 
     cXyz sp6c(0.0f, 0.0f, field_0xa2c);

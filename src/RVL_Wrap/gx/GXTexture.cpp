@@ -81,9 +81,9 @@ u32 GXHD_getImageSize(u32 i_width, u32 i_height, u32 i_bits, u32 i_blockWidth, u
 u32 GXGetTexBufferSize(u16 i_width, u16 i_height, u32 i_format, u8 i_mipmap, u8 i_maxLod) {
     u32 width = i_width;
     u32 height = i_height;
-    u32 bits;
-    u32 blockWidth;
-    u32 blockHeight;
+    u32 bits = 8;  // HD: what an unknown format goes on with is left open there
+    u32 blockWidth = 4;
+    u32 blockHeight = 4;
     switch (i_format) {
     case GX_TF_I4:
     case GX_TF_CMPR:

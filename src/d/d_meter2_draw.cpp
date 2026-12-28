@@ -814,6 +814,71 @@ void dMeter2Draw_c::draw() {
     }
 }
 
+// HD: an item is about to fly from its button to the B button, and the two change places. The name follows
+// the function's own message.
+void dMeter2Draw_c::moveItemInit() {
+    int no = mSelectItemB;
+    OSReport("moveITemInit ===========================", no);
+    if (no == 0xFF) {
+        return;
+    }
+
+    mItemBMoveTimer = 1;
+    mDirectUseItem[SELECT_B_e] = mDirectUseItem[SELECT_B_e] == 0;
+
+    J2DPicture* pane = mpItemBMovePane[0][mDirectUseItem[SELECT_B_e]];
+    J2DPicture* from = (J2DPicture*)mpItemXY[no]->getPanePtr();
+    pane->changeTexture(mpItemXYTex[no][field_0x890[no]][0], 0);
+    pane->setBlackWhite(from->getBlack(), from->getWhite());
+    pane->setCornerColor(from->getCornerColor(0), from->getCornerColor(1), from->getCornerColor(2),
+                         from->getCornerColor(3));
+
+    from = mpItemXYPane[no][0];
+    pane = mpItemBMovePane[1][mDirectUseItem[SELECT_B_e]];
+    if (from->isVisible()) {
+        pane->changeTexture(mpItemXYTex[no][field_0x890[no]][1], 0);
+        pane->setBlackWhite(from->getBlack(), from->getWhite());
+        pane->setCornerColor(from->getCornerColor(0), from->getCornerColor(1), from->getCornerColor(2),
+                             from->getCornerColor(3));
+        pane->show();
+    } else {
+        pane->hide();
+    }
+
+    Vec center = mpItemXY[no]->getGlobalVtxCenter(true, 0);
+    mItemBMoveFrom.pos_x = center.x;
+    mItemBMoveFrom.pos_y = center.y;
+    J2DPane* button = mpItemXY[no]->getPanePtr();
+    mItemBMoveFrom.width = button->getWidth() * button->getScaleX();
+    mItemBMoveFrom.height = button->getHeight() * button->getScaleY();
+    mItemBMoveFrom.rotation = button->getRotateZ();
+
+    center = mpItemB->getGlobalVtxCenter(true, 0);
+    mItemBMoveTo.pos_x = center.x;
+    mItemBMoveTo.pos_y = center.y;
+    button = mpItemB->getPanePtr();
+    mItemBMoveTo.width = button->getWidth() * button->getScaleX();
+    mItemBMoveTo.height = button->getHeight() * button->getScaleY();
+    mItemBMoveTo.rotation = button->getRotateZ();
+
+    u8 item = dComIfGs_getSelectItemIndex(SELECT_B_e);
+    u8 mix = dComIfGs_getMixItemIndex(SELECT_B_e);
+    dComIfGs_setMixItemIndex(SELECT_B_e, dComIfGs_getMixItemIndex(mSelectItemB));
+    dComIfGs_setSelectItemIndex(SELECT_B_e, dComIfGs_getSelectItemIndex(mSelectItemB));
+    dComIfGs_setMixItemIndex(mSelectItemB, mix);
+    dComIfGs_setSelectItemIndex(mSelectItemB, item);
+
+    if (field_0xb8[0] != NULL) {
+        field_0xb8[0]->setAlpha(0);
+    }
+    if (field_0xb8[1] != NULL) {
+        field_0xb8[1]->setAlpha(0);
+    }
+    if (field_0xc0 != NULL) {
+        field_0xc0->setAlpha(0);
+    }
+}
+
 // HD: a new item flies from its button to the B button.
 void dMeter2Draw_c::drawItemBMove() {
     if (mItemBMoveTimer <= 0) {
@@ -1187,7 +1252,11 @@ void dMeter2Draw_c::initButton() {
 
     // HD: the order is X, R, Y
     static u64 const item_tag[] = {MULTI_CHAR('itm_1_p'), MULTI_CHAR('itm_4_p'), MULTI_CHAR('itm_2_p')};
-    static u64 const item_pane_tag[] = {MULTI_CHAR('x_itm_pp'), MULTI_CHAR('r_itm_pp'), MULTI_CHAR('y_itm_pp')};
+    static u64 const item_pane_tag[][2] = {
+        {MULTI_CHAR('x_itm_pp'), MULTI_CHAR('x_itm_p1')},
+        {MULTI_CHAR('j_itm_pp'), MULTI_CHAR('j_itm_p1')},
+        {MULTI_CHAR('y_itm_pp'), MULTI_CHAR('y_itm_p1')},
+    };
     for (int i = 0; i < 3; i++) {
         mpItemXY[i] = new CPaneMgr(mpScreen, item_tag[i], 0, NULL);
         mpItemXY[i]->getPanePtr()->setBasePosition(J2DBasePosition_4);
@@ -1206,7 +1275,7 @@ void dMeter2Draw_c::initButton() {
     for (int j = 0; j < 2; j++) {
         for (int i = 0; i < 3; i++) {
             mpItemXYPane[i][j] = new J2DPicture(
-                item_pane_tag[i],
+                item_pane_tag[i][j],
                 JGeometry::TBox2<f32>(0.0f, 0.0f, mpItemXY[i]->getInitSizeX(),
                                       mpItemXY[i]->getInitSizeY()),
                 static_cast<J2DPicture*>(mpItemXY[i]->getPanePtr())->getTexture(0)->getTexInfo(),
