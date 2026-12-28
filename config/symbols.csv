@@ -19769,3 +19769,10 @@ address,file,name
 02AF7664,,_ZN6mReCPd3Pad11clearUpDownEv
 02BA01B4,,_ZN10JUTGamePad18checkResetCallbackEx
 1012C790,src/RVL_Wrap/gd/GDBase.cpp,_ZL10overflowcb
+100C4360,,GXHD_screenTexScale
+10280680,,GXHD_fogColor
+10280690,,GXHD_fogParam
+1012C890,,GXHD_fogReg
+10281517,,GXHD_fogType
+1012C898,,GXHD_fogNoise
+02BDC10C,,GXHD_getImageSize

@@ -8,6 +8,12 @@
 #define LIGHT(obj) ((GXHD_LightObj*)(obj))
 
 extern "C" {
+/* they follow the projection in the vertex shader's block */
+extern f32 GXHD_fogColor[4];
+extern f32 GXHD_fogParam[4];
+extern u32 GXHD_fogReg;  // the colour without its alpha, as it was given
+extern u8 GXHD_fogType;
+extern f32 GXHD_fogNoise[2];
 
 void GXInitLightAttn(GXLightObj* o_light, f32 a0, f32 a1, f32 a2, f32 k0, f32 k1, f32 k2) {
     Vec cosAttn = {a0, a1, a2};
@@ -169,6 +175,28 @@ void GXSetChanCtrl(GXChannelID i_chan, GXBool i_enable, GXColorSrc i_ambSrc, GXC
     GXHD_store(GXHD_chanMatSrc[i_chan], i_matSrc, GXHD_shaderDirty);
     GXHD_store(GXHD_chanLights[i_chan], i_lights, GXHD_shaderDirty);
     GXHD_store(GXHD_chanCtrl[i_chan], (i_ambSrc << 3 | kind) & 0xFF, GXHD_shaderDirty);
+}
+
+void GXHD_setFog(GXFogType i_type, f32 i_a, f32 i_b, f32 i_c, GXColor i_color) {
+    GXHD_store(GXHD_fogType, i_type, GXHD_shaderDirty);
+    if (i_type == GX_FOG_NONE) {
+        return;
+    }
+
+    /* two numbers of 0 to 20 in one */
+    s32 noise = (s32)(GXHD_fogNoise[0] * 20.0f) + (s32)(GXHD_fogNoise[1] * 20.0f * 21.0f);
+    f32 packed = noise;
+    u32 reg = i_color.r << 24 | i_color.g << 16 | i_color.b << 8;
+    GXHD_xfDirty |= reg != GXHD_fogReg || i_a != GXHD_fogParam[0] || i_b != GXHD_fogParam[1] ||
+                    i_c != GXHD_fogParam[2] || packed != GXHD_fogParam[3];
+    GXHD_fogReg = reg;
+    GXHD_fogParam[0] = i_a;
+    GXHD_fogParam[1] = i_b;
+    GXHD_fogParam[2] = i_c;
+    GXHD_fogParam[3] = packed;
+    GXHD_fogColor[0] = i_color.r * (1.0f / 255.0f);
+    GXHD_fogColor[1] = i_color.g * (1.0f / 255.0f);
+    GXHD_fogColor[2] = i_color.b * (1.0f / 255.0f);
 }
 
 void GXSetFog(GXFogType i_type, f32 i_start, f32 i_end, f32 i_near, f32 i_far, GXColor i_color) {
