@@ -506,7 +506,7 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
         if (u8 m = a.rd8(x); m && m == b.rd8(y)) {  // text: up to its end
             for (u32 n = 0; n < 1024; n++) { u8 m = a.rd8(x + n), o = b.rd8(y + n); if (m != o || (m && m < 32 && m != 9 && m != 10 && m != 13 && m != 27)) break; if (!m) { if (n > 1 || (n && ix->constant)) return true; break; } } }
         auto z = objects.upper_bound(y); bool in = z != objects.begin() && y - std::prev(z)->first < std::max(std::prev(z)->second, 1u);
-        if (!in && ix->constant && !a.rd8(x) && !b.rd8(y)) return true;  // an empty text: ours has no name
+        if (!in && ix->constant && y < 0x10000000 && !a.rd8(x) && !b.rd8(y)) return true;  // an empty text: ours has no name
         if (z == objects.begin() || (--z)->first != y) return false;  // anything else: the whole of it
         u32 size = z->second; if (!size || size > 4096 || (!ix->constant && size < 2)) return false;
         for (u32 n = 0; n < size; n++) if (a.rd8(x + n) != b.rd8(y + n)) {
