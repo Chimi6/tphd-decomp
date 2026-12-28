@@ -220,7 +220,7 @@ void daObjRBridge_c::getLinePosSt(cXyz* o_pos) {
 }
 
 void daObjRBridge_c::getLinePosBrg(int param_0, cXyz* o_pos) {
-    if (mType == 0) {
+    if (mType == 0 || mType == 2) {
         *o_pos = l_rope_offsetS[param_0];
     } else {
         *o_pos = l_rope_offsetL[param_0];

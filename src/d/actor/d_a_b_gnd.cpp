@@ -4066,16 +4066,16 @@ static int daB_GND_Execute(b_gnd_class* i_this) {
 
         sp118.set(70.0f, 60.0f, 0.0f);
         MtxPosition(&sp118, &sp10C);
-        i_this->mHorseBodySph[0].SetC(sp10C);
-        i_this->mHorseBodySph[0].SetR(100.0f);
+        i_this->mHorseBodySph[0].cM3dGSph::SetC(sp10C);
+        i_this->mHorseBodySph[0].cM3dGSph::SetR(100.0f);
 
         MTXCopy(sp6C->getAnmMtx(26), *calc_mtx);
 
         sp118.set(10.0f, -30.0f, 0.0f);
         MtxPosition(&sp118, &i_this->field_0x1fb8);
 
-        i_this->mHorseBodySph[1].SetC(i_this->field_0x1fb8);
-        i_this->mHorseBodySph[1].SetR(90.0f);
+        i_this->mHorseBodySph[1].cM3dGSph::SetC(i_this->field_0x1fb8);
+        i_this->mHorseBodySph[1].cM3dGSph::SetR(90.0f);
 
         i_this->mHorseBodySph[0].OffAtSetBit();
         i_this->mHorseBodySph[1].OffAtSetBit();

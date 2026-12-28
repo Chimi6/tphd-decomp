@@ -1634,7 +1634,6 @@ int daNpc_Uri_c::walk(void* param_0) {
         }
     case MODE_RUN:
         if (chkPlayerCarryBasket()) {
-            fopAcM_searchPlayerAngleY(this);
             switch (getTutorialCond(daPy_getPlayerActorClass()->current.pos)) {
             case 9:
                 field_0x1009 = 0;

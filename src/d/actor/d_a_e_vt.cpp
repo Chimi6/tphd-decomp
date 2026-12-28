@@ -678,7 +678,7 @@ void daE_VA_c::damage_check() {
                 }
 
                 def_se_set(&mSound, mAttackSphs[i].GetTgHitObj(), 0x2A, this);
-                mAttackSphs[i].ClrTgHit();
+                mAttackSphs[i].dCcD_GObjInf::ClrTgHit();
             }
         }
     }
@@ -736,7 +736,7 @@ void daE_VA_c::damage_check() {
 
             if (cut_type == WL_CUT_TYPE_JUMP) {
                 setActionMode(ACTION_TRANS_THROUGH_e, 0);
-                mNeckSph.ClrTgHit();
+                mNeckSph.dCcD_GObjInf::ClrTgHit();
                 return;
             }
 
@@ -763,8 +763,8 @@ void daE_VA_c::damage_check() {
             if (body_hit) {
                 if (mAlphaType != 2 && mAtInfo.mpCollider->ChkAtType(0xD8000000) && mGlowBody == 0)
                 {
-                    mBodyCyls[0].ClrTgHit();
-                    mBodyCyls[1].ClrTgHit();
+                    mBodyCyls[0].dCcD_GObjInf::ClrTgHit();
+                    mBodyCyls[1].dCcD_GObjInf::ClrTgHit();
                     return;
                 }
 
@@ -880,8 +880,8 @@ void daE_VA_c::damage_check() {
                     }
                 }
 
-                mBodyCyls[0].ClrTgHit();
-                mBodyCyls[1].ClrTgHit();
+                mBodyCyls[0].dCcD_GObjInf::ClrTgHit();
+                mBodyCyls[1].dCcD_GObjInf::ClrTgHit();
             }
         }
     }
@@ -3104,7 +3104,7 @@ void daE_VA_c::calcMagicMove() {
 
             mMagicAcch[i].ClrGroundHit();
             mMagicAcch[i].ClrWallHit();
-            mMagicSphs[i].ClrAtHit();
+            mMagicSphs[i].dCcD_GObjInf::ClrAtHit();
 
             cXyz sp5C(daPy_getPlayerActorClass()->current.pos);
 
@@ -3120,8 +3120,8 @@ void daE_VA_c::calcMagicMove() {
             Z2GetAudioMgr()->seStartLevel(Z2SE_EN_VA_ATK_BALL, &mMagicPos[i], 0, 0, 1.0f, 1.0f,
                                           -1.0f, -1.0f, 0);
             setMagicEffect(i);
-            mMagicSphs[i].SetC(mMagicPos[i]);
-            mMagicSphs[i].SetR(50.0f);
+            mMagicSphs[i].cM3dGSph::SetC(mMagicPos[i]);
+            mMagicSphs[i].cM3dGSph::SetR(50.0f);
             dComIfG_Ccsp()->Set(&mMagicSphs[i]);
 
             if (mMagicAcch[i].ChkGroundHit() || mMagicAcch[i].ChkWallHit() ||

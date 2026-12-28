@@ -83,7 +83,13 @@ int daLv6FurikoTrap_c::Execute(Mtx** i_pMtx) {
     setBaseMtx();
     for (int i = 0; i < 13; i++) {
         cXyz c(0.0f, -850.0f + oREG_F(0), 0.0f);
-        mDoMtx_stack_c::ZrotS(cM_deg2s((-21.5f + oREG_F(2)) + i * (3.6f + oREG_F(3))));
+        s16 angle = cM_deg2s((-21.5f + oREG_F(2)) + i * (3.6f + oREG_F(3)));
+        // HD: in the Cave of Shadows it swings the other way in rooms with an even number
+        if (dComIfG_getHdTrial() != NULL && (fopAcM_GetRoomNo(this) & 1) == 0) {
+            mDoMtx_stack_c::XrotS(angle);
+        } else {
+            mDoMtx_stack_c::ZrotS(angle);
+        }
         mDoMtx_stack_c::ZXYrotM(shape_angle.x, shape_angle.y, shape_angle.z);
         mDoMtx_stack_c::multVec(&c, &c);
         c += current.pos;

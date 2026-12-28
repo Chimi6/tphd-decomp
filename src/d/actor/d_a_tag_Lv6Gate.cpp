@@ -344,7 +344,7 @@ int daTagLv6Gate_c::draw() {
         material->getTevKColor(3)->a = field_0x760[i];
     }
 
-    g_env_light.setLightTevColorType_MAJI(mpModel[1], &tevStr);
+    g_env_light.settingTevStruct(16, &current.pos, &tevStr);
     mDoExt_modelUpdateDL(mpModel[1]);
 
     dComIfGd_setList();

@@ -5134,7 +5134,7 @@ int daAlink_c::create() {
     setBodyPartPos();
     setHangWaterY();
 
-    mTgCyls[0].SetC(current.pos);
+    mTgCyls[0].cM3dGCyl::SetC(current.pos);
     field_0x3454 = field_0x3834.y;
     setAttentionPos();
     setItemActor();
