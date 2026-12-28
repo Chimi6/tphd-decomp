@@ -8,6 +8,7 @@ import argparse
 import bisect
 import collections
 import csv
+import functools
 import hashlib
 import json
 import multiprocessing
@@ -27,7 +28,7 @@ import scenes
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 58  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 59  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport", "_Z9JUTReportiiPKcz", "printf",
             "__cxa_atexit"}  # debug messages, and destructors the game never gets to: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen", "strchr", "strrchr", "strncmp", "strncpy", "memcmp"}  # done by the engine itself: often built into the caller
@@ -267,10 +268,12 @@ def compile_unit(path, extra=()):
         raise SystemExit("does not compile: " + path + "\n" + "\n".join(
             x for x in r.stderr.splitlines() if "error" in x or "note" in x)[:3000])
     join_starts(out + ".ll")
+    filled = filled_at_start(out + ".ll")
     mark_calls(out + ".ll")
     subprocess.run([*refbuild.CLANG, "--target=powerpc-unknown-eabi", "-mcpu=750", "-O2", "-ffunction-sections", "-fdata-sections", "-Wno-everything", "-mllvm", "-ppc-global-merge=false",
                     "-c", out + ".ll", "-o", out + ".o"], check=True)
     made = Obj(out + ".o"), Types(out + ".ll").sigs
+    made[0].filled = filled
     os.remove(out + ".ll")
     pickle.dump(made, open(cache, "wb"))
     return out, *made
@@ -336,6 +339,19 @@ def join_starts(path):
     text = re.sub(r"^@llvm\.global_ctors = .*$", lambda _: entry, text, count=1, flags=re.M)
     text += f"\ndefine internal void @{name}() {{\n" + "".join(f"  call void @{n}() alwaysinline\n" for n in todo) + "  ret void\n}\n"
     open(path, "w").write(text)
+
+
+def filled_at_start(path):
+    """the variables that the start-up code writes to or gives to a call, other than the list of what to destroy at the end"""
+    out, inside = set(), False
+    for x in open(path, errors="replace"):
+        if x.startswith("define"):
+            inside = re.search(r"@(_GLOBAL__|__own_variables|__cxx_global_var_init)", x)
+        elif inside and "@__cxa_atexit(" not in x:
+            m = re.search(r"\bcall .*?@(?:llvm\.mem\w+[\w.]*\((.*?),|[^(]+\((.*))", x) or re.match(r"\s+store .*, (ptr .*)", x) or re.match(r"\s+%\S+ = (getelementptr .*)", x)
+            if m:
+                out |= {n.strip('"') for n in re.findall(r'@("[^"]+"|[\w.$]+)', next(g for g in m.groups() if g))}
+    return out
 
 
 def mark_calls(path):
@@ -733,7 +749,7 @@ class Unit:
                     image[q:q + 4] = ((v - p) & 0xFFFFFFFF).to_bytes(4, "big")
                 else:
                     raise SystemExit(f"relocation type {t} in {self.path}")
-        self.image = bytes(image)
+        self.image = self.still = bytes(image)
         self.mine = {n: (self.base[s] + v, z) for n, s, v, z, _ in o.functions()}
         self.begin()
 
@@ -765,6 +781,12 @@ class Unit:
         open(self.out + ".img", "wb").write(self.image)
         ro = 1
         lines.append(f"image {OURS:X} {ro} {self.out}.img")
+        lines.append(f"first {0x100D3B00:X} {os.path.join(WORK, 'first.bin')}")
+        for n, s, v, z, kind, _ in self.obj.symbols:  # variables of ours that have their value without the start-up function
+            at = self.where.get(n, 0)
+            if kind == 1 and z and s in self.base and 0x100D3B00 <= at < 0x10300000 and n not in self.obj.filled and any(q.startswith("_GLOBAL__") for q in self.mine):
+                o = self.base[s] + v - OURS
+                lines.append(f"plain {at:X} {self.still[o:o + z].hex()}")
         lines += [f"size {a:X} {n:X}" for a, n in size.items()]
         lines += [f"builtin {a:X} {n}" for n, a in builtins.items()]
         if "PSMTXCopy" in self.code:
@@ -843,6 +865,51 @@ class Unit:
                 if t in (10, 18) and v <= off < v + z and q in self.where and self.where[q] not in self.fake.values() \
                         and not OURS <= self.where[q] < UNKNOWN_DATA:
                     out.append((q, self.where[q], 0))
+        return out
+
+    def place_objects(self, taken):
+        """a variable of a class with virtual functions, if the original has only one object of the class once the program has started"""
+        out, classes = {}, {self.where[n]: re.sub(r"^\d+", "", n[4:]) for n in self.where if re.match(r"_ZTV\d+\w+$", n)}
+        for n, s, v, z, kind, _ in self.obj.symbols:
+            if not n or kind != 1 or not z or s not in self.base or not self.obj.flags[s] & 1 or n.startswith("_ZTV") or n in self.bind or self.address(n):
+                continue
+            o = self.base[s] + v - OURS
+            has = [(k, classes[w]) for k in range(0, z & ~3, 4) if (w := int.from_bytes(self.image[o + k:o + k + 4], "big")) in classes]
+            for k, name in has:
+                at = objects_of().get(name, ())
+                if len(at) == 1 and [c for _, c in has].count(name) == 1 and at[0] - k not in taken and at[0] - k not in self.known:
+                    out[n] = at[0] - k
+                    taken.add(at[0] - k)
+                    break
+        return out
+
+    def place_contents(self, taken):
+        """a variable that holds after the start what only one place near those of the start-up function holds; asked when nothing else helps"""
+        out = {}
+        start = next((self.address(n) for n in self.mine if n.startswith("_GLOBAL__")), None)
+        near = [x for x in touched(TEXT.get(start, SIZE[start]), collections.defaultdict(set)) if 0x100D3B00 <= x < 0x10300000] if start in SIZE else ()
+        if not near:
+            return out
+        known = self.known | taken | {a for n in self.where if (a := self.address(n))}
+        placed = [(a, a + z) for n, s, v, z, kind, _ in self.obj.symbols if n and kind == 1 and z and (a := self.address(n))]
+        for n, s, v, z, kind, _ in self.obj.symbols:
+            if not n or kind != 1 or z < 4 or s not in self.base or n.startswith("_ZTV") or n in self.bind or self.address(n):
+                continue
+            o = self.base[s] + v - OURS
+            mine = struct.unpack(f">{z // 4}I", self.image[o:o + (z & ~3)])
+            if sum(1 for w in mine if w and not OURS <= w < UNKNOWN_DATA + 0x4000000) == 0:
+                continue
+            fits = []
+            for lo in {x & ~0x3FF for x in near}:
+                for at in range(max(0x100D3B00, lo - 0x800), lo + 0x800, 4):
+                    b = DATA.get(at, z & ~3, "data") or DATA.get(at, z & ~3, "bss")
+                    if b and all(w == q or OURS <= w < UNKNOWN_DATA + 0x4000000 and 0x02000000 <= q < 0x10300000 for w, q in zip(mine, struct.unpack(f">{z // 4}I", b))):
+                        fits.append(at)
+            fits = [x for x in fits if not any(lo < x + z and x < hi for lo, hi in placed)]
+            if len(set(fits)) == 1 and fits[0] not in known:
+                out[n] = fits[0]
+                known.add(fits[0])
+                placed.append((fits[0], fits[0] + z))
         return out
 
     def place_data(self, size, taken):
@@ -1093,7 +1160,8 @@ class Unit:
         for _ in range(40):
             self.link()
             for _ in range(30):  # each one placed makes others unmistakable
-                placed = self.place_data(size, set(self.bind.values())) or self.follow_pointers(size, set(self.bind.values()))
+                placed = self.place_objects(set(self.bind.values())) or self.place_data(size, set(self.bind.values())) or self.follow_pointers(size, set(self.bind.values())) \
+                    or self.place_contents(set(self.bind.values()))
                 if not placed:
                     break
                 self.bind.update(placed)
@@ -1244,6 +1312,8 @@ def prepare():
         p = os.path.join(WORK, s + ".bin")
         if not os.path.exists(p):
             open(p, "wb").write(rpx.by_name["." + s].data)
+    if not os.path.exists(os.path.join(WORK, "first.bin")):  # the data as it is in the file; data.bin gets what the start-up functions write
+        open(os.path.join(WORK, "first.bin"), "wb").write(rpx.by_name[".data"].data)
     size = dict(json.load(open(os.path.join(ROOT, "build", "functions.json"))))
     out = os.path.join(WORK, "homes2.json")
     matched = os.path.join(ROOT, "build", "matches.csv")
@@ -1307,6 +1377,24 @@ def prepare():
     if not os.path.exists(os.path.join(WORK, "mask.bin")):
         startup(rpx, size, builtins)
     return size, builtins
+
+
+@functools.cache
+def objects_of():
+    """class -> where the original has its table's address in memory that can be written, once the program has started"""
+    word = lambda a, part=None: int.from_bytes(DATA.get(a, 4, part) or b"", "big")
+    out, names = collections.defaultdict(list), {}
+    for base, _, part in (DATA.get(0x10000000, 4) and DATA.parts)[1:]:
+        for i, (t,) in enumerate(struct.iter_unpack(">I", DATA.get(base, len(next(d for a, d, p in DATA.parts if p == part)) & ~3, part))):
+            if not 0x10000000 <= t < 0x100D3B00 or t & 3:
+                continue
+            if t not in names:
+                info = word(t + 4)
+                text = DATA.get(word(info + 4), 200) if word(info) == 0x100D1258 else None  # the class of all type information
+                names[t] = text.split(b"\0")[0].decode("latin1") if text else None
+            if names[t]:
+                out[names[t]].append(base + 4 * i)
+    return dict(out)
 
 
 class DATA:
