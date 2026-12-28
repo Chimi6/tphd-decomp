@@ -8977,7 +8977,7 @@ void daAlink_c::setFrontWallType() {
                         field_0x2f91 = 0xA;
                     }
                 }
-            } else if (!(temp_f29 >= 0.01f + hang_height) && (!checkGrabAnime() || !(temp_f29 >= 0.01f + small_jump_height))) {
+            } else if (!(temp_f29 >= 0.01f + hang_height) && (!(temp_f29 >= 0.01f + small_jump_height) || !checkGrabAnime())) {
                 if (temp_f29 < 0.01f + small_jump_height) {
                     field_0x2f91 = 6;
                 } else if (temp_f29 < 0.01f + climb_height) {
@@ -18611,7 +18611,7 @@ int daAlink_c::execute() {
 
         if (checkEquipHeavyBoots()) {
             int itemButton = checkItemSetButton(dItemNo_HVY_BOOTS_e);
-            if (itemButton == 2 || checkNotHeavyBootsStage()) {
+            if (itemButton == MAX_SELECT_ITEM || checkNotHeavyBootsStage()) {
                 if (!dComIfGp_checkPlayerStatus1(0, 0x10000) || !checkHookshotRoofLv7Boss()) {
                     setHeavyBoots(0);
                 }
@@ -18922,7 +18922,10 @@ int daAlink_c::execute() {
             }
 
             if (!checkWolf()) {
-                setHatAngle();
+                // HD: the cap can be left as it is
+                if (!checkEndResetFlg2(ERFLG2_UNK_400)) {
+                    setHatAngle();
+                }
 
                 if (field_0x2fb0 != 0) {
                     field_0x2fb0--;
