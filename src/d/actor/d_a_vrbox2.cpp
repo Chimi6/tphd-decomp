@@ -140,16 +140,7 @@ static int daVrbox2_Draw(vrbox2_class* i_this) {
         cXyz sp14;
         sp14 = sun_p->mPos[0];
 
-#if !DEBUG
-        cXyz sp8;
-        if (strcmp(dComIfGp_getStartStageName(), "F_SP102") == 0) {
-            dKyr_get_vectle_calc(&camera_p->view.lookat.eye, &g_env_light.sun_pos, &sp8);
-            sp14.x = camera_p->view.lookat.eye.x + (8000.0f * sp8.x);
-            sp14.y = camera_p->view.lookat.eye.y + (8000.0f * sp8.y);
-            sp14.z = camera_p->view.lookat.eye.z + (8000.0f * sp8.z);
-        }
-#endif
-
+        // HD: the sun of F_SP102 is not moved closer
         temp_r19 = cLib_targetAngleX(&camera_p->view.lookat.eye, &sp14);
         temp_r18 = cLib_targetAngleY(&camera_p->view.lookat.eye, &sp14);
         mDoMtx_stack_c::transS(sp14.x, sp14.y, sp14.z);
@@ -361,7 +352,8 @@ static int daVrbox2_color_set(vrbox2_class* i_this) {
                 k_color = sun_p->field_0x74;
 
                 if (i == 1) {
-                    if (g_env_light.daytime > 255.0f || g_env_light.daytime < 97.5f) {
+                    // HD: no longer asks for the morning (before 97.5)
+                    if (g_env_light.daytime > 255.0f) {
                         cLib_addCalc(&sun_p->field_0x64, 1.0f, 0.2f, 0.1f, 0.0001f);
                     } else {
                         cLib_addCalc(&sun_p->field_0x64, 0.0f, 0.2f, 0.1f, 0.0001f);

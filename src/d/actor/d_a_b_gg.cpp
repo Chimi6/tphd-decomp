@@ -1803,14 +1803,11 @@ void daB_GG_c::F_AttackAction() {
             field_0x5ba = s_TargetAngle;
             current.angle.y = s_TargetAngle;
 
-            f32 var_f31 = fopAcM_searchPlayerDistanceXZ(this);
-            if (var_f31 < 40.0f) {
-                var_f31 = 40.0f;
-            }
-            field_0x5bc = 60.0f * (var_f31 / 1000.0f);
+            // HD: no smallest distance of 40 here and in the next step
+            field_0x5bc = 60.0f * (fopAcM_searchPlayerDistanceXZ(this) / 1000.0f);
 
             speedF = field_0x5bc;
-            field_0x5c0 = (100.0f + (s_LinkPos->y - current.pos.y)) / ((0.9f * var_f31) / speedF);
+            field_0x5c0 = (100.0f + (s_LinkPos->y - current.pos.y)) / ((0.9f * fopAcM_searchPlayerDistanceXZ(this)) / speedF);
             speed.y = field_0x5c0;
             fopAcM_OffStatus(this, fopAcStts_UNK_0x80000_e);
         }
@@ -1818,12 +1815,7 @@ void daB_GG_c::F_AttackAction() {
     case 1: {
         mSound.startCreatureSoundLevel(Z2SE_EN_GG_ATK_MOVE, 0, -1);
 
-        f32 var_f31 = fopAcM_searchPlayerDistanceXZ(this);
-        if (var_f31 < 40.0f) {
-            var_f31 = 40.0f;
-        }
-
-        field_0x5c0 = (100.0f + (s_LinkPos->y - current.pos.y)) / ((0.9f * var_f31) / speedF);
+        field_0x5c0 = (100.0f + (s_LinkPos->y - current.pos.y)) / ((0.9f * fopAcM_searchPlayerDistanceXZ(this)) / speedF);
         field_0x5ba = cLib_targetAngleY(&current.pos, s_LinkPos);
 
         if (fopAcM_searchPlayerDistance(this) < 600.0f || mAcch.ChkGroundHit() || mAcch.ChkWallHit()) {
@@ -1895,10 +1887,8 @@ void daB_GG_c::F_AttackAction() {
     case 10:
         if (mAnm != BCK_GGA_PREPARATION) {
             mCcHookCyl.OnTgSetBit();
+            // HD: the status is not changed here
             SetAnm(BCK_GGA_PREPARATION, 2, 5.0f, 1.0f);
-
-            fopAcM_OffStatus(this, fopAcStts_UNK_0x200000_e);
-            fopAcM_OnStatus(this, fopAcStts_UNK_0x80000_e);
 
             if (field_0x6ba != 0) {
                 mTimers[0] = l_HIO.fly_attack_wait_time * 0.5f;
