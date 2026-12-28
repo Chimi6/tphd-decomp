@@ -20827,3 +20827,5 @@ address,file,name
 0265A90C,src/d/actor/d_a_npc_tr.cpp,_ZL12nodeCallBackP8J3DJointi
 02830670,src/d/actor/d_a_obj_swhang.cpp,_ZL12nodeCallBackP8J3DJointi
 0284CEB8,src/d/actor/d_a_obj_tobyhouse.cpp,_ZL12nodeCallBackP8J3DJointi
+10134AA4,src/d/actor/d_a_b_ds.cpp,_ZGVZN8daB_DS_c6cc_setEvE10head_cc_dt
+10134794,src/d/actor/d_a_b_ds.cpp,_ZZN8daB_DS_c6cc_setEvE10head_cc_dt
