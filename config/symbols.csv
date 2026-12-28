@@ -20829,3 +20829,5 @@ address,file,name
 0284CEB8,src/d/actor/d_a_obj_tobyhouse.cpp,_ZL12nodeCallBackP8J3DJointi
 10134AA4,src/d/actor/d_a_b_ds.cpp,_ZGVZN8daB_DS_c6cc_setEvE10head_cc_dt
 10134794,src/d/actor/d_a_b_ds.cpp,_ZZN8daB_DS_c6cc_setEvE10head_cc_dt
+10137894,src/d/actor/d_a_e_ymb.cpp,_ZGVZN9daE_YMB_c13setBoilEffectEiE2sc
+1013778C,src/d/actor/d_a_e_ymb.cpp,_ZZN9daE_YMB_c13setBoilEffectEiE2sc
