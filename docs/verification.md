@@ -27,6 +27,10 @@
    whatever number it makes with the bytes around it. Debug messages
    are no part of it: HD left some out and translated others. Nor is the registration of destructors for the end of the
    program, which never comes.
+   A local variable whose address is passed is compared too, where the callee reads it before writing there: a data flow over
+   the callee's code (`Peek` in the engine) says which bytes that are, through its own calls three deep. Compared are bytes
+   both sides have written since the function began and no other callee can have changed since, and words that the original has set and ours never did.
+   What only the original left unset does not count, and where the callee's code cannot be followed nothing is said to be read.
 8. A run is left out, not counted as equal, if the original itself loses its return address in it and ours does not: the made-up
    input led it past the end of a table on its stack, which no real input does. The other way round it is a difference.
 
@@ -85,9 +89,29 @@ see below, or something that makes no difference, such as leaving out the call o
 Random numbers never make a valid collision mesh, so `tools/check/scenes.py` builds some for the functions that search one.
 It found two names that were swapped although both functions had been equal in every run that ended early.
 
-Not compared: bytes that the original copies without ever having set them (gaps in structs), the contents of a buffer on the stack that the callee may write to (it could be uninitialised), and the
+Not compared: bytes that the original copies without ever having set them (gaps in structs), a local variable passed to a function called through a pointer or whose code cannot be followed (it could be an output that is not set yet), and the
 number of arguments of indirect calls. The buffer for a returned struct is compared only at the end. An argument that the called function never reads may differ too,
 and so may one that the original passes without ever having set it. Paired loads work for floats and the four integer formats the game sets up; its other formats are not supported.
+
+The original sometimes leaves a variable or its own result without a value. A result does not count when the function returns a number
+and the register still holds the pointer of its first argument, or when nothing was ever put into it. An argument does not count when it
+comes from one of the registers r14 to r31 that the function saved at its start and has not set since, unless ours passes an address there.
+
+A run in which one side reads, with an index, a place on the stack that nobody has written is left out as well: the index is past the end of a local table.
+
+In the runs in which calls change memory, the pointer from an object to its class table and the entries used through it stay as they are, once a virtual call has shown where they lie.
+
+Of a struct that is passed, only the bytes count that the callee may read. Bytes are left out only if the data flow over the callee followed every use of the pointer.
+
+The original has some class tables, and the inline functions in them, once for each source file. Two of its tables count as one if their type
+information has the same identity (one word for the whole program) and the same name, and if they have the same length and equal entries:
+the same function, or a copy with the same code apart from addresses.
+
+A function whose name says that it is outside of a class and has no arguments gets none compared. The same goes for a few system functions such as `OSGetTime`.
+
+`OSPanic` counts as a call, but its texts, file and line do not.
+
+For a function that is only declared, its name tells which arguments point to a number or pointer it may set.
 
 The language does not say in which order the arguments of one call are worked out. So a value for a call may be read before or
 after the other calls that only make arguments for the same call; everything else has to be in the original's order.
