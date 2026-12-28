@@ -4288,6 +4288,10 @@ static void demo_camera(e_rdy_class* i_this) {
             i_this->mMode = 2;
             anm_init(i_this, ANM_WAIT01, 10.0f, J3DFrameCtrl::EMode_LOOP, 1.0f);
 #endif
+            // HD: only one that is in the duel
+            if (i_this->mAction == ACT_BOW_IKKI2) {
+                i_this->mMode = 2;
+            }
             u32 child_params = 0x80000011;
             csXyz angle(0, 0x4000, 0);
             vec2.set(-93652.0f, -5875.0f, 46674.0f);
