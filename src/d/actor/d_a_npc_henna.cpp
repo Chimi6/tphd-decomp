@@ -977,7 +977,7 @@ static cXyz zoom_check_pos[20] = {
 };
 
 // HD: the frog game has its own help on the GamePad
-static void setFrogGameUi(npc_henna_class* i_this, u8 i_on) {
+void setFrogGameUi(npc_henna_class* i_this, u8 i_on) {
     if (i_on == i_this->field_0x7b9) {
         return;
     }

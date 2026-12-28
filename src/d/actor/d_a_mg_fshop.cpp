@@ -965,7 +965,7 @@ static int daFshop_Execute(fshop_class* i_this) {
 
                 henna->cam_mode = 73;
                 henna->field_0x754 = 0;
-                henna->field_0x7b9 = 0;
+                setFrogGameUi(henna, 0);
                 actor->field_0x567 = 2;
             } else {
                 if (actor->field_0x567 == 0) {
@@ -999,7 +999,7 @@ static int daFshop_Execute(fshop_class* i_this) {
                             }
 
                             henna->field_0x754 = 0;
-                            henna->field_0x7b9 = 0;
+                            setFrogGameUi(henna, 0);
                             actor->field_0x567 = 2;
                         }
                     }

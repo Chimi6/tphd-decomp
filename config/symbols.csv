@@ -6072,9 +6072,9 @@ address,file,name
 100DBC60,src/d/actor/d_a_e_gm.cpp,_ZZL18setMidnaBindEffectP13fopEn_enemy_cP15Z2CreatureEnemyP4cXyzS4_E6e_prim
 100DBC68,src/d/actor/d_a_e_gm.cpp,_ZZL18setMidnaBindEffectP13fopEn_enemy_cP15Z2CreatureEnemyP4cXyzS4_E5e_env
 0253EBA0,src/d/actor/d_a_npc_henna.cpp,_ZN13dInputState_c8getStickEv
-02540660,src/d/actor/d_a_npc_henna.cpp,_ZL13setFrogGameUiP15npc_henna_classh
-101405AC,src/d/actor/d_a_npc_henna.cpp,_ZGVZL13setFrogGameUiP15npc_henna_classhE12frog_game_ui
-101405B0,src/d/actor/d_a_npc_henna.cpp,_ZZL13setFrogGameUiP15npc_henna_classhE12frog_game_ui
+02540660,,_Z13setFrogGameUiP15npc_henna_classh
+101405AC,src/d/actor/d_a_npc_henna.cpp,_ZGVZ13setFrogGameUiP15npc_henna_classhE12frog_game_ui
+101405B0,src/d/actor/d_a_npc_henna.cpp,_ZZ13setFrogGameUiP15npc_henna_classhE12frog_game_ui
 1013898C,src/d/actor/d_a_mg_fshop.cpp,_ZL12BallStartPos
 10138998,src/d/actor/d_a_mg_fshop.cpp,_ZL10BallEndPos
 02452860,src/d/actor/d_a_mg_fshop.cpp,_ZL10koro2_drawP11fshop_class
