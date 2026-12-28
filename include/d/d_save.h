@@ -164,7 +164,8 @@ public:
     void setMagic(u8 i_magic) { mMagic = i_magic; }
     u8 getTransformStatus() const { return mTransformStatus; }
     void setTransformStatus(u8 i_status) { mTransformStatus = i_status; }
-    void setMapZoom(u8 i_zoom) { unk31[0] = i_zoom; }  // HD: of the map on the GamePad
+    u8 getMapZoom() const { return mMapZoom; }
+    void setMapZoom(u8 i_zoom) { mMapZoom = i_zoom; }  // HD: of the map on the GamePad
 
 private:
     /* 0x00 */ u16 field_hd_0x0;  // HD: new; 1 in a new save
@@ -185,7 +186,8 @@ private:
     /* 0x1C */ u8 mMagicFlag;
     /* 0x1D */ u8 unk29;
     /* 0x1E */ u8 mTransformStatus;
-    /* 0x1F */ u8 unk31[3];
+    /* 0x1F */ u8 mMapZoom;  // HD: the GamePad map's zoom, kept for the next start (name is ours)
+    /* 0x20 */ u8 unk32[2];
 };  // Size: 0x28
 
 class dSv_player_status_b_c {

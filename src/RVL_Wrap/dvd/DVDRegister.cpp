@@ -77,12 +77,6 @@ struct DVDHD_AsyncResult {
     /* 0x24 */ s32 status;
 };
 
-/* an open folder: the command block comes first */
-struct DVDHD_Dir {
-    /* 0x00 */ FSCmdBlock* cmdBlock;
-    /* 0x04 */ s32 dirHandle;
-};
-
 struct DVDHD_DirEntry {
     /* 0x00 */ FSStat stat;
     /* 0x64 */ char name[0x100];
@@ -408,8 +402,7 @@ BOOL DVDReadAsyncPrio(DVDFileInfo* i_info, void* o_data, s32 i_length, s32 i_off
     return TRUE;
 }
 
-BOOL DVDOpenDir(const char* i_path, DVDDir* i_dir) {
-    DVDHD_Dir* dir = (DVDHD_Dir*)i_dir;
+BOOL DVDOpenDir(const char* i_path, DVDDir* dir) {
     OSLockMutex(&DVDHD_mutex);
     char* path = DVDHD_makePath(i_path);
     dir->dirHandle = -1;
@@ -427,8 +420,7 @@ BOOL DVDOpenDir(const char* i_path, DVDDir* i_dir) {
     return FALSE;
 }
 
-BOOL DVDReadDir(DVDDir* i_dir, DVDDirEntry* o_entry) {
-    DVDHD_Dir* dir = (DVDHD_Dir*)i_dir;
+BOOL DVDReadDir(DVDDir* dir, DVDDirEntry* o_entry) {
     if (dir != NULL && dir->cmdBlock != NULL && dir->dirHandle != -1 && o_entry != NULL) {
         DVDHD_DirEntry entry;
         if (FSReadDir(DVDHD_client, dir->cmdBlock, dir->dirHandle, &entry, FS_ERROR_FLAG_ALL) == 0) {
@@ -442,8 +434,7 @@ BOOL DVDReadDir(DVDDir* i_dir, DVDDirEntry* o_entry) {
     return FALSE;
 }
 
-BOOL DVDCloseDir(DVDDir* i_dir) {
-    DVDHD_Dir* dir = (DVDHD_Dir*)i_dir;
+BOOL DVDCloseDir(DVDDir* dir) {
     if (dir != NULL && dir->dirHandle != -1) {
         FSCloseDir(DVDHD_client, dir->cmdBlock, dir->dirHandle, FS_ERROR_FLAG_ALL);
         dir->dirHandle = -1;

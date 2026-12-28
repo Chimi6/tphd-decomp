@@ -243,6 +243,51 @@ bool J2DPane::insertChild(J2DPane* p_prev, J2DPane* p_child) {
     return result;
 }
 
+static inline f32 min2(f32 a, f32 b) {
+    return b - a >= 0.0f ? a : b;
+}
+
+static inline f32 max2(f32 a, f32 b) {
+    return a - b >= 0.0f ? a : b;
+}
+
+static inline f32 min4(f32 a, f32 b, f32 c, f32 d) {
+    return min2(min2(a, b), min2(c, d));
+}
+
+static inline f32 max4(f32 a, f32 b, f32 c, f32 d) {
+    return max2(max2(a, b), max2(c, d));
+}
+
+/* HD: whether some part of a pane lies inside of the drawing area. The box around its corners is compared. */
+static inline bool isInOrtho(const JGeometry::TBox2<f32>& bounds, const Mtx mtx, const JGeometry::TBox2<f32>& ortho) {
+    f32 leftX = bounds.i.x * mtx[0][0];
+    f32 rightX = bounds.f.x * mtx[0][0];
+    f32 topX = bounds.i.y * mtx[0][1];
+    f32 bottomX = bounds.f.y * mtx[0][1];
+    f32 leftY = bounds.i.x * mtx[1][0];
+    f32 rightY = bounds.f.x * mtx[1][0];
+    f32 topY = bounds.i.y * mtx[1][1];
+    f32 bottomY = bounds.f.y * mtx[1][1];
+    f32 x0 = leftX + topX + mtx[0][3];
+    f32 y0 = leftY + topY + mtx[1][3];
+    f32 x1 = rightX + bottomX + mtx[0][3];
+    f32 y1 = rightY + bottomY + mtx[1][3];
+
+    JGeometry::TBox2<f32> box;
+    if (fabsf(mtx[0][1]) > 0.0001f || fabsf(mtx[1][0]) > 0.0001f) {
+        f32 x2 = leftX + bottomX + mtx[0][3];
+        f32 y2 = leftY + bottomY + mtx[1][3];
+        f32 x3 = rightX + topX + mtx[0][3];
+        f32 y3 = rightY + topY + mtx[1][3];
+        box.set(min4(x1, x2, x3, x0), min4(y3, y0, y1, y2), max4(x1, x2, x3, x0), max4(y1, y2, y3, y0));
+    } else {
+        box.set(mtx[0][0] < 0.0f ? x1 : x0, mtx[1][1] < 0.0f ? y1 : y0,
+                mtx[0][0] < 0.0f ? x0 : x1, mtx[1][1] < 0.0f ? y0 : y1);
+    }
+    return box.intersect(ortho);
+}
+
 void J2DPane::draw(f32 x, f32 y, J2DGrafContext const* p_grafCtx, bool isOrthoGraf, bool param_4) {
     param_4 = param_4 && mVisible;
     if (p_grafCtx->getGrafType() != 1) {
@@ -327,14 +372,22 @@ void J2DPane::draw(f32 x, f32 y, J2DGrafContext const* p_grafCtx, bool isOrthoGr
             ((J2DOrthoGraph*)p_grafCtx)->scissorBounds(&scissorBounds, &mClipRect);
         }
 
-        if (param_4 && (mClipRect.isValid() || !isOrthoGraf)) {
-            J2DGrafContext tmpGraf(*p_grafCtx);
-            if (isOrthoGraf) {
-                tmpGraf.scissor(scissorBounds);
-                tmpGraf.setScissor();
+        if (param_4) {
+            // HD: nothing is drawn for a pane that is transparent or outside of the screen
+            bool onScreen = mClipRect.isValid() || !isOrthoGraf;
+            onScreen &= mColorAlpha != 0;
+            if (p_grafCtx->getGrafType() == 1) {
+                onScreen &= isInOrtho(mBounds, mGlobalMtx, *((J2DOrthoGraph*)p_grafCtx)->getOrtho());
             }
-            GXSetCullMode((GXCullMode)mCullMode);
-            drawSelf(x, y, &tmpGraf.mPosMtx);
+            if (onScreen) {
+                J2DGrafContext tmpGraf(*p_grafCtx);
+                if (isOrthoGraf) {
+                    tmpGraf.scissor(scissorBounds);
+                    tmpGraf.setScissor();
+                }
+                GXSetCullMode((GXCullMode)mCullMode);
+                drawSelf(x, y, &tmpGraf.mPosMtx);
+            }
         }
 
         for (JSUTreeIterator<J2DPane> iter = mPaneTree.getFirstChild(); iter != mPaneTree.getEndChild(); ++iter) {

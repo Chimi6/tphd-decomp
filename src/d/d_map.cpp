@@ -1194,8 +1194,11 @@ dMap_c::dMap_c(int param_0, int param_1, int param_2, int param_3, u8 i_isZoomSa
     makeResTIMG(mResTIMG, mTexSizeX, mTexSizeY, mImage_p, (u8*)m_res, 0x33);
     setPalette(0, 0, (const u16*)m_res, 0xCC);
 
-    // HD: with i_isZoomSaved, mZoom and mZoomRate start with the saved option: the byte after
-    // mTransformStatus in dSv_player_status_a_c, which has no getter yet
+    // HD: starts with the zoom of the last time
+    if (i_isZoomSaved) {
+        mZoom = dComIfGs_getSaveData()->getPlayer().getPlayerStatusA().getMapZoom();
+        mZoomRate = mZoom;
+    }
 }
 
 #if DEBUG

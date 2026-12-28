@@ -118,9 +118,10 @@ struct DVDFileInfo {  // HD: works on files of the Wii U's file system
     /* 0x24 */ s32 entryNum;
 };
 
+struct FSCmdBlock;
 typedef struct {  // HD: a folder of the Wii U's file system
-    s32 dirHandle;
-    u32 field_0x4;
+    /* 0x00 */ struct FSCmdBlock* cmdBlock;
+    /* 0x04 */ s32 dirHandle;
 } DVDDir;
 
 typedef struct {

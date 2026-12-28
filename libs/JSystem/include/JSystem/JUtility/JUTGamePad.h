@@ -212,8 +212,8 @@ public:
     };  // Size: 0x4
 
     struct CStick {
-        static f32 sPressPoint;
-        static f32 sReleasePoint;
+        static const f32 sPressPoint;
+        static const f32 sReleasePoint;
 
         CStick() { clear(); }
         void clear();
