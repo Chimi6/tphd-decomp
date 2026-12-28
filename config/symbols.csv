@@ -19785,7 +19785,7 @@ address,file,name
 100DBFE8,src/d/actor/d_a_e_hm.cpp,_ZL7hio_set
 10135E3C,src/d/actor/d_a_e_mk.cpp,_ZL13STAGE_ANGLE_Y
 100DCC11,src/d/actor/d_a_e_mk.cpp,_ZL15lbl_210_bss_130
-10135E70,,hio_set
+100DCC10,src/d/actor/d_a_e_mk.cpp,hio_set
 10135FB4,src/d/actor/d_a_e_nz.cpp,_ZL5l_HIO
 100DD6A0,src/d/actor/d_a_e_ph.cpp,_ZL11initialized
 1002BBBC,src/d/actor/d_a_horse.cpp,_ZZN9daHorse_c8procStopEvE24stopStandFootEffectFrame
