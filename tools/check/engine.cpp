@@ -412,6 +412,7 @@ struct Machine {
     static double single(double d) { return (float)d; }
     void setg(int d, u32 v, Origin o = {}) { r[d] = v; og[d] = o; if (d >= 3 && d <= 10) wrote |= 1 << (d - 3); }
     void setf(int d, double v, Origin o = {}) { f[d] = {v, v}; of[d] = o; }
+    void past(u32 a) { if (!startup && in_stack(a) && a >= r[1] && (a >= STACK_TOP || hollow(a))) loose = true; }  // an indexed read of a place on the stack that nobody has written: past the end of a local table
     bool loose = false;  // read past the end of one of our tables: only happens with values the game never has
     bool nan = false;  // compared "not a number": either branch is right, compilers may turn <= into not >
     void fcmp(int c, double a, double b, Origin l, Origin o) { nan |= std::isnan(a) || std::isnan(b); cr[c] = std::isnan(a) || std::isnan(b) ? 1 : a < b ? 8 : a > b ? 4 : 2; for (int k = 0; k < 4; k++) logic[4 * c + k].reset(); Cmp& q = cmp[c]; q = {}; q.type = 2; q.fl = a; q.fr = b; q.l = l; q.r = o; }
@@ -526,6 +527,7 @@ bool Machine::step() {
         case 234: t = (u64)ra + xer_ca + 0xFFFFFFFF; xer_ca = t >> 32; dst(t); goto next; case 232: t = (u64)(u32)~ra + xer_ca + 0xFFFFFFFF; xer_ca = t >> 32; dst(t); goto next;
         case 491: dst(rb == 0 || (ra == 0x80000000 && rb == ~0u) ? ((s32)ra < 0 ? ~0u : 0) : (u32)((s32)ra / (s32)rb)); goto next; case 459: dst(rb ? ra / rb : 0); goto next;
         case 75: if (x == 75) { dst((s64)(s32)ra * (s32)rb >> 32); goto next; } break; case 11: if (x == 11) { dst((u64)ra * rb >> 32); goto next; } break; }
+        if (A) switch (x) { case 23: case 87: case 279: case 343: case 535: case 599: past(eax()); }
         if (sideB && !startup && A) switch (x) { case 23: case 87: case 279: case 343: case 535: case 599: if (strays(ra, eax()) || strays(rb, eax())) loose = true; }  // an indexed read
         switch (x) {
         case 0: compare_words(ra, rb, og[A], og[B]); icmp(D >> 2, (s32)ra, (s32)rb, og[A], og[B]); break; case 32: compare_words(ra, rb, og[A], og[B]); icmp(D >> 2, ra, rb, og[A].sx && (s32)ra < 0 ? Origin{} : og[A], og[B].sx && (s32)rb < 0 ? Origin{} : og[B]); break;
@@ -960,15 +962,15 @@ void check(const Fn& fn, int runs, bool verbose) {
                     if (t) { if (first.size() < 4000) first += (first.empty() ? "" : "\nFIRST ") + d.text; expand.insert(t);
                         for (u32 k = 1; k <= 8; k++) { Input n = in; n.seed = in.seed + 100000 * k; n.mutate = false; queue.push_back(n); }  // was the callee really built in? the same with other memory
                         continue; } }
-                if (b.loose) { skipped++; faults["read past a table"]++; break; }
+                if (a.loose || b.loose) { skipped++; faults["read past a table"]++; break; }
                 if (a.null_write) { skipped++; faults["wrote through null"]++; repair(true); break; }
                 if (a.unset) { skipped++; faults["compared an unset register"]++; goto aim; }  // from here on other ways can still be found
                 if (a.nan || b.nan) { skipped++; faults["compared not-a-number"]++; soothe(); break; }
                 if (in.moves()) { if (!order++) other = d.text; break; }
                 why = d.text + " (seed " + std::to_string(in.seed) + ")"; if (verbose) { printf("  forced:"); for (auto& [k, v] : in.set) printf(" %d:%08X=%08X", k.kind, k.a, v); printf("\n  calls of the original:"); for (auto& c : a.calls) printf(" %08X", c.target); printf("\n  calls of ours:        "); for (auto& c : b.calls) printf(" %08X", c.target); printf("\n"); }
                 goto fail; }
-            else if (b.loose || a.null_write || a.unset || a.nan || b.nan) {  // a difference would not have counted either
-                excused++; faults[a.null_write ? in.solid ? "equal, but wrote through null in spite of objects" : "equal, but wrote through null" : a.unset ? "equal, but compared an unset register" : b.loose ? "equal, but read past a table" : "equal, but not-a-number"]++; if (a.null_write) repair(true); else if (a.nan || b.nan) soothe(); if (a.unset) goto aim; break; }
+            else if (a.loose || b.loose || a.null_write || a.unset || a.nan || b.nan) {  // a difference would not have counted either
+                excused++; faults[a.null_write ? in.solid ? "equal, but wrote through null in spite of objects" : "equal, but wrote through null" : a.unset ? "equal, but compared an unset register" : a.loose || b.loose ? "equal, but read past a table" : "equal, but not-a-number"]++; if (a.null_write) repair(true); else if (a.nan || b.nan) soothe(); if (a.unset) goto aim; break; }
             else { ok++; }
             if (!cut && b.fault.empty()) { for (auto* m : {&a, &b}) if (m->sane) { sane.insert(m->sane->begin(), m->sane->end()); if (!m->wild) whole.insert(m->sane->begin(), m->sane->end()); }
                 sa.insert(s1.begin(), s1.end()); sb.insert(s2.begin(), s2.end()); ea.insert(f1.begin(), f1.end()); eb.insert(f2.begin(), f2.end()); if (size_t n = sa.size() + sb.size() + ea.size() + eb.size(); n > have_run) { have_run = n; gained = work; } }  // only what was really compared

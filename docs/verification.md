@@ -97,6 +97,8 @@ The original sometimes leaves a variable or its own result without a value. A re
 and the register still holds the pointer of its first argument, or when nothing was ever put into it. An argument does not count when it
 comes from one of the registers r14 to r31 that the function saved at its start and has not set since, unless ours passes an address there.
 
+A run in which one side reads, with an index, a place on the stack that nobody has written is left out as well: the index is past the end of a local table.
+
 The language does not say in which order the arguments of one call are worked out. So a value for a call may be read before or
 after the other calls that only make arguments for the same call; everything else has to be in the original's order.
 
