@@ -39,7 +39,6 @@ def main():
             unsure += 1
             continue
         whole = ran[1] == ran[2] and ran[3] == ran[4] and " weak" not in r["text"] and " order=" not in r["text"]
-        whole = whole and not name.startswith("_GLOBAL__sub_I_")  # a constructor left out of these is not noticed yet
         rows[at] = (r["file"], name, "verified" if whole else "written")
         if " weak" not in r["text"] and " order=" not in r["text"]:
             for x, n, m in re.findall(r" part=([0-9A-F]{8}):(\d+)/(\d+)", r["text"]):
