@@ -20835,3 +20835,5 @@ address,file,name
 026D2DE0,src/d/actor/d_a_obj_bosswarp.cpp,_ZN15daObjBossWarp_c6CreateEv
 1012FA0C,src/d/actor/d_a_obj_master_sword.cpp,_ZGVZN18daObjMasterSword_c13initCollisionEvE8ccCylSrc
 1012FA10,src/d/actor/d_a_obj_master_sword.cpp,_ZZN18daObjMasterSword_c13initCollisionEvE8ccCylSrc
+101441F8,src/d/actor/d_a_obj_swpush.cpp,_ZGVZN11daObjSwpush5Act_c6rideCBEP4dBgWP10fopAc_ac_cS4_E11no_push_vec
+101441C8,src/d/actor/d_a_obj_swpush.cpp,_ZZN11daObjSwpush5Act_c6rideCBEP4dBgWP10fopAc_ac_cS4_E11no_push_vec
