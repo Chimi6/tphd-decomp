@@ -81,6 +81,15 @@ def pair(n):
     return n
 
 
+NO_ARGUMENTS = {"OSGetTime", "OSGetSystemTime", "OSGetTick", "OSGetCurrentThread", "OSGetStackPointer", "OSDisableInterrupts", "OSGetConsoleType"}
+
+
+def plain_name(n):
+    # outside of a class and without arguments, such as _Z15fpcM_Managementv
+    m = re.fullmatch(r"_ZL?(\d+)(\w+)", n)
+    return bool(m) and m[2][int(m[1]):] == "v"
+
+
 def split_arguments(s):
     """"f(int, A<b, c>)" -> ["int", "A<b, c>"]; None: not a function with an argument list"""
     s = s.removesuffix(" const")
@@ -721,6 +730,8 @@ class Unit:
                 lines.append(f"sig {at:X} {g} {f} {less} {back} {uses} " + " ".join(f"{r} {z}" for r, z in outs if z))
         limit = most_arguments({**self.code, **self.where})
         lines += [f"reads {x:X} {m & limit.get(x, 0xFFFF):X}" for x, m in USES.items()]
+        # functions without arguments: whatever lies in the registers does not count
+        lines += [f"sig {jumps.get(a, a):X} 0 0 0 0 0" for n, a in {**self.code, **self.where}.items() if n not in self.sigs and a < OURS and (plain_name(n) or n in NO_ARGUMENTS)]
         lines += [f"keeps {x:X}" for x in sorted(KEEPS)]
         lines += ["writes " + x for x in WRITES]
         lines += [f"gap {x:X} {y:X}" for x, y in self.gaps]
