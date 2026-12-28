@@ -1457,7 +1457,18 @@ int dComIfGd_setSimpleShadow(cXyz* i_pos, f32 param_1, f32 param_2, cBgS_PolyInf
     }
 }
 
-bool dComIfGp_getMapTrans(int i_roomNo, f32* o_transX, f32* o_transY, s16* o_angle) {
+// HD: a trial's room list places the room first; it also has a height.
+bool dComIfGp_getMapTrans(int i_roomNo, f32* o_transX, f32* o_transY, f32* o_transZ, s16* o_angle) {
+    cXyz pos;
+    csXyz angle;
+    if (dHdLos_getStart(i_roomNo, &pos, &angle)) {
+        *o_transX = pos.x;
+        *o_transY = pos.y;
+        *o_transZ = pos.z;
+        *o_angle = angle.y;
+        return true;
+    }
+
     dStage_Multi_c* multi = dComIfGp_getMulti();
     if (multi == NULL) {
         return false;
@@ -1467,7 +1478,8 @@ bool dComIfGp_getMapTrans(int i_roomNo, f32* o_transX, f32* o_transY, s16* o_ang
     for (int i = 0; i < multi->num; i++) {
         if (i_roomNo == info->mRoomNo) {
             *o_transX = info->mTransX;
-            *o_transY = info->mTransY;
+            *o_transY = 0.0f;
+            *o_transZ = info->mTransY;
             *o_angle = info->mAngle;
             return true;
         }

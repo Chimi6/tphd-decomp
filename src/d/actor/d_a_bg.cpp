@@ -566,15 +566,16 @@ int daBg_c::create() {
         J3DModelData* modelData;
         f32 transX;
         f32 transY;
+        f32 transZ;
         s16 angle;
-        if (dComIfGp_getMapTrans(roomNo, &transX, &transY, &angle)) {
+        if (dComIfGp_getMapTrans(roomNo, &transX, &transY, &transZ, &angle)) {
             daBg_Part* bgPart = mBgParts;
             J3DModel* model;
             for (int i = 0; i < 6; i++) {
                 model = bgPart->model;
 
                 if (model != NULL) {
-                    mDoMtx_stack_c::transS(transX, 0.0f, transY);
+                    mDoMtx_stack_c::transS(transX, transY, transZ);
                     mDoMtx_stack_c::YrotM(angle);
                     model->setBaseTRMtx(mDoMtx_stack_c::get());
 

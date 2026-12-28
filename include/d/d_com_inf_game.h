@@ -1212,7 +1212,7 @@ u8 dComIfGs_staffroll_next_go_check();
 
 BOOL dComIfGp_checkItemGet(u8 i_itemNo, int param_1);
 s8 dComIfGp_getReverb(int i_roomNo);
-bool dComIfGp_getMapTrans(int i_roomNo, f32* o_transX, f32* o_transY, s16* o_angle);
+bool dComIfGp_getMapTrans(int i_roomNo, f32* o_transX, f32* o_transY, f32* o_transZ, s16* o_angle);
 stage_camera_class* dComIfGp_getRoomCamera(int i_roomNo);
 stage_arrow_class* dComIfGp_getRoomArrow(int i_roomNo);
 void dComIfGp_setNextStage(char const* i_stage, s16 i_point, s8 i_roomNo, s8 i_layer, f32 i_lastSpeed,
