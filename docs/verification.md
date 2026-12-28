@@ -101,6 +101,8 @@ A run in which one side reads, with an index, a place on the stack that nobody h
 
 In the runs in which calls change memory, the pointer from an object to its class table and the entries used through it stay as they are, once a virtual call has shown where they lie.
 
+Of a struct that is passed, only the bytes count that the callee may read. Bytes are left out only if the data flow over the callee followed every use of the pointer.
+
 The language does not say in which order the arguments of one call are worked out. So a value for a call may be read before or
 after the other calls that only make arguments for the same call; everything else has to be in the original's order.
 

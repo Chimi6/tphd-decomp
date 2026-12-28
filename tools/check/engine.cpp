@@ -110,56 +110,57 @@ struct FP { double a, b; };
 u32 word_at(u32 a) { auto* i = image_at(a); const u32 o = i ? a - i->addr : 0; return i && o + 4 <= i->data.size() ? i->data[o] << 24 | i->data[o + 1] << 16 | i->data[o + 2] << 8 | i->data[o + 3] : 0; }
 
 // What a function of the original reads through its arguments before it has written there itself: the part of a caller's
-// local variable that is an input. Where the code cannot be followed, nothing counts as read, and everything as written.
+// local variable that is an input. Where the code cannot be followed, nothing counts as read, and everything as written;
+// "all" says that this never happened, so that nothing else is read.
 struct Peek {
     static const int MOST = 512; typedef std::bitset<MOST> Bytes;
-    struct Of { Bytes reads, writes; }; typedef std::array<Of, 8> Args;
+    struct Of { Bytes reads, writes; bool all = true; }; typedef std::array<Of, 8> Args;
     struct Ref { int k = -1; bool exact = false; int at = 0; bool operator==(const Ref&) const = default; };  // argument k plus at; not exact: plus anything
-    struct State { std::array<Ref, 32> r; std::map<int, Ref> kept; std::array<Bytes, 8> w; };  // kept: registers saved in the frame
+    struct State { std::array<Ref, 32> r; std::map<int, Ref> kept; std::array<Bytes, 8> w; u8 gone = 0; };  // gone: arguments that a join has forgotten; kept: registers saved in the frame
     static Ref join(Ref a, Ref b) { if (a == b) return a; if (a.k >= 0 && b.k >= 0 && a.k != b.k) return {}; return {std::max(a.k, b.k), false, 0}; }
-    static bool merge(State& a, const State& b) { bool more = false; for (int i = 0; i < 32; i++) { const Ref j = join(a.r[i], b.r[i]); more |= !(j == a.r[i]); a.r[i] = j; }
-        for (auto i = a.kept.begin(); i != a.kept.end();) { auto o = b.kept.find(i->first); if (o == b.kept.end() || !(o->second == i->second)) { i = a.kept.erase(i); more = true; } else ++i; }
+    static bool merge(State& a, const State& b) { bool more = false; for (int i = 0; i < 32; i++) { const Ref j = join(a.r[i], b.r[i]); if (j.k < 0) for (const Ref& q : {a.r[i], b.r[i]}) if (q.k >= 0 && i != 0 && i < 32) a.gone |= 1 << q.k; more |= !(j == a.r[i]); a.r[i] = j; }
+        for (auto i = a.kept.begin(); i != a.kept.end();) { auto o = b.kept.find(i->first); if (o == b.kept.end() || !(o->second == i->second)) a.gone |= 1 << std::max(i->second.k, 0) | (o != b.kept.end() ? 1 << std::max(o->second.k, 0) : 0); if (o == b.kept.end() || !(o->second == i->second)) { i = a.kept.erase(i); more = true; } else ++i; }
         for (int k = 0; k < 8; k++) { const Bytes j = a.w[k] & b.w[k]; more |= j != a.w[k]; a.w[k] = j; } return more; }
     static const Args& of(u32 t, int depth) {
         static std::map<std::pair<u32, int>, Args> known; if (auto q = known.find({t, depth}); q != known.end()) return q->second;
         Args out; auto z = func_size.find(t); const u32 n = z == func_size.end() ? 0 : z->second;
-        if (!n || n > 0x3000 || !depth) { for (auto& o : out) o.writes.set(); return known[{t, depth}] = out; }
+        if (!n || n > 0x3000 || !depth) { for (auto& o : out) o.writes.set(), o.all = false; return known[{t, depth}] = out; }
         std::map<u32, State> at; std::set<u32> todo; State first; for (int k = 0; k < 8; k++) first.r[3 + k] = {k, true, 0}; at[t] = first; todo.insert(t); int left = 4000;
-        auto walk = [&](u32 p, bool tell) { State s = at[p];
+        auto walk = [&](u32 p, bool tell) { State s = at[p]; if (tell) for (int k = 0; k < 8; k++) if (s.gone >> k & 1) out[k].all = false;
             auto go = [&](u32 x) { if (tell || x < t || x >= t + n) return; auto q = at.find(x); if (q == at.end()) { at[x] = s; todo.insert(x); } else if (merge(q->second, s)) todo.insert(x); };
-            auto all = [&](Ref r) { if (r.k >= 0) { s.w[r.k].set(); if (tell) out[r.k].writes.set(); } };
+            auto all = [&](Ref r) { if (r.k >= 0) { s.w[r.k].set(); if (tell) out[r.k].writes.set(), out[r.k].all = false; } }; auto lost = [&](Ref r) { if (tell && r.k >= 0) out[r.k].all = false; };
             auto range = [&](Ref r, int off, int z, auto f) { for (int i = r.at + off; i < r.at + off + z; i++) if (i >= 0 && i < MOST) f(i); };
-            auto read = [&](Ref r, int off, int z) { if (tell && r.k >= 0 && r.exact) range(r, off, z, [&](int i) { if (!s.w[r.k][i]) out[r.k].reads.set(i); }); };
+            auto read = [&](Ref r, int off, int z) { if (!r.exact || r.at + off < 0 || r.at + off + z > MOST) lost(r); if (tell && r.k >= 0 && r.exact) range(r, off, z, [&](int i) { if (!s.w[r.k][i]) out[r.k].reads.set(i); }); };
             auto write = [&](Ref r, int off, int z) { if (r.k >= 0 && !r.exact) all(r); else if (r.k >= 0) range(r, off, z, [&](int i) { s.w[r.k].set(i); if (tell) out[r.k].writes.set(i); }); };
             auto call = [&](u32 x) { if (auto q = alias.find(x); q != alias.end()) x = q->second; const Args* c = x ? &of(x, depth - 1) : nullptr; Ref back;
                 for (int k = 0; k < 8; k++) { const Ref r = s.r[3 + k]; if (r.k < 0) continue; if (!k) back = {r.k, false, 0}; if (!c || !r.exact) { all(r); continue; }
-                    const auto& o = (*c)[k]; if (o.reads.any()) for (int i = 0; i < MOST; i++) if (o.reads[i]) read(r, i, 1); if (o.writes.all()) all(r); else if (o.writes.any()) for (int i = 0; i < MOST; i++) if (o.writes[i]) write(r, i, 1); }
+                    const auto& o = (*c)[k]; if (!o.all) lost(r); if (o.reads.any()) for (int i = 0; i < MOST; i++) if (o.reads[i]) read(r, i, 1); if (o.writes.all()) all(r); else if (o.writes.any()) for (int i = 0; i < MOST; i++) if (o.writes[i]) write(r, i, 1); }
                 for (int k : {0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}) s.r[k] = {}; s.r[3] = back; };
             for (; p < t + n; p += 4) { const u32 w = word_at(p); const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31, B = w >> 11 & 31, x = w >> 1 & 1023, imm = (int16_t)w; const Ref a = A ? s.r[A] : Ref{};
                 auto moved = [&](Ref r, int by) { if (r.exact && std::abs(r.at + by) < 0x4000) r.at += by; else r.exact = false, r.at = 0; return r; };
                 if (op == 18) { const u32 to = (w & 2 ? 0 : p) + ((s32)(w << 6) >> 6 & ~3); if (helper(to)) { if (w & 1) continue; return; } if (w & 1) { call(to); continue; } if (to >= t && to < t + n) go(to); else call(to); return; }
                 if (op == 16) { go(p + (int16_t)(w & 0xFFFC)); go(p + 4); return; }
-                if (op == 19 && (x == 16 || x == 528)) { if (w & 1) { call(0); continue; } if ((w >> 21 & 20) == 20) return; go(p + 4); return; }
+                if (op == 19 && (x == 16 || x == 528)) { if (w & 1) { call(0); continue; } if (x == 528) for (Ref r : s.r) lost(r); if ((w >> 21 & 20) == 20) return; go(p + 4); return; }
                 const bool up = op != 47 && op != 46 && op & 1;
                 if (op >= 32 && op <= 57 || op == 60 || op == 61) {
-                    if (op >= 56) { const int by = (s32)(w << 20) >> 20, q = w >> 12 & 7, z = w >> 15 & 1 ? 4 : 8; if (op < 60) { if (q < 2) read(a, by, z); } else write(a, by, z); if (up && A) s.r[A] = moved(a, by); continue; }
+                    if (op >= 56) { const int by = (s32)(w << 20) >> 20, q = w >> 12 & 7, z = w >> 15 & 1 ? 4 : 8; if (op < 60) { if (q < 2) read(a, by, z); else lost(a); } else write(a, by, z); if (up && A) s.r[A] = moved(a, by); continue; }
                     static const u8 size[] = {4, 4, 1, 1, 4, 4, 1, 1, 2, 2, 2, 2, 2, 2, 0, 0, 4, 4, 8, 8, 4, 4, 8, 8}; const int z = op == 46 || op == 47 ? 4 * (32 - D) : size[op - 32]; const bool st = op >= 36 && op <= 39 || op == 44 || op == 45 || op == 47 || op >= 52;
                     if (st) { if (op < 48) for (int k = D; k < (op == 47 ? 32 : D + 1); k++) if (s.r[k].k >= 0) { if (A == 1 && op == 36) s.kept[imm] = s.r[k]; else if (A != 1 || op != 47) all(s.r[k]); } if (A == 1 && op == 36 && s.r[D].k < 0) s.kept.erase(imm); write(a, imm, z); }
                     else { read(a, imm, z); if (op < 48) for (int k = D; k < (op == 46 ? 32 : D + 1); k++) s.r[k] = {}; if (op == 32 && A == 1) if (auto q = s.kept.find(imm); q != s.kept.end()) s.r[D] = q->second; }
                     if (up && A && A != 1) s.r[A] = moved(a, imm); continue; }
                 if (op == 14) { s.r[D] = A ? moved(a, imm) : Ref{}; continue; }
-                if (op == 4) { const int y = w >> 1 & 63; if (y == 7 || y == 39) all(a), all(s.r[B]); continue; }
+                if (op == 4) { const int y = w >> 1 & 63; if (y == 7 || y == 39) all(a), all(s.r[B]); if (y == 6 || y == 38) lost(a), lost(s.r[B]); continue; }
                 if (op == 31) { const Ref b = s.r[B];
                     if (x == 444) { s.r[A] = D == B ? s.r[D] : Ref{}; continue; } if (x == 0 || x == 32 || x == 467 || x == 144) continue;
                     if (x == 151 || x == 183 || x == 215 || x == 247 || x == 407 || x == 439 || x == 663 || x == 695 || x == 727 || x == 759 || x == 983 || x == 662 || x == 918 || x == 150 || x == 1014) { all(a); all(b); if (x < 440 || x == 662 || x == 918) all(s.r[D]); continue; }
-                    if (x == 535 || x == 567 || x == 599 || x == 631) continue;
+                    if (x == 535 || x == 567 || x == 599 || x == 631) { lost(a); lost(b); continue; }
                     if ((x & 511) == 266) { Ref r = a.k >= 0 ? a : b; r.exact = false; r.at = 0; s.r[D] = r; continue; }
-                    if (x == 339 || x == 19 || x == 371 || x == 23 || x == 87 || x == 279 || x == 343 || (x & 511) == 40 || (x & 511) == 8 || (x & 511) == 235 || (x & 511) == 104 || (x & 511) == 459 || (x & 511) == 491 || (x & 511) == 75 || (x & 511) == 11) { s.r[D] = {}; continue; }
-                    s.r[A] = {}; s.r[D] = {}; continue; }
-                if (op == 7 || op == 8 || op == 12 || op == 13 || op == 15) s.r[D] = {}; else if (op >= 20 && op < 30) s.r[A] = {};
+                    if (x == 339 || x == 19 || x == 371 || x == 23 || x == 87 || x == 279 || x == 343 || (x & 511) == 40 || (x & 511) == 8 || (x & 511) == 235 || (x & 511) == 104 || (x & 511) == 459 || (x & 511) == 491 || (x & 511) == 75 || (x & 511) == 11) { lost(a); lost(b); s.r[D] = {}; continue; }
+                    lost(s.r[D]); lost(b); s.r[A] = {}; s.r[D] = {}; continue; }
+                if (op == 7 || op == 8 || op == 12 || op == 13 || op == 15) lost(a), s.r[D] = {}; else if (op >= 20 && op < 30) lost(s.r[D]), s.r[A] = {};
             } };
         while (!todo.empty() && left--) { const u32 p = *todo.begin(); todo.erase(todo.begin()); walk(p, false); }
-        if (!todo.empty()) { for (auto& o : out) o.writes.set(); return known[{t, depth}] = out; }
+        if (!todo.empty()) { for (auto& o : out) o.writes.set(), o.all = false; return known[{t, depth}] = out; }
         vector<u32> from; for (auto& [p, s] : at) from.push_back(p); for (u32 p : from) walk(p, true);
         return known[{t, depth}] = out; }
 };
@@ -281,7 +282,7 @@ struct Machine {
             if (s->second.g <= 8) for (int k = 8; k < s->second.f; k++) {  // so do the floats after the eighth: the original's compiler makes them doubles there, ours does not
                 if (c.at >= 0x03000000) { calls.back().stack.push_back(rd(r[1] + 8 + 4 * (k - 8), 4)); continue; }
                 const u32 p = r[1] + 8 + 8 * (k - 8); const float v = (float)std::bit_cast<double>((u64)rd(p, 4) << 32 | rd(p + 4, 4)); calls.back().stack.push_back(std::bit_cast<u32>(v)); }
-            for (auto [reg, bytes] : s->second.in) for (int k = 0; k < bytes; k++) { calls.back().seen.push_back(in_stack(c.r[reg]) ? rd8(c.r[reg] + k) : 0); calls.back().bare.push_back(in_stack(c.r[reg]) && c.r[reg] + k < STACK_TOP && !dirty(c.r[reg] + k)); } }
+            for (auto [reg, bytes] : s->second.in) for (int k = 0; k < bytes; k++) { const auto* e = !indirect && in_stack(c.r[reg]) ? &Peek::of(target, 3)[reg] : nullptr; calls.back().seen.push_back(in_stack(c.r[reg]) ? rd8(c.r[reg] + k) : 0); calls.back().bare.push_back(in_stack(c.r[reg]) && c.r[reg] + k < STACK_TOP && !dirty(c.r[reg] + k) || e && e->all && k < Peek::MOST && !e->reads[k]); /* never set, or never read by the callee */ } }
         auto arg = [&](int i) { return i < 8 ? c.r[i] : rd(r[1] + 8 + 4 * (i - 8), 4); };  // more than eight: on the stack
         if (s != sigs.end()) for (auto [reg, bytes] : s->second.out) { if (reg >= 300) { u32 p = arg(reg - 300); if (in_stack(p)) { wr8(p, 'A' + h % 26, true); wr8(p + 1, 0, true); spill.erase(p & ~3); spill.erase((p + 1) & ~3); } continue; }  // a buffer for a text
             u32 p = arg(reg % 100); if ((reg >= 200 && !in_stack(p)) || p < 0x1000) continue; /* this: only a local object; null: the caller does not want it */ for (int k = 0; k < bytes; k += 4) { u32 v = filled(h, n, reg, k); for (int j = 0; j < std::min(4, bytes - k); j++) wr8(p + k + j, v >> (24 - 8 * j), true); if (bytes - k >= 4) spill[p + k] = fill_origin(n, reg, k, v); } }
