@@ -27,7 +27,7 @@ import scenes
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 56  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 57  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport", "_Z9JUTReportiiPKcz", "printf",
             "__cxa_atexit"}  # debug messages, and destructors the game never gets to: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen", "strchr", "strncmp", "strncpy", "memcmp"}  # done by the engine itself: often built into the caller
@@ -428,7 +428,7 @@ class Types:
             node = self.field(node, "baseType")
         if node and re.search(r"!DICompositeType\(tag: DW_TAG_(structure|class|union)", self.meta.get(node, "")):
             size = 100 + self.size(node)  # in registers
-        return kinds, "v" if r == "void" else "f" if r in ("float", "double") else "i", size, g, f, outs, small(head)
+        return kinds, "v" if r == "void" else "f" if r in ("float", "double") else "p" if r == "ptr" else "i", size, g, f, outs, small(head)
 
 
 def twin_tables(a, b, size):

@@ -93,6 +93,10 @@ Not compared: bytes that the original copies without ever having set them (gaps 
 number of arguments of indirect calls. The buffer for a returned struct is compared only at the end. An argument that the called function never reads may differ too,
 and so may one that the original passes without ever having set it. Paired loads work for floats and the four integer formats the game sets up; its other formats are not supported.
 
+The original sometimes leaves a variable or its own result without a value. A result does not count when the function returns a number
+and the register still holds the pointer of its first argument, or when nothing was ever put into it. An argument does not count when it
+comes from one of the registers r14 to r31 that the function saved at its start and has not set since, unless ours passes an address there.
+
 The language does not say in which order the arguments of one call are worked out. So a value for a call may be read before or
 after the other calls that only make arguments for the same call; everything else has to be in the original's order.
 
