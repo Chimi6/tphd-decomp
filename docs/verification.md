@@ -62,6 +62,10 @@
    This is only ever asked about the original. A variable that ours leaves unset where the original sets it is a difference like any other.
    Where ours passes something else than the original's leftover, the line says so: `[the original never set f1 at 0287C7DC x130]` is the argument in f1 of the call at that address.
    Our source has probably set a variable there that the original's source did not.
+10. A made-up number of elements can be larger than the array, and the loop then writes over the number itself, which the original has read once and ours reads again.
+   When a run differs, the original runs once more and is watched: which numbers in memory its loops count to (they get into the count register, or are compared
+   with a register), and whether a store that went on from place to place in such a loop writes over one of them. What comes before the call in front of that store is compared, then
+   the run is left out: `[a loop of the original wrote over the number it counts to x21]`. With a real number of elements this cannot happen, and smaller numbers are compared as always.
 
 | State in `config/progress.csv` | Means |
 |---|---|
