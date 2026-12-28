@@ -20817,3 +20817,5 @@ address,file,name
 100163CC,src/d/actor/d_a_cstatue.cpp,_ZZN11daCstatue_c9setMatrixEvE16bossLocalBallPos
 10138F48,src/d/actor/d_a_mg_rod.cpp,_ZGVZL8uki_mainP13dmg_rod_classE6sp_pos
 10138A0C,src/d/actor/d_a_mg_rod.cpp,_ZZL8uki_mainP13dmg_rod_classE6sp_pos
+100E7978,src/d/actor/d_a_npc_cd.cpp,_ZL8l_bmdTbl
+100E7A68,src/d/actor/d_a_npc_cd.cpp,_ZL10l_bmdTWTbl
