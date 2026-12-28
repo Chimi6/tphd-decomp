@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:wght@500&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#101713);--ink:light-dark(#14201a,#e6eee8);--soft:light-dark(#53635a,#9db0a4);--line:light-dark(#d5ddd7,#2b3a32);
---s0:light-dark(#c3cdc6,#2f3e36);--s1:light-dark(#8fb7d6,#3f6d8f);--s2:light-dark(#e0b13c,#b98a1c);--s3:light-dark(#23924a,#3fbf6b)}
+--s0:light-dark(#c3cdc6,#2f3e36);--s1:light-dark(#8fb7d6,#3f6d8f);--s2:light-dark(#e0b13c,#b98a1c);--s3:light-dark(#23924a,#3fbf6b);--s4:light-dark(#8ccb9f,#23663b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
@@ -28,7 +28,7 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}input{flex:1 1 2
 <p id="info" aria-live="polite">Loading the function list…</p>
 <ul class="key" id="key"></ul>
 <script>{
-const $=i=>document.getElementById(i),S=['To do','Named','Written','Verified'],A=['Actors','Game core','JSystem engine','Sound','Other libraries','Not placed yet'];
+const $=i=>document.getElementById(i),S=['To do','Named','Written','Verified','Copy of a verified one'],A=['Actors','Game core','JSystem engine','Sound','Other libraries','Not placed yet'];
 const c=$('map'),x=c.getContext('2d');let rows=[],area='',find='',cells=[],heads=[],hot=null;
 const el=(t,s)=>{const e=document.createElement(t);e.textContent=s;return e},num=n=>n.toLocaleString('en-US'),pct=(a,b)=>(b?100*a/b:0).toFixed(a&&100*a/b<1?2:1)+'%',sum=(r,g)=>r.reduce((n,o)=>n+g(o),0);
 S.forEach((s,i)=>{const l=el('li',''),b=el('i','');b.style.background=`var(--s${i})`;l.append(b,s);$('key').append(l)});
@@ -39,7 +39,7 @@ const t=row*k/side;let p=0;for(;i<j;i++){const l=it[i].v*k/t;W>=H?put(it[i],X,Y+
 W>=H?(X+=t,W-=t):(Y+=t,H-=t);left-=row}};
 const group=(r,k)=>[...r.reduce((m,o)=>(m.get(k(o))||m.set(k(o),[]).get(k(o))).push(o)&&m,new Map)].map(([n,o])=>({n,o,v:sum(o,q=>q.v)})).sort((a,b)=>b.v-a.v);
 const draw=()=>{const W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1,css=getComputedStyle(document.documentElement);c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
-const p=document.createElement('i');document.body.append(p);const col=n=>(p.style.color=`var(${n})`,getComputedStyle(p).color),C=[0,1,2,3].map(i=>col('--s'+i)),bg=col('--bg'),ink=col('--ink'),acc=col('--s1');p.remove();
+const p=document.createElement('i');document.body.append(p);const col=n=>(p.style.color=`var(${n})`,getComputedStyle(p).color),C=[0,1,2,3,4].map(i=>col('--s'+i)),bg=col('--bg'),ink=col('--ink'),acc=col('--s1');p.remove();
 x.fillStyle=bg;x.fillRect(0,0,W,H);cells=[];heads=[];const f=find.toLowerCase(),r=rows.filter(o=>!area||o.area===area);
 lay(group(r,o=>o.area),0,0,W,H,(g,X,Y,w,h)=>{const top=h>60&&w>90?22:0;if(top){x.fillStyle=ink;x.font='500 15px "Alegreya Sans",sans-serif';x.save();x.beginPath();x.rect(X,Y,w-6,22);x.clip();x.fillText(g.n,X+2,Y+16);x.restore()}
 lay(group(g.o,o=>o.file||'?'+(parseInt(o.a,16)>>16)),X+1,Y+top,w-3,h-top-3,(q,X,Y,w,h)=>{const e=Math.min(1,w/6,h/6);lay(q.o.sort((a,b)=>b.v-a.v),X,Y,w-e,h-e,(o,X,Y,w,h)=>{const m=f&&(o.file+' '+o.a+' '+o.name).toLowerCase().includes(f);
@@ -48,9 +48,9 @@ const say=o=>{const i=$('info');i.textContent='';if(!o){const m=rows.filter(q=>f
 i.append(el('strong',o.name||'0x'+o.a),` ${o.name?'0x'+o.a+', ':''}${num(o.v)} bytes, ${S[o.s].toLowerCase()}. `,o.file?`From ${o.file}.`:'Source file not known yet.')};
 const at=e=>{const b=c.getBoundingClientRect(),X=e.clientX-b.left,Y=e.clientY-b.top,h=cells.find(q=>X>=q[0]&&X<q[0]+q[2]&&Y>=q[1]&&Y<q[1]+q[3]);if((h&&h[4])!==hot){hot=h&&h[4];say(hot)}};
 c.addEventListener('pointermove',at);c.addEventListener('pointerdown',at);c.addEventListener('pointerleave',()=>{hot=null;say()});
-const stats=()=>{const T=sum(rows,o=>o.v),b=[0,1,2,3].map(s=>sum(rows.filter(o=>o.s===s),o=>o.v)),n=rows.filter(o=>o.s===3).length;
-[['Verified code',pct(b[3],T)],['Verified functions',`${num(n)} of ${num(rows.length)}`],['Source file known',pct(sum(rows.filter(o=>o.file),o=>o.v),T)]].forEach(([k,v])=>{const d=el('div','');d.append(el('dt',k),el('dd',v));$('nums').append(d)});
-[3,2,1].forEach(s=>{const i=el('i','');i.style.cssText=`width:${100*b[s]/T}%;background:var(--s${s})`;$('bar').append(i)});
+const stats=()=>{const T=sum(rows,o=>o.v),b=[0,1,2,3,4].map(s=>sum(rows.filter(o=>o.s===s),o=>o.v)),n=rows.filter(o=>o.s===3).length;
+[['Verified code',pct(b[3],T)],['Verified functions',`${num(n)} of ${num(rows.length)}`],...(b[4]?[['Copies of verified',pct(b[4],T)]]:[]),['Source file known',pct(sum(rows.filter(o=>o.file),o=>o.v),T)]].forEach(([k,v])=>{const d=el('div','');d.append(el('dt',k),el('dd',v));$('nums').append(d)});
+[3,4,2,1].forEach(s=>{const i=el('i','');i.style.cssText=`width:${100*b[s]/T}%;background:var(--s${s})`;$('bar').append(i)});
 ['',...A.filter(a=>rows.some(o=>o.area===a))].forEach(a=>{const r=rows.filter(o=>!a||o.area===a),k=el('button',`${a||'Everything'} ${pct(sum(r.filter(o=>o.s===3),o=>o.v),sum(r,o=>o.v))}`);k.type='button';k.ariaPressed=!a;
 k.onclick=()=>{area=a;document.querySelectorAll('#f button').forEach(q=>q.ariaPressed=q===k);draw()};$('f').append(k)});
 const q=el('input','');q.id='q';q.type='search';q.placeholder='Find a file, name or address';q.ariaLabel=q.placeholder;q.oninput=()=>{find=q.value.trim();draw();say()};$('f').append(q)};
