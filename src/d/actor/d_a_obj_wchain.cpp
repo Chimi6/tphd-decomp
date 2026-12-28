@@ -136,6 +136,9 @@ s16 daObjWchain_c::getChainAngleZ(cXyz* param_0, int param_1) {
 }
 
 void daObjWchain_c::setChainPos() {
+    static const Vec currentOffset = {0.0f, 0.0f, -l_HIO.handle_length};
+    static const Vec chainOffset = {0.0f, 0.0f, -l_HIO.chain_length};
+
     cXyz prev_pos, vec1;
 
     int i;
@@ -157,7 +160,6 @@ void daObjWchain_c::setChainPos() {
         mDoMtx_stack_c::transS(mTopPos.x, mTopPos.y, mTopPos.z);
         mDoMtx_stack_c::ZrotM(mHandleRotation);
         mDoMtx_stack_c::ZXYrotM(shape_angle.x, shape_angle.y, shape_angle.z);
-        static const Vec currentOffset = {0.0f, 0.0f, -l_HIO.handle_length};
         mDoMtx_stack_c::multVec(&currentOffset, &current.pos);
 
         chain_pos = &mChainPos[0xf];
@@ -175,7 +177,6 @@ void daObjWchain_c::setChainPos() {
             mDoMtx_stack_c::transS(prev_pos.x, prev_pos.y, prev_pos.z);
             mDoMtx_stack_c::ZrotM(*chain_rotation);
             mDoMtx_stack_c::ZXYrotM(chain_angle->x, shape_angle.y, chain_angle->z);
-            static const Vec chainOffset = {0.0f, 0.0f, -l_HIO.chain_length};
             mDoMtx_stack_c::multVec(&chainOffset, &prev_pos);
             svar7 = chain_angle->z;
         }
