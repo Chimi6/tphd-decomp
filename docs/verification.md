@@ -118,7 +118,10 @@ For a function that is only declared, its name tells which arguments point to a 
 A call can be made by code of the original that runs on both sides (a part that one side has built in), or go to a function nobody has declared.
 Then it is not known which registers hold arguments. A difference in one that may be an argument marks the proof as `weak`, and the function
 does not count as verified. `WEAK=1` in the environment, with `FLOWLOG=<file>`, writes down each such call and register.
+What is certainly no argument leaves no doubt:
 
+- When code of the original starts on our side, the registers that by its name and its instructions cannot be arguments get a marker value.
+  A marker that reaches a call of that code is a leftover. Should the code use the register after all, the marker shows up as a difference.
 
 The language does not say in which order the arguments of one call are worked out. So a value for a call may be read before or
 after the other calls that only make arguments for the same call; everything else has to be in the original's order.
