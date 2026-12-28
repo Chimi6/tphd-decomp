@@ -12,6 +12,8 @@
 #include "JSystem/JKernel/JKRExpHeap.h"
 #include "JSystem/JKernel/JKRSolidHeap.h"
 #include "d/actor/d_a_alink.h"
+#include "d/actor/d_a_horse.h"
+#include "d/actor/d_a_npc_maro.h"
 #include "d/d_select_cursor.h"
 #include "d/d_cursor_mng.h"
 #include "d/d_hd_pad.h"
@@ -47,8 +49,89 @@ static dComIfG_inf_c::baseCsr_c* l_anmCsr;
 static dCsr_mng_c::csr_c* l_csr;
 static dCsr_mng_c::bloObj_c* l_bloObj;
 
+#include "d/d_hd_los.h"
 #include "d/d_hd_screen.h"
 #include "d/d_hd_trial.h"
+
+// HD: a figure cannot be read here: bosses, minigames, rides and the like
+bool dMenu_Collect_isNoFigure() {
+    if (strcmp(dComIfGp_getStartStageName(), "D_MN09A") == 0 ||
+        strcmp(dComIfGp_getStartStageName(), "D_MN09B") == 0 ||
+        strcmp(dComIfGp_getStartStageName(), "D_MN09C") == 0 ||
+        strcmp(dComIfGp_getStartStageName(), "F_SP200") == 0)
+    {
+        return true;
+    }
+
+    int roomNo = dComIfGp_getStartStageRoomNo();
+    if (strncmp(dComIfGp_getStartStageName(), "D_MN", 4) == 0 && roomNo >= 50 && roomNo <= 52) {
+        return true;
+    }
+    if (strcmp(dComIfGp_getStartStageName(), "D_MN08A") == 0 && roomNo == 10) {
+        return true;
+    }
+    if (strcmp(dComIfGp_getStartStageName(), "D_MN08D") == 0) {
+        return true;
+    }
+
+    daAlink_c* link = (daAlink_c*)dComIfGp_getLinkPlayer();
+    if (link != NULL) {
+        if (roomNo == 1 && strcmp(dComIfGp_getStartStageName(), "F_SP112") == 0) {
+            return true;
+        }
+        if (link->checkCanoeRide() && (strcmp(dComIfGp_getStartStageName(), "F_SP127") == 0 ||
+                                       strcmp(dComIfGp_getStartStageName(), "F_SP115") == 0))
+        {
+            return true;
+        }
+    }
+
+    daHorse_c* horse = dComIfGp_getHorseActor();
+    if (horse != NULL && horse->checkRodeoMode()) {
+        return true;
+    }
+
+    daNpc_Maro_c* maro = (daNpc_Maro_c*)fopAcM_SearchByName(fpcNm_NPC_MARO_e);
+    if (strcmp(dComIfGp_getStartStageName(), "F_SP109") == 0 && maro != NULL &&
+        maro->getType() == 8 && daNpcT_chkTmpBit(0x3C))
+    {
+        return true;
+    }
+
+    if (dComIfG_play_c::getLayerNo(0) == 0 && roomNo == 0 &&
+        strcmp(dComIfGp_getStartStageName(), "F_SP115") == 0 && dComIfGs_isOneZoneSwitch(0, 3) &&
+        link->checkCokkoGlide())
+    {
+        return true;
+    }
+    if (link->getSumouCameraMode()) {
+        return true;
+    }
+    if (dComIfG_play_c::getLayerNo(0) == 0 && roomNo == 1 &&
+        strcmp(dComIfGp_getStartStageName(), "F_SP114") == 0 &&
+        (link->checkBoardRide() || link->checkBoardRestart()))
+    {
+        return true;
+    }
+    if (dComIfG_play_c::getLayerNo(0) == 0 && roomNo == 1 &&
+        strcmp(dComIfGp_getStartStageName(), "F_SP117") == 0 && dComIfGs_isOneZoneSwitch(1, 1))
+    {
+        return true;
+    }
+
+    int timerMode = dComIfG_getTimerMode();
+    return timerMode >= 2 && timerMode <= 6;
+}
+
+// HD: the floor of the Cave of Shadows that the player is on
+int dMenu_Collect_getLosFloor() {
+    int roomNo;
+    fopAc_ac_c* player = dComIfGp_getLinkPlayer();
+    if (player == NULL || (roomNo = fopAcM_GetRoomNo(player)) < 0) {
+        roomNo = dComIfGp_getStartStageRoomNo();
+    }
+    return dHdLos_getFloor(roomNo);
+}
 
 typedef void (dMenu_Collect2D_c::*initFunc)();
 static initFunc init[] = {
@@ -64,8 +147,8 @@ static initFunc init[] = {
     &dMenu_Collect2D_c::insect_close_init,  &dMenu_Collect2D_c::stamp_open_init,
     &dMenu_Collect2D_c::stamp_move_init,    &dMenu_Collect2D_c::stamp_close_init};
 
-typedef void (dMenu_Collect2D_c::*processFunc)();
-static processFunc process[] = {
+typedef void (dMenu_Collect2D_c::*collectProcFunc)();
+static collectProcFunc process[] = {
     &dMenu_Collect2D_c::wait_proc,          &dMenu_Collect2D_c::save_open_proc,
     &dMenu_Collect2D_c::save_move_proc,     &dMenu_Collect2D_c::save_close_proc,
     &dMenu_Collect2D_c::option_open_proc,   &dMenu_Collect2D_c::option_move_proc,

@@ -151,6 +151,19 @@ static u8 lbl_195_bss_AE;
 
 static u8 lbl_195_bss_AF;
 
+// HD: the static variables as they are at the start, see cDyl_Link()
+void daE_GM_resetStatic() {
+    l_hitActorID = fpcM_ERROR_PROCESS_ID_e;
+    l_coreActorID = fpcM_ERROR_PROCESS_ID_e;
+    l_corePos.set(0.0f, 0.0f, 0.0f);
+    l_coreAngle.set(0, 0, 0);
+    l_coreSpeedF = 0.0f;
+    lbl_195_bss_AC = 0;
+    lbl_195_bss_AD = 0;
+    lbl_195_bss_AE = 0;
+    lbl_195_bss_AF = 0;
+}
+
 void daE_GM_c::action() {
     if (field_0xa76) {
         if (checkAction(&daE_GM_c::egg_wait) || checkAction(&daE_GM_c::rebound)) {

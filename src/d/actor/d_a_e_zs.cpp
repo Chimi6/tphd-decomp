@@ -167,6 +167,12 @@ u8 daE_ZS_c::mBossHandCheck() {
 static u8 lbl_259_bss_28;
 static u8 lbl_259_bss_29;
 
+// HD: the static variables as they are at the start, see cDyl_Link()
+void daE_ZS_resetStatic() {
+    lbl_259_bss_28 = 0;
+    lbl_259_bss_29 = 0;
+}
+
 void daE_ZS_c::executeAppear() {
     static u16 eff_Appear_id[] = {0x8BE7, 0x8BE8};
 

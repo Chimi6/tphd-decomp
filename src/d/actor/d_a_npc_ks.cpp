@@ -1845,6 +1845,8 @@ static void hang_end_check(npc_ks_class* i_this) {
     }
 }
 
+static s16 start_pya;  // HD: outside of the function, for daNpc_Ks_resetStatic()
+
 static void npc_ks_hang(npc_ks_class* i_this) {
     if (leader == NULL) {
         return;
@@ -1889,7 +1891,6 @@ static void npc_ks_hang(npc_ks_class* i_this) {
     int iVar1 = 0;
 
     cLib_addCalcAngleS2(&actor->current.angle.y, actor->home.angle.y + 0x4000, 2, 0x800);
-    static s16 start_pya = 0;
     if (!daPy_getPlayerActorClass()->checkAutoJumpStart()) {
         start_pya = i_this->target_angle;
     }
@@ -7471,6 +7472,26 @@ static int daNpc_Ks_Create(fopAc_ac_c* actor) {
 }
 
 AUDIO_INSTANCES;
+
+// HD: the static variables as they are at the start, see cDyl_Link()
+void daNpc_Ks_resetStatic() {
+    obj_pos = cXyz::Zero;
+    leader = NULL;
+    call_pt = 0;
+    for (int i = 0; i < 8; i++) {
+        saru_p[i] = NULL;
+    }
+    for (int i = 0; i < 10; i++) {
+        target_info[i] = NULL;
+    }
+    target_info_count = 0;
+    for (int i = 0; i < 10; i++) {
+        target_bgc[i] = 0;
+    }
+    c_start = 0;
+    yuka_jump_x = 80.0f;
+    start_pya = 0;
+}
 
 static actor_method_class l_daNpc_Ks_Method = {
     (process_method_func)daNpc_Ks_Create,
