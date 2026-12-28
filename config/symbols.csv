@@ -19693,3 +19693,4 @@ address,file,name
 100840A0,src/d/actor/d_a_spinner.cpp,_ZZN11daSpinner_c13checkPathMoveEvE13sideCheckVec0
 100840AC,src/d/actor/d_a_spinner.cpp,_ZZN11daSpinner_c13checkPathMoveEvE13sideCheckVec1
 1004CFB4,src/d/actor/d_a_npc_saru.cpp,_ZTV12daNpc_Saru_c
+1002AF64,src/d/actor/d_a_formation_mng.cpp,_ZN10daFmtMng_c11ActionTableE
