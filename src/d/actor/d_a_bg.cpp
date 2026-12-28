@@ -578,6 +578,7 @@ int daBg_c::create() {
                     mDoMtx_stack_c::transS(transX, transY, transZ);
                     mDoMtx_stack_c::YrotM(angle);
                     model->setBaseTRMtx(mDoMtx_stack_c::get());
+                    model->calc();  // HD
 
                     modelData = model->getModelData();
                     for (u16 j = 0; j < modelData->getMaterialNum(); j++) {

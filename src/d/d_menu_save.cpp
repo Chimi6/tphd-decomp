@@ -1731,7 +1731,7 @@ void dMenu_save_c::openSaveSelect3() {
             mpSelData[mSelectedFile]->getPanePtr()->setAnimation((J2DAnmTransform*)NULL);
             selFileCursorShow();
         }
-        mTouchNum = 0xFF;
+        mTouchNum = mSelectedFile;
         mMenuProc = PROC_SAVE_SELECT;
     }
 }

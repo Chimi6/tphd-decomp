@@ -797,10 +797,7 @@ void daE_GE_c::executeDown() {
 
     switch (mMode) {
     case 0:
-#if !DEBUG
-        mSphere.OffTgSetBit();
-        mSphere2.OffTgSetBit();
-#endif
+        // HD: both spheres can still be hit
         fopAcM_OffStatus(this, fopAcStts_UNK_0x20_e);
         field_0xb9e = 0;
         attention_info.flags = 0;

@@ -2095,9 +2095,9 @@ void daB_DS_c::executeDamage() {
         damageDownCheck();
 
         if (field_0x85e && mBackboneCrackAlpha[mBrokenBone] < 2.0f) {
-            mModeTimer = 30;
             mBackboneCrackAlpha[mBrokenBone] = 0.0f;
             mMode = 3;
+            mModeTimer = 30;
         }
         break;
     case 3:

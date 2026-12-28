@@ -971,11 +971,7 @@ cPhs_Step daE_FB_c::create() {
             mCreatureSound.setEnemyName("E_fb");
             mAtInfo.mpSound = &mCreatureSound;
             mAtInfo.mPowerType = 6;
-#if VERSION != VERSION_SHIELD_DEBUG
-            attention_info.position.x = current.pos.x;
-            attention_info.position.y = current.pos.y;
-            attention_info.position.z = current.pos.z;
-#endif
+            // HD: attention_info.position is not set here
             setActionMode(0, 0);
         }
 
