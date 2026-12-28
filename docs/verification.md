@@ -218,6 +218,8 @@ What is certainly no argument leaves no doubt:
 - When code of the original starts on our side, the registers that by its name and its instructions cannot be arguments get a marker value.
   A marker that reaches a call of that code is a leftover. Should the code use the register after all, the marker shows up as a difference.
 - The same goes for r4 and f1 after that code has called a function whose declaration says that it does not return anything there.
+- r4 gets no marker when the function of the original calls nothing and none of its instructions changes r4: the original's compiler knows that and keeps
+  a value there over the call. Our side then keeps its own r4, and a difference in it shows as in any other register.
 - Only runs that count as equal can leave a doubt: one that is left out, or repeated in another way, proves nothing either way.
 - The second argument of a destructor says whether to free the memory: only that bit is compared.
 

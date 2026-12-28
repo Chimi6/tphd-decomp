@@ -169,6 +169,7 @@ struct Peek {
         return known[{t, depth}] = out; }
 };
 
+struct Machine; bool leaves_r4(u32 t, Machine& m);  // a function of the original that calls nothing and has no instruction that changes r4: its callers may count on that
 struct Machine {
     const Input& in; bool sideB; u32 lo, size; const std::set<u32>& expand;
     std::unordered_map<u32, std::unique_ptr<Page>> pages; u32 lastp = ~0u; Page* last = nullptr;
@@ -321,7 +322,7 @@ struct Machine {
         if (back == 1 || back >= 3) { wrote = 0; return; }
         float fr = u2f(res(5, f2u(nice(mix(h + 3))))); f[1] = {fr, fr}; of[1] = {}; of[1].kind = 5; of[1].a = n; of[1].flt = true; wrote = 0;
         if (sideB && pc < 0x03000000 && s != sigs.end() && s->second.back) {  // code of the original on our side called something that does not return this: not an argument of the next call
-            if (s->second.back != 4) r[4] = 0xDEAD0000 | (mix(h + 4) & 0xFFFF), og[4] = {}; if (s->second.back != 2) f[1] = {-7778.25, -7778.25}, of[1] = {}; } }
+            if (s->second.back != 4 && !leaves_r4(target, *this)) r[4] = 0xDEAD0000 | (mix(h + 4) & 0xFFFF), og[4] = {}; if (s->second.back != 2) f[1] = {-7778.25, -7778.25}, of[1] = {}; } }
 
     // --- compares and steering
     void icmp(int c, s64 a, s64 b, Origin l, Origin o) { if (!sideB && (never_set((u32)a) || never_set((u32)b))) unset = true; cr[c] = a < b ? 8 : a > b ? 4 : 2; for (int k = 0; k < 4; k++) logic[4 * c + k].reset(); Cmp& q = cmp[c]; q = {}; if (trail && l.plain() && l.kind == 1 && l.size == 4 && !o.kind && image_at((u32)b)) places.push_back({key(l), (u32)b}); q.type = 1; q.il = a; q.ir = b; q.l = l; q.r = o; if (trail) { const u32 w = fetch(pc); q.uns = w >> 26 == 10 || w >> 26 == 31 && (w >> 1 & 1023) == 32; } }
@@ -496,7 +497,7 @@ struct Machine {
             if (link) lr = pc + 4;
             const auto second = alias.find(t); bool run = expand.count(second != alias.end() ? second->second : t) || startup && (func_size.count(t) || local.count(t));
             if (run && sideB && t < 0x03000000) if (auto q = reads.find(t); q != reads.end()) for (int k = 0; k < 8; k++) {  // code of the original on our side: what cannot be an argument of it is a leftover of our code
-                if (!(q->second >> k & 1)) { r[3 + k] = 0xDEAD0000 | (mix(t + k) & 0xFFFF); og[3 + k] = {}; } if (!(q->second >> (8 + k) & 1)) { f[1 + k] = {-7778.25 - k, -7778.25 - k}; of[1 + k] = {}; } }
+                if (!(q->second >> k & 1) && !(k == 1 && leaves_r4(t, *this))) { r[3 + k] = 0xDEAD0000 | (mix(t + k) & 0xFFFF); og[3 + k] = {}; } if (!(q->second >> (8 + k) & 1)) { f[1 + k] = {-7778.25 - k, -7778.25 - k}; of[1 + k] = {}; } }
             if (run) { if (frames.size() > 24) { fault = "deep recursion"; return false; } u32 s = local.count(t) ? local.at(t) : func_size.count(t) ? func_size[t] : 0x1000;
                 if (link) frames.push_back({pc + 4, t, s}); else if (frames.empty()) { lo = t; size = s; } else { frames.back().lo = t; frames.back().size = s; } pc = t; return true; }
             u32 back = lr; if (startup) { auto b = builtins.find(t); u32 keep = r[3]; if (b != builtins.end()) builtin(b->second); r[3] = b != builtins.end() ? keep : 0; f[1] = {0, 0}; } else call(t, indirect); if (!fault.empty()) return false; if (link) { pc += 4; return true; } return ret(back); }
@@ -1106,6 +1107,12 @@ struct Flow {
                 if (dead) { nowhere.insert(p); more = true; } } }
         for (u32 p : nowhere) reached.erase(p); }
 };
+
+bool leaves_r4(u32 t, Machine& m) {
+    static std::unordered_map<u32, bool> known; auto [q, fresh] = known.try_emplace(t, false); if (!fresh) return q->second; auto z = func_size.find(t); if (z == func_size.end() || z->second > 0x100 || t >= 0x03000000) return false;
+    for (u32 p = t; p < t + z->second; p += 4) { const u32 w = m.fetch(p); const int op = w >> 26; if ((op == 16 || op == 18 || op == 19) && w & 1 || op == 17 || op == 19 && (w >> 1 & 1023) == 528) return false;
+        if (op == 18 || op == 16) { const u32 to = p + (op == 18 ? (s32)(w << 6) >> 6 & ~3 : (s32)(int16_t)(w & 0xFFFC)); if (to < t || to >= t + z->second) return false; } if (Flow::changed(w) >> 4 & 1) return false; }
+    return q->second = true; }
 
 void check(const Fn& fn, int runs, bool verbose) {
     starting = fn.name.starts_with("_GLOBAL__");
