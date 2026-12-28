@@ -19700,3 +19700,7 @@ address,file,name
 0200D9AC,,_ZN9DebugMenu14MenuItemSliderIjE11changeValueEi
 0200DA58,,_ZN9DebugMenu14MenuItemSliderIjE12getValueTextEj
 0200DA9C,,_ZN9DebugMenu14MenuItemSliderIjE4drawEffff
+1012C748,,DVDHD_client
+1012C74C,,DVDHD_cmdBlock
+1012C758,,DVDHD_searchDisc
+02C42970,,__udivdi3
