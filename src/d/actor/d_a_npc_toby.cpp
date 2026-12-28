@@ -2086,12 +2086,7 @@ int daNpc_Toby_c::talk(void*) {
     case 0:
     case 1:
         if (mStagger.checkStagger() == 0) {
-#if VERSION != VERSION_SHIELD_DEBUG
-            if (chkAttnZra()) {
-                mFaceMotionSeqMngr.setNo(16, -1.0f, TRUE, mFaceMotionSeqMngr.getOffset());
-                mMotionSeqMngr.setNo(20, -1.0f, TRUE, mMotionSeqMngr.getOffset());
-            }
-#endif
+            // HD: no own movement when the Zora is spoken of
 
             if (mPreItemNo == dItemNo_RAFRELS_MEMO_e) {
                 initTalk(2, NULL);
