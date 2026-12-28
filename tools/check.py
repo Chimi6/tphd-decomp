@@ -27,10 +27,10 @@ import scenes
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 56  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 57  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport", "_Z9JUTReportiiPKcz", "printf",
             "__cxa_atexit"}  # debug messages, and destructors the game never gets to: no part of the comparison
-RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen", "strchr", "strncmp", "strncpy", "memcmp"}  # done by the engine itself: often built into the caller
+RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen", "strchr", "strrchr", "strncmp", "strncpy", "memcmp"}  # done by the engine itself: often built into the caller
 
 
 ENGINE = None
@@ -81,6 +81,15 @@ def pair(n):
     return n
 
 
+NO_ARGUMENTS = {"OSGetTime", "OSGetSystemTime", "OSGetTick", "OSGetCurrentThread", "OSGetStackPointer", "OSDisableInterrupts", "OSGetConsoleType"}
+
+
+def plain_name(n):
+    # outside of a class and without arguments, such as _Z15fpcM_Managementv
+    m = re.fullmatch(r"_ZL?(\d+)(\w+)", n)
+    return bool(m) and m[2][int(m[1]):] == "v"
+
+
 def split_arguments(s):
     """"f(int, A<b, c>)" -> ["int", "A<b, c>"]; None: not a function with an argument list"""
     s = s.removesuffix(" const")
@@ -95,6 +104,28 @@ def split_arguments(s):
         elif not depth:
             out.append(s[i + 1:end].strip())
             return [x for x in out[::-1] if x and x != "void"]
+
+
+SCALAR_SIZES = {"bool": 1, "signed char": 1, "unsigned char": 1, "short": 2, "unsigned short": 2, "int": 4, "unsigned int": 4, "long": 4, "unsigned long": 4,
+                "float": 4, "long long": 8, "unsigned long long": 8, "double": 8}
+
+
+def results_through_arguments(sigs, names):
+    """for functions that are only declared, so without type information: which arguments point to a number or pointer the callee can set, from the name"""
+    names = [n for n in names if n.startswith("_Z")]
+    plain = subprocess.run(["c++filt"], input="\n".join(names), capture_output=True, text=True).stdout.split("\n")
+    for n, s in zip(names, plain):
+        args, (kinds, _, _, _, _, outs, _) = split_arguments(s), sigs[n]
+        if not args or outs or "..." in args or not 0 <= len(kinds) - len(args) <= 2:
+            continue
+        g = 0
+        for i, k in enumerate(kinds):
+            x = args[i - (len(kinds) - len(args))] if i >= len(kinds) - len(args) else ""
+            if k == "p" and x[-1:] in "*&" and x[:-1]:
+                size = 4 if x[:-1].endswith("*") else SCALAR_SIZES.get(x[:-1])
+                if size and g < 32:
+                    outs.append((g, size))
+            g += {"f": 0, "d": 0, "l": 2 + (g & 1)}.get(k, 1)
 
 
 def most_arguments(where):
@@ -135,11 +166,12 @@ def names():
     code, data, local = {}, {}, {}
     p = os.path.join(ROOT, "build", "bound.json")
     if os.path.exists(p):
-        code.update({n: int(a, 16) for n, a in json.load(open(p)).items() if not n.startswith(("_ZL", "_ZN12_GLOBAL__N_1"))})
+        code.update({n: int(a, 16) for n, a in json.load(open(p)).items() if not n.startswith(("_ZL", "_ZN12_GLOBAL__N_1", "__cxx_global_var_init"))})
     p = os.path.join(ROOT, "build", "matches.csv")
     if os.path.exists(p):
         rows = [(r["file"], r["name"], int(r["address"], 16), float(r["score"]), float(r["gap"])) for r in csv.DictReader(open(p))]
         area = {}
+        rows = [r for r in rows if not r[1].startswith("__cxx_global_var_init")]  # every file has functions with these names, the original has none
         for f, n, x, score, gap in rows:
             if score > 3 and gap > 0.5:
                 local[f, n] = x
@@ -308,7 +340,7 @@ class Types:
     """Signatures of everything a unit defines or calls, from its LLVM IR"""
 
     def __init__(self, path):
-        self.meta, self.sigs = {}, {}
+        self.meta, self.sigs, untyped = {}, {}, []
         lines = open(path, errors="replace").read().splitlines()
         for x in lines:
             m = re.match(r"^(!\d+) = (?:distinct )?(.*)", x)
@@ -319,12 +351,15 @@ class Types:
                 m = re.search(r'@("[^"]+"|[\w.$]+)\(', x)
                 if m and not m[1].startswith("llvm."):
                     self.sigs[m[1].strip('"')] = self.signature(x, m)
+                    if x.startswith("declare") and "!dbg" not in x:
+                        untyped.append(m[1].strip('"'))
                     if m[1].strip('"').endswith("EPA4_f") and self.sigs[m[1].strip('"')][0] == "p" and not self.sigs[m[1].strip('"')][5]:
                         self.sigs[m[1].strip('"')][5].append((0, 48))  # a static function without type information: its one argument is a matrix
         for x in lines:  # a constructor that is another one under a second name
             m = re.match(r'@("[^"]+"|[\w.$]+) = .*\balias .*@("[^"]+"|[\w.$]+)$', x)
             if m and m[2].strip('"') in self.sigs:
                 self.sigs.setdefault(m[1].strip('"'), self.sigs[m[2].strip('"')])
+        results_through_arguments(self.sigs, untyped)
 
     def field(self, node, name):
         m = re.search(rf"\b{name}: (![0-9]+|\d+|\"[^\"]*\"|\w+)", self.meta.get(node, ""))
@@ -428,7 +463,7 @@ class Types:
             node = self.field(node, "baseType")
         if node and re.search(r"!DICompositeType\(tag: DW_TAG_(structure|class|union)", self.meta.get(node, "")):
             size = 100 + self.size(node)  # in registers
-        return kinds, "v" if r == "void" else "f" if r in ("float", "double") else "i", size, g, f, outs, small(head)
+        return kinds, "v" if r == "void" else "f" if r in ("float", "double") else "p" if r == "ptr" else "i", size, g, f, outs, small(head)
 
 
 def twin_tables(a, b, size):
@@ -678,7 +713,7 @@ class Unit:
         lines += IMAGES() + [f"begun {0x100D3B00 + 375456:X} {os.path.join(WORK, 'bss.bin')} {os.path.join(WORK, 'mask.bin')}"]
         if "_Z24fopAcM_getProcNameStringPK10fopAc_ac_c" in self.code:  # only makes text for messages
             lines.append(f"builtin {self.code['_Z24fopAcM_getProcNameStringPK10fopAc_ac_c']:X} OSReport")
-        lines += [f"builtin {x} OSReport" for x in ("2B9DB5C", "2BEA8D0", "2C3F2FC", "2AF437C", "2AF4460", "2AF42A8")]  # JUTReport, what turns its text into Unicode, printf, OSReport_Error, _Warning, _FatalError
+        lines += [f"builtin {x} OSReport" for x in ("2B9DB5C", "2BEA8D0", "2C3F2FC", "2AF437C", "2AF4460", "2AF42A8", "2C3C924")]  # JUTReport, what turns its text into Unicode, printf, OSReport_Error, _Warning, _FatalError, the list of what to destroy at the end of the program
         lines += ["alias 2C36860 2C36F1C", "alias 2C37BDC 2C36518"]  # PSMTXConcat and PSVECCrossProduct: the library has two of each
         own = {self.address(n) for n in self.mine}
         jumps = {a: b for a, b in JUMPS.items() if a not in own and b not in own}
@@ -716,11 +751,13 @@ class Unit:
                     if x == "l" and slot & 1:
                         uses, slot = uses & ~(1 << slot), slot + 1
                     slot += {"l": 2, "f": 0, "d": 0}.get(x, 1)
-                if "panic" in n:  # its texts name the source file, with the path of whoever built it
+                if "panic" in n or n == "OSPanic":  # its texts name the source file, with the path of whoever built it
                     g = f = uses = 0
                 lines.append(f"sig {at:X} {g} {f} {less} {back} {uses} " + " ".join(f"{r} {z}" for r, z in outs if z))
         limit = most_arguments({**self.code, **self.where})
         lines += [f"reads {x:X} {m & limit.get(x, 0xFFFF):X}" for x, m in USES.items()]
+        # functions without arguments: whatever lies in the registers does not count
+        lines += [f"sig {jumps.get(a, a):X} 0 0 0 0 0" for n, a in {**self.code, **self.where}.items() if n not in self.sigs and a < OURS and (plain_name(n) or n in NO_ARGUMENTS)]
         lines += [f"keeps {x:X}" for x in sorted(KEEPS)]
         lines += ["writes " + x for x in WRITES]
         lines += [f"gap {x:X} {y:X}" for x, y in self.gaps]
