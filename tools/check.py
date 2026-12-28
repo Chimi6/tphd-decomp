@@ -724,6 +724,7 @@ class Unit:
         lines += [f"keeps {x:X}" for x in sorted(KEEPS)]
         lines += ["writes " + x for x in WRITES]
         lines += [f"gap {x:X} {y:X}" for x, y in self.gaps]
+        lines += [f"fixed {x:X} {self.obj.size[i]:X}" for i, x in self.base.items() if not self.obj.flags[i] & 1]  # what cannot be written to
         lines += [f"object {self.base[q] + v:X} {z:X}" for n, q, v, z, kind, _ in self.obj.symbols if kind == 1 and z and q in self.base]
         todo = []
         for n, (at, z) in self.mine.items():

@@ -33,6 +33,27 @@ a member (its address is never null), null tests of a pointer that was used on e
 destructor that is not the deleting one, `x > 32767` for a 16-bit number, and "the words differ but the letters do not" for a
 text that fills its last word.
 
+Most of these are found by a data flow over the function's code (`Flow` in the engine), which is only made when something did not run.
+It proves that no input reaches an instruction; that it did not run is never a reason. Where the flow cannot follow (a jump
+through a pointer that is not a row of jumps, too many changes) nothing is left out.
+
+- For each register it knows the range of the value, signed and unsigned, which bits can be set, and a name: two registers with
+  one name hold the same value, also the same sum, mask or member read twice with no write or call in between. A branch narrows
+  the range for the name, and for what the value was made from (a sum, a mask, `|x|`). Where ways meet, ranges are joined and
+  different values get a new name; a value that is made anew loses what was known. A call spoils the registers a call may spoil.
+  So these never run: tests that an earlier one decided, the default of a complete switch, a loop unrolled eight times for at
+  most four rounds, and null tests of an address.
+- An address the function reads or writes through is between 0x00100000 and 0xFFF00000, where all memory of the console is; so are
+  `this` and the place for a returned object. Small types, what our source reads as a `bool`, and results of functions that return
+  small types have their ranges. The hidden argument of a destructor is known, and so are constants in memory that cannot be written.
+- Floats have ranges too: clamping a number twice leaves a second test that never holds. "Not a number" does not count, as in the runs.
+- What can only end in a read or write through null is no way of the game either, such as `p ? &p->x : nullptr` with the result used at once.
+- Two texts are compared word by word, and letter by letter where the words differ. If the constant ones end with the last byte of a
+  word at that place, "the words differ but no letter does" cannot be.
+
+`FLOW=1` in the environment makes the flow for every function and prints `FLOW` for an instruction that ran although it was called
+unreachable. None did in 200 functions of all states.
+
 What is one function in our source can be several in the original: its compiler kept constructors and long helpers apart.
 A function without a name that is called from one place only is run as a part of its caller. It is listed as `NAME.part`,
 and it is `verified` when the caller was found equal and every instruction of the part ran.
