@@ -107,6 +107,8 @@ The original has some class tables, and the inline functions in them, once for e
 information has the same identity (one word for the whole program) and the same name, and if they have the same length and equal entries:
 the same function, or a copy with the same code apart from addresses.
 
+A run in which a pointer from the input happens to lie in the function's own part of the stack is left out too when something is written through it.
+
 The language does not say in which order the arguments of one call are worked out. So a value for a call may be read before or
 after the other calls that only make arguments for the same call; everything else has to be in the original's order.
 
