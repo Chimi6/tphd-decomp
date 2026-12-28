@@ -99,12 +99,70 @@ struct Origin { u8 kind = 0, size = 4, rot = 0, conv = 0, sra = 0; bool sx = fal
     bool whole() const { return kind && kind != 8 && !zero && !clz && !flip && (conv == 2 || !flt) && conv != 1; }  // an integer
     bool number() const { return kind && kind != 8 && (conv == 1 || (flt && !conv)); } };  // a float
 std::unordered_map<u32, int> slots;  // arguments of small types that lie on the stack: the caller extended them
-struct Page { u8 d[4096]; u8 dirty[4096]; u64 ready; };  // ready: which lines of 64 bytes are filled
+struct Page { u8 d[4096]; u8 dirty[4096]; u64 ready; };  // ready: which lines of 64 bytes are filled; dirty: 1 written, 2 (on the stack) by a function that still runs, and no callee can have changed it since
 vector<std::unique_ptr<Page>> spare;  // used pages, for the next machine
 struct Cmp { u8 type = 0; u8 mean[4] = {8, 4, 2, 1}; Origin l, r; double fl = 0, fr = 0; s64 il = 0, ir = 0; };  // 1 integer, 2 float
 struct Wrote { u32 first; u8 second; bool bare = false; };  // bare: a byte of a local object that was never set, for example between two members
-struct Call { u32 target; bool indirect; u32 r[8]; double f[8]; u8 written; u32 at; size_t log; int hint; vector<u32> stack; vector<u8> seen, bare; vector<std::pair<int, u32>> fills; };
+struct Shown { u8 arg; u16 at; u32 v; u8 known, unset; };  // a word of a local variable that the callee reads: argument, offset, value, which bytes are certain, which were never written
+struct Call { u32 target; bool indirect; u32 r[8]; double f[8]; u8 written; u32 at; size_t log; int hint; vector<u32> stack; vector<u8> seen, bare; vector<std::pair<int, u32>> fills; vector<Shown> shown; };
 struct FP { double a, b; };
+
+u32 word_at(u32 a) { auto* i = image_at(a); const u32 o = i ? a - i->addr : 0; return i && o + 4 <= i->data.size() ? i->data[o] << 24 | i->data[o + 1] << 16 | i->data[o + 2] << 8 | i->data[o + 3] : 0; }
+
+// What a function of the original reads through its arguments before it has written there itself: the part of a caller's
+// local variable that is an input. Where the code cannot be followed, nothing counts as read, and everything as written.
+struct Peek {
+    static const int MOST = 512; typedef std::bitset<MOST> Bytes;
+    struct Of { Bytes reads, writes; }; typedef std::array<Of, 8> Args;
+    struct Ref { int k = -1; bool exact = false; int at = 0; bool operator==(const Ref&) const = default; };  // argument k plus at; not exact: plus anything
+    struct State { std::array<Ref, 32> r; std::map<int, Ref> kept; std::array<Bytes, 8> w; };  // kept: registers saved in the frame
+    static Ref join(Ref a, Ref b) { if (a == b) return a; if (a.k >= 0 && b.k >= 0 && a.k != b.k) return {}; return {std::max(a.k, b.k), false, 0}; }
+    static bool merge(State& a, const State& b) { bool more = false; for (int i = 0; i < 32; i++) { const Ref j = join(a.r[i], b.r[i]); more |= !(j == a.r[i]); a.r[i] = j; }
+        for (auto i = a.kept.begin(); i != a.kept.end();) { auto o = b.kept.find(i->first); if (o == b.kept.end() || !(o->second == i->second)) { i = a.kept.erase(i); more = true; } else ++i; }
+        for (int k = 0; k < 8; k++) { const Bytes j = a.w[k] & b.w[k]; more |= j != a.w[k]; a.w[k] = j; } return more; }
+    static const Args& of(u32 t, int depth) {
+        static std::map<std::pair<u32, int>, Args> known; if (auto q = known.find({t, depth}); q != known.end()) return q->second;
+        Args out; auto z = func_size.find(t); const u32 n = z == func_size.end() ? 0 : z->second;
+        if (!n || n > 0x3000 || !depth) { for (auto& o : out) o.writes.set(); return known[{t, depth}] = out; }
+        std::map<u32, State> at; std::set<u32> todo; State first; for (int k = 0; k < 8; k++) first.r[3 + k] = {k, true, 0}; at[t] = first; todo.insert(t); int left = 4000;
+        auto walk = [&](u32 p, bool tell) { State s = at[p];
+            auto go = [&](u32 x) { if (tell || x < t || x >= t + n) return; auto q = at.find(x); if (q == at.end()) { at[x] = s; todo.insert(x); } else if (merge(q->second, s)) todo.insert(x); };
+            auto all = [&](Ref r) { if (r.k >= 0) { s.w[r.k].set(); if (tell) out[r.k].writes.set(); } };
+            auto range = [&](Ref r, int off, int z, auto f) { for (int i = r.at + off; i < r.at + off + z; i++) if (i >= 0 && i < MOST) f(i); };
+            auto read = [&](Ref r, int off, int z) { if (tell && r.k >= 0 && r.exact) range(r, off, z, [&](int i) { if (!s.w[r.k][i]) out[r.k].reads.set(i); }); };
+            auto write = [&](Ref r, int off, int z) { if (r.k >= 0 && !r.exact) all(r); else if (r.k >= 0) range(r, off, z, [&](int i) { s.w[r.k].set(i); if (tell) out[r.k].writes.set(i); }); };
+            auto call = [&](u32 x) { if (auto q = alias.find(x); q != alias.end()) x = q->second; const Args* c = x ? &of(x, depth - 1) : nullptr; Ref back;
+                for (int k = 0; k < 8; k++) { const Ref r = s.r[3 + k]; if (r.k < 0) continue; if (!k) back = {r.k, false, 0}; if (!c || !r.exact) { all(r); continue; }
+                    const auto& o = (*c)[k]; if (o.reads.any()) for (int i = 0; i < MOST; i++) if (o.reads[i]) read(r, i, 1); if (o.writes.all()) all(r); else if (o.writes.any()) for (int i = 0; i < MOST; i++) if (o.writes[i]) write(r, i, 1); }
+                for (int k : {0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}) s.r[k] = {}; s.r[3] = back; };
+            for (; p < t + n; p += 4) { const u32 w = word_at(p); const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31, B = w >> 11 & 31, x = w >> 1 & 1023, imm = (int16_t)w; const Ref a = A ? s.r[A] : Ref{};
+                auto moved = [&](Ref r, int by) { if (r.exact && std::abs(r.at + by) < 0x4000) r.at += by; else r.exact = false, r.at = 0; return r; };
+                if (op == 18) { const u32 to = (w & 2 ? 0 : p) + ((s32)(w << 6) >> 6 & ~3); if (helper(to)) { if (w & 1) continue; return; } if (w & 1) { call(to); continue; } if (to >= t && to < t + n) go(to); else call(to); return; }
+                if (op == 16) { go(p + (int16_t)(w & 0xFFFC)); go(p + 4); return; }
+                if (op == 19 && (x == 16 || x == 528)) { if (w & 1) { call(0); continue; } if ((w >> 21 & 20) == 20) return; go(p + 4); return; }
+                const bool up = op != 47 && op != 46 && op & 1;
+                if (op >= 32 && op <= 57 || op == 60 || op == 61) {
+                    if (op >= 56) { const int by = (s32)(w << 20) >> 20, q = w >> 12 & 7, z = w >> 15 & 1 ? 4 : 8; if (op < 60) { if (q < 2) read(a, by, z); } else write(a, by, z); if (up && A) s.r[A] = moved(a, by); continue; }
+                    static const u8 size[] = {4, 4, 1, 1, 4, 4, 1, 1, 2, 2, 2, 2, 2, 2, 0, 0, 4, 4, 8, 8, 4, 4, 8, 8}; const int z = op == 46 || op == 47 ? 4 * (32 - D) : size[op - 32]; const bool st = op >= 36 && op <= 39 || op == 44 || op == 45 || op == 47 || op >= 52;
+                    if (st) { if (op < 48) for (int k = D; k < (op == 47 ? 32 : D + 1); k++) if (s.r[k].k >= 0) { if (A == 1 && op == 36) s.kept[imm] = s.r[k]; else if (A != 1 || op != 47) all(s.r[k]); } if (A == 1 && op == 36 && s.r[D].k < 0) s.kept.erase(imm); write(a, imm, z); }
+                    else { read(a, imm, z); if (op < 48) for (int k = D; k < (op == 46 ? 32 : D + 1); k++) s.r[k] = {}; if (op == 32 && A == 1) if (auto q = s.kept.find(imm); q != s.kept.end()) s.r[D] = q->second; }
+                    if (up && A && A != 1) s.r[A] = moved(a, imm); continue; }
+                if (op == 14) { s.r[D] = A ? moved(a, imm) : Ref{}; continue; }
+                if (op == 4) { const int y = w >> 1 & 63; if (y == 7 || y == 39) all(a), all(s.r[B]); continue; }
+                if (op == 31) { const Ref b = s.r[B];
+                    if (x == 444) { s.r[A] = D == B ? s.r[D] : Ref{}; continue; } if (x == 0 || x == 32 || x == 467 || x == 144) continue;
+                    if (x == 151 || x == 183 || x == 215 || x == 247 || x == 407 || x == 439 || x == 663 || x == 695 || x == 727 || x == 759 || x == 983 || x == 662 || x == 918 || x == 150 || x == 1014) { all(a); all(b); if (x < 440 || x == 662 || x == 918) all(s.r[D]); continue; }
+                    if (x == 535 || x == 567 || x == 599 || x == 631) continue;
+                    if ((x & 511) == 266) { Ref r = a.k >= 0 ? a : b; r.exact = false; r.at = 0; s.r[D] = r; continue; }
+                    if (x == 339 || x == 19 || x == 371 || x == 23 || x == 87 || x == 279 || x == 343 || (x & 511) == 40 || (x & 511) == 8 || (x & 511) == 235 || (x & 511) == 104 || (x & 511) == 459 || (x & 511) == 491 || (x & 511) == 75 || (x & 511) == 11) { s.r[D] = {}; continue; }
+                    s.r[A] = {}; s.r[D] = {}; continue; }
+                if (op == 7 || op == 8 || op == 12 || op == 13 || op == 15) s.r[D] = {}; else if (op >= 20 && op < 30) s.r[A] = {};
+            } };
+        while (!todo.empty() && left--) { const u32 p = *todo.begin(); todo.erase(todo.begin()); walk(p, false); }
+        if (!todo.empty()) { for (auto& o : out) o.writes.set(); return known[{t, depth}] = out; }
+        vector<u32> from; for (auto& [p, s] : at) from.push_back(p); for (u32 p : from) walk(p, true);
+        return known[{t, depth}] = out; }
+};
 
 struct Machine {
     const Input& in; bool sideB; u32 lo, size; const std::set<u32>& expand;
@@ -158,7 +216,7 @@ struct Machine {
     u8 rd8(u32 a) { return page(a)->d[a & 4095]; }
     u32 rd(u32 a, int n) { u32 v = 0; for (int k = 0; k < n; k++) v = v << 8 | rd8(a + k); return v; }
     u64 rd64(u32 a) { u64 h = rd(a, 4); return h << 32 | rd(a + 4, 4); }
-    void wr8(u32 a, u8 v, bool quiet = false) { if (!little.empty()) { little.erase(a); little.erase(a & ~1); } if (!spill.empty()) { spill.erase(a & ~3); if (doubles) spill.erase((a & ~7) | 1); } if (a < 0x1000) null_write = true; Page* p = page(a); p->d[a & 4095] = v; p->dirty[a & 4095] = 1; if (!holes.empty()) holes.erase(a); if (!in_stack(a) && !quiet) log.push_back({a, v}); }
+    void wr8(u32 a, u8 v, bool quiet = false) { if (!little.empty()) { little.erase(a); little.erase(a & ~1); } if (!spill.empty()) { spill.erase(a & ~3); if (doubles) spill.erase((a & ~7) | 1); } if (a < 0x1000) null_write = true; Page* p = page(a); p->d[a & 4095] = v; p->dirty[a & 4095] = 3; if (!holes.empty()) holes.erase(a); if (!in_stack(a) && !quiet) log.push_back({a, v}); }
     std::unordered_set<u32> holes; vector<std::pair<u32, u32>> given;  // bytes copied from what was never set; locals a callee may have set
     bool hollow(u32 a) { if (holes.count(a)) return true; if (!in_stack(a) || a >= r[1] + 0x4000 || a < r[1] + 8 || dirty(a)) return false; for (auto [x, y] : given) if (a >= x && a < y) return false; return true; }
     u8 hollow(u32 a, int n) { if (!in_stack(a) && holes.empty()) return 0; u8 m = 0; for (int k = 0; k < n; k++) m = m << 1 | hollow(a + k); return m; }
@@ -205,6 +263,10 @@ struct Machine {
         Call c; c.target = target; c.indirect = indirect; c.written = wrote; c.at = pc; c.log = log.size(); c.hint = hint; if (hint >= 0) c.fills = hints; hint = -1;
         for (int k = 0; k < 8; k++) { c.r[k] = r[3 + k]; c.f[k] = f[1 + k].a; }
         for (int k = 0; k < 8; k++) if (in_stack(c.r[k]) && c.r[k] >= r[1]) { auto w = writes.find(target); if (indirect || w == writes.end()) given.push_back({c.r[k], c.r[k] + 0x400}); else for (auto& e : w->second) if (e.k == k) given.push_back({c.r[k] + e.lo, c.r[k] + e.hi}); }
+        for (int k = 0; k < 8; k++) if (in_stack(c.r[k]) && c.r[k] >= r[1] && c.r[k] < STACK_TOP && !startup) {  // a local variable: what the callee reads of it
+            const u32 p = c.r[k]; const auto* e = indirect ? nullptr : &Peek::of(target, 3)[k];
+            if (e && e->reads.any()) for (u32 j = 0; j < Peek::MOST && p + j < STACK_TOP; j += 4) { u8 m = 0, z = 0; for (u32 i = 0; i < 4; i++) { const u32 x = p + j + i; const u8 w = page(x)->dirty[x & 4095]; const bool hole = holes.count(x) > 0; m = m << 1 | (e->reads[j + i] && w & 2 && !hole); z = z << 1 | (e->reads[j + i] && (!w || hole)); } if (m | z) c.shown.push_back({(u8)k, (u16)j, rd(p + j, 4), m, z}); }
+            const bool all = !e || e->writes.all(); for (u32 j = 0; j < (all ? 0x400 : Peek::MOST) && p + j < STACK_TOP; j++) if (all || e->writes[j]) page(p + j)->dirty[p + j & 4095] &= 1; }
         if (pc == 0x02C3C5C8 && c.r[0] == 9) c.r[0] = 8;  // new T[0]: the original asks for at least one byte behind the count
         Origin arg_origin[16]; for (int k = 0; k < 8; k++) { arg_origin[k] = og[3 + k]; arg_origin[8 + k] = of[1 + k]; }
         u32 n = calls.size(); calls.push_back(c); if (n > 500) steps += 100;  /* what a call costs grows with the number of calls before it */ u64 h = mix(in.seed * 1000003 + n);
@@ -439,7 +501,7 @@ bool Machine::step() {
     case 25: setg(A, r[D] | ui << 16); break; case 26: { Origin o = og[D]; if (ui != 1) o = {}; else if (o.zero) { o.zero = false; if (o.masked && (o.m & (o.m - 1))) o = {}; } else if (o.whole() && r[D] < 2) o.zero = true; else o = {}; setg(A, r[D] ^ ui, o); break; } case 27: { Origin o = og[D]; if (ui == 0x8000 && o.kind && o.kind != 8 && !o.conv && !o.flt) o.flip ^= 1; else o = {}; setg(A, r[D] ^ ui << 16, o); break; }
     case 28: case 29: { u32 m = op == 28 ? ui : ui << 16; Origin o = og[D]; if (!o.whole() || (o.masked && (r[D] & ~m))) o = {}; else if (!o.masked) { o.masked = true; o.rot = 0; o.m = m; } setg(A, r[D] & m, o); rec(r[A], og[A]); break; }
     case 32: load(ea(), 4, false, false); break; case 33: load(ea(), 4, false, true); break; case 34: load(ea(), 1, false, false); break; case 35: load(ea(), 1, false, true); break;
-    case 36: store(ea(), 4, false); break; case 37: store(ea(), 4, true); break; case 38: store(ea(), 1, false); break; case 39: store(ea(), 1, true); break;
+    case 36: store(ea(), 4, false); break; case 37: if (A == 1 && imm < 0) for (u32 k = r[1] + imm; k != r[1]; k++) page(k)->dirty[k & 4095] = 0; store(ea(), 4, true); break; case 38: store(ea(), 1, false); break; case 39: store(ea(), 1, true); break;
     case 40: load(ea(), 2, false, false); break; case 41: load(ea(), 2, false, true); break; case 42: load(ea(), 2, true, false); break; case 43: load(ea(), 2, true, true); break;
     case 44: store(ea(), 2, false); break; case 45: store(ea(), 2, true); break;
     case 46: { u32 a = ea(); for (int k = D; k < 32; k++, a += 4) { Origin o = from(a, 4); setg(k, rd(a, 4), o); } break; }
@@ -553,6 +615,11 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
         for (size_t k = 0; k < p.seen.size(); k += 4) { u32 x = 0, y = 0; for (size_t j = k; j < k + 4; j++) { const bool any = j < p.bare.size() && p.bare[j];  /* the original passes what it never set */ x = x << 8 | (j < p.seen.size() && !any ? p.seen[j] : 0); y = y << 8 | (j < q.seen.size() && !any ? q.seen[j] : 0); }
             if ((x & ~31u) == 0xBAD00000) continue;  // a register as start() left it: the original never set this part
             if (!same(x, y, approx) && !(x >= 0x10000000 && x < 0x10300000 && twin(x, y, 0))) { snprintf(t, 400, "call %zu to %08X (from %08X): passes a struct with %08X at byte %zu, ours %08X", i, p.target, p.at, x, k, y); d.text = t; return false; } }
+        for (size_t k = 0, j = 0; k < p.shown.size(); k++) { const Shown& x = p.shown[k]; while (j < q.shown.size() && std::pair(q.shown[j].arg, q.shown[j].at) < std::pair(x.arg, x.at)) j++; if (j == q.shown.size()) break; const Shown& y = q.shown[j]; if (y.arg != x.arg || y.at != x.at) continue;
+            u32 m = 0; for (int i = 0; i < 4; i++) if (x.known & y.known & 8 >> i) m |= 0xFF000000u >> 8 * i; if ((x.v & ~31u) == 0xBAD00000) continue;
+            if (x.known == 15 && y.unset == 15) { snprintf(t, 400, "call %zu to %08X (from %08X): reads %08X at byte %u of the local variable in r%d, ours never set it", i, p.target, p.at, x.v, x.at, 3 + x.arg); d.text = t; return false; }
+            if ((m != ~0u ? (x.v & m) == (y.v & m) : same(x.v, y.v, approx)) || (x.v >= 0x10000000 && x.v < 0x10300000 && twin(x.v, y.v, 0))) continue;
+            snprintf(t, 400, "call %zu to %08X (from %08X): reads %08X at byte %u of the local variable in r%d, ours %08X", i, p.target, p.at, x.v & m, x.at, 3 + x.arg, y.v & m); d.text = t; return false; }
         for (int k = 0; k < std::min(g, 8); k++) if (uses >> k & 1 && !(s == sigs.end() && q.hint >= 0 && k & 1 && q.hint >> (12 + k / 2) & 1) && p.r[k] != q.r[k] && !(in_stack(p.r[k]) && in_stack(q.r[k]))) {
             u32 x = p.r[k], y = q.r[k]; const Image *ix = image_at(x), *iy = image_at(y); bool eq = false;
             if (ix && iy) eq = twin(x, y, 0);

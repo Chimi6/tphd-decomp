@@ -27,6 +27,10 @@
    whatever number it makes with the bytes around it. Debug messages
    are no part of it: HD left some out and translated others. Nor is the registration of destructors for the end of the
    program, which never comes.
+   A local variable whose address is passed is compared too, where the callee reads it before writing there: a data flow over
+   the callee's code (`Peek` in the engine) says which bytes that are, through its own calls three deep. Compared are bytes
+   both sides have written since the function began and no other callee can have changed since, and words that the original has set and ours never did.
+   What only the original left unset does not count, and where the callee's code cannot be followed nothing is said to be read.
 8. A run is left out, not counted as equal, if the original itself loses its return address in it and ours does not: the made-up
    input led it past the end of a table on its stack, which no real input does. The other way round it is a difference.
 
@@ -85,7 +89,7 @@ see below, or something that makes no difference, such as leaving out the call o
 Random numbers never make a valid collision mesh, so `tools/check/scenes.py` builds some for the functions that search one.
 It found two names that were swapped although both functions had been equal in every run that ended early.
 
-Not compared: bytes that the original copies without ever having set them (gaps in structs), the contents of a buffer on the stack that the callee may write to (it could be uninitialised), and the
+Not compared: bytes that the original copies without ever having set them (gaps in structs), a local variable passed to a function called through a pointer or whose code cannot be followed (it could be an output that is not set yet), and the
 number of arguments of indirect calls. The buffer for a returned struct is compared only at the end. An argument that the called function never reads may differ too,
 and so may one that the original passes without ever having set it. Paired loads work for floats and the four integer formats the game sets up; its other formats are not supported.
 
