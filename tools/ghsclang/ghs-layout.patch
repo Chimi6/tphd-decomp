@@ -157,18 +157,29 @@ index 8112783..a33ea95 100644
      return true;
  
 diff --git a/clang/lib/CodeGen/CGClass.cpp b/clang/lib/CodeGen/CGClass.cpp
-index 39b8e50..866ab01 100644
+index 39b8e50..c1458ea 100644
 --- a/clang/lib/CodeGen/CGClass.cpp
 +++ b/clang/lib/CodeGen/CGClass.cpp
-@@ -15,6 +15,7 @@
+@@ -15,6 +15,8 @@
  #include "CGCXXABI.h"
  #include "CGDebugInfo.h"
  #include "CGRecordLayout.h"
 +#include "GhsLayout.h"
++#include "GhsOrder.h"
  #include "CodeGenFunction.h"
  #include "TargetInfo.h"
  #include "clang/AST/Attr.h"
-@@ -1399,15 +1400,9 @@ static bool CanSkipVTablePointerInitialization(CodeGenFunction &CGF,
+@@ -551,7 +553,8 @@ static void EmitBaseInitializer(CodeGenFunction &CGF,
+   // If the initializer for the base (other than the constructor
+   // itself) accesses 'this' in any way, we need to initialize the
+   // vtables.
+-  if (BaseInitializerUsesThis(CGF.getContext(), BaseInit->getInit()))
++  // GHS: the pointers are stored once, after all bases.
++  if (!(ghs::on(CGF.getContext())) && BaseInitializerUsesThis(CGF.getContext(), BaseInit->getInit()))
+     CGF.InitializeVTablePointers(ClassDecl);
+ 
+   // We can pretend to be a complete class because it only matters for
+@@ -1399,15 +1402,9 @@ static bool CanSkipVTablePointerInitialization(CodeGenFunction &CGF,
    if (ClassDecl->isEffectivelyFinal())
      return true;
  
@@ -187,7 +198,7 @@ index 39b8e50..866ab01 100644
  }
  
  static void EmitConditionalArrayDtorCall(const CXXDestructorDecl *DD,
-@@ -1618,6 +1613,14 @@ void CodeGenFunction::EmitDestructorBody(FunctionArgList &Args) {
+@@ -1618,6 +1615,14 @@ void CodeGenFunction::EmitDestructorBody(FunctionArgList &Args) {
            CGM.getCodeGenOpts().OptimizationLevel > 0)
          CXXThisValue = Builder.CreateLaunderInvariantGroup(LoadCXXThis());
        InitializeVTablePointers(Dtor->getParent());
@@ -202,7 +213,7 @@ index 39b8e50..866ab01 100644
      }
  
      if (isTryBody)
-@@ -2278,6 +2281,12 @@ void CodeGenFunction::destroyCXXObject(CodeGenFunction &CGF, Address addr,
+@@ -2278,6 +2283,12 @@ void CodeGenFunction::destroyCXXObject(CodeGenFunction &CGF, Address addr,
                              /*Delegating=*/false, addr, type);
  }
  
@@ -215,7 +226,7 @@ index 39b8e50..866ab01 100644
  void CodeGenFunction::EmitCXXConstructorCall(
      const CXXConstructorDecl *D, CXXCtorType Type, bool ForVirtualBase,
      bool Delegating, AggValueSlot ThisAVS, const CXXConstructExpr *E) {
-@@ -2317,8 +2326,11 @@ void CodeGenFunction::EmitCXXConstructorCall(
+@@ -2317,8 +2328,11 @@ void CodeGenFunction::EmitCXXConstructorCall(
    EvaluationOrder Order = E->isListInitialization()
                                ? EvaluationOrder::ForceLeftToRight
                                : EvaluationOrder::Default;
@@ -229,7 +240,7 @@ index 39b8e50..866ab01 100644
  
    EmitCXXConstructorCall(D, Type, ForVirtualBase, Delegating, This, Args,
                           ThisAVS.mayOverlap(), E->getExprLoc(),
-@@ -2736,6 +2748,8 @@ void CodeGenFunction::InitializeVTablePointer(const VPtr &Vptr) {
+@@ -2736,6 +2750,8 @@ void CodeGenFunction::InitializeVTablePointer(const VPtr &Vptr) {
    llvm::Type *PtrTy = llvm::PointerType::get(CGM.getLLVMContext(), GlobalsAS);
    // vtable field is derived from `this` pointer, therefore they should be in
    // the same addr space. Note that this might not be LLVM address space 0.
@@ -238,7 +249,7 @@ index 39b8e50..866ab01 100644
    VTableField = VTableField.withElementType(PtrTy);
  
    if (auto AuthenticationInfo = CGM.getVTablePointerAuthInfo(
-@@ -2835,6 +2849,8 @@ void CodeGenFunction::InitializeVTablePointers(const CXXRecordDecl *RD) {
+@@ -2835,6 +2851,8 @@ void CodeGenFunction::InitializeVTablePointers(const CXXRecordDecl *RD) {
  llvm::Value *CodeGenFunction::GetVTablePtr(Address This, llvm::Type *VTableTy,
                                             const CXXRecordDecl *RD,
                                             VTableAuthMode AuthMode) {
@@ -248,18 +259,19 @@ index 39b8e50..866ab01 100644
    llvm::Instruction *VTable = Builder.CreateLoad(VTablePtrSrc, "vtable");
    TBAAAccessInfo TBAAInfo = CGM.getTBAAVTablePtrAccessInfo(VTableTy);
 diff --git a/clang/lib/CodeGen/CGDecl.cpp b/clang/lib/CodeGen/CGDecl.cpp
-index e84e05e..4b3bdc4 100644
+index e84e05e..b629f5b 100644
 --- a/clang/lib/CodeGen/CGDecl.cpp
 +++ b/clang/lib/CodeGen/CGDecl.cpp
-@@ -10,6 +10,7 @@
+@@ -10,6 +10,8 @@
  //
  //===----------------------------------------------------------------------===//
  
 +#include "GhsLayout.h"
++#include "GhsOrder.h"
  #include "CGBlocks.h"
  #include "CGCXXABI.h"
  #include "CGCleanup.h"
-@@ -363,6 +364,11 @@ CodeGenFunction::AddInitializerToStaticVarDecl(const VarDecl &D,
+@@ -363,6 +365,16 @@ CodeGenFunction::AddInitializerToStaticVarDecl(const VarDecl &D,
    ConstantEmitter emitter(*this);
    llvm::Constant *Init = emitter.tryEmitForInitializer(D);
  
@@ -268,10 +280,15 @@ index e84e05e..4b3bdc4 100644
 +    if (isa_and_nonnull<FunctionDecl>(CurFuncDecl) && cast<FunctionDecl>(CurFuncDecl)->isInlined() && (D.getType()->isArrayType() || D.getType()->getAsCXXRecordDecl()))
 +      Init = nullptr;
 +
++  // GHS: a static number made by float arithmetic is worked out when the code first runs; only a square is not.
++  if (ghs::on(getContext()) && getLangOpts().CPlusPlus && Init && !D.isConstexpr() && HaveInsertPoint() &&
++      D.getType()->isArithmeticType() && ghs::floatArithmetic(D.getInit()))
++    Init = nullptr;
++
    // If constant emission failed, then this should be a C++ static
    // initializer.
    if (!Init) {
-@@ -395,6 +401,10 @@ CodeGenFunction::AddInitializerToStaticVarDecl(const VarDecl &D,
+@@ -395,6 +407,10 @@ CodeGenFunction::AddInitializerToStaticVarDecl(const VarDecl &D,
  
    GV->setConstant(
        D.getType().isConstantStorage(getContext(), true, !NeedsDtor));
@@ -282,7 +299,7 @@ index e84e05e..4b3bdc4 100644
    GV->replaceInitializer(Init);
  
    emitter.finalize(GV);
-@@ -1518,7 +1528,7 @@ CodeGenFunction::EmitAutoVarAlloca(const VarDecl &D) {
+@@ -1518,7 +1534,7 @@ CodeGenFunction::EmitAutoVarAlloca(const VarDecl &D) {
              ? CGM.getOpenMPRuntime().getAddressOfLocalVariable(*this, &D)
              : Address::invalid();
  
@@ -292,7 +309,7 @@ index e84e05e..4b3bdc4 100644
    if (getLangOpts().OpenMP && OpenMPLocalAddr.isValid()) {
      address = OpenMPLocalAddr;
 diff --git a/clang/lib/CodeGen/CGExpr.cpp b/clang/lib/CodeGen/CGExpr.cpp
-index d642d46..9fc8c64 100644
+index d642d46..b54e1b6 100644
 --- a/clang/lib/CodeGen/CGExpr.cpp
 +++ b/clang/lib/CodeGen/CGExpr.cpp
 @@ -23,6 +23,7 @@
@@ -303,20 +320,32 @@ index d642d46..9fc8c64 100644
  #include "ConstantEmitter.h"
  #include "TargetInfo.h"
  #include "clang/AST/ASTContext.h"
-@@ -4982,6 +4983,12 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
+@@ -4970,6 +4971,11 @@ void CodeGenFunction::EmitCountedByBoundsChecking(
+ 
+ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
+                                                bool Accessed) {
++  // GHS: the part of a[i][j] that is an array itself
++  static llvm::SmallPtrSet<const Expr *, 8> Rows;
++  const bool IsRow = Rows.erase(E);
++  if (const Expr *Base = E->getBase()->IgnoreParenImpCasts(); isa<ArraySubscriptExpr>(Base))
++    Rows.insert(Base);
+   // The index must always be an integer, which is not an aggregate.  Emit it
+   // in lexical order (this complexity is, sadly, required by C++17).
+   llvm::Value *IdxPre =
+@@ -4982,6 +4988,12 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
        Idx = EmitScalarExpr(E->getIdx());
      }
  
 +    // GHS: a variable that is an array of one has only that element.
 +    if (const auto *Ref = dyn_cast<DeclRefExpr>(E->getBase()->IgnoreParenImpCasts()))
 +      if (const auto *One = getContext().getAsConstantArrayType(Ref->getType()))
-+        if (One->getSize() == 1)
++        if (One->getSize() == 1 && !(One->getElementType()->isArrayType() && !IsRow))
 +          Idx = llvm::Constant::getNullValue(Idx->getType());
 +
      QualType IdxTy = E->getIdx()->getType();
      bool IdxSigned = IdxTy->isSignedIntegerOrEnumerationType();
      SignedIndices |= IdxSigned;
-@@ -5172,6 +5179,15 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
+@@ -5172,6 +5184,15 @@ LValue CodeGenFunction::EmitArraySubscriptExpr(const ArraySubscriptExpr *E,
  
    LValue LV = MakeAddrLValue(Addr, E->getType(), EltBaseInfo, EltTBAAInfo);
  
@@ -332,7 +361,24 @@ index d642d46..9fc8c64 100644
    if (getLangOpts().ObjC &&
        getLangOpts().getGC() != LangOptions::NonGC) {
      LV.setNonGC(!E->isOBJCGCCandidate(getContext()));
-@@ -6721,6 +6737,11 @@ LValue CodeGenFunction::EmitBinaryOperatorLValue(const BinaryOperator *E) {
+@@ -6259,7 +6280,7 @@ LValue CodeGenFunction::EmitCastLValue(const CastExpr *E) {
+     // Perform the derived-to-base conversion
+     Address Base = GetAddressOfBaseClass(
+         This, DerivedClassDecl, E->path_begin(), E->path_end(),
+-        /*NullCheckValue=*/false, E->getExprLoc());
++        /*NullCheckValue=*/ghs::mayBeNull(getContext(), E), E->getExprLoc());
+ 
+     // TODO: Support accesses to members of base classes in TBAA. For now, we
+     // conservatively pretend that the complete object is of the base class
+@@ -6445,6 +6466,7 @@ RValue CodeGenFunction::EmitRValueForField(LValue LV,
+ RValue CodeGenFunction::EmitCallExpr(const CallExpr *E,
+                                      ReturnValueSlot ReturnValue,
+                                      llvm::CallBase **CallOrInvoke) {
++  ghs::Early Early(*this, E);
+   llvm::CallBase *CallOrInvokeStorage;
+   if (!CallOrInvoke) {
+     CallOrInvoke = &CallOrInvokeStorage;
+@@ -6721,6 +6743,11 @@ LValue CodeGenFunction::EmitBinaryOperatorLValue(const BinaryOperator *E) {
      // Check if LHS is a bitfield, if RHS contains an implicit cast expression
      // we want to extract that value and potentially (if the bitfield sanitizer
      // is enabled) use it to check for an implicit conversion.
@@ -344,7 +390,7 @@ index d642d46..9fc8c64 100644
      if (E->getLHS()->refersToBitField()) {
        llvm::Value *RHS =
            EmitWithOriginalRHSBitfieldAssignment(E, &Previous, &SrcType);
-@@ -6728,7 +6749,8 @@ LValue CodeGenFunction::EmitBinaryOperatorLValue(const BinaryOperator *E) {
+@@ -6728,7 +6755,8 @@ LValue CodeGenFunction::EmitBinaryOperatorLValue(const BinaryOperator *E) {
      } else
        RV = EmitAnyExpr(E->getRHS());
  
@@ -355,7 +401,7 @@ index d642d46..9fc8c64 100644
      if (RV.isScalar())
        EmitNullabilityCheck(LV, RV.getScalarVal(), E->getExprLoc());
 diff --git a/clang/lib/CodeGen/CGExprCXX.cpp b/clang/lib/CodeGen/CGExprCXX.cpp
-index 1769ab0..a814838 100644
+index 1769ab0..c99fc01 100644
 --- a/clang/lib/CodeGen/CGExprCXX.cpp
 +++ b/clang/lib/CodeGen/CGExprCXX.cpp
 @@ -11,6 +11,8 @@
@@ -382,7 +428,76 @@ index 1769ab0..a814838 100644
  namespace {
  struct MemberCallInfo {
    RequiredArgs ReqArgs;
-@@ -403,9 +410,19 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
+@@ -82,6 +89,21 @@ commonEmitCXXMemberOrOperatorCall(CodeGenFunction &CGF, GlobalDecl GD,
+   return {required, PrefixSize};
+ }
+ 
++// GHS: the class tables for all virtual calls of an expression are read before it is worked out.
++ghs::Early::Early(CodeGenFunction &CGF, const Expr *E) : First(!InExpression && on(CGF.getContext())) {
++  if (!First)
++    return;
++  InExpression = true;
++  llvm::SmallVector<const Expr *, 8> Found;
++  unsigned Calls = 0;
++  if (!virtualCalls(E, Found, Calls) || Calls < 2)
++    return;
++  for (const Expr *Call : Found) {
++    Address Object = CGF.EmitPointerWithAlignment(objectRead(Call));
++    EarlyTables[Call] = CGF.GetVTablePtr(Object, CGF.CGM.GlobalsInt8PtrTy, cast<CXXMemberCallExpr>(Call)->getMethodDecl()->getParent());
++  }
++}
++
+ RValue CodeGenFunction::EmitCXXMemberOrOperatorCall(
+     const CXXMethodDecl *MD, const CGCallee &Callee,
+     ReturnValueSlot ReturnValue, llvm::Value *This, llvm::Value *ImplicitParam,
+@@ -89,11 +111,35 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorCall(
+     llvm::CallBase **CallOrInvoke) {
+   const FunctionProtoType *FPT = MD->getType()->castAs<FunctionProtoType>();
+   CallArgList Args;
++  // GHS: the pointer to the class table is read before the arguments are worked out, the function's place in it after.
++  // If the arguments only call functions without arguments, both are read first. The object is read again after them.
++  llvm::Value *Table = nullptr;
++  CGCallee Known = Callee;
++  const bool Late = Callee.isVirtual() && CE && !RtlArgs &&
++      llvm::any_of(CE->arguments(), [](const Expr *A) { return ghs::makesCall(A); });
++  if (ghs::on(getContext()) && Callee.isVirtual() && CE) {
++    if (auto Read = ghs::EarlyTables.find(CE); Read != ghs::EarlyTables.end())
++      Table = Read->second;
++    else if (Late)
++      Table = GetVTablePtr(Callee.getThisAddress(), CGM.GlobalsInt8PtrTy, MD->getParent());
++    if (Table && Late && llvm::all_of(CE->arguments(), [](const Expr *A) { return ghs::takesNothing(A); })) {
++      ghs::EarlyTable = Table;
++      Known = Callee.prepareConcreteCallee(*this);
++      Table = nullptr;
++    }
++  }
+   MemberCallInfo CallInfo = commonEmitCXXMemberOrOperatorCall(
+       *this, MD, This, ImplicitParam, ImplicitParamTy, CE, Args, RtlArgs);
++  if (const Expr *Object = Table && Late ? ghs::objectRead(CE) : nullptr;
++      Object && This == Callee.getThisAddress().emitRawPointer(*this))
++    Args[0] = CallArg(RValue::get(EmitPointerWithAlignment(Object).emitRawPointer(*this)), Args[0].getType());
+   auto &FnInfo = CGM.getTypes().arrangeCXXMethodCall(
+       Args, FPT, CallInfo.ReqArgs, CallInfo.PrefixSize);
+-  return EmitCall(FnInfo, Callee, ReturnValue, Args, CallOrInvoke,
++  if (Table) {
++    ghs::EarlyTable = Table;
++    Known = Callee.prepareConcreteCallee(*this);
++  }
++  return EmitCall(FnInfo, Known, ReturnValue, Args, CallOrInvoke,
+                   CE && CE == MustTailCall,
+                   CE ? CE->getExprLoc() : SourceLocation());
+ }
+@@ -225,7 +271,8 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
+ 
+   const CXXMethodDecl *DevirtualizedMethod = nullptr;
+   if (CanUseVirtualCall &&
+-      MD->getDevirtualizedMethod(Base, getLangOpts().AppleKext)) {
++      (MD->getDevirtualizedMethod(Base, getLangOpts().AppleKext) ||
++       (ghs::arrayElement(getContext(), Base)))) {
+     const CXXRecordDecl *BestDynamicDecl = Base->getBestDynamicClassType();
+     DevirtualizedMethod = MD->getCorrespondingMethodInClass(BestDynamicDecl);
+     assert(DevirtualizedMethod);
+@@ -403,9 +450,19 @@ RValue CodeGenFunction::EmitCXXMemberOrOperatorMemberCallExpr(
  
        QualType ThisTy =
            IsArrow ? Base->getType()->getPointeeType() : Base->getType();
@@ -402,7 +517,7 @@ index 1769ab0..a814838 100644
      }
      return RValue::get(nullptr);
    }
-@@ -616,7 +633,9 @@ void CodeGenFunction::EmitCXXConstructExpr(const CXXConstructExpr *E,
+@@ -616,7 +673,9 @@ void CodeGenFunction::EmitCXXConstructExpr(const CXXConstructExpr *E,
    // constructor, as can be the case with a non-user-provided default
    // constructor, emit the zero initialization now, unless destination is
    // already zeroed.
@@ -413,7 +528,7 @@ index 1769ab0..a814838 100644
      switch (E->getConstructionKind()) {
      case CXXConstructionKind::Delegating:
      case CXXConstructionKind::Complete:
-@@ -965,7 +984,7 @@ static llvm::Value *EmitCXXNewAllocSize(CodeGenFunction &CGF,
+@@ -965,7 +1024,7 @@ static llvm::Value *EmitCXXNewAllocSize(CodeGenFunction &CGF,
      // If we had any possibility of dynamic overflow, make a select to
      // overwrite 'size' with an all-ones value, which should cause
      // operator new to throw.
@@ -422,7 +537,7 @@ index 1769ab0..a814838 100644
        size = CGF.Builder.CreateSelect(
            hasOverflow, llvm::Constant::getAllOnesValue(CGF.SizeTy), size);
    }
-@@ -1566,10 +1585,34 @@ static void EnterNewDeleteCleanup(CodeGenFunction &CGF, const CXXNewExpr *E,
+@@ -1566,10 +1625,34 @@ static void EnterNewDeleteCleanup(CodeGenFunction &CGF, const CXXNewExpr *E,
    CGF.initFullExprCleanup();
  }
  
@@ -457,7 +572,7 @@ index 1769ab0..a814838 100644
    // 1. Build a call to the allocation function.
    FunctionDecl *allocator = E->getOperatorNew();
  
-@@ -1704,7 +1747,7 @@ llvm::Value *CodeGenFunction::EmitCXXNewExpr(const CXXNewExpr *E) {
+@@ -1704,7 +1787,7 @@ llvm::Value *CodeGenFunction::EmitCXXNewExpr(const CXXNewExpr *E) {
    // function is allowed to return null (because it has a non-throwing
    // exception spec or is the reserved placement new) and we have an
    // interesting initializer will be running sanitizers on the initialization.
@@ -466,7 +581,7 @@ index 1769ab0..a814838 100644
                     (!allocType.isPODType(getContext()) || E->hasInitializer() ||
                      sanitizePerformTypeCheck());
  
-@@ -2124,6 +2167,25 @@ void CodeGenFunction::EmitCXXDeleteExpr(const CXXDeleteExpr *E) {
+@@ -2124,6 +2207,24 @@ void CodeGenFunction::EmitCXXDeleteExpr(const CXXDeleteExpr *E) {
      }
    }
  
@@ -476,8 +591,7 @@ index 1769ab0..a814838 100644
 +    const CXXRecordDecl *RD = E->getDestroyedType()->getAsCXXRecordDecl();
 +    if (RD && RD->hasDefinition() && !RD->hasTrivialDestructor()) {
 +      const CXXDestructorDecl *D = RD->getDestructor();
-+      if (!D->isVirtual() && D->isUserProvided() && !D->isInlined() &&
-+          !isa<CXXMethodDecl>(E->getOperatorDelete())) {
++      if (!D->isVirtual() && D->isUserProvided() && !D->isInlined()) {
 +        llvm::Value *V = Ptr.emitRawPointer(*this);
 +        llvm::FunctionType *Ty = llvm::FunctionType::get(
 +            VoidTy, {V->getType(), Int32Ty}, false);
@@ -514,7 +628,7 @@ index 27b7423..ec6b92b 100644
      }
  
 diff --git a/clang/lib/CodeGen/CGExprScalar.cpp b/clang/lib/CodeGen/CGExprScalar.cpp
-index 6f7b7e7..800ff0f 100644
+index 6f7b7e7..eeafefb 100644
 --- a/clang/lib/CodeGen/CGExprScalar.cpp
 +++ b/clang/lib/CodeGen/CGExprScalar.cpp
 @@ -18,6 +18,8 @@
@@ -549,12 +663,13 @@ index 6f7b7e7..800ff0f 100644
    if (const ImplicitCastExpr *ICE = dyn_cast<ImplicitCastExpr>(CE)) {
      // And that glvalue casts are never null.
      if (ICE->isGLValue())
-@@ -4047,8 +4058,31 @@ BinOpInfo ScalarExprEmitter::EmitBinOps(const BinaryOperator *E,
+@@ -4047,8 +4058,32 @@ BinOpInfo ScalarExprEmitter::EmitBinOps(const BinaryOperator *E,
                                          QualType PromotionType) {
    TestAndClearIgnoreResultAssign();
    BinOpInfo Result;
 -  Result.LHS = CGF.EmitPromotedScalarExpr(E->getLHS(), PromotionType);
 +  // GHS: a call on one side comes before a plain read on the other, see GhsOrder.h
++  ghs::Early Early(CGF, E);
 +  const ghs::Order Order = ghs::order(CGF.getContext(), E);
 +  if (Order != ghs::Order::RightFirst)
 +    Result.LHS = CGF.EmitPromotedScalarExpr(E->getLHS(), PromotionType);
@@ -582,7 +697,7 @@ index 6f7b7e7..800ff0f 100644
    if (!PromotionType.isNull())
      Result.Ty = PromotionType;
    else
-@@ -5012,7 +5046,7 @@ Value *ScalarExprEmitter::EmitSub(const BinOpInfo &op) {
+@@ -5012,7 +5047,7 @@ Value *ScalarExprEmitter::EmitSub(const BinOpInfo &op) {
    // Otherwise, do a full sdiv. This uses the "exact" form of sdiv, since
    // pointer difference in C is only defined in the case where both operands
    // are pointing to elements of an array.
@@ -591,7 +706,7 @@ index 6f7b7e7..800ff0f 100644
  }
  
  Value *ScalarExprEmitter::GetMaximumShiftAmount(Value *LHS, Value *RHS,
-@@ -5468,12 +5502,17 @@ Value *ScalarExprEmitter::VisitBinAssign(const BinaryOperator *E) {
+@@ -5468,12 +5503,17 @@ Value *ScalarExprEmitter::VisitBinAssign(const BinaryOperator *E) {
      // Check if LHS is a bitfield, if RHS contains an implicit cast expression
      // we want to extract that value and potentially (if the bitfield sanitizer
      // is enabled) use it to check for an implicit conversion.
@@ -632,18 +747,33 @@ index e9205c6..46b556f 100644
    if (Layout.hasOwnVBPtr())
      Members.push_back(
 diff --git a/clang/lib/CodeGen/CGStmt.cpp b/clang/lib/CodeGen/CGStmt.cpp
-index 27e74d9..128b436 100644
+index 27e74d9..d507df0 100644
 --- a/clang/lib/CodeGen/CGStmt.cpp
 +++ b/clang/lib/CodeGen/CGStmt.cpp
-@@ -12,6 +12,7 @@
+@@ -12,6 +12,8 @@
  
  #include "CGDebugInfo.h"
  #include "CGOpenMPRuntime.h"
 +#include "GhsLayout.h"
++#include "GhsOrder.h"
  #include "CodeGenFunction.h"
  #include "CodeGenModule.h"
  #include "CodeGenPGO.h"
-@@ -1651,7 +1652,7 @@ void CodeGenFunction::EmitReturnStmt(const ReturnStmt &S) {
+@@ -1648,10 +1650,21 @@ void CodeGenFunction::EmitReturnStmt(const ReturnStmt &S) {
+     }
+   }
+ 
++  // GHS: an object that an inline constructor with a call makes is a variable first, too.
++  if (RV && ReturnValue.isValid() && ghs::madeWithCall(getContext(), RV)) {
++    RawAddress Made = CreateMemTemp(RV->getType(), "made");
++    EmitAggExpr(RV, AggValueSlot::forAddr(Made, Qualifiers(), AggValueSlot::IsDestructed, AggValueSlot::DoesNotNeedGCBarriers,
++                                          AggValueSlot::IsNotAliased, AggValueSlot::DoesNotOverlap));
++    Builder.CreateMemCpy(ReturnValue, Made, getContext().getTypeSizeInChars(RV->getType()).getQuantity());
++    cleanupScope.ForceCleanup();
++    EmitBranchThroughCleanup(ReturnBlock);
++    return;
++  }
++
    // FIXME: Clean this up by using an LValue for ReturnTemp,
    // EmitStoreThroughLValue, and EmitAnyExpr.
    // Check if the NRVO candidate was not globalized in OpenMP mode.
@@ -791,17 +921,25 @@ index 0000000..7aa4d23
 +} // namespace ghs
 diff --git a/clang/lib/CodeGen/GhsOrder.h b/clang/lib/CodeGen/GhsOrder.h
 new file mode 100644
-index 0000000..9d0b29f
+index 0000000..67cf5c7
 --- /dev/null
 +++ b/clang/lib/CodeGen/GhsOrder.h
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,223 @@
 +// The order in which the Green Hills compiler works out the two sides of an operator when one of them makes a call.
 +// The rules and how often the game follows them: docs/verification.md.
 +#pragma once
 +#include "GhsLayout.h"
 +#include "clang/AST/ExprCXX.h"
 +#include "clang/AST/StmtCXX.h"
++#include "llvm/ADT/DenseMap.h"
++#include "llvm/IR/Value.h"
++namespace clang::CodeGen { class CodeGenFunction; }
 +namespace ghs {
++// The class table that a virtual call uses, if it was read early (for ItaniumCXXABI.cpp).
++inline llvm::Value *EarlyTable = nullptr;
++// The class tables read before a whole expression is worked out, for the virtual calls in it.
++inline llvm::DenseMap<const clang::Expr *, llvm::Value *> EarlyTables;
++inline bool InExpression = false;
 +// The body of a function that is built in where it is called.
 +inline const clang::Stmt *inlineBody(const clang::FunctionDecl *F) {
 +  const clang::FunctionDecl *D = nullptr;
@@ -860,10 +998,69 @@ index 0000000..9d0b29f
 +      E = Cast->getSubExpr();
 +  }
 +}
++// Is E, or a part of it, a sum, difference, product or quotient of floats? The square of a number does not count.
++inline bool floatArithmetic(const clang::Stmt *E) {
++  using namespace clang;
++  if (const auto *B = dyn_cast_or_null<BinaryOperator>(E))
++    if (B->isMultiplicativeOp() || B->isAdditiveOp())
++      if (B->getType()->isRealFloatingType() && B->getOpcode() != BO_Mul)
++        return true;
++  if (E)
++    for (const Stmt *Child : E->children())
++      if (floatArithmetic(Child))
++        return true;
++  return false;
++}
 +// A variable or member that is only read.
 +inline bool plainRead(const clang::Expr *E) {
 +  const auto *Cast = clang::dyn_cast<clang::CastExpr>(bare(E));
 +  return Cast && Cast->getCastKind() == clang::CK_LValueToRValue && !makesCall(Cast);
++}
++// The object pointer of a virtual call p->f(...), if p is only read.
++inline const clang::Expr *objectRead(const clang::Expr *E) {
++  using namespace clang;
++  const auto *Call = dyn_cast_or_null<CXXMemberCallExpr>(E);
++  const auto *Callee = Call ? dyn_cast<MemberExpr>(Call->getCallee()->IgnoreParens()) : nullptr;
++  if (!Callee || !Callee->isArrow() || Callee->hasQualifier() || !Call->getMethodDecl() || !Call->getMethodDecl()->isVirtual() ||
++      isa<CXXDestructorDecl>(Call->getMethodDecl()))
++    return nullptr;
++  const Expr *Base = Callee->getBase();
++  return plainRead(Base) || isa<CXXThisExpr>(bare(Base)) ? Base : nullptr;
++}
++// The virtual calls in S whose object is only read and that are always reached; Calls counts all calls. An inline
++// function that calls something is worked out for itself, then nothing is read early and the result is false.
++inline bool virtualCalls(const clang::Stmt *S, llvm::SmallVectorImpl<const clang::Expr *> &Found, unsigned &Calls) {
++  using namespace clang;
++  if (!S || isa<UnaryExprOrTypeTraitExpr, LambdaExpr, AbstractConditionalOperator, StmtExpr>(S))
++    return true;
++  if (const auto *B = dyn_cast<BinaryOperator>(S); B && (B->isLogicalOp() || B->isAssignmentOp() || B->isCommaOp()))
++    return true;
++  if (const auto *E = dyn_cast<Expr>(S); E && isa<CallExpr, CXXConstructExpr>(E)) {
++    const auto *Call = dyn_cast<CallExpr>(E);
++    if (objectRead(E))
++      Found.push_back(E);
++    else if (makesCall(inlineBody(Call ? Call->getDirectCallee() : cast<CXXConstructExpr>(E)->getConstructor())))
++      return false;
++    Calls += makesCall(E);
++  }
++  for (const Stmt *Child : S->children())
++    if (!virtualCalls(Child, Found, Calls))
++      return false;
++  return true;
++}
++// Only calls of functions that take nothing? Then the function's place in the table is read before them, too.
++inline bool takesNothing(const clang::Stmt *S) {
++  using namespace clang;
++  if (const auto *Call = dyn_cast_or_null<CallExpr>(S)) {
++    const FunctionDecl *F = Call->getDirectCallee();
++    if (!F || Call->getNumArgs() || isa<CXXMemberCallExpr>(Call) || inlineBody(F))
++      return false;
++  }
++  if (S)
++    for (const Stmt *Child : S->children())
++      if (!takesNothing(Child))
++        return false;
++  return true;
 +}
 +// A call of an inline function that does nothing but return a member.
 +inline bool accessor(const clang::Expr *E, unsigned Depth = 0) {
@@ -876,6 +1073,29 @@ index 0000000..9d0b29f
 +  return Return && Return->getRetValue() &&
 +         (plainRead(Return->getRetValue()) || accessor(Return->getRetValue(), Depth + 1));
 +}
++// An element of an array of objects: its class is known, so its virtual functions are called directly.
++inline bool arrayElement(const clang::ASTContext &C, const clang::Expr *E) {
++  using namespace clang;
++  const auto *Element = dyn_cast<ArraySubscriptExpr>(E->IgnoreParenBaseCasts());
++  return on(C) && Element && Element->getBase()->IgnoreParenImpCasts()->getType()->isArrayType() && E->isGLValue();
++}
++// *p as a reference to a base class: p may be null, and stays it.
++inline bool mayBeNull(const clang::ASTContext &C, const clang::CastExpr *E) {
++  using namespace clang;
++  const auto *Deref = dyn_cast<UnaryOperator>(E->getSubExpr()->IgnoreParens());
++  return on(C) && Deref && Deref->getOpcode() == UO_Deref && !isa<CXXThisExpr>(Deref->getSubExpr()->IgnoreParenCasts());
++}
++// Lives while an expression is worked out, see CGExprCXX.cpp.
++struct Early {
++  const bool First;
++  Early(clang::CodeGen::CodeGenFunction &CGF, const clang::Expr *E);
++  ~Early() {
++    if (First) {
++      InExpression = false;
++      EarlyTables.clear();
++    }
++  }
++};
 +enum class Order { Source, RightFirst, ReadLast };
 +inline Order order(const clang::ASTContext &C, const clang::BinaryOperator *E) {
 +  using namespace clang;
@@ -887,6 +1107,8 @@ index 0000000..9d0b29f
 +      return Order::RightFirst;  // x + f()
 +    if (accessor(L))
 +      return Order::ReadLast;    // p->getX() == f(): p, the call, then the member
++    if (E->getOpcode() == BO_Div && isa<BinaryOperator>(bare(L)) && isa<BinaryOperator>(bare(R)) && !makesCall(L))
++      return Order::RightFirst;  // (a - x) / (f() / y)
 +  } else if (const auto *Call = dyn_cast<CallExpr>(bare(L, true));
 +             Call && E->getOpcode() == BO_Add && !inlineBody(Call->getDirectCallee()) &&
 +             makesCall(L) && isa<BinaryOperator>(bare(R)) && !R->isEvaluatable(C)) {
@@ -906,20 +1128,40 @@ index 0000000..9d0b29f
 +         !Make->getConstructor()->isTrivial() && Make->getConstructor()->getParent()->isDynamicClass() &&
 +         makesCall(Make);
 +}
++// return T(...) with an inline constructor that calls something.
++inline bool madeWithCall(const clang::ASTContext &C, const clang::Expr *E) {
++  using namespace clang;
++  if (!on(C) || !E->getType()->isRecordType())
++    return false;
++  for (;;) {
++    E = E->IgnoreParens();
++    if (const auto *Full = dyn_cast<FullExpr>(E))
++      E = Full->getSubExpr();
++    else if (const auto *Bind = dyn_cast<CXXBindTemporaryExpr>(E))
++      E = Bind->getSubExpr();
++    else if (const auto *Cast = dyn_cast<CastExpr>(E))
++      E = Cast->getSubExpr();
++    else
++      break;
++  }
++  const auto *Make = dyn_cast<CXXConstructExpr>(E);
++  return Make && inlineBody(Make->getConstructor()) && makesCall(inlineBody(Make->getConstructor()));
++}
 +} // namespace ghs
 diff --git a/clang/lib/CodeGen/ItaniumCXXABI.cpp b/clang/lib/CodeGen/ItaniumCXXABI.cpp
-index 2f43eb6..0c44943 100644
+index 2f43eb6..8e2c1c4 100644
 --- a/clang/lib/CodeGen/ItaniumCXXABI.cpp
 +++ b/clang/lib/CodeGen/ItaniumCXXABI.cpp
-@@ -21,6 +21,7 @@
+@@ -21,6 +21,8 @@
  #include "CGCleanup.h"
  #include "CGDebugInfo.h"
  #include "CGRecordLayout.h"
 +#include "GhsLayout.h"
++#include "GhsOrder.h"
  #include "CGVTables.h"
  #include "CodeGenFunction.h"
  #include "CodeGenModule.h"
-@@ -305,6 +306,8 @@ public:
+@@ -305,6 +307,8 @@ public:
    void emitVTableDefinitions(CodeGenVTables &CGVT,
                               const CXXRecordDecl *RD) override;
  
@@ -928,7 +1170,7 @@ index 2f43eb6..0c44943 100644
    bool isVirtualOffsetNeededForVTableField(CodeGenFunction &CGF,
                                             CodeGenFunction::VPtr Vptr) override;
  
-@@ -367,6 +370,19 @@ public:
+@@ -367,6 +371,19 @@ public:
      return Args.size() - 1;
    }
  
@@ -948,7 +1190,7 @@ index 2f43eb6..0c44943 100644
    StringRef GetPureVirtualCallName() override { return "__cxa_pure_virtual"; }
    StringRef GetDeletedVirtualCallName() override
      { return "__cxa_deleted_virtual"; }
-@@ -648,6 +664,44 @@ CGCallee ItaniumCXXABI::EmitLoadOfMemberFunctionPointer(
+@@ -648,6 +665,44 @@ CGCallee ItaniumCXXABI::EmitLoadOfMemberFunctionPointer(
        MPT->getPointeeType()->castAs<FunctionProtoType>();
    auto *RD = MPT->getMostRecentCXXRecordDecl();
  
@@ -993,7 +1235,7 @@ index 2f43eb6..0c44943 100644
    llvm::Constant *ptrdiff_1 = llvm::ConstantInt::get(CGM.PtrDiffTy, 1);
  
    llvm::BasicBlock *FnVirtual = CGF.createBasicBlock("memptr.virtual");
-@@ -1040,6 +1094,14 @@ ItaniumCXXABI::EmitMemberPointerConversion(CodeGenFunction &CGF,
+@@ -1040,6 +1095,14 @@ ItaniumCXXABI::EmitMemberPointerConversion(CodeGenFunction &CGF,
      adj = llvm::ConstantInt::get(adj->getType(), offset);
    }
  
@@ -1008,7 +1250,7 @@ index 2f43eb6..0c44943 100644
    llvm::Value *srcAdj = Builder.CreateExtractValue(src, 1, "src.adj");
    llvm::Value *dstAdj;
    if (isDerivedToBase)
-@@ -1122,6 +1184,18 @@ ItaniumCXXABI::EmitMemberPointerConversion(const CastExpr *E,
+@@ -1122,6 +1185,18 @@ ItaniumCXXABI::EmitMemberPointerConversion(const CastExpr *E,
      adj = llvm::ConstantInt::get(adj->getType(), offset);
    }
  
@@ -1027,7 +1269,7 @@ index 2f43eb6..0c44943 100644
    llvm::Constant *srcAdj = src->getAggregateElement(1);
    llvm::Constant *dstAdj;
    if (isDerivedToBase)
-@@ -1168,6 +1242,25 @@ llvm::Constant *ItaniumCXXABI::BuildMemberPointer(const CXXMethodDecl *MD,
+@@ -1168,6 +1243,25 @@ llvm::Constant *ItaniumCXXABI::BuildMemberPointer(const CXXMethodDecl *MD,
  
    // Get the function pointer (or index if this is a virtual function).
    llvm::Constant *MemPtr[2];
@@ -1053,7 +1295,7 @@ index 2f43eb6..0c44943 100644
    if (MD->isVirtual()) {
      uint64_t Index = CGM.getItaniumVTableContext().getMethodVTableIndex(MD);
      uint64_t VTableOffset;
-@@ -1297,6 +1390,21 @@ ItaniumCXXABI::EmitMemberPointerComparison(CodeGenFunction &CGF,
+@@ -1297,6 +1391,21 @@ ItaniumCXXABI::EmitMemberPointerComparison(CodeGenFunction &CGF,
    if (MPT->isMemberDataPointer())
      return Builder.CreateICmp(Eq, L, R);
  
@@ -1075,7 +1317,7 @@ index 2f43eb6..0c44943 100644
    // For member function pointers, the tautologies are more complex.
    // The Itanium tautology is:
    //   (L == R) <==> (L.ptr == R.ptr && (L.ptr == 0 || L.adj == R.adj))
-@@ -1360,6 +1468,12 @@ ItaniumCXXABI::EmitMemberPointerIsNotNull(CodeGenFunction &CGF,
+@@ -1360,6 +1469,12 @@ ItaniumCXXABI::EmitMemberPointerIsNotNull(CodeGenFunction &CGF,
      return Builder.CreateICmpNE(MemPtr, NegativeOne, "memptr.tobool");
    }
  
@@ -1088,7 +1330,7 @@ index 2f43eb6..0c44943 100644
    // In Itanium, a member function pointer is not null if 'ptr' is not null.
    llvm::Value *Ptr = Builder.CreateExtractValue(MemPtr, 0, "memptr.ptr");
  
-@@ -1385,14 +1499,26 @@ bool ItaniumCXXABI::classifyReturnType(CGFunctionInfo &FI) const {
+@@ -1385,14 +1500,26 @@ bool ItaniumCXXABI::classifyReturnType(CGFunctionInfo &FI) const {
    if (!RD)
      return false;
  
@@ -1116,7 +1358,7 @@ index 2f43eb6..0c44943 100644
      return true;
    }
    return false;
-@@ -2190,6 +2316,15 @@ ItaniumCXXABI::getVTableAddressPoint(BaseSubobject Base,
+@@ -2190,6 +2317,15 @@ ItaniumCXXABI::getVTableAddressPoint(BaseSubobject Base,
        CGM.getItaniumVTableContext().getVTableLayout(VTableClass);
    VTableLayout::AddressPointLocation AddressPoint =
        Layout.getAddressPoint(Base);
@@ -1132,7 +1374,19 @@ index 2f43eb6..0c44943 100644
    llvm::Value *Indices[] = {
      llvm::ConstantInt::get(CGM.Int32Ty, 0),
      llvm::ConstantInt::get(CGM.Int32Ty, AddressPoint.VTableIndex),
-@@ -2306,6 +2441,8 @@ CGCallee ItaniumCXXABI::getVirtualFunctionPointer(CodeGenFunction &CGF,
+@@ -2285,7 +2421,10 @@ CGCallee ItaniumCXXABI::getVirtualFunctionPointer(CodeGenFunction &CGF,
+                                                   SourceLocation Loc) {
+   llvm::Type *PtrTy = CGM.GlobalsInt8PtrTy;
+   auto *MethodDecl = cast<CXXMethodDecl>(GD.getDecl());
+-  llvm::Value *VTable = CGF.GetVTablePtr(This, PtrTy, MethodDecl->getParent());
++  llvm::Value *VTable = ghs::EarlyTable;
++  ghs::EarlyTable = nullptr;
++  if (!VTable)
++    VTable = CGF.GetVTablePtr(This, PtrTy, MethodDecl->getParent());
+ 
+   // For the translation of virtual functions, we need to map the (potential)
+   // host vtable to the device vtable. This is done by calling the runtime
+@@ -2306,6 +2445,8 @@ CGCallee ItaniumCXXABI::getVirtualFunctionPointer(CodeGenFunction &CGF,
    }
  
    uint64_t VTableIndex = CGM.getItaniumVTableContext().getMethodVTableIndex(GD);
@@ -1141,7 +1395,7 @@ index 2f43eb6..0c44943 100644
    llvm::Value *VFunc, *VTableSlotPtr = nullptr;
    auto &Schema = CGM.getCodeGenOpts().PointerAuth.CXXVirtualFunctionPointers;
  
-@@ -2550,6 +2687,8 @@ void ARMCXXABI::EmitReturnFromThunk(CodeGenFunction &CGF,
+@@ -2550,6 +2691,8 @@ void ARMCXXABI::EmitReturnFromThunk(CodeGenFunction &CGF,
  /************************** Array allocation cookies **************************/
  
  CharUnits ItaniumCXXABI::getArrayCookieSizeImpl(QualType elementType) {
@@ -1150,7 +1404,7 @@ index 2f43eb6..0c44943 100644
    // The array cookie is a size_t; pad that up to the element alignment.
    // The cookie is actually right-justified in that space.
    return std::max(CharUnits::fromQuantity(CGM.SizeSizeInBytes),
-@@ -2563,6 +2702,18 @@ Address ItaniumCXXABI::InitializeArrayCookie(CodeGenFunction &CGF,
+@@ -2563,6 +2706,18 @@ Address ItaniumCXXABI::InitializeArrayCookie(CodeGenFunction &CGF,
                                               QualType ElementType) {
    assert(requiresArrayCookie(expr));
  
@@ -1169,7 +1423,7 @@ index 2f43eb6..0c44943 100644
    unsigned AS = NewPtr.getAddressSpace();
  
    ASTContext &Ctx = getContext();
-@@ -2604,6 +2755,9 @@ Address ItaniumCXXABI::InitializeArrayCookie(CodeGenFunction &CGF,
+@@ -2604,6 +2759,9 @@ Address ItaniumCXXABI::InitializeArrayCookie(CodeGenFunction &CGF,
  llvm::Value *ItaniumCXXABI::readArrayCookieImpl(CodeGenFunction &CGF,
                                                  Address allocPtr,
                                                  CharUnits cookieSize) {
@@ -1179,7 +1433,7 @@ index 2f43eb6..0c44943 100644
    // The element size is right-justified in the cookie.
    Address numElementsPtr = allocPtr;
    CharUnits numElementsOffset = cookieSize - CGF.getSizeSize();
-@@ -2756,7 +2910,11 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
+@@ -2756,7 +2914,11 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
  
    llvm::IntegerType *guardTy;
    CharUnits guardAlignment;
@@ -1192,7 +1446,7 @@ index 2f43eb6..0c44943 100644
      guardTy = CGF.Int8Ty;
      guardAlignment = CharUnits::One();
    } else {
-@@ -2798,6 +2956,8 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
+@@ -2798,6 +2960,8 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
      guard->setDLLStorageClass(var->getDLLStorageClass());
      // If the variable is thread-local, so is its guard variable.
      guard->setThreadLocalMode(var->getThreadLocalMode());
@@ -1201,7 +1455,7 @@ index 2f43eb6..0c44943 100644
      guard->setAlignment(guardAlignment.getAsAlign());
  
      // The ABI says: "It is suggested that it be emitted in the same COMDAT
-@@ -2843,7 +3003,8 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
+@@ -2843,7 +3007,8 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
    if (!threadsafe || MaxInlineWidthInBits) {
      // Load the first byte of the guard variable.
      llvm::LoadInst *LI =
@@ -1211,7 +1465,7 @@ index 2f43eb6..0c44943 100644
  
      // Itanium ABI:
      //   An implementation supporting thread-safety on multiprocessor
-@@ -2875,7 +3036,7 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
+@@ -2875,7 +3040,7 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
      //   variable; all other bits are platform defined. Bit 0 shall be 0 when the
      //   variable is not initialized and 1 when it is.
      llvm::Value *V =
@@ -1220,7 +1474,7 @@ index 2f43eb6..0c44943 100644
              ? Builder.CreateAnd(LI, llvm::ConstantInt::get(CGM.Int8Ty, 1))
              : LI;
      llvm::Value *NeedsInit = Builder.CreateIsNull(V, "guard.uninitialized");
-@@ -2919,6 +3080,8 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
+@@ -2919,6 +3084,8 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
      CGF.EHStack.pushCleanup<CallGuardAbort>(EHCleanup, guard);
  
      CGF.EmitBlock(InitBlock);
@@ -1229,7 +1483,7 @@ index 2f43eb6..0c44943 100644
    } else if (!D.isLocalVarDecl()) {
      // For non-local variables, store 1 into the first byte of the guard
      // variable before the object initialization begins so that references
-@@ -2937,7 +3100,7 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
+@@ -2937,7 +3104,7 @@ void ItaniumCXXABI::EmitGuardedInit(CodeGenFunction &CGF,
      // Call __cxa_guard_release.  This cannot throw.
      CGF.EmitNounwindRuntimeCall(getGuardReleaseFn(CGM, guardPtrTy),
                                  guardAddr.emitRawPointer(CGF));

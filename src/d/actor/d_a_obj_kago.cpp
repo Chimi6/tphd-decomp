@@ -609,7 +609,7 @@ int daObj_Kago_c::getWallAngle(s16 param_1, s16* param_2) {
 
 void daObj_Kago_c::setGoalPosAndAngle() {
     static cXyz pos(1593.0f, 659.0f, -334.0f);
-    static s16 angle = 0x471C;
+    static s16 angle = DEG2S(100.0f);
 
     home.angle.y = angle;
     current.angle = home.angle;

@@ -19623,3 +19623,7 @@ address,file,name
 02B027F4,,_ZN15mDoHdMiiverse_c6post_cD2Ev
 02B02930,,_ZN15mDoHdMiiverse_c6post_c9getResultEPiPb
 02C42970,,__udivdi3
+101427F4,src/d/actor/d_a_obj_kago.cpp,_ZZN12daObj_Kago_c18setGoalPosAndAngleEvE3pos
+101427F0,src/d/actor/d_a_obj_kago.cpp,_ZZN12daObj_Kago_c18setGoalPosAndAngleEvE5angle
+10142800,src/d/actor/d_a_obj_kago.cpp,_ZGVZN12daObj_Kago_c18setGoalPosAndAngleEvE3pos
+10142804,src/d/actor/d_a_obj_kago.cpp,_ZGVZN12daObj_Kago_c18setGoalPosAndAngleEvE5angle
