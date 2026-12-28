@@ -9737,8 +9737,6 @@ address,file,name
 020DBDCC,src/d/actor/d_a_obj_balloon.cpp,_ZN13daBalloon2D_c13addScoreCountEP4cXyzmh
 026D2064,src/d/actor/d_a_obj_bosswarp.cpp,_ZL11getNowLevelv
 026DCCE0,src/d/actor/d_a_obj_brg.cpp,_ZN13obj_brg_classC1Ev
-10061CE0,src/d/actor/d_a_obj_drop.cpp,_ZZN11daObjDrop_c8modeWaitEvE14target_angle_x
-10061CD0,src/d/actor/d_a_obj_drop.cpp,_ZZN11daObjDrop_c8modeWaitEvE16target_rel_angle
 0270E520,src/d/actor/d_a_obj_fireWood2.cpp,_ZN13daFireWood2_c8cutLightEv
 0270E534,src/d/actor/d_a_obj_fireWood2.cpp,_ZN13daFireWood2_c8setLightEv
 1010E25C,src/d/actor/d_a_obj_fireWood2.cpp,_ZL10l_cull_box
