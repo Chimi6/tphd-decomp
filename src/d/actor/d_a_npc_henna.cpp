@@ -13,7 +13,8 @@
 #include "c/c_damagereaction.h"
 #include <cmath>
 #include <cstring>
-#include "d/actor/d_a_alink.h"
+#include "d/actor/d_a_player.h"
+#include "f_op/f_op_camera_mng.h"
 #include "d/actor/d_a_canoe.h"
 #include "d/actor/d_a_mg_fshop.h"
 #include "d/actor/d_a_mg_rod.h"

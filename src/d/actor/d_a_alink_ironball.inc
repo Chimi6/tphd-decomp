@@ -789,7 +789,10 @@ void daAlink_c::setIronBallPos() {
     if (mItemVar0.field_0x3018 != 0) {
         mpHookshotLinChk->Set(&spD0, &mIronBallCenterPos, this);
 
-        if (dComIfG_Bgsp().LineCross(mpHookshotLinChk) && dComIfG_Bgsp().GetPolyAtt0(*mpHookshotLinChk) != 6) {
+        cBgS_PolyInfo* polyInfo;
+        if (dComIfG_Bgsp().LineCross(mpHookshotLinChk) &&
+            (polyInfo = mpHookshotLinChk, dComIfG_Bgsp().GetPolyAtt0(*polyInfo) != 6))
+        {
             fopKyM_createWpillar(mpHookshotLinChk->GetCrossP(), 1.0f, 0);
             mDoAud_seStart(Z2SE_CM_BODYFALL_WATER_S, mpHookshotLinChk->GetCrossP(), 0, mVoiceReverbIntensity);
         }
@@ -800,7 +803,8 @@ void daAlink_c::setIronBallPos() {
 
         if (dComIfG_Bgsp().LineCross(field_0x780)) {
             cM3dGPla sp118;
-            dComIfG_Bgsp().GetTriPla(*field_0x780, &sp118);
+            cBgS_PolyInfo* polyInfo = field_0x780;
+            dComIfG_Bgsp().GetTriPla(*polyInfo, &sp118);
 
             csXyz sp20(cM_atan2s(sp118.mNormal.y, sp118.mNormal.absXZ()), cM_atan2s(-sp118.mNormal.x, -sp118.mNormal.z), 0);
             dComIfGp_setHitMark(9, NULL, field_0x780->GetCrossP(), &sp20, NULL, 0);

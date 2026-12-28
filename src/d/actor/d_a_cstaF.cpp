@@ -96,11 +96,14 @@ static dCcD_SrcCyl l_cylSrc = {
     {
         {
             {0.0f, 0.0f, 0.0f}, // mCenter
-            125.0f, // mRadius
+            135.0f, // mRadius, HD: 135, was 125
             390.0f // mHeight
         } // mCyl
     }
 };
+
+// HD: a little wider than 475
+static f32 l_cullSize = 485.0f;
 
 int daCstaF_c::create() {
     fopAcM_ct(this, daCstaF_c);
@@ -154,9 +157,8 @@ int daCstaF_c::create() {
 
         m_cc_stts.Init(255, 0, this);
 
-        // HD: a little wider than 475
-        fopAcM_SetMax(this, 485.0f, 450.0f, 485.0f);
-        fopAcM_SetMin(this, -485.0f, 0.0f, -485.0f);
+        fopAcM_SetMax(this, l_cullSize, 450.0f, l_cullSize);
+        fopAcM_SetMin(this, -l_cullSize, 0.0f, -l_cullSize);
 
         gravity = -8.0f;
         maxFallSpeed = -100.0f;
@@ -347,7 +349,8 @@ void daCstaF_c::setCollision() {
     dComIfG_Ccsp()->Set(&m_cc_cyl);
 }
 
-static f32 l_cancelOffset = JMAFastSqrt(73225.008f) + 100.0f;
+// HD: 75825, was 73225: the radius above is 10 larger
+static f32 l_cancelOffset = JMAFastSqrt(75825.0f) + 100.0f;
 
 void daCstaF_c::setAnime() {
     daAlink_c* player = daAlink_getAlinkActorClass();

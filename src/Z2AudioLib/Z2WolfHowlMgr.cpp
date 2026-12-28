@@ -5,7 +5,8 @@
 #include "Z2AudioLib/Z2SceneMgr.h"
 #include "Z2AudioLib/Z2SoundMgr.h"
 #include "Z2AudioLib/Z2Audience.h"
-#include "d/d_demo.h"
+#include "Z2AudioLib/Z2AudioMgr.h"
+#include "Z2AudioLib/Z2LinkMgr.h"
 #include "Z2AudioLib/SpotName.h"
 
 static f32 cPitchDown = 0.8909f;

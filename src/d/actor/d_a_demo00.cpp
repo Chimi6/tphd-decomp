@@ -143,7 +143,9 @@ void daDemo00_c::setBaseMtx() {
 
     if (mground2 != 0) {
         if (sp38.y != -G_CM3D_F_INF) {
-            bVar1 = dComIfG_Bgsp().GetTriPla(mModel.mBgc->mGndChk, &plane);
+            dBgS_GndChk* gndChk = &mModel.mBgc->mGndChk;
+            cBgS_PolyInfo* polyInfo = gndChk;
+            bVar1 = dComIfG_Bgsp().GetTriPla(*polyInfo, &plane);
         }
 
         if (bVar1 && cBgW_CheckBGround(plane.mNormal.y)) {
@@ -1655,15 +1657,17 @@ int daDemo00_c::draw() {
             mDoLib_project(&sp98, &spa4);
 
             if (spa4.x >= -700.0f && spa4.x < 1600.0f && spa4.y >= -200.0f && spa4.y < 600.0f) {
+                dBgS_GndChk* gndChk = &mModel.mBgc->mGndChk;
+                cBgS_PolyInfo* polyInfo = gndChk;
                 if (mModel.mID.field_0x18 == 0 || mModel.mID.field_0x18 == 1) {
                     cXyz spbc = sp98 + mModel.mShadow->field_0x4;
                     spbc.y = mModel.mBgc->field_0x54 + f31;
                     mModel.mShadow->field_0x0 = dComIfGd_setShadow(mModel.mShadow->field_0x0, mModel.mID.field_0x18 == 0 ? 0 : 1, mModel.field_0x5d4,
                         &spbc, mModel.mShadow->field_0x1c, mModel.mShadow->field_0x20, sp98.y + f31, sp98.y + 3.0f,
-                        mModel.mBgc->mGndChk, &tevStr, 0, 1.0f, dDlst_shadowControl_c::getSimpleTex());
+                        *polyInfo, &tevStr, 0, 1.0f, dDlst_shadowControl_c::getSimpleTex());
                 } else {
                     cXyz spc8(sp98.x, mModel.mBgc->field_0x54, sp98.z);
-                    dComIfGd_setSimpleShadow(&spc8, spc8.y, mModel.mShadow->field_0x20, mModel.mBgc->mGndChk, 0, 1.0f, dDlst_shadowControl_c::getSimpleTex());
+                    dComIfGd_setSimpleShadow(&spc8, spc8.y, mModel.mShadow->field_0x20, *polyInfo, 0, 1.0f, dDlst_shadowControl_c::getSimpleTex());
                 }
             }
         }

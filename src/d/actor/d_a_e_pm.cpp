@@ -13,7 +13,6 @@
 #include "d/d_camera.h"
 #include "d/d_com_inf_game.h"
 #include "d/d_path.h"
-#include "d/actor/d_a_alink.h"
 #include "d/actor/d_a_e_fs.h"
 #include "d/actor/d_a_player.h"
 #include "d/actor/d_a_obj_smw_stone.h"

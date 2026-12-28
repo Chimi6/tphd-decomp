@@ -28,6 +28,7 @@
 #include "f_op/f_op_kankyo.h"
 #include "m_Do/m_Do_graphic.h"
 #include "m_Do/m_Do_lib.h"
+#include "JSystem/JAudio2/JAISoundChild.h"  // HD
 #include <cstdlib>
 #include <cstring>
 
