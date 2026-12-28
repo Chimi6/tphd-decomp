@@ -213,6 +213,14 @@ static s16 handR_ang;
 static s16 handX_ang;
 static u8 breathTimerBase;
 
+// HD: the static variables as they are at the start, see cDyl_Link()
+void daB_DS_resetStatic() {
+    handL_ang = 0;
+    handR_ang = 0;
+    handX_ang = 0;
+    breathTimerBase = 0;
+}
+
 int daB_DS_c::ctrlJoint(J3DJoint* i_joint, J3DModel* i_model) {
     cXyz sp40;
     cXyz sp4C;

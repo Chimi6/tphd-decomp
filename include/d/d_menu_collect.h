@@ -315,4 +315,7 @@ private:
     int mArrowSe;
 };
 
+bool dMenu_Collect_isNoFigure();   // HD: a figure cannot be read where the player is
+int dMenu_Collect_getLosFloor();  // HD: of the Cave of Shadows
+
 #endif /* D_MENU_D_MENU_COLLECT_H */

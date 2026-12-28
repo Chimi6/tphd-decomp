@@ -81,6 +81,17 @@ static s16 mRollPlus;
 static s16 mRollDemoFlag;
 static s16 mHollDemoFlag;
 
+// HD: the static variables as they are at the start, see cDyl_Link()
+void daE_PO_resetStatic() {
+    mAttackNo = 3;
+    mHaba = 400.0f;
+    mRollHp = 90;
+    mRollCount = 0;
+    mRollPlus = 0;
+    mRollDemoFlag = 0;
+    mHollDemoFlag = 0;
+}
+
 // only reads, so that calls in a row can be merged
 __attribute__((pure)) static int mArg0Check(e_po_class* i_this, s16 param_1) {
     if (param_1 != 0xFF) {

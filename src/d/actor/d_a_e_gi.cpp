@@ -284,6 +284,11 @@ void daE_GI_c::setWeaponAtBit(u8 i_onBit) {
 
 static daE_GI_c* m_cry_gi;
 
+// HD: the static variables as they are at the start, see cDyl_Link()
+void daE_GI_resetStatic() {
+    m_cry_gi = NULL;
+}
+
 bool daE_GI_c::setCryStop() {
     if (m_cry_gi == NULL) {
         if (!daPy_getPlayerActorClass()->checkNowWolf()) {
