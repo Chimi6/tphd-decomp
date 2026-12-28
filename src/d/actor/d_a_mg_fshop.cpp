@@ -1057,8 +1057,17 @@ static int daFshop_Execute(fshop_class* i_this) {
                 local_cc.z = 0.0f;
                 MtxPosition(&local_cc, &local_d8);
 
-                cLib_addCalc2(&actor->speed.x, local_d8.x, 0.05f, fabsf(local_d8.x) * 0.1f + 0.2f);
-                cLib_addCalc2(&actor->speed.z, local_d8.z, 0.05f, fabsf(local_d8.z) * 0.1f + 0.2f);
+                // HD: the ball gets its speed faster, and stops sooner where the board is nearly level
+                if (fabsf(local_d8.x) < 0.1f) {
+                    cLib_addCalc2(&actor->speed.x, local_d8.x, 0.2f, 0.5f);
+                } else {
+                    cLib_addCalc2(&actor->speed.x, local_d8.x, 0.2f, fabsf(local_d8.x) * 0.1f + 0.2f);
+                }
+                if (fabsf(local_d8.z) < 0.1f) {
+                    cLib_addCalc2(&actor->speed.z, local_d8.z, 0.2f, 0.5f);
+                } else {
+                    cLib_addCalc2(&actor->speed.z, local_d8.z, 0.2f, fabsf(local_d8.z) * 0.1f + 0.2f);
+                }
             }
         }
         camera_class* pmVar11 = (camera_class*)dComIfGp_getCamera(0);
@@ -1643,13 +1652,6 @@ static int daFshop_Create(fopAc_ac_c* actor) {
     
         fopAcM_createChild(fpcNm_FSHOP_e, fopAcM_GetID(actor), 0xFFFFFF23, &actor->current.pos, fopAcM_GetRoomNo(actor), NULL, NULL, -1, NULL);
 
-        u8 sp10;
-        if (dComIfGs_getPalLanguage() == dSv_player_config_c::LANGUAGE_GERMAN) {
-            sp10 = 2;
-        } else {
-            sp10 = 0;
-        }
-
         u32 parameters;
         int sp24;
         for (int i = 0; i <= 3; i++) {
@@ -1660,15 +1662,8 @@ static int daFshop_Create(fopAc_ac_c* actor) {
                 0xF27F,
             };
 
-            if (sp10 == 1) {
-#if VERSION == VERSION_GCN_JPN
-                sp24 = dComIfGs_getEventReg(check_kind[i]);
-#else
-                sp24 = 2.54f * dComIfGs_getEventReg(check_kind[i]);
-#endif
-            } else {
-                sp24 = dComIfGs_getEventReg(check_kind[i]);
-            }
+            // HD: the lengths of the fish are used as they are stored in all languages
+            sp24 = dComIfGs_getEventReg(check_kind[i]);
 
             if (sp24 >= 10) {
                 parameters = (sp24 << 8) | 0xFFFF0000 | i;
