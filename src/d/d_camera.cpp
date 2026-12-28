@@ -7552,9 +7552,9 @@ bool dCamera_c::subjectCamera(s32 param_0) {
     } else if (watch_target) {
         // HD: the closer the target is to the edge, the faster the camera follows
         cXyz proj;
-        view_port_class* view_port = get_window(field_0x0)->getViewPort();
-        f32 half_width = view_port->width * 0.5f;
-        f32 half_height = view_port->height * 0.5f;
+        scissor_class* scissor = get_window(field_0x0)->getScissor();
+        f32 half_width = scissor->width * 0.5f;
+        f32 half_height = scissor->height * 0.5f;
         mDoLib_project(&mpLockonTarget->attention_info.position, &proj);
         f32 off_x = std::fabsf((proj.x - half_width) / half_width);
         f32 off_y = std::fabsf((proj.y - half_height) / half_height);

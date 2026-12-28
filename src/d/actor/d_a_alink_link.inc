@@ -593,5 +593,15 @@ daAlink_c::daAlink_c()
       mFaceBtpHeap(0x800),
       mFaceBtkHeap(0x400),
       mFaceBckHeap(0xC00),
-      mAnmHeap9(0x800)
-      {}
+      mAnmHeap9(0x800),
+      mIsTouchMetamorphose(0),
+      field_hd_0x3968(-1.0f)
+{
+    // HD: turns on the inputs of the game itself
+    static dHdUiHandle_c inGame("InGame");
+    g_dHdUiMgr->regist(&inGame);
+
+    if (l_playerMovementAction.mState == NULL) {
+        initInputActions();
+    }
+}

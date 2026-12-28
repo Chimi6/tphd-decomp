@@ -1242,7 +1242,7 @@ void daObj_Sekizoa_c::jump() {
             }
         } else {
             if (mJump == 2 && mCyl.ChkCoHit() != 0 &&
-                fopAcM_GetName(mCyl.GetCoHitObj()->GetAc()) == 0x20)
+                fopAcM_GetName(mCyl.GetCoHitObj()->GetAc()) == fpcNm_OBJ_SEKIZOA_e)
             {
                 dComIfGp_getVibration().StartShock(VIBMODE_S_POWER5, 15, cXyz(0.0f, 1.0f, 0.0f));
                 mMotionSeqMngr.setNo(getHitMotionNo(), -1.0f, 0, 0);
