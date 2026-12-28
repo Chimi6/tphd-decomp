@@ -107,8 +107,6 @@ The original has some class tables, and the inline functions in them, once for e
 information has the same identity (one word for the whole program) and the same name, and if they have the same length and equal entries:
 the same function, or a copy with the same code apart from addresses.
 
-A run in which a pointer from the input happens to lie in the function's own part of the stack is left out too when something is written through it.
-
 A function whose name says that it is outside of a class and has no arguments gets none compared. The same goes for a few system functions such as `OSGetTime`.
 
 `OSPanic` counts as a call, but its texts, file and line do not.
