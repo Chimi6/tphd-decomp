@@ -1425,7 +1425,7 @@ void JPAInstanceDBillboardAlpha(JPAInstance* inst, JPAEmitterWorkData* work, JPA
     mtx[1][3] = pos.y;
     mtx[2][2] = 1.0f;
     mtx[2][3] = pos.z;
-    mtx[0][2] = mtx[1][2] = mtx[2][0] = mtx[2][1] = 0.0f;
+    mtx[0][2] = mtx[2][0] = mtx[2][1] = 0.0f;  // HD: mtx[1][2] is left as it was
     setInstancePrmAlpha(inst, work, ptcl);
 }
 
