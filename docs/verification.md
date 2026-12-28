@@ -79,8 +79,14 @@ Our clang is changed to do the same (`tools/ghsclang/ghs-layout.patch`), so that
 - A pointer to a virtual member function counts the destructor as one slot, as a direct call does.
 - A destructor leaves out storing its class's own table when its body is empty, but always stores those of second bases.
 - `delete p` for a class whose destructor is neither virtual nor inline is one call: the destructor gets a 3, checks for null
-  and frees the memory itself.
-- `a[i]` of an array variable with one element reads element 0. Other constant tables are read, not folded into the code. The square of a constant is worked out by the compiler.
+  and frees the memory itself, also if the class has an `operator delete` of its own.
+- The class table pointers of an object are stored once, after the constructors of all its bases, also if one of these gets `this`.
+- `array[i].f()` on an array of objects calls a virtual `f` directly; through a pointer, `p[i].f()`, it goes through the table.
+- `*p` turned into a reference to a base class at another place in the object is checked for null, except `*this`.
+- `return T(...)` with an inline constructor that calls something makes the object on the stack and copies it (2 cases).
+- A local `static` number whose value is a sum, difference or quotient of floats gets it when the code first runs, behind a guard
+  word (2 cases); the square of a constant does not (1 case).
+- `a[i]` of an array variable with one element reads element 0, but `a[i]` that is an array itself and is only pointed to counts `i`. Other constant tables are read, not folded into the code. The square of a constant is worked out by the compiler.
 - The difference of two pointers is divided as any other number: the compiler does not rely on it having no remainder.
 - A reference may be null after all: code that asks for it is kept.
 - `p->~T()` with an inline destructor does nothing when `p` is null.
@@ -112,8 +118,14 @@ one to one and the read is found on one side of the call only. A call of an inli
 the count is 9 to 9: no rule was found, our compiler keeps the order of the source there, as it does for a pointer turned into
 an integer (2 to 0). A member that the statement before has just written is not read again after the call: give the value a
 variable of its own in the source. The object of a call may be read before or after
-its arguments (`p->q->f(g())`: 312 after, 120 before); the checker accepts both. Not done, too few cases: in
-`(a - x) / (f() / y)` the original makes the call first (5 of 5, in two files).
+its arguments (`p->q->f(g())`: 312 after, 120 before); the checker accepts both.
+In `(a - x) / (f() / y)` the original makes the call first (5 of 5, in two files).
+
+For a virtual call `p->f(g())` the pointer to the class table is read before `g` is called, and `p` again after it. The
+function's place in the table is read before `g` too if `g` is a function without arguments (383 to 2), otherwise mostly after it
+(277 to 146 for direct calls with arguments or an object, most of the 146 in the material loaders; 122 to 124 for virtual
+ones). If an expression makes several calls, the class table pointers for all of its virtual calls are read before
+the first call, unless an inline function that itself calls something is part of the expression.
 
 ## Which function is which
 
