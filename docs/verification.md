@@ -32,6 +32,11 @@
      time again as the search before, it ends.
    - A field that has to be the address of a text or table gets each side's own address of it, once both sides have compared the same
      field with equal texts or tables. Any other address of the program that our code does not name is not tried.
+   - Where the branch before the goal depends on no input but on how often a loop went round, the hunt turns the branch at which the loop
+     was left, and goes on as long as the loop goes round more often. In the same way, a loop that passed the goal and was left later is made to go on.
+   - What a call before has put into a place counts as its value there, not what the memory held at the start.
+   A text that is made equal to a constant one is filled up to the end of its last word with what fills the constant: the original compares whole words.
+   Numbers that lie among the addresses of the code but are not the start of a function (the ids of sounds) are tried like other numbers.
    These runs are compared like all others; code that the data flow below proves unreachable is not hunted.
 5. The game's constants are as they are after start-up: the original's 1,063 start-up functions are run first, and so are ours.
 6. A callee counts as built in only if the other side has no call of it anywhere (or it just looks something up), and the
@@ -75,6 +80,18 @@ through a pointer that is not a row of jumps, too many changes) nothing is left 
   `this` and the place for a returned object. Small types, what our source reads as a `bool`, and results of functions that return
   small types have their ranges. The hidden argument of a destructor is known, and so are constants in memory that cannot be written.
 - Floats have ranges too: clamping a number twice leaves a second test that never holds. "Not a number" does not count, as in the runs.
+- The range of a float also goes through sums, products, absolute values and the choice of the smaller or larger of two, each time a little
+  wider than any rounding. So a time that was limited to 100 is never above 2147483648, and `|x| < -0.9` never holds.
+- A range that grows with every round of a loop stops at the numbers the code compares with, before it is given up. The count register has a range too.
+- What was written to a place is known when it is read again, as long as only places at other distances from the same address were written
+  in between. A write through another address or a call ends it.
+- Two places at known distances from the same address are compared by these distances: no object goes round the end of the memory.
+- If something is still open, a second flow keeps ways apart on which a counter, or a register that is set to a number in one place and compared
+  with one in another, holds different known numbers (or distances from one address). So it goes through a loop with a constant number of rounds
+  round by round and finds what a `switch` in it never gets to, or the end of a clearing loop that is unrolled. A counter with more than 62 values at one place, or more
+  than 500 combinations there, are taken together again; if that leaves something open, it is tried with 140 and 2,000, which only small functions
+  can afford. Each try has a limit of work and of memory (about 100 MB), and proves nothing when it gets there.
+  It is only made late, when the hunts have found nothing for a while, and not in the short runs that learn addresses. An instruction is unreachable if one of the two flows proves it.
 - What can only end in a read or write through null is no way of the game either, such as `p ? &p->x : nullptr` with the result used at once.
 - Two texts are compared word by word, and letter by letter where the words differ. If the constant ones end with the last byte of a
   word at that place, "the words differ but no letter does" cannot be.
