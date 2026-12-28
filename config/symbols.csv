@@ -19101,3 +19101,14 @@ address,file,name
 02AE6F48,,_GLOBAL__sub_I_m_Do_ext.cpp
 02AE70A8,src/m_Do/m_Do_ext.cpp,_ZN19mDoExt_invJntPacketC2Ev
 02AE71A0,src/m_Do/m_Do_ext.cpp,_ZN10JASMemPoolI17Z2SoundHandlePoolED2Ev
+0291AC8C,,_Z18dHdError_checkDiscv
+0291AD98,,_Z17dHdError_checkPadv
+0291B0A8,,_Z20dHdError_checkResultv
+02BD4E10,,_Z14DVDGetFSClientv
+1011DB48,src/d/d_hd_error.cpp,_ZL11l_discError
+1011DB4C,src/d/d_hd_error.cpp,_ZL14l_padsrc/d/d_hd_error.cppoundTime
+1011DB50,src/d/d_hd_error.cpp,_ZL13l_padLostTime
+1011DB54,src/d/d_hd_error.cpp,_ZL12l_isPadError
+10164034,src/d/d_hd_error.cpp,_ZL8l_result
+1016403C,src/d/d_hd_error.cpp,_ZZ20dHdError_checkResultvE7l_shown
+10164038,src/d/d_hd_error.cpp,_ZZ20dHdError_checkResultvE8l_isInit

@@ -54,6 +54,7 @@ public:
     void drawTV();
     void drawPad();
     bool isShown() { return mIsShown != 0; }
+    bool isRightDecided() { return mIsRightDecided; }  // left with the right button
 
     static mDoHdErrorViewer_c* sInstance;
 
