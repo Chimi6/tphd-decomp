@@ -913,7 +913,7 @@ int cDyl_LinkASync(s16 i_ProfName) {
     JUT_ASSERT(266, DMC_initialized);
 
     if (!cDyl_Initialized) {
-        OS_REPORT_ERROR("初期化が終わってないのに呼んでもらっても困ります %d %s\n", i_ProfName, fpcDbSv_getNameString(i_ProfName));
+        OS_REPORT_ERROR("初期化が終わってないのに呼んでもらっても困ります %d\n", i_ProfName);
         return cPhs_INIT_e;
     }
 
@@ -959,10 +959,9 @@ static int cDyl_InitCallback(void* param_0) {
     #if PLATFORM_GCN
     void* strTbl = JKRGetResource("/dvd/str/Final/Release/frameworkF.str");
     #elif PLATFORM_WII
-    void* strTbl = JKRGetResource("/dvd/str/Rfinal/Release/RframeworkF.str");
+    void* strTbl = JKRGetResource("/dvd/str/Rfinal/Release/Rframework.str");  // HD: without the F
     #else
-    // HD: the Wii folder, without the F
-    void* strTbl = JKRGetResource("/dvd/str/Rfinal/Release/Rframework.str");
+    void* strTbl = JKRGetResource("/dvd/str/Final/Release/frameworkF.str");
     #endif
 
     JKRDetachResource(strTbl, loader);
