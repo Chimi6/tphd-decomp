@@ -16283,7 +16283,6 @@ address,file,name
 02C32F04,,_ZN14SpkSoundVolume4calcERb
 02C33050,,_ZN8SpkSoundC1Ev
 02C330FC,,_ZN8SpkSound13releaseHandleEv
-02C33118,,_ZN8SpkSoundD1Ev
 02C3317C,,_ZN8SpkSound12attachHandleEP14SpkSoundHandle
 02C331B0,,_ZN8SpkSound6updateEf
 02C33400,,_ZN8SpkSound19convertMsecToFramesEl
