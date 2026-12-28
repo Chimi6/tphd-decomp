@@ -36,7 +36,7 @@
      was left, and goes on as long as the loop goes round more often. In the same way, a loop that passed the goal and was left later is made to go on.
    - What a call before has put into a place counts as its value there, not what the memory held at the start.
    - A run is cut off after 60,000 instructions. If it got somewhere new by then, or if all memory was full of the same, it is made once more with
-     2,000,000, at most eight times for a function, so that loops over a thousand and more elements come to their end. It is compared like any other run: one that is
+     2,000,000, at most eight times for a function and less if that takes long or does not help, so that loops over a thousand and more elements come to their end. It is compared like any other run: one that is
      still cut off counts for nothing.
    - Memory is also filled with 63 in every byte (one in 256 is 0, so that texts end): then a flag tested in any element of an array is set in all of them.
    A text that is made equal to a constant one is filled up to the end of its last word with what fills the constant: the original compares whole words.
