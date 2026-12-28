@@ -794,7 +794,7 @@ struct Flow {
                     else if (x == 528) { u32 t = pc + 4; while (t < lo + n && code[(t - lo) / 4] >> 26 == 18 && !(code[(t - lo) / 4] & 1)) { enter(t, go, pc); t += 4; } if (t == pc + 4) lost = true; } }
                 if (always && !counts) return;
                 if (!always && !counts && !narrow(s, A, !(D & 8))) return; }
-            else { stops = false; step(s, pc); if (stops) { nowhere.insert(pc); return; } }
+            else { stops = false; step(s, pc); if (stops) { nowhere.insert(pc); return; } nowhere.erase(pc); }  // a later round knows less: it may get past here
             if (heads.count(pc + 4)) { enter(pc + 4, s, pc); return; } if (op == 16) next[pc].insert(pc + 4); } }
 
     // args: as for start(); empty for a part of a function, about which nothing is known
