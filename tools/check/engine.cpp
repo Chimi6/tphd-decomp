@@ -793,7 +793,25 @@ struct Flow {
     std::pair<double, double> value(const State& s, u32 id) const {
         if (auto q = s.floats.find(id); q != s.floats.end()) return q->second;
         if (id && shapes[id][0] == FIXED) { const u32 a = shapes[id][1], z = shapes[id][2]; auto word = [&](u32 p) { return const_cast<Machine&>(m).fetch(p); }; const double v = z == 8 ? u2d((u64)word(a) << 32 | word(a + 4)) : z == 4 ? u2f(word(a)) : NAN; if (!std::isnan(v)) return {v, v}; }
-        return {-INFINITY, INFINITY}; }
+        return worked_out(s, id, 0); }
+    // The range of a float from those of what it was made from. Ends that were worked out are moved outwards by more than any rounding.
+    std::pair<double, double> worked_out(const State& s, u32 id, int deep) const {
+        const std::pair<double, double> any{-INFINITY, INFINITY}; const Shape h = shapes[id]; if (!id || (h[0] & 255) != OPERATION || h[0] >> 8 < 64 || deep > 5) return any;
+        auto of = [&](u32 x) { if (auto q = s.floats.find(x); q != s.floats.end()) return q->second; return shapes[x][0] == FIXED ? value(s, x) : worked_out(s, x, deep + 1); };
+        auto out = [&](double lo, double hi) { if (std::isnan(lo) || std::isnan(hi)) return any; if (std::fabs(lo) > 3e38) lo = lo < 0 ? -INFINITY : 3e38; if (std::fabs(hi) > 3e38) hi = hi > 0 ? INFINITY : -3e38; return std::pair(lo == 0 ? lo : lo - std::fabs(lo) * 1e-6 - 1e-40, hi == 0 ? hi : hi + std::fabs(hi) * 1e-6 + 1e-40); };
+        auto turned = [](std::pair<double, double> a) { return std::pair(-a.second, -a.first); };
+        auto product = [&](u32 x, u32 y) { const auto a = of(x), b = of(y); double q[4] = {a.first * b.first, a.first * b.second, a.second * b.first, a.second * b.second}; for (double& v : q) if (std::isnan(v)) return x == y ? std::pair(0.0, (double)INFINITY) : any;
+            double lo = *std::min_element(q, q + 4), hi = *std::max_element(q, q + 4); if (x == y) lo = std::max(lo, 0.0); return out(lo, hi); };
+        if (h[0] >> 8 == 65) { const auto a = of(h[2]); switch (h[1]) { case 12: return out(a.first, a.second); case 40: return turned(a);
+                case 264: case 136: { const double most = std::max(std::fabs(a.first), std::fabs(a.second)); std::pair<double, double> z{a.first > 0 ? a.first : a.second < 0 ? -a.second : 0, most}; return h[1] == 264 ? z : turned(z); } } return any; }
+        const u32 A = h[2], B = h[3], C = h[4]; auto sum = [&](std::pair<double, double> a, std::pair<double, double> b) { return out(a.first + b.first, a.second + b.second); };
+        switch (h[1] >> 1 & 31) { case 21: return sum(of(A), of(B)); case 20: return sum(of(A), turned(of(B))); case 25: return product(A, C);
+            case 28: return sum(product(A, C), turned(of(B))); case 29: return sum(product(A, C), of(B)); case 30: return turned(sum(product(A, C), turned(of(B)))); case 31: return turned(sum(product(A, C), of(B)));
+            case 23: {  // A >= 0 ? C : B, where A is often the difference of the two
+                auto yes = of(C), no = of(B); const Shape& d = shapes[A]; if ((d[0] & 255) == OPERATION && d[0] >> 8 == 64 && (d[1] >> 1 & 31) == 20) { const auto p = of(d[2]), q = of(d[3]);  // p >= q, or p < q
+                    if (C == d[2]) yes.first = std::max(yes.first, q.first); if (C == d[3]) yes.second = std::min(yes.second, p.second); if (B == d[2]) no.second = std::min(no.second, q.second); if (B == d[3]) no.first = std::max(no.first, p.first); }
+                if (yes.first > yes.second) return no; if (no.first > no.second) return yes; return {std::min(yes.first, no.first), std::max(yes.second, no.second)}; } }
+        return any; }
     static u8 outcomes(int kind, const Range& a, const Range& b) { const s64 al = kind == 1 ? a.lo : a.ulo, ah = kind == 1 ? a.hi : a.uhi, bl = kind == 1 ? b.lo : b.ulo, bh = kind == 1 ? b.hi : b.uhi;
         return (al < bh ? 8 : 0) | (ah > bl ? 4 : 0) | (al <= bh && bl <= ah && !a.meet(b).empty() ? 2 : 0); }
     void compare(State& s, int c, int kind, Reg a, Reg b) {
@@ -869,6 +887,8 @@ struct Flow {
             switch (x & 511) { case 491: case 459: case 75: case 11: case 138: case 136: case 202: case 200: case 234: case 232: return d; } switch (x) { case 339: case 19: case 371: case 20: case 534: case 790: return d; case 124: case 60: case 284: case 412: case 476: case 24: case 536: case 792: return a; } return d | a; } if (op == 4) return a; return 0; }
     void anew(State& s, u32 regs, u32 pc) { for (int k = 0; k < 32; k++) if (regs >> k & 1) set(s, k, {}, 0, pc); }
 
+    u32 arithmetic(const State& s, u32 w) {  // the name of a sum, product or choice of floats
+        const int y = w >> 1 & 31; const u32 none = number(0), A = s.f[w >> 16 & 31], B = y == 25 ? none : s.f[w >> 11 & 31], C = y == 25 || y == 23 || y >= 28 ? s.f[w >> 6 & 31] : none; return name({OPERATION | 64 << 8, w & 0xFC00003F, A, B, C}, {A, B, C}); }
     void step(State& s, u32 pc) {
         const u32 w = code[(pc - lo) / 4]; const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31, B = w >> 11 & 31, x = w >> 1 & 1023; const s32 imm = (int16_t)w; const u32 ui = w & 0xFFFF;
         const Reg none{number(0), Range::of(0)}, a = s.g[A], b = s.g[B], d = s.g[D]; const Reg a0 = A ? a : none;
@@ -914,8 +934,8 @@ struct Flow {
         case 56: case 57: address(s, A); setf(s, D, 0, pc); if (op == 57) anew(s, 1u << A, pc); return;
         case 60: case 61: address(s, A); written(); if (op == 61) anew(s, 1u << A, pc); return;
         case 4: written(); setf(s, D, 0, pc); if (x == 0 || x == 32 || x == 64 || x == 96) s.c[D >> 2] = {}; else anew(s, 1u << A, pc); return;
-        case 59: setf(s, D, name({OPERATION | 64 << 8, w & 0xFC0007FF, s.f[A], s.f[B], s.f[w >> 6 & 31]}, {s.f[A], s.f[B], s.f[w >> 6 & 31]}), pc); return;
-        case 63: if (x == 0 || x == 32) { compare(s, D >> 2, 3, {s.f[A], {}}, {s.f[B], {}}); return; } if (x == 72) { s.f[D] = s.f[B]; return; } if (x == 711 || x == 134) return; setf(s, D, x == 12 || x == 40 || x == 264 || x == 136 ? name({OPERATION | 65 << 8, (u32)x, s.f[B]}, {s.f[B]}) : 0, pc); return;
+        case 59: setf(s, D, arithmetic(s, w), pc); return;
+        case 63: if (x == 0 || x == 32) { compare(s, D >> 2, 3, {s.f[A], {}}, {s.f[B], {}}); return; } if (x == 72) { s.f[D] = s.f[B]; return; } if (x == 711 || x == 134) return; if (const int y = x & 31; y == 18 || y == 20 || y == 21 || y == 23 || y == 25 || y >= 28) { setf(s, D, arithmetic(s, w), pc); return; } setf(s, D, x == 12 || x == 40 || x == 264 || x == 136 ? name({OPERATION | 65 << 8, (u32)x, s.f[B]}, {s.f[B]}) : 0, pc); return;
         case 19: if (x == 150) return; if (x == 0) { s.c[D >> 2] = s.c[A >> 2]; return; } if (x == 16 || x == 528) return;
             { Field& f = s.c[D >> 2]; const u8 l = f.mean[A & 3], o = f.mean[B & 3]; const bool own = A >> 2 == D >> 2 && B >> 2 == D >> 2 && f.kind && l && o; u8 v = !own ? 0 : x == 449 ? l | o : x == 33 ? 15 & ~(l | o) : 0; f.mean[D & 3] = v; } return;
         case 20: anew(s, 1u << A, pc); if (w & 1) zero(A); return;
