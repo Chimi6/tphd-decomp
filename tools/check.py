@@ -712,7 +712,7 @@ class Unit:
         lines += IMAGES() + [f"begun {0x100D3B00 + 375456:X} {os.path.join(WORK, 'bss.bin')} {os.path.join(WORK, 'mask.bin')}"]
         if "_Z24fopAcM_getProcNameStringPK10fopAc_ac_c" in self.code:  # only makes text for messages
             lines.append(f"builtin {self.code['_Z24fopAcM_getProcNameStringPK10fopAc_ac_c']:X} OSReport")
-        lines += [f"builtin {x} OSReport" for x in ("2B9DB5C", "2BEA8D0", "2C3F2FC", "2AF437C", "2AF4460", "2AF42A8")]  # JUTReport, what turns its text into Unicode, printf, OSReport_Error, _Warning, _FatalError
+        lines += [f"builtin {x} OSReport" for x in ("2B9DB5C", "2BEA8D0", "2C3F2FC", "2AF437C", "2AF4460", "2AF42A8", "2C3C924")]  # JUTReport, what turns its text into Unicode, printf, OSReport_Error, _Warning, _FatalError, the list of what to destroy at the end of the program
         lines += ["alias 2C36860 2C36F1C", "alias 2C37BDC 2C36518"]  # PSMTXConcat and PSVECCrossProduct: the library has two of each
         own = {self.address(n) for n in self.mine}
         jumps = {a: b for a, b in JUMPS.items() if a not in own and b not in own}
