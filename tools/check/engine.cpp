@@ -827,8 +827,9 @@ struct Flow {
     void note(State& s, const Field& f, u8 can) { if (u32 id = name({COMPARE, f.kind, f.a.id, f.b.id}, {f.a.id, f.b.id})) { auto [q, fresh] = s.order.try_emplace(id, can); if (!fresh) q->second &= can; } }
 
     // The second flow keeps a state for each round of a loop: ways on which the counters hold different known numbers do not meet, up to ROUNDS of them.
-    bool split; vector<int> counters; std::map<vector<u32>, u32> rounds; std::map<u32, std::set<u32>> rounds_at; static constexpr size_t ROUNDS = 500;
-    u64 place(u32 pc, const State& s) { if (!split) return (u64)pc << 32; vector<u32> v; for (int k : counters) { const Range& r = k == 32 ? s.ctr : s.g[k].r; v.push_back(r.one()); v.push_back(r.one() ? (u32)r.ulo : 0); }
+    // A counter that has had more than ROUNDS / 8 values at a place no longer keeps ways apart there.
+    bool split; vector<int> counters; std::map<vector<u32>, u32> rounds; std::map<u32, std::set<u32>> rounds_at; std::map<std::pair<u32, int>, std::set<u32>> values_at; static constexpr size_t ROUNDS = 500;
+    u64 place(u32 pc, const State& s) { if (!split) return (u64)pc << 32; vector<u32> v; for (int k : counters) { const Range& r = k == 32 ? s.ctr : s.g[k].r; bool one = r.one(); if (one) { auto& had = values_at[{pc, k}]; if (!had.count((u32)r.ulo)) { if (had.size() >= ROUNDS / 8) one = false; else had.insert((u32)r.ulo); } } v.push_back(one); v.push_back(one ? (u32)r.ulo : 0); }
         const u32 id = rounds.try_emplace(v, rounds.size() + 1).first->second; auto& had = rounds_at[pc]; if (!had.count(id)) { if (had.size() >= ROUNDS) return (u64)pc << 32; had.insert(id); } return (u64)pc << 32 | id; }
     std::set<s64> limits;  // the numbers the code compares with: a range that grows with every round stops there first
     s64 above(s64 v, s64 most) const { auto q = limits.lower_bound(v); return q == limits.end() || *q > most ? most : *q; }
@@ -864,7 +865,7 @@ struct Flow {
         const int op = i >> 26, D = i >> 21 & 31, A = i >> 16 & 31; const u32 d = 1u << D, a = 1u << A;
         if (op == 46) return ~0u << D; if (op == 7 || op == 8 || (op >= 12 && op < 16) || op == 32 || op == 34 || op == 40 || op == 42) return d; if (op == 33 || op == 35 || op == 41 || op == 43) return d | a;
         if (op >= 20 && op < 30) return a; if (op == 37 || op == 39 || op == 45 || op == 49 || op == 51 || op == 53 || op == 55 || op == 57 || op == 61) return a;
-        if (op == 31) { const int x = i >> 1 & 1023; if (x == 597 || x == 533) return ~0u; if (x == 0 || x == 32 || x == 144 || x == 467 || x == 278) return 0;
+        if (op == 31) { const int x = i >> 1 & 1023; if (x == 597) { u32 c = 0; const int bytes = i >> 11 & 31 ? i >> 11 & 31 : 32; for (int k = 0; k < (bytes + 3) / 4; k++) c |= 1u << (D + k & 31); return c; } if (x == 533) return ~0u; if (x == 0 || x == 32 || x == 144 || x == 467 || x == 278) return 0;
             switch (x & 511) { case 491: case 459: case 75: case 11: case 138: case 136: case 202: case 200: case 234: case 232: return d; } switch (x) { case 339: case 19: case 371: case 20: case 534: case 790: return d; case 124: case 60: case 284: case 412: case 476: case 24: case 536: case 792: return a; } return d | a; } if (op == 4) return a; return 0; }
     void anew(State& s, u32 regs, u32 pc) { for (int k = 0; k < 32; k++) if (regs >> k & 1) set(s, k, {}, 0, pc); }
 
@@ -977,8 +978,10 @@ struct Flow {
     // args: as for start(); empty for a part of a function, about which nothing is known
     Flow(const Machine& m, u32 lo, u32 n, const std::set<u32>& expand, bool ours, const std::string& args, bool object, u32 flag = 0, bool split = false) : m(m), lo(lo), n(n), expand(expand), ours(ours), split(split) {
         for (u32 p = lo; p < lo + n; p += 4) { const u32 w = const_cast<Machine&>(m).fetch(p); code.push_back(w); if (w >> 26 == 18 && !(w & 1)) heads.insert((w & 2 ? 0 : p) + ((s32)(w << 6) >> 6 & ~3)); if (w >> 26 == 16) heads.insert((w & 2 ? 0 : p) + (int16_t)(w & 0xFFFC)); if ((w & 0xFC0007FF) == 0x4C000420) for (u32 q = p + 4; q < lo + n && const_cast<Machine&>(m).fetch(q) >> 26 == 18; q += 4) heads.insert(q); }
-        {   u32 up = 0; bool counts = false; for (u32 w : code) { const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31; if ((op == 12 || op == 13 || op == 14) && D == A && D != 1 && std::abs((int16_t)w) <= 64) up |= 1u << D; if (op == 16 && !(D & 4)) counts = true;
+        {   u32 up = 0, from[32] = {}; bool counts = false;  // counters: r = r + 1, also by way of other registers and with the number cut to a byte or half word on the way
+            for (u32 w : code) { const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31; const int x = w >> 1 & 1023; if ((op == 12 || op == 13 || op == 14) && A && std::abs((int16_t)w) <= 64) from[D] |= 1u << A; if (op == 31 && (x == 922 || x == 954 || x == 444 && D == (int)(w >> 11 & 31)) || op == 21 && !(w >> 11 & 31) && (w >> 1 & 31) == 31) from[A] |= 1u << D; if (op == 16 && !(D & 4)) counts = true;
                 if (op == 10 || op == 11) for (int k = -1; k <= 1; k++) limits.insert((op == 10 ? (s64)(w & 0xFFFF) : (s64)(int16_t)w) + k); }
+            for (int k = 0; k < 32; k++) for (int d = 0; d < 32; d++) if (from[d] >> k & 1) from[d] |= from[k]; for (int k = 0; k < 32; k++) if (k != 1 && from[k] >> k & 1) up |= 1u << k;
             for (int k = 0; k < 32; k++) if (up >> k & 1) counters.push_back(k); if (counts) counters.push_back(32); if (counters.empty()) this->split = false; }
         State s; s.there = true; for (u32 k = 0; k < 32; k++) { s.g[k].id = name({ENTRY, k}); s.f[k] = name({ENTRY, 32 + k}); } s.mem = name({ENTRY, 64});
         s.g[1].r = Range::upto(0x00100000, 0xFFF00000); int g = 3;
