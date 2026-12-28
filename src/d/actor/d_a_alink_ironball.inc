@@ -789,7 +789,10 @@ void daAlink_c::setIronBallPos() {
     if (mItemVar0.field_0x3018 != 0) {
         mpHookshotLinChk->Set(&spD0, &mIronBallCenterPos, this);
 
-        if (dComIfG_Bgsp().LineCross(mpHookshotLinChk) && dComIfG_Bgsp().GetPolyAtt0(*mpHookshotLinChk) != 6) {
+        cBgS_PolyInfo* polyInfo;
+        if (dComIfG_Bgsp().LineCross(mpHookshotLinChk) &&
+            (polyInfo = mpHookshotLinChk, dComIfG_Bgsp().GetPolyAtt0(*polyInfo) != 6))
+        {
             fopKyM_createWpillar(mpHookshotLinChk->GetCrossP(), 1.0f, 0);
             mDoAud_seStart(Z2SE_CM_BODYFALL_WATER_S, mpHookshotLinChk->GetCrossP(), 0, mVoiceReverbIntensity);
         }

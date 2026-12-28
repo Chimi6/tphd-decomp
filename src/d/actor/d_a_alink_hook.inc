@@ -1150,8 +1150,9 @@ void daAlink_c::setHookshotPos() {
         mDoMtx_stack_c::ZXYrotM(field_0x301c, field_0x301e, 0);
         mpHookshotLinChk->Set(&sp194, &mHookshotTopPos, this);
 
+        cBgS_PolyInfo* polyInfo;
         if (dComIfG_Bgsp().LineCross(mpHookshotLinChk) &&
-            dComIfG_Bgsp().GetPolyAtt0(*mpHookshotLinChk) != 6)
+            (polyInfo = mpHookshotLinChk, dComIfG_Bgsp().GetPolyAtt0(*polyInfo) != 6))
         {
             fopKyM_createWpillar(mpHookshotLinChk->GetCrossP(), 0.5f, 0);
             mDoAud_seStart(Z2SE_CM_BODYFALL_WATER_S, mpHookshotLinChk->GetCrossP(), 0,
