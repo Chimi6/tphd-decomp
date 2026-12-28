@@ -600,7 +600,7 @@ bool same_table(u32 x, u32 y) { static std::map<std::pair<u32, u32>, bool> known
     return false; }
 
 struct Diff { std::string text; int call = -1; u32 ta = 0, tb = 0; };
-std::set<std::string> reasons;  // for a weak proof, shown with WEAK=1
+std::set<std::string> reasons, doubts;  // for a weak proof, shown with WEAK=1
 bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& weak) {
     char t[400]; size_t la = 0, lb = 0;
     std::function<bool(u32, u32, int)> twin = [&](u32 x, u32 y, int deep) {  // the same text, constant or list at another address
@@ -635,7 +635,7 @@ bool compare(Machine& a, Machine& b, const Fn& fn, Diff& d, bool& approx, bool& 
         if (i >= a.calls.size() || i >= b.calls.size() || (a.calls[i].target != b.calls[i].target)) { d.call = i; d.ta = i < a.calls.size() ? a.calls[i].target : 0; d.tb = i < b.calls.size() ? b.calls[i].target : 0; snprintf(t, 400, "call %zu goes to %08X (from %08X), ours to %08X", i, d.ta, i < a.calls.size() ? a.calls[i].at : 0, d.tb); d.text = t; return false; }
         const Call &p = a.calls[i], &q = b.calls[i]; int g, f; auto s = sigs.find(p.target); const auto rd = reads.find(p.target); const u32 uses = s != sigs.end() ? s->second.uses : rd != reads.end() ? rd->second : 0xFFFF;  // what the callee ignores may differ
         auto vague = [&](int reg, u32 x, u32 y) {  // a difference that may be none: 3 to 10 r3 to r10, 101 to 108 f1 to f8, 0 nothing is known about the callee
-            char u[200]; snprintf(u, 200, "call to %08X (from %08X, ours %08X) reg %d %08X, ours %08X%s", p.target, p.at, q.at, reg, x, y, p.indirect ? " pointer" : ""); if (reasons.size() < 60) reasons.insert(u); weak = true; };
+            char u[200]; snprintf(u, 200, "call to %08X (from %08X, ours %08X) reg %d %08X, ours %08X%s", p.target, p.at, q.at, reg, x, y, p.indirect ? " pointer" : ""); if (doubts.size() < 60) doubts.insert(u); weak = true; };
         if (s != sigs.end() && s->second.g >= 0) g = s->second.g, f = s->second.f; else if (q.hint >= 0) g = q.hint & 15, f = q.hint >> 4 & 15; else if (rd != reads.end() || p.at == q.at) {  // no declaration, but its code says which registers it reads
             g = 1; f = 0; const bool shared = p.at == q.at;  // the same code of the original calls on both sides: a register our call spoilt is a leftover, not an argument
             for (int k = 1; k < 8; k++) if (uses >> k & 1 && p.r[k] != q.r[k] && !(shared && q.r[k] >> 16 == 0xDEAD) && p.r[k] != 0xBAD00003 + k /* never set by the original */ && !(in_stack(p.r[k]) && in_stack(q.r[k])) && !(image_at(p.r[k]) && image_at(q.r[k]) && twin(p.r[k], q.r[k], 0))) vague(3 + k, p.r[k], q.r[k]);
@@ -939,7 +939,7 @@ void check(const Fn& fn, int runs, bool verbose) {
    
     typedef std::pair<int, std::pair<u32, int>> Goal; std::map<Goal, std::deque<Input>> goals; std::map<Goal, int> tries, again_at; std::map<Goal, std::deque<Input>> near, moved; std::map<Goal, int> moves; const int TRIES = 40;  // inputs made to reach a branch that never ran, by branch
     reasons.clear();
-    int aimed = 0, seeds = 0, calmed = 0, uniform = 0; auto goals_met = [&] { for (auto* e : {&ea, &eb}) for (auto [at, way] : *e) if ((way == 0 || way == 1) && !e->count({at, !way})) return false; return true; }; u64 work = 0, mending = 0; const u64 WORK = 1000000ull * std::min(runs, 300);  /* about 2 seconds for 200 runs */ u64 gained = 0, extra = 0; size_t have_run = 0, before_uniform = 0; auto working = [&] { return work < WORK && work - gained < WORK / 5 + extra; }; int ok = 0, skipped = 0, tried = 0, excused = 0; bool approx = false, weak = false; int order = 0; std::string why, first, other; std::map<std::string, int> faults; std::map<Goal, int> attempts;
+    int aimed = 0, seeds = 0, calmed = 0, uniform = 0; auto goals_met = [&] { for (auto* e : {&ea, &eb}) for (auto [at, way] : *e) if ((way == 0 || way == 1) && !e->count({at, !way})) return false; return true; }; u64 work = 0, mending = 0; const u64 WORK = 1000000ull * std::min(runs, 300);  /* about 2 seconds for 200 runs */ u64 gained = 0, extra = 0; size_t have_run = 0, before_uniform = 0; auto working = [&] { return work < WORK && work - gained < WORK / 5 + extra; }; int ok = 0, skipped = 0, tried = 0, excused = 0; bool approx = false, weak = false, vague = false; int order = 0; std::string why, first, other; std::map<std::string, int> faults; std::map<Goal, int> attempts;
     for (int i = 0;; i++) {
         Input in; bool have = false; Goal goal{-1, {}};
         const bool more = tried < runs * 4;  // of the runs that are not aimed at a branch
@@ -978,7 +978,7 @@ void check(const Fn& fn, int runs, bool verbose) {
             if (a.fault == "too long" || b.fault == "too long") repair(false);
             if (cut) { skipped++; faults[a.fault]++; }
             else if (!b.fault.empty()) { skipped++; faults["ours: " + b.fault]++; }
-            else if (!compare(a, b, fn, d, approx, weak)) {
+            else if (vague = false, doubts.clear(), !compare(a, b, fn, d, approx, vague)) {
                 if (in.moves() && (a.stale || b.stale) && stale < 12) { stale++; again--; continue; }
                 if (in.moves()) {  // the calls whose results go straight into the arguments of the next one: what they change may be read before or after
                     std::set<u32> q; for (auto i = a.feeds.rbegin(); i != a.feeds.rend(); ++i) { bool all = true; for (u32 k = i->first + 1; k < i->second && all; k++) all = q.count(k) > 0; if (all) q.insert(i->first); }
@@ -999,7 +999,7 @@ void check(const Fn& fn, int runs, bool verbose) {
                 goto fail; }
             else if (a.loose || b.loose || a.null_write || a.unset || a.nan || b.nan) {  // a difference would not have counted either
                 excused++; faults[a.null_write ? in.solid ? "equal, but wrote through null in spite of objects" : "equal, but wrote through null" : a.unset ? "equal, but compared an unset register" : a.loose || b.loose ? "equal, but read past a table" : "equal, but not-a-number"]++; if (a.null_write) repair(true); else if (a.nan || b.nan) soothe(); if (a.unset) goto aim; break; }
-            else { ok++; }
+            else { ok++; weak |= vague; reasons.insert(doubts.begin(), doubts.end()); }  // only a run that counts can leave a doubt
             if (!cut && b.fault.empty()) { for (auto* m : {&a, &b}) if (m->sane) { sane.insert(m->sane->begin(), m->sane->end()); if (!m->wild) whole.insert(m->sane->begin(), m->sane->end()); }
                 sa.insert(s1.begin(), s1.end()); sb.insert(s2.begin(), s2.end()); ea.insert(f1.begin(), f1.end()); eb.insert(f2.begin(), f2.end()); if (size_t n = sa.size() + sb.size() + ea.size() + eb.size(); n > have_run) { have_run = n; gained = work; } }  // only what was really compared
             aim: for (int s : {0, 1}) for (auto [at, way] : s ? f2 : f1) if (way == 0 || way == 1) if (Goal g{s, {at, !way}}; !(s ? eb : ea).count(g.second)) { auto& q = near[g]; if (q.size() < 4) { q.push_back(in); q.back().mutate = false; } }
