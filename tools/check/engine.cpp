@@ -1054,7 +1054,8 @@ void check(const Fn& fn, int runs, bool verbose) {
     // not be reached any more is turned by a change of the input that leaves the needed ones before it as they are, and so on.
     struct Hunt { Goal goal; Input in; std::map<std::pair<u32, Key>, vector<std::pair<u32, double>>> tried; std::map<Key, u32> fixed; int depth = 0, same = 0, mends = 0; int same_most = 6; u32 last = 0; u64 dice = 0; bool plain = false, longer = false; }; std::optional<Hunt> hunt, onward;
     std::map<Goal, int> hunted; std::map<Goal, std::pair<int, double>> nearest;  // how near the nearest run came: branches between, then the difference of the two sides
-    u64 hunting = 0; std::deque<Input> echoes; size_t looked = ~size_t(0); vector<Goal> open; static const u64 share = getenv("HUNT") ? atoi(getenv("HUNT")) : 100; const u64 HUNTING = WORK / 100 * share; const int HUNTS = 30;
+    u64 hunting = 0; std::deque<Input> echoes; size_t looked = ~size_t(0); vector<Goal> open; const u64 HUNTING = runs < 100 ? 0 : WORK / 2;  // not in the short runs that only learn addresses
+    const int HUNTS = 30;
     std::map<std::pair<int, u32>, vector<int>> ways; const int FAR = 1 << 20;  // how many branches lie between an instruction and the goal
     auto leads = [&](int side, u32 to) -> const vector<int>& { auto& w = ways[{side, to}]; if (!w.empty()) return w; const u32 lo = side ? fn.b : fn.a, n = (side ? fn.sb : fn.sa) / 4; w.assign(n, FAR); Input z; Machine m(z, true, lo, 4 * n, expand);
         vector<vector<u32>> from(n); auto edge = [&](u32 p, u32 t) { if (t - lo < 4 * n) from[(t - lo) / 4].push_back(p); };
