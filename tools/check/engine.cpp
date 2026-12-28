@@ -735,9 +735,9 @@ bool undefined(Machine& a, Machine& b, const Fn& fn, size_t& upto, std::map<std:
     upto = ~0ull; if (!(a.kept | a.keptf)) return false; bool any = false; const u32 kept = a.kept; std::set<std::string> here; const int N = 4;
     auto left = [](int j, u32 k) { return j == 0 ? 0 : j == 1 ? ~0u : (u32)mix(j * 1000 + k); };
     struct Run { vector<Call> calls; vector<Wrote> log; u32 r[2]; double f; u64 way; std::string fault; } runs[N];
-    for (int j = 0; j < N; j++) { Machine c(a.in, false, a.lo, a.size, a.expand); c.ours = &b.calls; start(c, fn);
+    for (int j = 0; j < N; j++) { Machine c(a.in, false, fn.a, fn.sa, a.expand); c.ours = &b.calls; start(c, fn);
         for (u32 k = 14; k < 32; k++) { if (kept >> k & 1) c.r[k] = left(j, k); if (a.keptf >> k & 1) { const double v = j == 0 ? 0 : j == 1 ? 1000.5 + k : j == 2 ? -0.0371 * k : 3.0e7 + 64 * k; c.f[k] = {v, v}; } }
-        c.run(a.lo); runs[j] = {std::move(c.calls), std::move(c.log), {c.r[3], c.r[4]}, c.f[1].a, c.way, c.fault}; }
+        c.run(fn.a); runs[j] = {std::move(c.calls), std::move(c.log), {c.r[3], c.r[4]}, c.f[1].a, c.way, c.fault}; }
     // the bits that say nothing: if some bits of a register went into the value as they are, only these, otherwise all
     auto free = [&](u32 v, std::array<u32, N> w, u32 all) { u32 m = 0; for (u32 x : w) m |= v ^ x; if (!m) return 0u; any = true; if (m != (w[0] ^ w[1])) return all;
         for (u32 k = 14; k < 32; k++) if (kept >> k & 1) for (int n = 0; n < 32; n++) for (u32 no : {0u, ~0u}) if (!((w[2] ^ std::rotl(left(2, k), n) ^ no) & m) && !((w[3] ^ std::rotl(left(3, k), n) ^ no) & m)) return m;
@@ -763,7 +763,7 @@ bool undefined(Machine& a, Machine& b, const Fn& fn, size_t& upto, std::map<std:
 
 // A made-up number of elements can be larger than the array. If a loop of the original, on its way through the array, writes over the very number it counts
 // to, no real input does that: only what comes before the loop is compared (upto).
-size_t overrun(Machine& a, Machine& b, const Fn& fn) { Machine::Walk w; Machine c(a.in, false, a.lo, a.size, a.expand); c.walk = &w; c.ours = &b.calls; start(c, fn); c.run(a.lo); return w.hit; }
+size_t overrun(Machine& a, Machine& b, const Fn& fn) { Machine::Walk w; Machine c(a.in, false, fn.a, fn.sa, a.expand); c.walk = &w; c.ours = &b.calls; start(c, fn); c.run(fn.a); return w.hit; }
 
 // Which instructions of a function can never run, whatever the input is: a data flow over its code, see docs/verification.md.
 // For each register it keeps the range its value can be in and a name for that value. Two registers with the same name hold
