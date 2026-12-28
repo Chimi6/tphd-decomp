@@ -599,7 +599,12 @@ void daObjIceBlk_c::setEffect() {
     }
 }
 
-int daObjIceBlk_c::checkWallPre(s16 i_angle) {
+inline int daObjIceBlk_c::checkWallPre(s16 i_angle) {
+    static const Vec l_check_offsetXY[] = {
+        {-l_check_width, 5.0f, 0.0f}, {-l_check_width, 295.0f, 0.0f}, {l_check_width, 295.0f, 0.0f},
+        {l_check_width, 5.0f, 0.0f},  {0.0f, 150.0f, 0.0f},
+    };
+
     dBgS_ObjLinChk linchk;
     cXyz start;
     cXyz end;
@@ -616,11 +621,6 @@ int daObjIceBlk_c::checkWallPre(s16 i_angle) {
     spBC *= 155.0f;
 
     for (int i = 0; i < 5; i++) {
-        static const Vec l_check_offsetXY[] = {
-            {-l_check_width, 5.0f, 0.0f}, {-l_check_width, 295.0f, 0.0f}, {l_check_width, 295.0f, 0.0f},
-            {l_check_width, 5.0f, 0.0f},  {0.0f, 150.0f, 0.0f},
-        };
-
         mDoMtx_stack_c::transS(current.pos);
         mDoMtx_stack_c::YrotM(i_angle);
         mDoMtx_stack_c::multVec(&l_check_offsetXY[i], &start);
@@ -702,7 +702,12 @@ void daObjIceBlk_c::init_bgCheck() {
     }
 }
 
-BOOL daObjIceBlk_c::checkFall() {
+inline BOOL daObjIceBlk_c::checkFall() {
+    static const Vec l_check_offsetXZ[] = {
+        {-l_check_width, 0.0f, -l_check_width}, {-l_check_width, 0.0f, l_check_width}, {l_check_width, 0.0f, l_check_width},
+        {l_check_width, 0.0f, -l_check_width},  {0.0f, 0.0f, 0.0f},
+    };
+
     cXyz start;
     cXyz end;
 
@@ -710,11 +715,6 @@ BOOL daObjIceBlk_c::checkFall() {
     linchk.SetActorPid(base.base.id);
 
     for (int i = 0; i < 5; i++) {
-        static const Vec l_check_offsetXZ[] = {
-            {-l_check_width, 0.0f, -l_check_width}, {-l_check_width, 0.0f, l_check_width}, {l_check_width, 0.0f, l_check_width},
-            {l_check_width, 0.0f, -l_check_width},  {0.0f, 0.0f, 0.0f},
-        };
-
         start = current.pos + l_check_offsetXZ[i];
         end = start;
         end.y -= 50.0f;
