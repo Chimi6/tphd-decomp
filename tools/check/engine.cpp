@@ -25,6 +25,7 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <string>
@@ -101,7 +102,7 @@ struct Origin { u8 kind = 0, size = 4, rot = 0, conv = 0, sra = 0; bool sx = fal
 std::unordered_map<u32, int> slots;  // arguments of small types that lie on the stack: the caller extended them
 struct Page { u8 d[4096]; u8 dirty[4096]; u64 ready; };  // ready: which lines of 64 bytes are filled; dirty: 1 written, 2 (on the stack) by a function that still runs, and no callee can have changed it since
 vector<std::unique_ptr<Page>> spare;  // used pages, for the next machine
-struct Cmp { u8 type = 0; u8 mean[4] = {8, 4, 2, 1}; Origin l, r; double fl = 0, fr = 0; s64 il = 0, ir = 0; };  // 1 integer, 2 float
+struct Cmp { bool uns = false; u8 type = 0; u8 mean[4] = {8, 4, 2, 1}; Origin l, r; double fl = 0, fr = 0; s64 il = 0, ir = 0; };  // 1 integer, 2 float
 struct Wrote { u32 first; u8 second; bool bare = false; };  // bare: a byte of a local object that was never set, for example between two members
 struct Shown { u8 arg; u16 at; u32 v; u8 known, unset; };  // a word of a local variable that the callee reads: argument, offset, value, which bytes are certain, which were never written
 struct Call { u32 target; bool indirect; u32 r[8]; double f[8]; u8 written; u32 at; size_t log; int hint; vector<u32> stack; vector<u8> seen, bare; vector<std::pair<int, u32>> fills; vector<Shown> shown; };
@@ -174,6 +175,7 @@ struct Machine {
     vector<Call> calls; vector<Wrote> log;  // writes outside the stack, in order
     u8 wrote = 0xFF; int hint = -1; vector<std::pair<int, u32>> hints; std::string fault; u64 steps = 0; int depth = 0;
     std::set<std::pair<u32, int>> *edges = nullptr, *fresh = nullptr; std::set<u32>* seen = nullptr; std::set<u32>* sane = nullptr; bool wild = false;  /* what ran before the first access to an address the game has no memory at */
+    struct Event; vector<Event>* trail = nullptr;  // every branch of the run, when somebody asks for it
     struct Want { std::pair<u32, int> edge; Key key; u32 value; vector<std::pair<Key, u32>> more; u32 when = 0; }; vector<std::pair<u32, u32>> texts; Origin octr; vector<Want> mends;  // changes of the input that would let the game get through here: an object where a pointer was null, an end for an endless loop
     vector<Want> wants;
 
@@ -309,7 +311,7 @@ struct Machine {
         float fr = u2f(res(5, f2u(nice(mix(h + 3))))); f[1] = {fr, fr}; of[1] = {}; of[1].kind = 5; of[1].a = n; of[1].flt = true; wrote = 0; }
 
     // --- compares and steering
-    void icmp(int c, s64 a, s64 b, Origin l, Origin o) { if (!sideB && (never_set((u32)a) || never_set((u32)b))) unset = true; cr[c] = a < b ? 8 : a > b ? 4 : 2; for (int k = 0; k < 4; k++) logic[4 * c + k].reset(); Cmp& q = cmp[c]; q = {}; q.type = 1; q.il = a; q.ir = b; q.l = l; q.r = o; }
+    void icmp(int c, s64 a, s64 b, Origin l, Origin o) { if (!sideB && (never_set((u32)a) || never_set((u32)b))) unset = true; cr[c] = a < b ? 8 : a > b ? 4 : 2; for (int k = 0; k < 4; k++) logic[4 * c + k].reset(); Cmp& q = cmp[c]; q = {}; q.type = 1; q.il = a; q.ir = b; q.l = l; q.r = o; if (trail) { const u32 w = fetch(pc); q.uns = w >> 26 == 10 || w >> 26 == 31 && (w >> 1 & 1023) == 32; } }
     void rec(u32 v, Origin l) { icmp(0, (s32)v, 0, l, {}); }
     bool give(const Origin& o, s64 v, Want& w, bool flt, double fv, int side = 0) {  // side: the value may also lie further away in this direction
         if (!o.kind || o.kind == 8) return false;
@@ -360,17 +362,42 @@ struct Machine {
     struct Part { Cmp c; u8 mean; bool want; }; struct Logic { bool any = false; vector<Part> parts; }; std::shared_ptr<Logic> logic[32];
     std::shared_ptr<Logic> told(int b, bool no) { std::shared_ptr<Logic> l; if (logic[b]) l = std::make_shared<Logic>(*logic[b]); else if (cmp[b >> 2].type && cmp[b >> 2].mean[b & 3]) { l = std::make_shared<Logic>(); l->parts.push_back({cmp[b >> 2], cmp[b >> 2].mean[b & 3], true}); } if (l && no) { l->any = !l->any; for (auto& p : l->parts) p.want = !p.want; } return l; }
     static std::shared_ptr<Logic> joined(std::shared_ptr<Logic> a, std::shared_ptr<Logic> b, bool any) { if (!a || !b) return {}; if ((a->parts.size() > 1 && a->any != any) || (b->parts.size() > 1 && b->any != any) || a->parts.size() + b->parts.size() > 8) return {}; a->any = any; a->parts.insert(a->parts.end(), b->parts.begin(), b->parts.end()); return a; }
+    struct Event { u32 at; bool taken, wantbit; Cmp c; u8 mean; std::shared_ptr<Logic> logic; };
+    static Key key(const Origin& o) { return {o.kind, o.kind == 1 ? o.a & ~3 : o.a}; }
+    // what a value would be if the word of the input it came from were u; false if that cannot be told
+    static bool value(const Origin& o, u32 u, s64& iv, double& fv) {
+        if (!o.kind || o.kind == 8) return false;
+        if (o.kind == 1 && o.size < 4) { if ((o.a & 3) + o.size > 4) return false; const int sh = 8 * o.size; u = u >> 8 * (4 - (o.a & 3) - o.size) & ((1u << sh) - 1); if (o.sx) u = (s32)(u << (32 - sh)) >> (32 - sh); }
+        auto real = [&](double t) { t = t * o.fm + o.fa; if (o.sq) t *= t; return t * o.gm + o.ga; };
+        if (o.flt && !o.conv) { fv = (float)real(u2f(u)); return !std::isnan(fv); }
+        if (o.conv == 2) { const double t = real(u2f(u)); if (std::isnan(t)) return false; u = toint(t); }
+        u = u * (u32)o.mul + o.k; if (o.wrap && o.size < 4) { const int sh = 32 - 8 * o.size; u = (s32)(u << sh) >> sh; }
+        if (o.sra) u = (u32)((s32)u >> o.sra); else if (o.masked) u = rotl(u, o.rot) & o.m;
+        if (o.clz) u = u ? __builtin_clz(u) : 32; if (o.zero) u = !u; u += o.k2;
+        if (o.conv == 1) { fv = (float)((double)(s32)u * o.gm + o.ga); return true; }
+        iv = u; return true; }
+    // does the branch go the same way with another word there? 1 yes, 0 no, -1: it has nothing to do with it, or cannot be told
+    int stays(const Event& e, const Key& k, u32 now, u32 then) const {
+        auto is = [&](const Cmp& c, int mean, u32 w, bool& uses) -> int { s64 il = c.il, ir = c.ir; double fl = c.fl, fr = c.fr;
+            auto side = [&](const Origin& o, s64& i, double& f) { const Key q = key(o); if (!o.kind || q.kind != k.kind || q.a != k.a) return true; uses = true; if (!value(o, w, i, f)) return false; if (c.type == 1 && !c.uns) i = (s32)i; return true; };
+            if (!side(c.l, il, fl) || !side(c.r, ir, fr)) return -1; const int st = c.type == 1 ? il < ir ? 8 : il > ir ? 4 : 2 : fl < fr ? 8 : fl > fr ? 4 : 2; return (st & mean) != 0; };
+        auto whole = [&](u32 w, bool& uses) -> int { if (!e.logic) return !e.c.type || !e.mean ? -1 : is(e.c, e.mean, w, uses);
+            for (auto& p : e.logic->parts) { const int v = is(p.c, p.mean, w, uses); if (v < 0) return -1; if ((v == p.want) == e.logic->any) return e.logic->any; } return !e.logic->any; };
+        bool uses = false; const int a = whole(now, uses); if (!uses && !e.logic || a < 0 || a == e.wantbit) return -1; const int b = whole(then, uses); return !uses || b < 0 ? -1 : a == b; }
+    vector<Want> nans;  // everyday numbers where one that is none was compared
     void steer(u32 at, int bi, bool taken, bool wantbit) {
-        if (!edges) return; fresh->insert({at, taken}); const bool stuck = steps > 50000 && mends.empty(); auto& wants = stuck ? mends : this->wants;
+        if (!edges) return; if (trail && trail->size() < 6000) trail->push_back({at, taken, wantbit, cmp[bi >> 2], cmp[bi >> 2].mean[bi & 3], logic[bi]}); fresh->insert({at, taken}); const bool stuck = steps > 50000 && mends.empty(); auto& wants = stuck ? mends : this->wants;
         if (!stuck && !logic[bi]) beside(at, cmp[bi >> 2], cmp[bi >> 2].mean[bi & 3]);
         if (!stuck && edges->count({at, !taken})) return;
-        Want w; w.edge = {at, !taken};
-        if (auto l = logic[bi]) {
+        Want w; w.edge = {at, !taken}; turn(cmp[bi >> 2], cmp[bi >> 2].mean[bi & 3], logic[bi], wantbit, w, wants); }
+    // inputs that make a branch go the other way
+    void turn(Cmp& c, int mean, const std::shared_ptr<Logic>& l, bool wantbit, const Want& w, vector<Want>& wants) {
+        if (l) {
             auto is = [](const Part& p) { const int st = p.c.type == 1 ? p.c.il < p.c.ir ? 8 : p.c.il > p.c.ir ? 4 : 2 : p.c.fl < p.c.fr ? 8 : p.c.fl > p.c.fr ? 4 : 2; return ((st & p.mean) != 0) == p.want; };
             if (l->any == wantbit) { for (auto& p : l->parts) wish(p.c, p.mean, p.want == wantbit, w, wants); return; }  // one of them is enough
             Want sum = w; for (auto& p : l->parts) if (is(p) != wantbit) { vector<Want> q; wish(p.c, p.mean, p.want == wantbit, w, q); if (q.empty()) return; if (q[0].more.empty()) sum.more.push_back({q[0].key, q[0].value}); else sum.more.insert(sum.more.end(), q[0].more.begin(), q[0].more.end()); }
             if (!sum.more.empty()) { sum.key = sum.more[0].first; sum.value = sum.more[0].second; wants.push_back(sum); } return; }
-        wish(cmp[bi >> 2], cmp[bi >> 2].mean[bi & 3], wantbit, w, wants); }
+        wish(c, mean, wantbit, w, wants); }
     // a number is compared with a constant: also the constant itself and the numbers next to it, or a test that is off by one goes unnoticed
     static constexpr int BESIDE = 0x3000000;
     void beside(u32 at, Cmp& c, int bit) {
@@ -421,7 +448,7 @@ struct Machine {
     void past(u32 a) { if (!startup && in_stack(a) && a >= r[1] && (a >= STACK_TOP || hollow(a))) loose = true; }  // an indexed read of a place on the stack that nobody has written: past the end of a local table
     bool loose = false;  // read past the end of one of our tables: only happens with values the game never has
     bool nan = false;  // compared "not a number": either branch is right, compilers may turn <= into not >
-    void fcmp(int c, double a, double b, Origin l, Origin o) { nan |= std::isnan(a) || std::isnan(b); cr[c] = std::isnan(a) || std::isnan(b) ? 1 : a < b ? 8 : a > b ? 4 : 2; for (int k = 0; k < 4; k++) logic[4 * c + k].reset(); Cmp& q = cmp[c]; q = {}; q.type = 2; q.fl = a; q.fr = b; q.l = l; q.r = o; }
+    void fcmp(int c, double a, double b, Origin l, Origin o) { if (trail && nans.size() < 64) for (auto [v, x] : {std::pair(a, &l), std::pair(b, &o)}) if (std::isnan(v) && x->kind && x->kind != 8) { Want w; if (put(*x, f2u(1.5f), w)) nans.push_back(w); } nan |= std::isnan(a) || std::isnan(b); cr[c] = std::isnan(a) || std::isnan(b) ? 1 : a < b ? 8 : a > b ? 4 : 2; for (int k = 0; k < 4; k++) logic[4 * c + k].reset(); Cmp& q = cmp[c]; q = {}; q.type = 2; q.fl = a; q.fr = b; q.l = l; q.r = o; }
     static u32 toint(double v) { if (std::isnan(v)) return 0x80000000; if (v >= 2147483647.0) return 0x7FFFFFFF; if (v <= -2147483648.0) return 0x80000000; return (u32)(s32)v; }
     static s32 toround(double v) { return (s32)toint(std::nearbyint(v)); }
     bool leaves(u32 t) { return frames.empty() ? t - lo >= size : t - frames.back().lo >= frames.back().size; }
@@ -932,6 +959,119 @@ void check(const Fn& fn, int runs, bool verbose) {
    
     typedef std::pair<int, std::pair<u32, int>> Goal; std::map<Goal, std::deque<Input>> goals; std::map<Goal, int> tries, again_at; std::map<Goal, std::deque<Input>> near, moved; std::map<Goal, int> moves; const int TRIES = 40;  // inputs made to reach a branch that never ran, by branch
     int aimed = 0, seeds = 0, calmed = 0, uniform = 0; auto goals_met = [&] { for (auto* e : {&ea, &eb}) for (auto [at, way] : *e) if ((way == 0 || way == 1) && !e->count({at, !way})) return false; return true; }; u64 work = 0, mending = 0; const u64 WORK = 1000000ull * std::min(runs, 300);  /* about 2 seconds for 200 runs */ u64 gained = 0, extra = 0; size_t have_run = 0, before_uniform = 0; auto working = [&] { return work < WORK && work - gained < WORK / 5 + extra; }; int ok = 0, skipped = 0, tried = 0, excused = 0; bool approx = false, weak = false; int order = 0; std::string why, first, other; std::map<std::string, int> faults; std::map<Goal, int> attempts;
+    struct Found { bool lost; std::set<u32> reached, nowhere; }; std::map<u32, std::pair<std::unique_ptr<Found>, size_t>> flows;  // the data flows made so far, and with how many callees built in
+    // jumps that never ran do nothing by themselves, and a constructor built in for a member first asks whether its address is null, to allocate it: "object + offset" never is
+    const bool object = [&] { for (auto k : {"C1E", "C2E", "D0Ev", "D1Ev", "D2Ev"}) if (fn.name.find(k) != std::string::npos) return true; return false; }();  // as in start()
+    auto idle = [&](std::set<u32>& s, u32 lo, u32 n) { std::set<u32> c; Input z; std::set<u32> e, joins; Machine m(z, true, lo, n, e);
+        for (u32 p = lo; p < lo + n; p += 4) { u32 i = m.fetch(p); if (i >> 26 == 18 && !(i & 3)) joins.insert(p + ((s32)(i << 6) >> 6)); if (i >> 26 == 16 && !(i & 3)) joins.insert(p + (int16_t)i); }
+        auto block = [&](u32 p) { u32 q = p; while (q < lo + n && !s.count(q) && (q == p || !joins.count(q))) { c.insert(q); bool end = (m.fetch(q) & 0xFC000001) == 0x48000000; q += 4; if (end) break; } return q; };
+        auto used = [&](u32 p, int reg) {  // was the register at p used as an address on every way that leads there?
+            for (int k = 0; k < 40 && p > lo && !joins.count(p); k++) { p -= 4; u32 i = m.fetch(p); int op = i >> 26, D = i >> 21 & 31, A = i >> 16 & 31; if (op >= 32 && op < 56 && A == reg) return true;
+                if (op == 31 && (i >> 1 & 0x3FF) == 444 && A == reg && D == (int)(i >> 11 & 31)) { reg = D; continue; }
+                if (op == 18 && reg < 13) return false; if ((op < 32 && op != 18 && op != 16 && op != 11 && op != 10 && (D == reg || A == reg)) || (op >= 32 && op < 36 && D == reg) || (op >= 40 && op < 44 && D == reg) || op == 46) return false; }
+            return false; };
+        // the registers an instruction changes; those it uses as an address
+        auto changes = [](u32 i) -> u32 { int op = i >> 26, D = i >> 21 & 31, A = i >> 16 & 31; const u32 d = 1u << D, a = 1u << A;
+            if ((op == 18 || op == 16 || op == 19) && i & 1) return 0x1FF9; if (op == 7 || op == 8 || (op >= 12 && op < 16) || (op >= 32 && op < 36) || (op >= 40 && op < 44)) return d;
+            if (op >= 20 && op < 30) return a; if (op == 46) return ~0u << D; if (op == 31) { int x = i >> 1 & 0x3FF; return x == 0 || x == 32 ? 0 : x == 444 ? a : a | d; } return 0; };
+        auto address = [](u32 i) -> u32 { int op = i >> 26, A = i >> 16 & 31; return ((op >= 32 && op < 58) || op == 60 || op == 61) && A ? 1u << A : 0; };
+        vector<u32> known; bool table = false;  // before each instruction: the registers that were used as an address on every way there, and not changed since
+        auto sure = [&](u32 p, int reg) {
+            if (known.empty()) { const u32 k = n / 4; known.assign(k, ~0u); known[0] = 0; vector<bool> led(k); led[0] = true;
+                for (int first = 1, more = 1; more; first = 0) { more = 0; for (u32 j = 0; j < k; j++) { const u32 at = lo + 4 * j, i = m.fetch(at); const int op = i >> 26; table |= (i & 0xFC0007FF) == 0x4C000420;
+                        u32 out = known[j] | address(i); const int D = i >> 21 & 31, A = i >> 16 & 31; const bool copy = (op == 31 && (i >> 1 & 0x3FF) == 444 && D == (int)(i >> 11 & 31) && out >> D & 1) || (op == 14 && A && (int16_t)i >= 0 && out >> A & 1); out &= ~changes(i); if (copy) out |= 1u << (op == 14 ? D : A);
+                        auto to = [&](u32 x) { if (x < lo || x >= lo + n) return; u32& y = known[(x - lo) / 4]; led[(x - lo) / 4] = true; if (y & ~out) { y &= out; more = 1; } };
+                        if (op == 18 && !(i & 1)) { to(at + ((s32)(i << 6) >> 6 & ~3)); continue; } if (op == 16 && !(i & 1)) to(at + (int16_t)(i & 0xFFFC)); if (op == 19 && !(i & 1) && (i >> 21 & 20) == 20 && ((i >> 1 & 0x3FF) == 16 || (i >> 1 & 0x3FF) == 528)) continue; to(at + 4); }
+                    if (first) for (u32 j = 0; j < k; j++) if (!led[j] && known[j]) known[j] = 0, more = 1; } }
+            return !table && (known[(p - lo) / 4] >> reg & 1); };
+        auto differs = [&](u32 p, int reg) {  // is the register at p equal to another one that is not zero?
+            int other = -1; for (int k = 0; k < 14 && p > lo && !joins.count(p); k++) { p -= 4; u32 i = m.fetch(p), next = m.fetch(p + 4) & 0xFFFF0000; int op = i >> 26, D = i >> 21 & 31, A = i >> 16 & 31, B = i >> 11 & 31;
+                if (other < 0 && op == 31 && (i & 0x7FE) == 64 && D == 0 && next == 0x40820000 && (A == reg || B == reg)) { other = A == reg ? B : A; continue; }
+                if (other >= 0 && op == 11 && !(i & 0xFFFF) && A == other) { for (u32 q = p + 4; q < p + 20; q += 4) if (m.fetch(q) >> 26 == 16) return (m.fetch(q) & 0xFFFF0000) == 0x41820000; return false; }
+                if (op == 18 || (other >= 0 ? D == other : D == reg) && ((op >= 32 && op < 36) || (op >= 40 && op < 44))) return false; }
+            return false; };
+        auto member = [&](u32 p, int reg) {  // is the register at p an address plus an offset, one of the first arguments (a constructor's object, the place of the result) or something that was not null just before?
+            for (int k = 0; k < 60 && p > lo; k++) { p -= 4; if (!s.count(p)) continue; u32 i = m.fetch(p); int op = i >> 26, D = i >> 21 & 31, A = i >> 16 & 31, B = i >> 11 & 31;
+                if ((op == 14 || op == 13) && D == reg) return A != 0 && (int16_t)i > 0;
+                if (op == 31 && (i >> 1 & 0x3FF) == 444 && A == reg) { if (D != B) return false; if (i & 1 && (m.fetch(p + 4) & 0xFFFF0000) == 0x41820000) return true; reg = D; continue; }
+                if ((op >= 32 && op < 48 && D == reg) || (op == 46 && D <= reg) || ((op == 31 || (op >= 20 && op < 30) || op == 12 || op == 15 || op == 7 || op == 8) && (D == reg || A == reg)) || (op == 18 && reg < 13) || op == 16 && i & 1) { if (op == 31 && ((i >> 1 & 0x3FF) == 0 || (i >> 1 & 0x3FF) == 32)) continue; return false; } }
+            return p == lo && (reg == 3 || reg == 4); };
+        // what no input can reach
+        bool all = true; for (u32 p = lo; p < lo + n && all; p += 4) all = s.count(p) > 0;
+        if (!all || getenv("FLOW")) { const bool own = lo == fn.a || lo == fn.b; auto& known = flows[lo]; if (known.second != expand.size() || !known.first) { Flow made(m, lo, n, expand, lo >= 0x03000000, own ? fn.args : "", own && object, lo != fn.a ? 0 : fn.name.ends_with("D0Ev") ? 3 : fn.name.ends_with("D1Ev") || fn.name.ends_with("D2Ev") ? 2 : 0); known = {std::make_unique<Found>(Found{made.lost, made.reached, made.nowhere}), expand.size()}; } const Found& flow = *known.first; if (!flow.lost) for (u32 p = lo; p < lo + n; p += 4) if (!flow.reached.count(p) && !s.count(p)) c.insert(p);
+            if (getenv("FLOW")) {  // the cross-check
+                int never = 0, ran = 0; for (u32 p = lo; p < lo + n; p += 4) { ran += sane.count(p); if (flow.lost || flow.reached.count(p)) continue; never++;
+                    if (flow.nowhere.count(p) ? whole.count(p) : sane.count(p)) fprintf(stderr, "FLOW %08X ran in %s\n", p, fn.name.c_str()); else if (s.count(p)) fprintf(stderr, "WILD %08X ran in %s\n", p, fn.name.c_str()); }
+                fprintf(stderr, "%s %08X %u %d %d %s\n", flow.lost ? "LOST" : "FLOWN", lo, n / 4, ran, never, fn.name.c_str()); } }
+        for (u32 p = lo; p < lo + n; p += 4) { if (s.count(p) || c.count(p)) continue; u32 i = m.fetch(p); if ((i & 0xFC000003) == 0x48000000 || (i >> 26 == 16 && !(i & 3) && !(i >> 21 & 4 ^ 4) && p > lo && m.fetch(p - 4) >> 26 == 16)) { c.insert(p); continue; }
+            // "if (x > 32767)" for a halfword
+            if (p >= lo + 12 && s.count(p - 4) && (i & 0xFC1FFFFF) == 0x38007FFF && (m.fetch(p - 4) & 0xFFFF0000) == 0x40810000) { bool half = false; for (int k = 2; k < 4; k++) half |= (m.fetch(p - 4 * k) & 0xFFE0FFFF) == 0x2C007FFF; if (half) { c.insert(p); continue; } }
+            // a null test of what was used as an address before, or of what equals something that is not zero
+            if (p >= lo + 12 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x40820000) { bool dead = false; for (u32 q = p - 8; q > p - 20 && q >= lo; q -= 4) { u32 x = m.fetch(q); if (x >> 26 == 16) break; if ((x & 0xFFE0FFFF) == 0x2C000000 || (x & 0xFFE0FFFF) == 0x28000000) { dead = used(q, x >> 16 & 31) || sure(q, x >> 16 & 31) || differs(q, x >> 16 & 31); break; } if ((x & 0xFC0007FF) == 0x7C000379 && (x >> 21 & 31) == (x >> 11 & 31)) { dead = used(q, x >> 21 & 31) || sure(q, x >> 21 & 31); break; } }
+                if (dead) { p = block(p) - 4; continue; } }
+            // two texts whose words differ but whose letters are equal: not when the constant one fills its last word
+            if (p >= lo + 60 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x40820000 && (m.fetch(p - 8) & 0xFFE0FFFF) == 0x2C000000 && (m.fetch(p - 12) & 0xFC0007FF) == 0x7C000050) { bool whole = false; for (int k = 20; k < 40; k++) whole |= Machine::whole_words.count(p - 4 * k) > 0;
+                if (whole) { while (p < lo + n && !s.count(p)) { c.insert(p); p += 4; } p -= 4; continue; } }
+            // the same where only one "jump if zero" leads here
+            if (p > lo && (m.fetch(p - 4) & 0xFC000003) == 0x48000000) { u32 from = 0; int ways = 0; for (u32 q = lo; q < lo + n; q += 4) { u32 x = m.fetch(q); if ((x >> 26 == 16 && !(x & 3) && q + (int16_t)x == p) || (x >> 26 == 18 && !(x & 3) && q + ((s32)(x << 6) >> 6) == p)) { ways++; from = q; } }
+                if (ways == 1 && s.count(from) && (m.fetch(from) & 0xFFFF0000) == 0x41820000) { bool dead = false; for (u32 q = from - 4; q >= lo && q + 20 > from; q -= 4) { u32 x = m.fetch(q); if (x >> 26 == 16 || x >> 26 == 18) break; if ((x & 0xFFE0FFFF) != 0x2C000000 && (x & 0xFFE0FFFF) != 0x28000000) continue;
+                        const u32 reg = x >> 16 & 31; u32 kept = 0; for (u32 y = q; y < from; y += 4) kept |= changes(m.fetch(y)); dead = used(q, reg) || sure(q, reg) || (sure(from, reg) && !(kept >> reg & 1)); bool letters = false; for (int k = 1; k < 8 && !dead; k++) letters |= q >= lo + 4 * k && (m.fetch(q - 4 * k) & 0xFC0007FE) == 0x7C000050 && (m.fetch(q - 4 * k) >> 21 & 31) == reg; if (letters) for (int k = 20; k < 46; k++) dead |= Machine::whole_words.count(from - 4 * k) > 0; break; }
+                    if (dead) { p = block(p) - 4; continue; } } }
+            // the end of a destructor, "if (flags & 1) delete this", belongs to the deleting one
+            if (p >= lo + 12 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x41820000 && (fn.name.ends_with("D1Ev") || fn.name.ends_with("D2Ev"))) { bool flag = false; for (int k = 2; k < 5; k++) { u32 x = m.fetch(p - 4 * k); flag |= x >> 26 == 21 && (x & 0xFFFF) == 0x07FF; }
+                u32 q = p; while (q < p + 12 && q < lo + n && !s.count(q) && (m.fetch(q) & 0xFC000003) != 0x48000001) q += 4;
+                if (flag && q < p + 12 && !s.count(q) && (m.fetch(q) & 0xFC000003) == 0x48000001) { for (; p < q; p += 4) c.insert(p); c.insert(q); continue; } }
+            if (p < lo + 8 || !s.count(p - 4) || (m.fetch(p - 4) & 0xFFFF0000) != 0x40820000 || (i & 0xFFFF0000) != 0x38600000) continue;
+            u32 call = m.fetch(p + 4); if ((call & 0xFC000003) != 0x48000001 || p + 4 + ((s32)(call << 6) >> 6 & ~3) != 0x02B95D94) continue;
+            int reg = -1; for (u32 q = p - 8; q >= lo && q > p - 32; q -= 4) { u32 x = m.fetch(q); int op = x >> 26; if (op == 11 && x & 0x8000) { reg = 32; break; } if (op == 11 && !(x & 0xFFFF)) { reg = x >> 16 & 31; } else if (op == 13) reg = x >> 21 & 31; else if (op == 31 && x & 1 && (x >> 1 & 0x3FF) == 444) reg = x >> 16 & 31; else continue;
+                if (!member(op == 11 ? q : q + 4, reg)) reg = -1; break; }
+            if (reg < 0) continue;
+            while (p < lo + n && !s.count(p)) { c.insert(p); bool end = (m.fetch(p) & 0xFFFF0000) == 0x41820000; p += 4; if (end) break; } p -= 4; }
+        if (getenv("FLOW") && lo == fn.b) for (u32 p : c) fprintf(stderr, "DEAD %X %s\n", p - lo, fn.name.c_str());
+        return c; };
+    // The way to a branch that never ran: a run that came near it is followed branch by branch. The last one after which the goal could
+    // not be reached any more is turned by a change of the input that leaves the needed ones before it as they are, and so on.
+    struct Hunt { Goal goal; Input in; std::map<Key, u32> fixed; int depth = 0, same = 0, mends = 0; u32 last = 0; u64 dice = 0; }; std::optional<Hunt> hunt, onward;
+    std::map<Goal, int> hunted; u64 hunting = 0; int won = 0; size_t looked = ~size_t(0); vector<Goal> open; static const u64 share = getenv("HUNT") ? atoi(getenv("HUNT")) : 100; const u64 HUNTING = WORK / 100 * share; const int HUNTS = 16;
+    std::map<std::pair<int, u32>, vector<bool>> ways;  // from which instructions a branch can be reached
+    auto leads = [&](int side, u32 to) -> const vector<bool>& { auto& w = ways[{side, to}]; if (!w.empty()) return w; const u32 lo = side ? fn.b : fn.a, n = (side ? fn.sb : fn.sa) / 4; w.assign(n, false); Input z; Machine m(z, true, lo, 4 * n, expand);
+        vector<vector<u32>> from(n); auto edge = [&](u32 p, u32 t) { if (t - lo < 4 * n) from[(t - lo) / 4].push_back(p); };
+        for (u32 p = 0; p < n; p++) { const u32 at = lo + 4 * p, i = m.fetch(at); const int op = i >> 26; if (op == 18 && !(i & 1)) { edge(p, at + ((s32)(i << 6) >> 6 & ~3)); continue; } if (op == 16 && !(i & 1)) edge(p, at + (int16_t)(i & 0xFFFC));
+            if (op == 19 && !(i & 1) && (i >> 1 & 1023) == 528) for (u32 t = at + 4; m.fetch(t) >> 26 == 18 && !(m.fetch(t) & 1) && t - at < 1024; t += 4) edge(p, t);
+            if (op == 19 && !(i & 1) && (i >> 21 & 20) == 20 && ((i >> 1 & 1023) == 16 || (i >> 1 & 1023) == 528)) continue; edge(p, at + 4); }
+        vector<u32> todo{(to - lo) / 4}; w[todo[0]] = true; while (!todo.empty()) { const u32 p = todo.back(); todo.pop_back(); for (u32 q : from[p]) if (!w[q]) { w[q] = true; todo.push_back(q); } } return w; };
+    auto beyond = [&](int side, u32 at, bool taken) { Input z; Machine m(z, true, 0, 0, expand); return taken ? at + (int16_t)(m.fetch(at) & 0xFFFC) : at + 4; };
+    auto pursue = [&] {
+        if (hunting >= HUNTING) return false; if (onward) { hunt = onward; onward.reset(); return true; }
+        if (looked != sa.size() + sb.size()) { looked = sa.size() + sb.size(); open.clear(); for (int s : {0, 1}) { auto& ran = s ? sb : sa; const u32 lo = s ? fn.b : fn.a, n = s ? fn.sb : fn.sa; auto c = idle(ran, lo, n);
+            for (auto [at, way] : s ? eb : ea) if ((way == 0 || way == 1) && at - lo < n && !(s ? eb : ea).count({at, !way})) { Input z; if (Machine(z, true, lo, n, expand).fetch(at) >> 26 != 16) continue; const u32 t = beyond(s, at, !way); if (t - lo < n && !ran.count(t) && !c.count(t)) open.push_back({s, {at, !way}}); } } }
+        const Goal* best = nullptr; for (auto& g : open) if (int k = hunted[g]; k < HUNTS && (!best || k < hunted[*best]) && !near[g].empty() && !(g.first ? eb : ea).count(g.second)) best = &g; if (!best) return false;
+        const int k = hunted[*best]++; auto& q = near[*best]; Hunt h; h.goal = *best; h.in = q[(q.size() - 1 + k) % q.size()]; if (k >= (int)q.size()) h.in.seed += 30000000ull * k; h.dice = mix(best->second.first * 64ull + k); hunt = h; return true; };
+    // after a run: what to change next
+    auto follow = [&](Machine& a, Machine& b, const vector<Machine::Event>& trail, bool there) {
+        onward.reset(); if (hunt->depth >= 40) return; Hunt h = *hunt; h.depth++; h.in.mutate = false; Machine& m = h.goal.first ? b : a; const u32 lo = h.goal.first ? fn.b : fn.a, n = h.goal.first ? fn.sb : fn.sa; h.dice = mix(h.dice + 1);
+        auto force = [&](const Machine::Want& w) { auto one = [&](Key k, u32 v) { if (auto q = h.fixed.find(k); q != h.fixed.end() && q->second != v) return false; h.in.set[k] = v; h.fixed[k] = v; return true; }; if (w.more.empty()) return one(w.key, w.value); for (auto& [k, v] : w.more) if (auto q = h.fixed.find(k); q != h.fixed.end() && q->second != v) return false; for (auto& [k, v] : w.more) one(k, v); return true; };
+        auto heal = [&] {  // the run does not count, or ended early
+            if (++h.mends > 12) return; bool done = false; if (a.nan || b.nan) { for (auto* x : {&a, &b}) for (auto& w : x->nans) done |= !h.in.set.count(w.key) && force(w); if (!done && !h.in.calm) h.in.calm = done = true; }
+            if (!done) for (auto* x : {&a, &b}) if (!done) { size_t k = 0; for (auto& w : x->mends) if (!k++ || k <= x->nulls) done |= force(w); }
+            if (!done && a.null_write && !h.in.solid) h.in.solid = done = true; if (done) onward = h; };
+        if (there) { if (!a.fault.empty() || !b.fault.empty() || a.nan || b.nan || a.null_write) heal(); return; }
+        const u32 to = h.goal.second.first; auto& can = leads(h.goal.first, to); auto ahead = [&](u32 at, bool taken) { const u32 t = beyond(0, at, taken); return t - lo < n && can[(t - lo) / 4]; };
+        vector<int> todo; int gone = -1; vector<int> hits; for (int i = 0; i < (int)trail.size(); i++) { auto& e = trail[i]; if (e.at - lo >= n) continue; if (e.at == to) hits.push_back(i); else if (!ahead(e.at, e.taken) && ahead(e.at, !e.taken)) gone = i; }
+        if (!hits.empty()) { todo.push_back(hits[h.dice % 3 ? hits.size() - 1 : 0]); if (hits.size() > 1) todo.push_back(hits[(h.dice >> 8) % hits.size()]); } else if (gone >= 0) todo.push_back(gone); else { heal(); return; }
+        const int first = todo[0]; if (trail[first].at == h.last) { if (++h.same > 6) return; } else h.same = 0, h.last = trail[first].at;
+        for (int k = 0; k < 6 && first > 0; k++) { const int j = mix(h.dice + k) % first; if (trail[j].at - lo < n && ahead(trail[j].at, !trail[j].taken)) todo.push_back(j); }  // a detour
+        for (int i : todo) { auto e = trail[i]; vector<Machine::Want> all; Machine::Want w0; m.turn(e.c, e.mean, e.logic, e.wantbit, w0, all); if (all.empty()) continue;
+            std::rotate(all.begin(), all.begin() + (h.dice >> 16) % all.size(), all.end());
+            for (auto& w : all) { if (w.more.size() > 1) { if (force(w)) { onward = h; return; } continue; }
+                const Key k = w.key; const u32 v0 = w.more.empty() ? w.value : w.more[0].second; auto q = h.in.set.find(k); const u32 now = q != h.in.set.end() ? q->second : k.kind == 1 ? m.initial(k.a) : e.c.l.kind == k.kind && e.c.l.a == k.a ? e.c.l.raw : e.c.r.raw;
+                vector<const Machine::Event*> need; vector<u32> values{v0}; for (auto& x : all) if (x.more.size() < 2 && !(x.key < k) && !(k < x.key)) values.push_back(x.more.empty() ? x.value : x.more[0].second);
+                for (int j = 0; j < i && need.size() < 60; j++) { auto& p = trail[j]; if (p.at - lo >= n || !ahead(p.at, p.taken) || ahead(p.at, !p.taken) && p.at != to) continue; auto uses = [&](const Origin& o) { const Key x = Machine::key(o); return o.kind && x.kind == k.kind && x.a == k.a; }; bool u = uses(p.c.l) || uses(p.c.r); if (p.logic) for (auto& x : p.logic->parts) u |= uses(x.c.l) || uses(x.c.r); if (u) need.push_back(&p); }
+                if (!need.empty()) for (auto* p : need) for (bool bit : {false, true}) { auto x = *p; vector<Machine::Want> more; m.turn(x.c, x.mean, x.logic, bit, w0, more); for (auto& y : more) if (y.more.size() < 2 && !(y.key < k) && !(k < y.key) && values.size() < 200) values.push_back(y.more.empty() ? y.value : y.more[0].second); }
+                bool found = false; if (auto f = h.fixed.find(k); f == h.fixed.end()) for (u32 v : values) { if (v != v0 && m.stays(e, k, now, v) != 0) continue; bool all_stay = true; for (auto* p : need) if (m.stays(*p, k, now, v) == 0) { all_stay = false; break; } if (!all_stay) continue;
+                    auto l = h.in.later.end(); if (w.when) for (auto x = h.in.later.begin(); x != h.in.later.end(); ++x) if (x->first.second == k.a && x->first.first < w.when) l = x; if (l != h.in.later.end()) l->second = v; else h.in.set[k] = v; found = true; break; }
+                if (!found && w.when && k.kind == 1 && h.in.later.size() < 6 && !in_stack(k.a) && !image_at(k.a)) { h.in.later[{w.when - 1, k.a}] = v0; found = true; }  // looked at before, and needed as it was: a call in between changes it
+                if (found) { onward = h; return; } } } };
     for (int i = 0;; i++) {
         Input in; bool have = false; Goal goal{-1, {}};
         const bool more = tried < runs * 4;  // of the runs that are not aimed at a branch
@@ -941,6 +1081,7 @@ void check(const Fn& fn, int runs, bool verbose) {
         if (!have && working()) { auto best = goals.end(); int n = TRIES; for (auto q = goals.begin(); q != goals.end();) { if (q->second.empty() || (q->first.first ? eb : ea).count(q->first.second)) { q = goals.erase(q); continue; } if (tries[q->first] < n) { n = tries[q->first]; best = q; } ++q; }
             if (best != goals.end()) { goal = best->first; in = best->second.front(); best->second.pop_front(); tries[goal]++; have = true; aimed++; } }
         random(); queued();
+        hunt.reset(); if (!have && pursue()) { in = hunt->in; goal = hunt->goal; have = true; aimed++; }
         if (!have && working()) {  // nothing left to aim with: the inputs that came near a missing branch, with other memory
             for (auto q = near.begin(); q != near.end() && !have;) { if ((q->first.first ? eb : ea).count(q->first.second) || again_at[q->first] >= 24) { q = near.erase(q); continue; }
                 int& n = again_at[q->first]; in = q->second[n % q->second.size()]; in.seed += 10000000ull * ++n; have = true; aimed++; }
@@ -957,7 +1098,7 @@ void check(const Fn& fn, int runs, bool verbose) {
                 if (best != moved.end()) { goal = best->first; in = best->second.front(); best->second.pop_front(); moves[goal]++; have = true; aimed++; } } }
         if (!have) break;
         for (int again = 0, stale = 0;; again++) {
-            Machine a(in, false, fn.a, fn.sa, expand), b(in, true, fn.b, fn.sb, expand); b.local = locals; b.local.erase(fn.b); std::set<u32> s1, s2; std::set<std::pair<u32, int>> f1, f2; a.edges = &ea; b.edges = &eb; a.fresh = &f1; b.fresh = &f2; a.seen = &s1; b.seen = &s2; static const bool flow = getenv("FLOW"); std::set<u32> t1, t2; if (flow) a.sane = &t1, b.sane = &t2; start(a, fn); start(b, fn); b.run(fn.b); if (b.retry && bools.size() + floats.size() < 20000) { again--; continue; } a.ours = &b.calls; a.run(fn.a); if (a.retry && floats.size() < 20000) { again--; continue; } { u64 n = a.steps + b.steps + 10000 + 200 * (a.pages.size() + b.pages.size()); work += n; if (in.mended) mending += n; }
+            Machine a(in, false, fn.a, fn.sa, expand), b(in, true, fn.b, fn.sb, expand); b.local = locals; b.local.erase(fn.b); std::set<u32> s1, s2; std::set<std::pair<u32, int>> f1, f2; a.edges = &ea; b.edges = &eb; a.fresh = &f1; b.fresh = &f2; a.seen = &s1; b.seen = &s2; static const bool flow = getenv("FLOW"); std::set<u32> t1, t2; if (flow) a.sane = &t1, b.sane = &t2; vector<Machine::Event> trail; if (hunt) (goal.first ? b : a).trail = &trail; start(a, fn); start(b, fn); b.run(fn.b); if (b.retry && bools.size() + floats.size() < 20000) { again--; continue; } a.ours = &b.calls; a.run(fn.a); if (a.retry && floats.size() < 20000) { again--; continue; } { u64 n = a.steps + b.steps + 10000 + 200 * (a.pages.size() + b.pages.size()); if (hunt) hunting += n; else work += n; if (in.mended) mending += n; if (hunt) follow(a, b, trail, (goal.first ? f2 : f1).count(goal.second) > 0); }
             // the original itself loses its return address: the input made it write past a table on its stack, which no real one does
             if (b.fault.empty() && a.fault.starts_with("return to an odd address")) { skipped++; faults["the original overwrote its return address"]++; break; }
             if (a.fault.empty() != b.fault.empty() && a.fault != "too long" && b.fault != "too long") { why = "original: " + (a.fault.empty() ? "fine" : a.fault) + "; ours: " + (b.fault.empty() ? "fine" : b.fault); goto fail; }
@@ -993,7 +1134,7 @@ void check(const Fn& fn, int runs, bool verbose) {
                 excused++; faults[a.null_write ? in.solid ? "equal, but wrote through null in spite of objects" : "equal, but wrote through null" : a.unset ? "equal, but compared an unset register" : a.loose || b.loose ? "equal, but read past a table" : "equal, but not-a-number"]++; if (a.null_write) repair(true); else if (a.nan || b.nan) soothe(); if (a.unset) goto aim; break; }
             else { ok++; }
             if (!cut && b.fault.empty()) { for (auto* m : {&a, &b}) if (m->sane) { sane.insert(m->sane->begin(), m->sane->end()); if (!m->wild) whole.insert(m->sane->begin(), m->sane->end()); }
-                sa.insert(s1.begin(), s1.end()); sb.insert(s2.begin(), s2.end()); ea.insert(f1.begin(), f1.end()); eb.insert(f2.begin(), f2.end()); if (size_t n = sa.size() + sb.size() + ea.size() + eb.size(); n > have_run) { have_run = n; gained = work; } }  // only what was really compared
+                sa.insert(s1.begin(), s1.end()); sb.insert(s2.begin(), s2.end()); ea.insert(f1.begin(), f1.end()); eb.insert(f2.begin(), f2.end()); if (size_t n = sa.size() + sb.size() + ea.size() + eb.size(); n > have_run) { have_run = n; gained = work; if (hunt) { won++; hunted[goal] = 0; } } }  // only what was really compared
             aim: for (int s : {0, 1}) for (auto [at, way] : s ? f2 : f1) if (way == 0 || way == 1) if (Goal g{s, {at, !way}}; !(s ? eb : ea).count(g.second)) { auto& q = near[g]; if (q.size() < 4) { q.push_back(in); q.back().mutate = false; } }
             for (auto* m : {&a, &b}) for (auto& w : m->wants) { if (w.more.empty() && image_at(w.value)) continue; /* an address of the program: another one on the other side */ Goal g{m == &b, w.edge}; if ((m == &a ? ea : eb).count(w.edge) || attempts[g] >= (w.edge.second >= Machine::BESIDE ? 4 : TRIES * 2)) continue; attempts[g]++; Input n = in; n.mutate = false; if (w.more.empty()) n.set[w.key] = w.value; else for (auto& [k, v] : w.more) n.set[k] = v; goals[g].push_back(n);
                 // the same place was looked at before, and what it held then is needed to get here: a call in between changes it
@@ -1002,75 +1143,6 @@ void check(const Fn& fn, int runs, bool verbose) {
             break; } }
     if (!ok && excused) { ok = excused; weak = true; }
     {   auto cover = [&](std::set<u32>& s, u32 lo, u32 n) { int c = 0; for (u32 p : s) c += p >= lo && p < lo + n; return c; };
-        // jumps that never ran do nothing by themselves, and a constructor built in for a member first asks whether its address is null, to allocate it: "object + offset" never is
-        const bool object = [&] { for (auto k : {"C1E", "C2E", "D0Ev", "D1Ev", "D2Ev"}) if (fn.name.find(k) != std::string::npos) return true; return false; }();  // as in start()
-        auto idle = [&](std::set<u32>& s, u32 lo, u32 n) { std::set<u32> c; Input z; std::set<u32> e, joins; Machine m(z, true, lo, n, e);
-            for (u32 p = lo; p < lo + n; p += 4) { u32 i = m.fetch(p); if (i >> 26 == 18 && !(i & 3)) joins.insert(p + ((s32)(i << 6) >> 6)); if (i >> 26 == 16 && !(i & 3)) joins.insert(p + (int16_t)i); }
-            auto block = [&](u32 p) { u32 q = p; while (q < lo + n && !s.count(q) && (q == p || !joins.count(q))) { c.insert(q); bool end = (m.fetch(q) & 0xFC000001) == 0x48000000; q += 4; if (end) break; } return q; };
-            auto used = [&](u32 p, int reg) {  // was the register at p used as an address on every way that leads there?
-                for (int k = 0; k < 40 && p > lo && !joins.count(p); k++) { p -= 4; u32 i = m.fetch(p); int op = i >> 26, D = i >> 21 & 31, A = i >> 16 & 31; if (op >= 32 && op < 56 && A == reg) return true;
-                    if (op == 31 && (i >> 1 & 0x3FF) == 444 && A == reg && D == (int)(i >> 11 & 31)) { reg = D; continue; }
-                    if (op == 18 && reg < 13) return false; if ((op < 32 && op != 18 && op != 16 && op != 11 && op != 10 && (D == reg || A == reg)) || (op >= 32 && op < 36 && D == reg) || (op >= 40 && op < 44 && D == reg) || op == 46) return false; }
-                return false; };
-            // the registers an instruction changes; those it uses as an address
-            auto changes = [](u32 i) -> u32 { int op = i >> 26, D = i >> 21 & 31, A = i >> 16 & 31; const u32 d = 1u << D, a = 1u << A;
-                if ((op == 18 || op == 16 || op == 19) && i & 1) return 0x1FF9; if (op == 7 || op == 8 || (op >= 12 && op < 16) || (op >= 32 && op < 36) || (op >= 40 && op < 44)) return d;
-                if (op >= 20 && op < 30) return a; if (op == 46) return ~0u << D; if (op == 31) { int x = i >> 1 & 0x3FF; return x == 0 || x == 32 ? 0 : x == 444 ? a : a | d; } return 0; };
-            auto address = [](u32 i) -> u32 { int op = i >> 26, A = i >> 16 & 31; return ((op >= 32 && op < 58) || op == 60 || op == 61) && A ? 1u << A : 0; };
-            vector<u32> known; bool table = false;  // before each instruction: the registers that were used as an address on every way there, and not changed since
-            auto sure = [&](u32 p, int reg) {
-                if (known.empty()) { const u32 k = n / 4; known.assign(k, ~0u); known[0] = 0; vector<bool> led(k); led[0] = true;
-                    for (int first = 1, more = 1; more; first = 0) { more = 0; for (u32 j = 0; j < k; j++) { const u32 at = lo + 4 * j, i = m.fetch(at); const int op = i >> 26; table |= (i & 0xFC0007FF) == 0x4C000420;
-                            u32 out = known[j] | address(i); const int D = i >> 21 & 31, A = i >> 16 & 31; const bool copy = (op == 31 && (i >> 1 & 0x3FF) == 444 && D == (int)(i >> 11 & 31) && out >> D & 1) || (op == 14 && A && (int16_t)i >= 0 && out >> A & 1); out &= ~changes(i); if (copy) out |= 1u << (op == 14 ? D : A);
-                            auto to = [&](u32 x) { if (x < lo || x >= lo + n) return; u32& y = known[(x - lo) / 4]; led[(x - lo) / 4] = true; if (y & ~out) { y &= out; more = 1; } };
-                            if (op == 18 && !(i & 1)) { to(at + ((s32)(i << 6) >> 6 & ~3)); continue; } if (op == 16 && !(i & 1)) to(at + (int16_t)(i & 0xFFFC)); if (op == 19 && !(i & 1) && (i >> 21 & 20) == 20 && ((i >> 1 & 0x3FF) == 16 || (i >> 1 & 0x3FF) == 528)) continue; to(at + 4); }
-                        if (first) for (u32 j = 0; j < k; j++) if (!led[j] && known[j]) known[j] = 0, more = 1; } }
-                return !table && (known[(p - lo) / 4] >> reg & 1); };
-            auto differs = [&](u32 p, int reg) {  // is the register at p equal to another one that is not zero?
-                int other = -1; for (int k = 0; k < 14 && p > lo && !joins.count(p); k++) { p -= 4; u32 i = m.fetch(p), next = m.fetch(p + 4) & 0xFFFF0000; int op = i >> 26, D = i >> 21 & 31, A = i >> 16 & 31, B = i >> 11 & 31;
-                    if (other < 0 && op == 31 && (i & 0x7FE) == 64 && D == 0 && next == 0x40820000 && (A == reg || B == reg)) { other = A == reg ? B : A; continue; }
-                    if (other >= 0 && op == 11 && !(i & 0xFFFF) && A == other) { for (u32 q = p + 4; q < p + 20; q += 4) if (m.fetch(q) >> 26 == 16) return (m.fetch(q) & 0xFFFF0000) == 0x41820000; return false; }
-                    if (op == 18 || (other >= 0 ? D == other : D == reg) && ((op >= 32 && op < 36) || (op >= 40 && op < 44))) return false; }
-                return false; };
-            auto member = [&](u32 p, int reg) {  // is the register at p an address plus an offset, one of the first arguments (a constructor's object, the place of the result) or something that was not null just before?
-                for (int k = 0; k < 60 && p > lo; k++) { p -= 4; if (!s.count(p)) continue; u32 i = m.fetch(p); int op = i >> 26, D = i >> 21 & 31, A = i >> 16 & 31, B = i >> 11 & 31;
-                    if ((op == 14 || op == 13) && D == reg) return A != 0 && (int16_t)i > 0;
-                    if (op == 31 && (i >> 1 & 0x3FF) == 444 && A == reg) { if (D != B) return false; if (i & 1 && (m.fetch(p + 4) & 0xFFFF0000) == 0x41820000) return true; reg = D; continue; }
-                    if ((op >= 32 && op < 48 && D == reg) || (op == 46 && D <= reg) || ((op == 31 || (op >= 20 && op < 30) || op == 12 || op == 15 || op == 7 || op == 8) && (D == reg || A == reg)) || (op == 18 && reg < 13) || op == 16 && i & 1) { if (op == 31 && ((i >> 1 & 0x3FF) == 0 || (i >> 1 & 0x3FF) == 32)) continue; return false; } }
-                return p == lo && (reg == 3 || reg == 4); };
-            // what no input can reach
-            bool all = true; for (u32 p = lo; p < lo + n && all; p += 4) all = s.count(p) > 0;
-            if (!all || getenv("FLOW")) { const bool own = lo == fn.a || lo == fn.b; Flow flow(m, lo, n, expand, lo >= 0x03000000, own ? fn.args : "", own && object, lo != fn.a ? 0 : fn.name.ends_with("D0Ev") ? 3 : fn.name.ends_with("D1Ev") || fn.name.ends_with("D2Ev") ? 2 : 0); if (!flow.lost) for (u32 p = lo; p < lo + n; p += 4) if (!flow.reached.count(p) && !s.count(p)) c.insert(p);
-                if (getenv("FLOW")) {  // the cross-check
-                    int never = 0, ran = 0; for (u32 p = lo; p < lo + n; p += 4) { ran += sane.count(p); if (flow.lost || flow.reached.count(p)) continue; never++;
-                        if (flow.nowhere.count(p) ? whole.count(p) : sane.count(p)) fprintf(stderr, "FLOW %08X ran in %s\n", p, fn.name.c_str()); else if (s.count(p)) fprintf(stderr, "WILD %08X ran in %s\n", p, fn.name.c_str()); }
-                    fprintf(stderr, "%s %08X %u %d %d %s\n", flow.lost ? "LOST" : "FLOWN", lo, n / 4, ran, never, fn.name.c_str()); } }
-            for (u32 p = lo; p < lo + n; p += 4) { if (s.count(p) || c.count(p)) continue; u32 i = m.fetch(p); if ((i & 0xFC000003) == 0x48000000 || (i >> 26 == 16 && !(i & 3) && !(i >> 21 & 4 ^ 4) && p > lo && m.fetch(p - 4) >> 26 == 16)) { c.insert(p); continue; }
-                // "if (x > 32767)" for a halfword
-                if (p >= lo + 12 && s.count(p - 4) && (i & 0xFC1FFFFF) == 0x38007FFF && (m.fetch(p - 4) & 0xFFFF0000) == 0x40810000) { bool half = false; for (int k = 2; k < 4; k++) half |= (m.fetch(p - 4 * k) & 0xFFE0FFFF) == 0x2C007FFF; if (half) { c.insert(p); continue; } }
-                // a null test of what was used as an address before, or of what equals something that is not zero
-                if (p >= lo + 12 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x40820000) { bool dead = false; for (u32 q = p - 8; q > p - 20 && q >= lo; q -= 4) { u32 x = m.fetch(q); if (x >> 26 == 16) break; if ((x & 0xFFE0FFFF) == 0x2C000000 || (x & 0xFFE0FFFF) == 0x28000000) { dead = used(q, x >> 16 & 31) || sure(q, x >> 16 & 31) || differs(q, x >> 16 & 31); break; } if ((x & 0xFC0007FF) == 0x7C000379 && (x >> 21 & 31) == (x >> 11 & 31)) { dead = used(q, x >> 21 & 31) || sure(q, x >> 21 & 31); break; } }
-                    if (dead) { p = block(p) - 4; continue; } }
-                // two texts whose words differ but whose letters are equal: not when the constant one fills its last word
-                if (p >= lo + 60 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x40820000 && (m.fetch(p - 8) & 0xFFE0FFFF) == 0x2C000000 && (m.fetch(p - 12) & 0xFC0007FF) == 0x7C000050) { bool whole = false; for (int k = 20; k < 40; k++) whole |= Machine::whole_words.count(p - 4 * k) > 0;
-                    if (whole) { while (p < lo + n && !s.count(p)) { c.insert(p); p += 4; } p -= 4; continue; } }
-                // the same where only one "jump if zero" leads here
-                if (p > lo && (m.fetch(p - 4) & 0xFC000003) == 0x48000000) { u32 from = 0; int ways = 0; for (u32 q = lo; q < lo + n; q += 4) { u32 x = m.fetch(q); if ((x >> 26 == 16 && !(x & 3) && q + (int16_t)x == p) || (x >> 26 == 18 && !(x & 3) && q + ((s32)(x << 6) >> 6) == p)) { ways++; from = q; } }
-                    if (ways == 1 && s.count(from) && (m.fetch(from) & 0xFFFF0000) == 0x41820000) { bool dead = false; for (u32 q = from - 4; q >= lo && q + 20 > from; q -= 4) { u32 x = m.fetch(q); if (x >> 26 == 16 || x >> 26 == 18) break; if ((x & 0xFFE0FFFF) != 0x2C000000 && (x & 0xFFE0FFFF) != 0x28000000) continue;
-                            const u32 reg = x >> 16 & 31; u32 kept = 0; for (u32 y = q; y < from; y += 4) kept |= changes(m.fetch(y)); dead = used(q, reg) || sure(q, reg) || (sure(from, reg) && !(kept >> reg & 1)); bool letters = false; for (int k = 1; k < 8 && !dead; k++) letters |= q >= lo + 4 * k && (m.fetch(q - 4 * k) & 0xFC0007FE) == 0x7C000050 && (m.fetch(q - 4 * k) >> 21 & 31) == reg; if (letters) for (int k = 20; k < 46; k++) dead |= Machine::whole_words.count(from - 4 * k) > 0; break; }
-                        if (dead) { p = block(p) - 4; continue; } } }
-                // the end of a destructor, "if (flags & 1) delete this", belongs to the deleting one
-                if (p >= lo + 12 && s.count(p - 4) && (m.fetch(p - 4) & 0xFFFF0000) == 0x41820000 && (fn.name.ends_with("D1Ev") || fn.name.ends_with("D2Ev"))) { bool flag = false; for (int k = 2; k < 5; k++) { u32 x = m.fetch(p - 4 * k); flag |= x >> 26 == 21 && (x & 0xFFFF) == 0x07FF; }
-                    u32 q = p; while (q < p + 12 && q < lo + n && !s.count(q) && (m.fetch(q) & 0xFC000003) != 0x48000001) q += 4;
-                    if (flag && q < p + 12 && !s.count(q) && (m.fetch(q) & 0xFC000003) == 0x48000001) { for (; p < q; p += 4) c.insert(p); c.insert(q); continue; } }
-                if (p < lo + 8 || !s.count(p - 4) || (m.fetch(p - 4) & 0xFFFF0000) != 0x40820000 || (i & 0xFFFF0000) != 0x38600000) continue;
-                u32 call = m.fetch(p + 4); if ((call & 0xFC000003) != 0x48000001 || p + 4 + ((s32)(call << 6) >> 6 & ~3) != 0x02B95D94) continue;
-                int reg = -1; for (u32 q = p - 8; q >= lo && q > p - 32; q -= 4) { u32 x = m.fetch(q); int op = x >> 26; if (op == 11 && x & 0x8000) { reg = 32; break; } if (op == 11 && !(x & 0xFFFF)) { reg = x >> 16 & 31; } else if (op == 13) reg = x >> 21 & 31; else if (op == 31 && x & 1 && (x >> 1 & 0x3FF) == 444) reg = x >> 16 & 31; else continue;
-                    if (!member(op == 11 ? q : q + 4, reg)) reg = -1; break; }
-                if (reg < 0) continue;
-                while (p < lo + n && !s.count(p)) { c.insert(p); bool end = (m.fetch(p) & 0xFFFF0000) == 0x41820000; p += 4; if (end) break; } p -= 4; }
-            if (getenv("FLOW") && lo == fn.b) for (u32 p : c) fprintf(stderr, "DEAD %X %s\n", p - lo, fn.name.c_str());
-            return c; };
         auto jumps = [&](std::set<u32>& s, u32 lo, u32 n) { return (int)idle(s, lo, n).size(); };
         int ca = cover(sa, fn.a, fn.sa), cb = cover(sb, fn.b, fn.sb); printf("%s %s runs=%d skipped=%d original=%d/%u ours=%d/%u%s%s", ok ? "SAME" : "NORUN", fn.name.c_str(), ok, skipped, ca, fn.sa / 4 - jumps(sa, fn.a, fn.sa), cb, fn.sb / 4 - jumps(sb, fn.b, fn.sb), approx ? " approx" : "", weak ? " weak" : ""); if (order) printf(" order=%d {%s}", order, other.c_str());
         for (u32 x : expand) if (func_size.count(x) && x != fn.a && sa.count(x)) printf(" part=%08X:%d/%u", x, cover(sa, x, func_size[x]), func_size[x] / 4 - jumps(sa, x, func_size[x]));  // what the original has as a function of its own
