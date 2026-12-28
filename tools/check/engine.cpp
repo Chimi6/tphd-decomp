@@ -759,11 +759,13 @@ struct Flow {
         for (u32 x : from) p.insert(p.end(), parts[x].begin(), parts[x].end());
         std::sort(p.begin(), p.end()); p.erase(std::unique(p.begin(), p.end()), p.end());
         if (p.size() > 8) { q->second = 0; return 0; }
-        shapes.push_back(s); parts.push_back(p); return q->second; }
+        shapes.push_back(s); parts.push_back(p); { u64 b = 0; for (u32 x : p) b |= 1ull << (x * 0x9E3779B1u >> 26); bits.push_back(b); } return q->second; }
     u32 number(u32 v) { return name({NUMBER, v}); }
-    bool rests(u32 id, u32 on) const { return id && std::binary_search(parts[id].begin(), parts[id].end(), on); }
+    vector<u64> bits{0};  // which definitions a name may rest on, as a quick test
+    bool rests(u32 id, u32 on) const { return id && (bits[id] & bits[on]) && std::binary_search(parts[id].begin(), parts[id].end(), on); }
     // the value called `on` is about to be made anew: what still holds the old one loses its name
     void forget(State& s, u32 on) {
+        effort += 100 + s.facts.size() + s.order.size() + s.floats.size() + s.held.size();
         for (int k = 0; k < 32; k++) { if (rests(s.g[k].id, on)) s.g[k].id = 0; if (rests(s.f[k], on)) s.f[k] = 0; }
         if (rests(s.mem, on)) s.mem = 0;
         std::erase_if(s.held, [&](auto& q) { return rests(q.first.first, on); }); for (auto& [k, h] : s.held) if (rests(h.v.id, on)) h.v.id = 0;
@@ -852,11 +854,13 @@ struct Flow {
     void note(State& s, const Field& f, u8 can) { if (u32 id = name({COMPARE, f.kind, f.a.id, f.b.id}, {f.a.id, f.b.id})) { auto [q, fresh] = s.order.try_emplace(id, can); if (!fresh) q->second &= can; } }
 
     // The second flow keeps a state for each round of a loop: ways on which the counters hold different known numbers do not meet, up to ROUNDS of them.
-    // A counter that has had more than 140 values at a place no longer keeps ways apart there.
-    bool split; vector<int> counters; std::map<vector<u32>, u32> rounds; std::map<u32, std::set<u32>> rounds_at; std::map<std::pair<u32, int>, std::set<u32>> values_at; static constexpr size_t ROUNDS = 2000;
+    // A counter that has had more than most() values at a place no longer keeps ways apart there.
+    bool split; vector<int> counters; std::map<vector<u32>, u32> rounds; std::map<u32, std::set<u32>> rounds_at; std::map<std::pair<u32, int>, std::set<u32>> values_at; size_t ROUNDS;
+    u64 effort = 0; u64 effort_most() const { return ROUNDS > 1000 ? 40000000 : 400000000; }  // about one and two seconds: longer loops are only followed in small functions
+    size_t most() const { return ROUNDS > 1000 ? 140 : 62; }
     u64 place(u32 pc, const State& s) { if (!split) return (u64)pc << 32; vector<u32> v; for (int k : counters) { Range r = k == 32 ? s.ctr : s.g[k].r; u32 base = 0;
             if (k < 32 && !r.one() && s.g[k].id) if (const Shape& h = shapes[s.g[k].id]; h[0] == (OPERATION | 1 << 8)) { base = h[1]; r = Range::of(h[2]); }  // so far from another address
-            v.push_back(base); bool one = r.one(); if (one) { auto& had = values_at[{pc, k}]; if (!had.count((u32)r.ulo)) { if (had.size() >= 140) one = false; else had.insert((u32)r.ulo); } } v.push_back(one); v.push_back(one ? (u32)r.ulo : 0); }
+            v.push_back(base); bool one = r.one(); if (one) { auto& had = values_at[{pc, k}]; if (!had.count((u32)r.ulo)) { if (had.size() >= most()) one = false; else had.insert((u32)r.ulo); } } v.push_back(one); v.push_back(one ? (u32)r.ulo : 0); }
         const u32 id = rounds.try_emplace(v, rounds.size() + 1).first->second; auto& had = rounds_at[pc]; if (!had.count(id)) { if (had.size() >= ROUNDS) return (u64)pc << 32; had.insert(id); } return (u64)pc << 32 | id; }
     std::set<s64> limits;  // the numbers the code compares with: a range that grows with every round stops there first
     s64 above(s64 v, s64 most) const { auto q = limits.lower_bound(v); return q == limits.end() || *q > most ? most : *q; }
@@ -1015,7 +1019,7 @@ struct Flow {
             if (heads.count(pc + 4)) { enter(pc + 4, s, pc); return; } if (op == 16) next[pc].insert(pc + 4); } }
 
     // args: as for start(); empty for a part of a function, about which nothing is known
-    Flow(const Machine& m, u32 lo, u32 n, const std::set<u32>& expand, bool ours, const std::string& args, bool object, u32 flag = 0, bool split = false) : m(m), lo(lo), n(n), expand(expand), ours(ours), split(split) {
+    Flow(const Machine& m, u32 lo, u32 n, const std::set<u32>& expand, bool ours, const std::string& args, bool object, u32 flag = 0, size_t rounds = 0) : m(m), lo(lo), n(n), expand(expand), ours(ours), split(rounds > 0), ROUNDS(rounds) {
         for (u32 p = lo; p < lo + n; p += 4) { const u32 w = const_cast<Machine&>(m).fetch(p); code.push_back(w); if (w >> 26 == 18 && !(w & 1)) heads.insert((w & 2 ? 0 : p) + ((s32)(w << 6) >> 6 & ~3)); if (w >> 26 == 16) heads.insert((w & 2 ? 0 : p) + (int16_t)(w & 0xFFFC)); if ((w & 0xFC0007FF) == 0x4C000420) for (u32 q = p + 4; q < lo + n && const_cast<Machine&>(m).fetch(q) >> 26 == 18; q += 4) heads.insert(q); }
         {   u32 up = 0, from[32] = {}, given = 0, asked = 0; bool counts = false;  // counters: r = r + 1, also by way of other registers and with the number cut to a byte or half word on the way
             for (u32 w : code) { const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31; const int x = w >> 1 & 1023; if ((op == 12 || op == 13 || op == 14) && A && std::abs((int16_t)w) <= 64) from[D] |= 1u << A; if (op == 31 && (x == 922 || x == 954 || x == 444 && D == (int)(w >> 11 & 31)) || op == 21 && !(w >> 11 & 31) && (w >> 1 & 31) == 31) from[A] |= 1u << D; if (op == 16 && !(D & 4)) counts = true; if (op == 14 && !A) given |= 1u << D; if (op == 10 || op == 11) asked |= 1u << A;
@@ -1029,7 +1033,7 @@ struct Flow {
         if (flag) s.g[4] = {number(flag), Range::of(flag)};  // the hidden argument of a destructor
         for (auto& g : s.g) if (g.id && !(g.r == Range{})) s.facts[g.id] = g.r;
         at[(u64)lo << 32] = s; todo.insert((u64)lo << 32); heads.insert(lo);
-        for (int k = 0; !todo.empty() && !lost; k++) { if (k > 40000) lost = true; const u64 where = *todo.begin(); todo.erase(todo.begin()); block(where); }
+        for (int k = 0; !todo.empty() && !lost; k++) { if (k > 40000 || this->split && effort > effort_most()) lost = true; const u64 where = *todo.begin(); todo.erase(todo.begin()); block(where); }
         for (u32 p : passed) nowhere.erase(p);
         // what can only end in a read or write through null is no way of the game either
         for (bool more = !nowhere.empty(); more;) { more = false; for (u32 p = lo + n - 4; p >= lo; p -= 4) { if (!reached.count(p) || nowhere.count(p)) continue; const u32 w = code[(p - lo) / 4]; const int op = w >> 26; bool dead = true;
@@ -1091,7 +1095,8 @@ void check(const Fn& fn, int runs, bool verbose) {
         bool all = true; for (u32 p = lo; p < lo + n && all; p += 4) all = s.count(p) > 0;
         if (!all || getenv("FLOW")) { const bool own = lo == fn.a || lo == fn.b; auto& known = flows[lo]; if (known.second != expand.size() || !known.first) { const u32 flag = lo != fn.a ? 0 : fn.name.ends_with("D0Ev") ? 3 : fn.name.ends_with("D1Ev") || fn.name.ends_with("D2Ev") ? 2 : 0; Flow made(m, lo, n, expand, lo >= 0x03000000, own ? fn.args : "", own && object, flag); known = {std::make_unique<Found>(Found{made.lost, made.reached, made.nowhere}), expand.size()};
                 Found& f = *known.first; bool open = f.lost; for (u32 p = lo; p < lo + n && !open; p += 4) open = !s.count(p) && f.reached.count(p);
-                if (open || getenv("FLOW")) { Flow each(m, lo, n, expand, lo >= 0x03000000, own ? fn.args : "", own && object, flag, true); if (each.split && !each.lost) { if (f.lost) { f.lost = false; f.reached = each.reached; f.nowhere = each.nowhere; } else { std::erase_if(f.reached, [&](u32 p) { return !each.reached.count(p); }); f.nowhere.insert(each.nowhere.begin(), each.nowhere.end()); } } } } const Found& flow = *known.first; if (!flow.lost) for (u32 p = lo; p < lo + n; p += 4) if (!flow.reached.count(p) && !s.count(p)) c.insert(p);
+                for (size_t rounds : {500, 2000}) if (open || getenv("FLOW")) { Flow each(m, lo, n, expand, lo >= 0x03000000, own ? fn.args : "", own && object, flag, rounds); if (!each.split) break; if (!each.lost) { if (f.lost) { f.lost = false; f.reached = each.reached; f.nowhere = each.nowhere; } else { std::erase_if(f.reached, [&](u32 p) { return !each.reached.count(p); }); f.nowhere.insert(each.nowhere.begin(), each.nowhere.end()); } }
+                    open = f.lost; for (u32 p = lo; p < lo + n && !open; p += 4) open = !s.count(p) && f.reached.count(p); } } const Found& flow = *known.first; if (!flow.lost) for (u32 p = lo; p < lo + n; p += 4) if (!flow.reached.count(p) && !s.count(p)) c.insert(p);
             if (getenv("FLOW")) {  // the cross-check
                 int never = 0, ran = 0; for (u32 p = lo; p < lo + n; p += 4) { ran += sane.count(p); if (flow.lost || flow.reached.count(p)) continue; never++;
                     if (flow.nowhere.count(p) ? whole.count(p) : sane.count(p)) fprintf(stderr, "FLOW %08X ran in %s\n", p, fn.name.c_str()); else if (s.count(p)) fprintf(stderr, "WILD %08X ran in %s\n", p, fn.name.c_str()); }

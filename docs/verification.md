@@ -88,8 +88,9 @@ through a pointer that is not a row of jumps, too many changes) nothing is left 
 - Two places at known distances from the same address are compared by these distances: no object goes round the end of the memory.
 - If something is still open, a second flow keeps ways apart on which a counter, or a register that is set to a number in one place and compared
   with one in another, holds different known numbers (or distances from one address). So it goes through a loop with a constant number of rounds
-  round by round and finds what a `switch` in it never gets to, or the end of a clearing loop that is unrolled. A counter with more than 140 values at one place, or more
-  than 2,000 combinations there, are taken together again. An instruction is unreachable if one of the two flows proves it.
+  round by round and finds what a `switch` in it never gets to, or the end of a clearing loop that is unrolled. A counter with more than 62 values at one place, or more
+  than 500 combinations there, are taken together again; if that leaves something open, it is tried with 140 and 2,000, which only small functions
+  can afford. Each try has a limit of work, and proves nothing when it gets there. An instruction is unreachable if one of the two flows proves it.
 - What can only end in a read or write through null is no way of the game either, such as `p ? &p->x : nullptr` with the result used at once.
 - Two texts are compared word by word, and letter by letter where the words differ. If the constant ones end with the last byte of a
   word at that place, "the words differ but no letter does" cannot be.
