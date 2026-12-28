@@ -113,6 +113,13 @@ A function whose name says that it is outside of a class and has no arguments ge
 
 For a function that is only declared, its name tells which arguments point to a number or pointer it may set.
 
+### Arguments that may be leftovers
+
+A call can be made by code of the original that runs on both sides (a part that one side has built in), or go to a function nobody has declared.
+Then it is not known which registers hold arguments. A difference in one that may be an argument marks the proof as `weak`, and the function
+does not count as verified. `WEAK=1` in the environment, with `FLOWLOG=<file>`, writes down each such call and register.
+
+
 The language does not say in which order the arguments of one call are worked out. So a value for a call may be read before or
 after the other calls that only make arguments for the same call; everything else has to be in the original's order.
 
