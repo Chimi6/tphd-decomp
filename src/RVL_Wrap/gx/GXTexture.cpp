@@ -135,7 +135,7 @@ u32 GXGetTexBufferSize(u16 i_width, u16 i_height, u32 i_format, u8 i_mipmap, u8 
     if (i_mipmap) {
         while (width > 1 && height > 1 && i_maxLod != 0) {
             i_maxLod--;
-            size = ALIGN_NEXT(size, 0x20);
+            size = (size + 0x1F) & ~0x1F;
             width >>= 1;
             height >>= 1;
             size += GXHD_getImageSize(width, height, bits, blockWidth, blockHeight);

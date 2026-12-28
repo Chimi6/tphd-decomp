@@ -13,6 +13,7 @@
 #include "d/d_file_sel_info.h"
 #include "d/d_file_sel_warning.h"
 #include "d/d_meter2_info.h"
+#include "d/d_meter_HIO.h"
 #include "d/d_msg_string.h"
 #include "m_Do/m_Do_MemCard.h"
 #include "m_Do/m_Do_MemCardRWmng.h"
@@ -42,7 +43,7 @@ static int YnSelStartFrameTbl[2][2] = {
 
 static int YnSelEndFrameTbl[2][2] = {{2138, 3171}, {2150, 3181}};
 
-static dMs_HIO_c g_msHIO;
+dMs_HIO_c g_msHIO;
 
 static dComIfG_inf_c::baseCsr_c* l_baseCsr;
 static dCsr_mng_c::csr_c* l_csr;
@@ -3668,4 +3669,47 @@ void dDlst_MenuSave_c::draw() {
     if (field_0x14 != NULL) {
         mMsgString->drawOutFont(field_0x14, -1.0f);
     }
+}
+
+// HD: new, the guide with the A and B buttons
+void dMenu_save_c::screenSetGuide() {
+    mMenuSaveExplain.mpScrn = new J2DScreen();
+    mMenuSaveExplain.mpScrn->setPriority("zelda_file_select_icon_parts_revo.blo", 0x20000, mpArchive);
+
+    mGuideAbtnPane = new CPaneMgr(mMenuSaveExplain.mpScrn, MULTI_CHAR('g_abtn_n'), 0, NULL);
+    mGuideAbtnPane->paneTrans(g_drawHIO.mCollectScreen.mButtonAPosX, g_drawHIO.mCollectScreen.mButtonAPosY);
+    mGuideAbtnPane->scale(g_drawHIO.mCollectScreen.mButtonAScale, g_drawHIO.mCollectScreen.mButtonAScale);
+
+    mGuideAtxtPane = new CPaneMgr(mMenuSaveExplain.mpScrn, MULTI_CHAR('a_text_n'), 0, NULL);
+    mGuideAtxtPane->paneTrans(g_drawHIO.mCollectScreen.mButtonATextPosX, g_drawHIO.mCollectScreen.mButtonATextPosY);
+    mGuideAtxtPane->scale(g_drawHIO.mCollectScreen.mButtonATextScale, g_drawHIO.mCollectScreen.mButtonATextScale);
+
+    // B is moved like A
+    mGuideBbtnPane = new CPaneMgr(mMenuSaveExplain.mpScrn, MULTI_CHAR('g_bbtn_n'), 0, NULL);
+    mGuideBbtnPane->paneTrans(g_drawHIO.mCollectScreen.mButtonAPosX, g_drawHIO.mCollectScreen.mButtonAPosY);
+    mGuideBbtnPane->scale(g_drawHIO.mCollectScreen.mButtonAScale, g_drawHIO.mCollectScreen.mButtonAScale);
+
+    mGuideBtxtPane = new CPaneMgr(mMenuSaveExplain.mpScrn, MULTI_CHAR('b_text_n'), 0, NULL);
+    mGuideBtxtPane->paneTrans(g_drawHIO.mCollectScreen.mButtonATextPosX, g_drawHIO.mCollectScreen.mButtonATextPosY);
+    mGuideBtxtPane->scale(g_drawHIO.mCollectScreen.mButtonATextScale, g_drawHIO.mCollectScreen.mButtonATextScale);
+
+    dPaneClass_showNullPane(mMenuSaveExplain.mpScrn);
+
+    mAcceptTxt[0] = (J2DTextBox*)mMenuSaveExplain.mpScrn->search(MULTI_CHAR('cont_at1'));
+    mBackTxt[0] = (J2DTextBox*)mMenuSaveExplain.mpScrn->search(MULTI_CHAR('cont_bt1'));
+    mAcceptBtn = (J2DPicture*)mMenuSaveExplain.mpScrn->search(MULTI_CHAR('a_btn_cp'));
+    mBackBtn = (J2DPicture*)mMenuSaveExplain.mpScrn->search(MULTI_CHAR('b_btn_cp'));
+    mAcceptTxt[0]->setFont(mDoExt_getMesgFont());
+    mBackTxt[0]->setFont(mDoExt_getMesgFont());
+    mAcceptTxt[0]->setString(0x20, "");
+    mBackTxt[0]->setString(0x20, "");
+
+    mAcceptTxt[1] = (J2DTextBox*)mMenuSaveExplain.mpScrn->search(MULTI_CHAR('cont_at'));
+    mBackTxt[1] = (J2DTextBox*)mMenuSaveExplain.mpScrn->search(MULTI_CHAR('cont_bt'));
+    mAcceptBtn = (J2DPicture*)mMenuSaveExplain.mpScrn->search(MULTI_CHAR('a_btn_cp'));
+    mBackBtn = (J2DPicture*)mMenuSaveExplain.mpScrn->search(MULTI_CHAR('b_btn_cp'));
+    mAcceptTxt[1]->setFont(mDoExt_getMesgFont());
+    mBackTxt[1]->setFont(mDoExt_getMesgFont());
+    mAcceptTxt[1]->setString(0x20, "");
+    mBackTxt[1]->setString(0x20, "");
 }

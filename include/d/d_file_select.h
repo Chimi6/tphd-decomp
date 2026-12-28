@@ -116,21 +116,21 @@ public:
 };
 
 // HD: new, the button guide
-class dDlst_FileSelGuide_c : public dDlst_base_c {
+class dDlst_FileSelIc_c : public dDlst_base_c {
 public:
     void draw();
-    virtual ~dDlst_FileSelGuide_c() { delete ScrGuide; }
+    virtual ~dDlst_FileSelIc_c() { delete ScrGuide; }
 
     /* 0x04 */ J2DScreen* ScrGuide;
     /* 0x08 */ u8 field_0x08[4];
 };
 
 // HD: new, the message window
-class dDlst_FileSelMsg_c : public dDlst_base_c {
+class dDlst_FileSelPo_c : public dDlst_base_c {
 public:
-    dDlst_FileSelMsg_c();
+    dDlst_FileSelPo_c();
     void draw();
-    virtual ~dDlst_FileSelMsg_c() {
+    virtual ~dDlst_FileSelPo_c() {
         delete mpBlackPict;
         delete ScrMsg;
     }
@@ -142,10 +142,10 @@ public:
 };
 
 // HD: new, the buttons to touch
-class dDlst_FileSelCont_c : public dDlst_base_c {
+class dDlst_FileSelCs_c : public dDlst_base_c {
 public:
     void draw();
-    virtual ~dDlst_FileSelCont_c() { delete ScrCont; }
+    virtual ~dDlst_FileSelCs_c() { delete ScrCont; }
 
     /* 0x04 */ J2DScreen* ScrCont;
     /* 0x08 */ u8 field_0x08[4];
@@ -430,6 +430,7 @@ public:
     void contSelectInit();
     void contSelect();
     void contSelectMoveAnm();
+    void contSelectAnmSet();
     void contToDataSelect();
     void contToManual();
     void contDataMove();
@@ -499,9 +500,9 @@ public:
     /* 0x0034 */ dDlst_FileSelCp_c mCpSel;
     /* 0x0048 */ dDlst_FileSelYn_c mYnSel;
     /* 0x0054 */ dDlst_FileSel3m_c m3mSel;
-    /* 0x0060 */ dDlst_FileSelGuide_c mGuideSel;  // HD: the button guide
-    /* 0x006C */ dDlst_FileSelMsg_c mMsgSel;  // HD: the message window
-    /* 0x0080 */ dDlst_FileSelCont_c mContSel;  // HD: the buttons to touch
+    /* 0x0060 */ dDlst_FileSelIc_c mGuideSel;  // HD: the button guide
+    /* 0x006C */ dDlst_FileSelPo_c mMsgSel;  // HD: the message window
+    /* 0x0080 */ dDlst_FileSelCs_c mContSel;  // HD: the buttons to touch
     /* 0x008C */ dMenu_Stamp_c* mpStamp;  // HD: new
     /* 0x0090 */ dSelect_cursor_c* mSelIcon;
     /* 0x0094 */ dSelect_cursor_c* mSelIcon2;
@@ -722,7 +723,7 @@ public:
     /* 0x0470 */ CPaneMgr* mContBgPane[2];
     /* 0x0478 */ u8 mLastContNum;
     /* 0x0479 */ u8 mContNum;
-    /* 0x047A */ u8 field_hd_0x47a;
+    /* 0x047A */ bool mIsContFound;
     /* 0x047C */ s16 mWaitTimer;
     /* 0x047E */ u8 field_0x03AE[0x03B0 - 0x03AE];
     /* 0x0480 */ u8 mUseType;
