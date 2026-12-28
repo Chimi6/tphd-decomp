@@ -724,6 +724,7 @@ class Unit:
         lines += [f"keeps {x:X}" for x in sorted(KEEPS)]
         lines += ["writes " + x for x in WRITES]
         lines += [f"gap {x:X} {y:X}" for x, y in self.gaps]
+        lines += [f"fixed {x:X} {self.obj.size[i]:X}" for i, x in self.base.items() if not self.obj.flags[i] & 1]  # what cannot be written to
         lines += [f"object {self.base[q] + v:X} {z:X}" for n, q, v, z, kind, _ in self.obj.symbols if kind == 1 and z and q in self.base]
         todo = []
         for n, (at, z) in self.mine.items():
@@ -1027,6 +1028,9 @@ class Unit:
                 raise SystemExit(f"the engine stopped ({r.returncode}) in {self.path}: {r.stdout[-300:]}")
             taken, learned, text, last, done, votes, guesses = \
                 set(self.bind.values()), {}, None, None, False, collections.Counter(), collections.Counter()
+            if os.environ.get("FLOWLOG") and r.stderr:  # with FLOW=1: see docs/verification.md
+                with open(os.environ["FLOWLOG"], "a") as log:
+                    log.write("".join(f"{self.path} {x}\n" for x in r.stderr.splitlines()))
             for x in r.stdout.splitlines():
                 m = re.match(r"(SAME|DIFF|NORUN) (\S+) ?(.*)", x)
                 if m:

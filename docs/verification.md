@@ -7,16 +7,24 @@
 2. Both run in a small PowerPC interpreter, `tools/check/engine.cpp`, with the same registers and memory. Memory nobody has
    set gets a value made from its address, so any pointer can be followed.
 3. Calls to other functions are recorded, not run. Both sides get the same made-up result; in a third of the runs the call
-   also changes memory. If only one side has a small callee built in, it is run for real on both.
+   also changes memory (a difference in such a run only is noted, and the function does not count as verified). If only one side has a small callee built in, it is run for real on both.
 4. When a branch has gone only one way, the next inputs are made to send it the other way. For that, the interpreter knows
    for each value which input it came from and what was done to it (sums, masks, float arithmetic, conversions, texts,
    jump tables), and works backwards. A null pointer that stops a run becomes an object, an endless counter a small one.
    It goes on until every branch is reached, nothing new comes, or about two seconds have passed.
+   Conditions joined in the condition register are taken apart. Four kinds of runs are added when they are needed:
+   a run that got somewhere new but compared "not a number" is done again with everyday numbers where the function reads floats;
+   when a place in memory was looked at before and is needed with another value now, a call in between changes it, if that callee
+   can write there; at the end, every call returns 1 (or 0) and memory is full of 0 (or 1), for code that counts how many of 50
+   things are so. If that helps, as many calls as the constants the function compares with, and a few more or fewer, return 1.
+   A number that is compared with a constant is also made equal to it, one less and one more, so that a limit that is off by one shows.
 5. The game's constants are as they are after start-up: the original's 1,063 start-up functions are run first, and so are ours.
 6. A callee counts as built in only if the other side has no call of it anywhere (or it just looks something up), and the
    input that led there is tried again with eight other memories.
 7. Compared: the return value, memory written between calls and at the end, and each call's target, order and arguments,
-   including those on the stack and structs the callee only reads. Floats may differ in the last digits. Debug messages
+   including those on the stack (the original's compiler passes floats after the eighth as doubles there, ours does not) and
+   structs the callee only reads. Floats may differ in the last digits; a byte or a half word that was written has to be the same,
+   whatever number it makes with the bytes around it. Debug messages
    are no part of it: HD left some out and translated others. Nor is the registration of destructors for the end of the
    program, which never comes.
 8. A run is left out, not counted as equal, if the original itself loses its return address in it and ours does not: the made-up
@@ -32,6 +40,37 @@ Also not counted is code that can never run, which one of the two compilers left
 a member (its address is never null), null tests of a pointer that was used on every way before, the `delete` at the end of a
 destructor that is not the deleting one, `x > 32767` for a 16-bit number, and "the words differ but the letters do not" for a
 text that fills its last word.
+
+Most of these are found by a data flow over the function's code (`Flow` in the engine), which is only made when something did not run.
+It proves that no input reaches an instruction; that it did not run is never a reason. Where the flow cannot follow (a jump
+through a pointer that is not a row of jumps, too many changes) nothing is left out.
+
+- For each register it knows the range of the value, signed and unsigned, which bits can be set, and a name: two registers with
+  one name hold the same value, also the same sum, mask or member read twice with no write or call in between. A branch narrows
+  the range for the name, and for what the value was made from (a sum, a mask, `|x|`). Where ways meet, ranges are joined and
+  different values get a new name; a value that is made anew loses what was known. A call spoils the registers a call may spoil.
+  So these never run: tests that an earlier one decided, the default of a complete switch, a loop unrolled eight times for at
+  most four rounds, and null tests of an address.
+- An address the function reads or writes through is between 0x00100000 and 0xFFF00000, where all memory of the console is; so are
+  `this` and the place for a returned object. Small types, what our source reads as a `bool`, and results of functions that return
+  small types have their ranges. The hidden argument of a destructor is known, and so are constants in memory that cannot be written.
+- Floats have ranges too: clamping a number twice leaves a second test that never holds. "Not a number" does not count, as in the runs.
+- What can only end in a read or write through null is no way of the game either, such as `p ? &p->x : nullptr` with the result used at once.
+- Two texts are compared word by word, and letter by letter where the words differ. If the constant ones end with the last byte of a
+  word at that place, "the words differ but no letter does" cannot be.
+
+`FLOW=1` in the environment makes the flow for every function, and `FLOWLOG=<file>` collects what the engine says about it
+(`check.py` shows none of it otherwise):
+
+- `FLOW`: an instruction ran although it was called unreachable. That is a mistake in the flow.
+- `WILD`: the same, but only in runs that had read or written at an address where the console has no memory before that (for a way that
+  can only end in such an access: that went through it). The interpreter lets a run read there and go on, the game would stop.
+  So the claim holds for the game.
+- `FLOWN` and `LOST`: address, size, instructions that ran and instructions called unreachable, for each flow made or given up.
+- `DEAD`: an instruction of ours that was not counted, for whatever reason.
+
+In 7,879 functions of 140 files there was no `FLOW`. `WILD` appeared in two of them, where a null test follows a use of the pointer or
+the null pointer itself is read through. 37 functions were given up. 3,141 of 607,490 instructions were called unreachable.
 
 What is one function in our source can be several in the original: its compiler kept constructors and long helpers apart.
 A function without a name that is called from one place only is run as a part of its caller. It is listed as `NAME.part`,
@@ -59,7 +98,7 @@ never return null). Also runs in which our side reads past the end of one of our
 were of such a kind, it does not count as verified. What our source reads as a `bool` holds 0 or 1.
 
 Two different addresses count as equal when both point to the same text, or to constant tables with the same contents over
-their whole length. A function that is nothing but a jump counts as the one it jumps to.
+their whole length. An empty text without a name has to be one of ours: two places in the original's data are not the same. A function that is nothing but a jump counts as the one it jumps to.
 
 ## What the original's compiler does differently
 
