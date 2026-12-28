@@ -106,6 +106,28 @@ def split_arguments(s):
             return [x for x in out[::-1] if x and x != "void"]
 
 
+SCALAR_SIZES = {"bool": 1, "signed char": 1, "unsigned char": 1, "short": 2, "unsigned short": 2, "int": 4, "unsigned int": 4, "long": 4, "unsigned long": 4,
+                "float": 4, "long long": 8, "unsigned long long": 8, "double": 8}
+
+
+def results_through_arguments(sigs, names):
+    """for functions that are only declared, so without type information: which arguments point to a number or pointer the callee can set, from the name"""
+    names = [n for n in names if n.startswith("_Z")]
+    plain = subprocess.run(["c++filt"], input="\n".join(names), capture_output=True, text=True).stdout.split("\n")
+    for n, s in zip(names, plain):
+        args, (kinds, _, _, _, _, outs, _) = split_arguments(s), sigs[n]
+        if not args or outs or "..." in args or not 0 <= len(kinds) - len(args) <= 2:
+            continue
+        g = 0
+        for i, k in enumerate(kinds):
+            x = args[i - (len(kinds) - len(args))] if i >= len(kinds) - len(args) else ""
+            if k == "p" and x[-1:] in "*&" and x[:-1]:
+                size = 4 if x[:-1].endswith("*") else SCALAR_SIZES.get(x[:-1])
+                if size and g < 32:
+                    outs.append((g, size))
+            g += {"f": 0, "d": 0, "l": 2 + (g & 1)}.get(k, 1)
+
+
 def most_arguments(where):
     """address -> which of the argument registers (as in USES) a function with that name can have at most"""
     todo = [n for n, a in where.items() if n.startswith("_Z") and not n.startswith(("_ZT", "_ZG", "_ZZ")) and a < OURS]
@@ -317,7 +339,7 @@ class Types:
     """Signatures of everything a unit defines or calls, from its LLVM IR"""
 
     def __init__(self, path):
-        self.meta, self.sigs = {}, {}
+        self.meta, self.sigs, untyped = {}, {}, []
         lines = open(path, errors="replace").read().splitlines()
         for x in lines:
             m = re.match(r"^(!\d+) = (?:distinct )?(.*)", x)
@@ -328,12 +350,15 @@ class Types:
                 m = re.search(r'@("[^"]+"|[\w.$]+)\(', x)
                 if m and not m[1].startswith("llvm."):
                     self.sigs[m[1].strip('"')] = self.signature(x, m)
+                    if x.startswith("declare") and "!dbg" not in x:
+                        untyped.append(m[1].strip('"'))
                     if m[1].strip('"').endswith("EPA4_f") and self.sigs[m[1].strip('"')][0] == "p" and not self.sigs[m[1].strip('"')][5]:
                         self.sigs[m[1].strip('"')][5].append((0, 48))  # a static function without type information: its one argument is a matrix
         for x in lines:  # a constructor that is another one under a second name
             m = re.match(r'@("[^"]+"|[\w.$]+) = .*\balias .*@("[^"]+"|[\w.$]+)$', x)
             if m and m[2].strip('"') in self.sigs:
                 self.sigs.setdefault(m[1].strip('"'), self.sigs[m[2].strip('"')])
+        results_through_arguments(self.sigs, untyped)
 
     def field(self, node, name):
         m = re.search(rf"\b{name}: (![0-9]+|\d+|\"[^\"]*\"|\w+)", self.meta.get(node, ""))

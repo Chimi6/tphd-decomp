@@ -113,6 +113,8 @@ A function whose name says that it is outside of a class and has no arguments ge
 
 `OSPanic` counts as a call, but its texts, file and line do not.
 
+For a function that is only declared, its name tells which arguments point to a number or pointer it may set.
+
 The language does not say in which order the arguments of one call are worked out. So a value for a call may be read before or
 after the other calls that only make arguments for the same call; everything else has to be in the original's order.
 
