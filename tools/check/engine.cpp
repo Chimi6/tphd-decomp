@@ -184,10 +184,11 @@ struct Machine {
     std::pair<u32, u32> loaded[8] = {}; int loads = 0;  // the last pointers read: address and value
     std::map<u32, u32> feeds;  // call whose result is an argument of another one -> that one
     bool unset = false;  // compared a register that nothing has been put into: any way would be right
-    u32 keptf = 0; u64 way = 0;  // the same for f14-f31; the way through the code: a number made from all addresses that ran
+    u32 keptf = 0; u64 way = 0;  // the same for f14-f31; the way through the code: a number made from all jumps
     struct Walk { std::map<u32, int> limits; std::map<u32, u32> last; size_t hit = ~0ull; }; Walk* walk = nullptr;  // numbers read from memory that a loop counts to; where each store wrote last; the calls made before a store that went on from place to place wrote over such a number
     void limit(const Origin& o) { if (walk && o.kind == 1 && !in_stack(o.a)) { walk->limits[o.a] = o.size; walk->last.clear(); } }
-    void walks(u32 a, u32 n) { if (!walk || walk->hit != ~0ull) return; auto [q, first] = walk->last.try_emplace(pc, a); if (!first && q->second != a) for (auto [x, z] : walk->limits) if (a < x + z && x < a + n) walk->hit = calls.size(); q->second = a; }
+    void walks(u32 a, u32 n) { if (walk) [[unlikely]] walked(a, n); }
+    [[gnu::noinline]] void walked(u32 a, u32 n) { if (walk->hit != ~0ull) return; auto [q, first] = walk->last.try_emplace(pc, a); if (!first && q->second != a) for (auto [x, z] : walk->limits) if (a < x + z && x < a + n) walk->hit = calls.size(); q->second = a; }
     u32 kept = 0;  // r14-r31 that the function saved when it began, so they are its own: what start() left there is a local variable that has no value yet
     bool no_value(u32 v) const { return v >= 0xBAD0000E && v <= 0xBAD0001F && kept >> (v & 31) & 1; }
     static bool never_set(u32 v) { return v >= 0xBAD0000E && v <= 0xBAD0001F; }  // r14-r31 as start() leaves them
@@ -364,7 +365,8 @@ struct Machine {
             for (u32 k = 0; k <= last; k++) { u32 at = (to + k) & ~3; free &= !dirty(to + k); if (!words.count(at)) words[at] = initial(at); int sh = 24 - 8 * ((to + k) & 3); words[at] = (words[at] & ~(0xFFu << sh)) | (k > n && way ? 0x5Au : (u32)rd8(from + k) ^ (way == 2 && k == 3)) << sh; }
             if (!free) continue; w.more.clear(); for (auto [at, v] : words) { w.key = {1, at}; w.value = v; w.more.push_back({w.key, v}); } wants.push_back(w); return; } }
     vector<Want> objects_for;  // the same for pointers to where no memory is
-    void outside(u32 a, int A, int B = 0) { if (a - 0x00100000 < 0xFFE00000 || objects_for.size() >= 16) return; if (!og[A].whole() && B) A = B; if (in_stack(r[A]) || !og[A].whole()) return; Want w; if (give(og[A], object(in.seed * 31 + og[A].a + og[A].kind), w, false, 0)) objects_for.push_back(w); }
+    void outside(u32 a, int A, int B) { if (a - 0x00100000 >= 0xFFE00000) [[unlikely]] wants_object(A, B); }
+    [[gnu::noinline]] void wants_object(int A, int B) { if (objects_for.size() >= 16) return; if (!og[A].whole() && B) A = B; if (in_stack(r[A]) || !og[A].whole()) return; Want w; if (give(og[A], object(in.seed * 31 + og[A].a + og[A].kind), w, false, 0)) objects_for.push_back(w); }
     size_t nulls = 0;  // that many of the mends are pointers: a loop over a table can meet many of them, they are mended together
     void mend(u32 a, int A) { if (a < 0x1000 && mends.size() == nulls && nulls < 256 && !in_stack(r[A]) && og[A].whole()) { Want w; if (give(og[A], object(in.seed * 31 + og[A].a + og[A].kind), w, false, 0)) { mends.push_back(w); nulls++; } } }
     // a bit of the condition register made from others: true if any (or all) of these comparisons come out as wanted
@@ -480,7 +482,7 @@ struct Machine {
     static s32 toround(double v) { return (s32)toint(std::nearbyint(v)); }
     bool leaves(u32 t) { return frames.empty() ? t - lo >= size : t - frames.back().lo >= frames.back().size; }
     struct Frame { u32 ret, lo, size; }; vector<Frame> frames;
-    bool jump(u32 t, bool link, bool indirect) {  // returns false when the run ends
+    bool jump(u32 t, bool link, bool indirect) { way = ((way ^ pc) * 0x100000001B3ull ^ t) * 0x100000001B3ull;  // returns false when the run ends
         if (t == 0x02C3C568 && link) { pc += 4; return true; }  // the panic of delete[] when the count in front of the array looks wrong, as in random memory
         if (helper(t) || helper(pc)) { if (link) lr = pc + 4; pc = t; return true; }
         if (!link && !leaves(t)) { pc = t; return true; }
@@ -506,7 +508,7 @@ struct Machine {
 
 #define RC if (w & 1) rec(r[A], og[A])
 bool Machine::step() {
-    u32 w = fetch(pc); if (seen) seen->insert(pc); way = (way ^ pc) * 0x100000001B3ull;
+    u32 w = fetch(pc); if (seen) seen->insert(pc);
     int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31, B = w >> 11 & 31, C = w >> 6 & 31;
     if (sane && !wild) { sane->insert(pc); auto no = [](u32 a) { return a < 0x00100000 || a > 0xFFF00000; }; const int x = w >> 1 & 1023;
         if ((op >= 32 && op <= 57) || op == 60 || op == 61) wild = !A || no(r[A]); else if (op == 31 && !A && B && (x == 23 || x == 87 || x == 279 || x == 343)) wild = no(r[B]); }
