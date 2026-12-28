@@ -743,9 +743,9 @@ struct Flow {
         Range nonzero() const { Range r = *this; if (!r.ulo) r.ulo = 1; if (!r.lo) r.lo = 1; if (!r.hi) r.hi = -1; return r.tidy(); } };
     struct Reg { u32 id = 0; Range r; bool operator==(const Reg&) const = default; };  // id 0: a value without a name
     struct Field { u8 kind = 0, can = 15; u8 mean[4] = {8, 4, 2, 1}; Reg a, b; bool operator==(const Field&) const = default; };  // 1 signed, 2 unsigned, 3 float; can: the outcomes that are possible (8 less, 4 greater, 2 equal, 1 not a number)
-    struct Held { int size = 0; Reg v; bool operator==(const Held&) const = default; };  // what was last written to or read from a place
+    struct Held { int size = 0; Reg v; bool operator==(const Held&) const = default; };  // what was last written to or read from a place; FLOAT is added to the size of a float
     struct State { bool there = false; Range ctr; std::map<std::pair<u32, u32>, Held> held;  /* by the name of an address and the distance from it: a write next to the same address leaves the others as they are, any other write ends it */ Reg g[32]; u32 f[32] = {}, mem = 0; Field c[8]; std::map<u32, Range> facts; std::map<u32, u8> order; std::map<u32, std::pair<double, double>> floats;  /* the range of a float */ bool operator==(const State&) const = default; };
-    enum { DEF = 1, JOIN, ENTRY, NUMBER, OPERATION, LOAD, FIXED, COMPARE };
+    static constexpr int FLOAT = 32; enum { DEF = 1, JOIN, ENTRY, NUMBER, OPERATION, LOAD, FIXED, COMPARE };
     typedef std::array<u32, 5> Shape;
     std::map<Shape, u32> names; vector<Shape> shapes{{}}; vector<vector<u32>> parts{{}};  // parts: the definitions a name rests on
 
@@ -852,11 +852,11 @@ struct Flow {
     void note(State& s, const Field& f, u8 can) { if (u32 id = name({COMPARE, f.kind, f.a.id, f.b.id}, {f.a.id, f.b.id})) { auto [q, fresh] = s.order.try_emplace(id, can); if (!fresh) q->second &= can; } }
 
     // The second flow keeps a state for each round of a loop: ways on which the counters hold different known numbers do not meet, up to ROUNDS of them.
-    // A counter that has had more than ROUNDS / 8 values at a place no longer keeps ways apart there.
-    bool split; vector<int> counters; std::map<vector<u32>, u32> rounds; std::map<u32, std::set<u32>> rounds_at; std::map<std::pair<u32, int>, std::set<u32>> values_at; static constexpr size_t ROUNDS = 500;
+    // A counter that has had more than 140 values at a place no longer keeps ways apart there.
+    bool split; vector<int> counters; std::map<vector<u32>, u32> rounds; std::map<u32, std::set<u32>> rounds_at; std::map<std::pair<u32, int>, std::set<u32>> values_at; static constexpr size_t ROUNDS = 2000;
     u64 place(u32 pc, const State& s) { if (!split) return (u64)pc << 32; vector<u32> v; for (int k : counters) { Range r = k == 32 ? s.ctr : s.g[k].r; u32 base = 0;
             if (k < 32 && !r.one() && s.g[k].id) if (const Shape& h = shapes[s.g[k].id]; h[0] == (OPERATION | 1 << 8)) { base = h[1]; r = Range::of(h[2]); }  // so far from another address
-            v.push_back(base); bool one = r.one(); if (one) { auto& had = values_at[{pc, k}]; if (!had.count((u32)r.ulo)) { if (had.size() >= ROUNDS / 8) one = false; else had.insert((u32)r.ulo); } } v.push_back(one); v.push_back(one ? (u32)r.ulo : 0); }
+            v.push_back(base); bool one = r.one(); if (one) { auto& had = values_at[{pc, k}]; if (!had.count((u32)r.ulo)) { if (had.size() >= 140) one = false; else had.insert((u32)r.ulo); } } v.push_back(one); v.push_back(one ? (u32)r.ulo : 0); }
         const u32 id = rounds.try_emplace(v, rounds.size() + 1).first->second; auto& had = rounds_at[pc]; if (!had.count(id)) { if (had.size() >= ROUNDS) return (u64)pc << 32; had.insert(id); } return (u64)pc << 32 | id; }
     std::set<s64> limits;  // the numbers the code compares with: a range that grows with every round stops there first
     s64 above(s64 v, s64 most) const { auto q = limits.lower_bound(v); return q == limits.end() || *q > most ? most : *q; }
@@ -926,9 +926,11 @@ struct Flow {
             if (id && shapes[id][0] == FIXED) { u32 v = 0; const u32 p = where.r.ulo; for (int k = 0; k < size; k++) v = v << 8 | (const_cast<Machine&>(m).fetch((p + k) & ~3) >> (24 - 8 * ((p + k) & 3)) & 0xFF); return Reg{0, Range::of(sx && size == 2 ? (u32)(s32)(int16_t)v : v)}; }
             return Reg{id, size == 4 ? Range{} : sx ? Range::between(-32768, 32767) : Range::upto(0, size == 1 ? byte(where) : 65535)}; };
         auto written = [&] { s.mem = make(s, pc, 64); s.held.clear(); marked = 0; };
-        auto stored = [&](const Reg& where, int size, const Reg* v) { const auto at = spot(where); auto keep = std::move(s.held); written(); if (!at.first) return;  // (the name of the memory is made anew: what rests on it is gone from s.held only if it is put back)
-            for (auto& [k, h] : keep) if (k.first == at.first && (s32)(k.second - at.second) >= size || k.first == at.first && (s32)(at.second - k.second) >= h.size) { const u32 on = s.mem; if (rests(k.first, on)) continue; if (rests(h.v.id, on)) h.v.id = 0; s.held[k] = h; }
-            if (v && !rests(at.first, s.mem)) { Reg x = size == 4 ? *v : rotate(*v, 0, 32 - 8 * size, 31); if (rests(x.id, s.mem)) x.id = 0; s.held[at] = {size, x}; } };
+        auto single = [&](u32 id) { const Shape& h = shapes[id]; const bool is = h[0] == (OPERATION | 64 << 8) && h[1] >> 26 == 59 || h[0] == LOAD && h[3] == 4 || h[0] == FIXED && h[2] == 4 || h[0] == (OPERATION | 65 << 8) && h[1] == 12; return is ? id : name({OPERATION | 65 << 8, 12, id}, {id}); };  // as it is in memory
+        auto stored = [&](const Reg& where, int size, const Reg* v, u32 real = 0) { const auto at = spot(where); auto keep = std::move(s.held); written(); if (!at.first) return;  // (the name of the memory is made anew: what rests on it is gone from s.held only if it is put back)
+            for (auto& [k, h] : keep) if (k.first == at.first && (s32)(k.second - at.second) >= size || k.first == at.first && (s32)(at.second - k.second) >= (h.size & 31)) { const u32 on = s.mem; if (rests(k.first, on)) continue; if (rests(h.v.id, on)) h.v.id = 0; s.held[k] = h; }
+            if (v && !rests(at.first, s.mem)) { Reg x = size == 4 ? *v : rotate(*v, 0, 32 - 8 * size, 31); if (rests(x.id, s.mem)) x.id = 0; s.held[at] = {size, x}; }
+            if (real && !rests(at.first, s.mem) && !rests(real, s.mem)) s.held[at] = {FLOAT + 4, Reg{real, {}}}; };
         if (op == 31 && x == 278) { marked = ours && !A ? b.id : 0; return; }
         switch (op) {
         case 7: { Range r; const s64 p = a.r.lo * imm, q = a.r.hi * imm; r = Range::between(std::min(p, q), std::max(p, q)); put(D, {oper(3, a.id, imm), r}); return; }
@@ -943,8 +945,10 @@ struct Flow {
         case 28: case 29: { const u32 k = op == 28 ? ui : ui << 16; Range r; r.may = d.r.may & k; r.tidy(); put(A, d.r.one() ? Reg{0, Range::of(d.r.ulo & k)} : !(d.r.may & ~k) ? d : Reg{oper(2, d.id, 0, k), r}); zero(A); return; }
         case 32: case 33: case 34: case 35: case 40: case 41: case 42: case 43: { address(s, A); const Reg where = add(A ? s.g[A] : none, imm); const int size = op < 34 ? 4 : op < 36 ? 1 : 2; const bool sx = op >= 42; if (op & 1) put(A, where);
             const auto at = spot(where); put(D, loaded(where, size, sx)); if (!sx && s.g[D].id && at.first && !rests(at.first, s.g[D].id)) s.held.try_emplace(at, Held{size, s.g[D]}); return; }
-        case 48: case 49: case 50: case 51: { address(s, A); const Reg where = add(A ? s.g[A] : none, imm); if (op & 1) put(A, where); setf(s, D, read(where, op < 50 ? 4 : 8, true), pc); return; }
-        case 36: case 37: case 38: case 39: case 44: case 45: case 47: case 52: case 53: case 54: case 55: { address(s, A); const int size = op == 38 || op == 39 ? 1 : op == 44 || op == 45 ? 2 : op == 54 || op == 55 ? 8 : 4; if (op == 47) written(); else stored(add(A ? s.g[A] : none, imm), size, op < 47 ? &d : nullptr); if (op & 1 && op != 47) put(A, add(s.g[A], imm)); return; }
+        case 48: case 49: case 50: case 51: { address(s, A); const Reg where = add(A ? s.g[A] : none, imm); if (op & 1) put(A, where);
+            const auto at = spot(where); if (op < 50) if (auto q = s.held.find(at); q != s.held.end() && q->second.size == FLOAT + 4 && q->second.v.id) { s.f[D] = q->second.v.id; return; }
+            setf(s, D, read(where, op < 50 ? 4 : 8, true), pc); if (op < 50 && s.f[D] && at.first && !rests(at.first, s.f[D])) s.held.try_emplace(at, Held{FLOAT + 4, Reg{s.f[D], {}}}); return; }
+        case 36: case 37: case 38: case 39: case 44: case 45: case 47: case 52: case 53: case 54: case 55: { address(s, A); const int size = op == 38 || op == 39 ? 1 : op == 44 || op == 45 ? 2 : op == 54 || op == 55 ? 8 : 4; if (op == 47) written(); else stored(add(A ? s.g[A] : none, imm), size, op < 47 ? &d : nullptr, op == 52 || op == 53 ? single(s.f[D]) : 0); if (op & 1 && op != 47) put(A, add(s.g[A], imm)); return; }
         case 46: { address(s, A); anew(s, ~0u << D, pc); return; }
         case 56: case 57: address(s, A); setf(s, D, 0, pc); if (op == 57) anew(s, 1u << A, pc); return;
         case 60: case 61: address(s, A); written(); if (op == 61) anew(s, 1u << A, pc); return;
@@ -1023,6 +1027,7 @@ struct Flow {
         for (char c : args) { if (c == 'f' || c == 'd') continue; if (c == 'l') { g += !(g & 1); g += 2; continue; } if (g > 10) break; if (c == 'r' || c == 'y' || c == 't') s.g[g].r = Range::upto(0x00100000, 0xFFF00000); else if (auto k = std::string("bcCsS").find(c); k != std::string::npos) s.g[g].r = small(k + 1); g++; }
         if (object) s.g[3].r = Range::upto(0x00100000, 0xFFF00000);
         if (flag) s.g[4] = {number(flag), Range::of(flag)};  // the hidden argument of a destructor
+        for (auto& g : s.g) if (g.id && !(g.r == Range{})) s.facts[g.id] = g.r;
         at[(u64)lo << 32] = s; todo.insert((u64)lo << 32); heads.insert(lo);
         for (int k = 0; !todo.empty() && !lost; k++) { if (k > 40000) lost = true; const u64 where = *todo.begin(); todo.erase(todo.begin()); block(where); }
         for (u32 p : passed) nowhere.erase(p);
