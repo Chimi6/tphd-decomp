@@ -827,7 +827,7 @@ struct Flow {
     void note(State& s, const Field& f, u8 can) { if (u32 id = name({COMPARE, f.kind, f.a.id, f.b.id}, {f.a.id, f.b.id})) { auto [q, fresh] = s.order.try_emplace(id, can); if (!fresh) q->second &= can; } }
 
     // The second flow keeps a state for each round of a loop: ways on which the counters hold different known numbers do not meet, up to ROUNDS of them.
-    bool split; vector<int> counters; std::map<vector<u32>, u32> rounds; std::map<u32, std::set<u32>> rounds_at; static constexpr size_t ROUNDS = 70;
+    bool split; vector<int> counters; std::map<vector<u32>, u32> rounds; std::map<u32, std::set<u32>> rounds_at; static constexpr size_t ROUNDS = 500;
     u64 place(u32 pc, const State& s) { if (!split) return (u64)pc << 32; vector<u32> v; for (int k : counters) { const Range& r = k == 32 ? s.ctr : s.g[k].r; v.push_back(r.one()); v.push_back(r.one() ? (u32)r.ulo : 0); }
         const u32 id = rounds.try_emplace(v, rounds.size() + 1).first->second; auto& had = rounds_at[pc]; if (!had.count(id)) { if (had.size() >= ROUNDS) return (u64)pc << 32; had.insert(id); } return (u64)pc << 32 | id; }
     std::set<s64> limits;  // the numbers the code compares with: a range that grows with every round stops there first
@@ -1081,7 +1081,7 @@ void check(const Fn& fn, int runs, bool verbose) {
         return c; };
     // The way to a branch that never ran: a run that came near it is followed branch by branch. The last one after which the goal could
     // not be reached any more is turned by a change of the input that leaves the needed ones before it as they are, and so on.
-    struct Hunt { Goal goal; Input in; std::map<std::pair<u32, Key>, vector<std::pair<u32, double>>> tried; std::map<Key, u32> fixed; int depth = 0, same = 0, mends = 0; int same_most = 6; u32 last = 0; u64 dice = 0; bool plain = false, longer = false; }; std::optional<Hunt> hunt, onward;
+    struct Hunt { Goal goal; Input in; std::map<std::pair<u32, Key>, vector<std::pair<u32, double>>> tried; std::map<Key, u32> fixed; int depth = 0, same = 0, mends = 0; size_t rounds = 0; int same_most = 6; u32 last = 0; u64 dice = 0; bool plain = false, longer = false; }; std::optional<Hunt> hunt, onward;
     std::map<Goal, int> hunted; std::map<Goal, std::pair<int, double>> nearest;  // how near the nearest run came: branches between, then the difference of the two sides
     u64 hunting = 0; std::deque<Input> echoes; size_t looked = ~size_t(0); vector<Goal> open; const u64 HUNTING = runs < 100 ? 0 : WORK / 2;  // not in the short runs that only learn addresses
     const int HUNTS = 30;
@@ -1118,11 +1118,15 @@ void check(const Fn& fn, int runs, bool verbose) {
         int least = line[0]; for (int i : line) if (gap(trail[i]) < gap(trail[least])) least = i;
         {   std::pair<int, double> now{hits.empty() ? 1 + best : 0, gap(trail[least])}; auto f = nearest.find(h.goal); if (!early && (f == nearest.end() || now < f->second)) { nearest[h.goal] = now; auto& q = near[h.goal]; q.push_back(hunt->in); if (q.size() > 8) q.pop_front(); } }
         const int first = h.dice % 4 < 2 ? line.back() : h.dice % 4 == 2 ? line[(h.dice >> 8) % line.size()] : least; vector<int> todo{first};
+        const bool counted = [&] { auto& e = trail[first]; return !e.l.kind && !e.r.kind && !e.c.l.kind && !e.c.r.kind && !e.logic; }();  // it depends on no input, only on how often a loop went round
+        if (hits.size() > h.rounds) { h.rounds = hits.size(); if (counted) h.same = 0; }
         if (trail[first].at == h.last) { if (++h.same > h.same_most) return; } else h.same = 0, h.last = trail[first].at;
         {   std::set<u32> had{trail[first].at}; vector<int> before; for (int j = first - 1; j >= 0 && before.size() < 24; j--) if (had.insert(trail[j].at).second && (trail[j].at - lo >= n || far(trail[j].at, !trail[j].taken) < FAR)) before.push_back(j);  // a detour, rather by one of the last branches, also one in a function that was called
             for (int k = 1; k < 9 && !before.empty(); k++) { const u64 d = mix(h.dice + k); if (k & 1) { const int j = (d >> 24) % first; if (trail[j].at - lo < n && far(trail[j].at, !trail[j].taken) < FAR) todo.push_back(j); } else todo.push_back(before[(d & 0xFFFF) % before.size() * ((d >> 16 & 0xFF) + 1) / 256]); } }
         if (h.same > 2 && !h.in.calm && trail[first].c.type == 2 && gap(trail[first]) > 1e20) { h.in.calm = true; onward = h; return; }  // numbers without measure: everyday ones instead
-        if (h.same % 3 == 2) std::rotate(todo.begin(), todo.begin() + 1, todo.end());
+        if (!hits.empty() && first == hits.back() && (counted || h.dice >> 32 & 1)) {  // the branch before the goal went round once more, and the goal was lost later: there it has to go on
+            int lost = -1; for (int i = first + 1; i < (int)trail.size(); i++) if (auto& e = trail[i]; e.at - lo < n && e.at != to && far(e.at, !e.taken) < far(e.at, e.taken) && (lost < 0 || far(e.at, e.taken) >= FAR)) lost = i; if (lost >= 0) todo.insert(todo.begin(), lost); }
+        else if (h.same % 3 == 2) std::rotate(todo.begin(), todo.begin() + 1, todo.end());
         auto word = [&](const Origin& o) { const Key k = Machine::key(o); auto q = h.in.set.find(k); return o.own ? o.word : q != h.in.set.end() ? q->second : k.kind == 1 ? m.initial(k.a) : o.raw; };
         auto needed = [&](int i, const Key& k, bool strict) { vector<const Machine::Event*> need; for (int j = 0; j < i && need.size() < 60; j++) { auto& p = trail[j]; if (p.at - lo >= n) continue; const int here = far(p.at, p.taken), there = far(p.at, !p.taken); if (here >= FAR || there <= here || !strict && there < FAR) continue;
                 auto uses = [&](const Origin& o) { const Key x = Machine::key(o); return o.kind && x.kind == k.kind && x.a == k.a; }; bool u = uses(p.c.l) || uses(p.c.r); if (p.logic) for (auto& x : p.logic->parts) u |= uses(x.c.l) || uses(x.c.r); if (u) need.push_back(&p); } return need; };
