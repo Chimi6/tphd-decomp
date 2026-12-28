@@ -19836,3 +19836,9 @@ address,file,name
 10086D20,src/d/actor/d_a_tbox2.cpp,_ZL9l_resInfo
 100DA65C,src/d/actor/d_a_e_bug.cpp,_ZL7hio_set
 100DA83C,src/d/actor/d_a_e_db.cpp,_ZL7hio_set
+02A36E94,,_ZN13dMeter2Draw_c12moveItemInitEv
+02904894,,_Z18dHdFigure_setStartv
+1011D408,src/d/d_com_inf_game.cpp,_ZL13l_figureStart
+1011D40C,src/d/d_com_inf_game.cpp,_ZL13l_figureTagId
+1011D42C,src/d/d_com_inf_game.cpp,_ZL12l_figureName
+1019890C,libs/JSystem/src/JKernel/JKRGtx.cpp,_ZL11l_packEntry

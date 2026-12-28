@@ -2774,7 +2774,184 @@ void dMenu_Collect2DTop_c::draw() {
 }
 
 /* HD: the reader of the figures; the result of holding one to the GamePad arrives in l_readerCallback */
-int l_readerCallback(dHdDialog_c*, dMenu_Collect_c*);  // 029BB214, not written yet
+// a message without a question; the name is ours
+static int setReaderMessage(dHdDialog_c* i_dialog, int i_message) {
+    i_dialog->setText(i_message);
+    i_dialog->setButtons(0x5F3, 0x5F3, 0x5F3, -1);
+    i_dialog->open(1);
+    return 1;
+}
+
+// the same after the figure has helped
+static int setReaderResult(dHdDialog_c* i_dialog, int i_message) {
+    setReaderMessage(i_dialog, i_message);
+    i_dialog->setDelay(20);
+    return 1;
+}
+
+static int closeReader() {
+    dHdDialog_c::startSe(6);
+    return 0;
+}
+
+static int fillLife(dHdDialog_c* i_dialog, dMenu_Collect_c* i_collect) {
+    dHdDialog_c::startSe(0);
+    dHdDialog_c::startSe(5);
+    i_collect->setHeartSe(dComIfGs_getMaxLife() / 5 * 4 - dComIfGs_getLife());
+    dComIfGs_setLife(dComIfGs_getMaxLife() / 5 * 4);
+    return setReaderResult(i_dialog, 0x60D);
+}
+
+void dComIfGp_setHeartColorChange(bool i_change);
+
+int l_readerCallback(dHdDialog_c* i_dialog, dMenu_Collect_c* i_collect) {
+    nn::Result result = i_dialog->mResult;
+    if (!result.isSuccess() && !result.isIn(nn::Result::MODULE_GAME_e, 2, 3)) {
+        return l_defaultCallback(i_dialog, i_collect);
+    }
+
+    if (dHdNfp_getKind() == 2) {
+        // all hearts, once a day
+        if (i_dialog->getMessage() == 0x60D || i_dialog->getMessage() == 0x612 || i_dialog->getMessage() == 0x615) {
+            return closeReader();
+        }
+
+        int use = g_dComIfG_gameInfo.info.getSavedata().getTagUse().use((dSv_tagId_s*)&dHdNfp_getTagInfo()->mTagId, TRUE);
+        if (use == 0) {
+            if (dComIfG_getHdTrial() != NULL) {
+                int floor = dMenu_Collect_getLosFloor();
+                for (int i = 0; i < 10; i++) {
+                    if (dComIfG_getHdTrial()->mFigureList[i] < 0) {
+                        dComIfG_getHdTrial()->mFigureList[i] = floor;
+                        break;
+                    }
+                }
+            }
+            return fillLife(i_dialog, i_collect);
+        }
+        dHdDialog_c::startSe(5);
+        return setReaderMessage(i_dialog, use == 2 ? 0x615 : 0x612);
+    }
+
+    if (dHdNfp_getKind() == 1) {
+        // all arrows, once a day
+        if (dComIfG_getHdTrial() != NULL) {
+            if (i_dialog->getMessage() == 0x60C) {
+                return closeReader();
+            }
+            dHdDialog_c::startSe(5);
+            return setReaderMessage(i_dialog, 0x60C);
+        }
+        if (!checkItemGet(dItemNo_BOW_e, 1)) {
+            if (i_dialog->getMessage() == 0x60F) {
+                return closeReader();
+            }
+            dHdDialog_c::startSe(5);
+            return setReaderMessage(i_dialog, 0x60F);
+        }
+        if (i_dialog->getMessage() == 0x60E || i_dialog->getMessage() == 0x612 || i_dialog->getMessage() == 0x615) {
+            return closeReader();
+        }
+
+        int use = g_dComIfG_gameInfo.info.getSavedata().getTagUse().use((dSv_tagId_s*)&dHdNfp_getTagInfo()->mTagId, TRUE);
+        if (use == 0) {
+            dHdDialog_c::startSe(0);
+            dHdDialog_c::startSe(5);
+            i_collect->setArrowSe(dComIfGs_getArrowMax() - dComIfGs_getArrowNum());
+            dComIfGs_setArrowNum(dComIfGs_getArrowMax());
+            g_meter2_info.mSaveArrowNum = dComIfGs_getArrowMax();
+            return setReaderResult(i_dialog, 0x60E);
+        }
+        dHdDialog_c::startSe(5);
+        return setReaderMessage(i_dialog, use == 2 ? 0x615 : 0x612);
+    }
+
+    if (dHdNfp_getKind() == 3) {
+        // the enemies hit harder
+        if (i_dialog->getMessage() == 0x614) {
+            return closeReader();
+        }
+        if (i_dialog->getMessage() == 0x610 || i_dialog->getMessage() == 0x611) {
+            if (i_dialog->getSelect() == 0) {
+                if (dComIfG_getHdTrial() != NULL) {
+                    dComIfG_getHdTrial()->mFigureNum[1] = dMenu_Collect_getLosFloor();
+                }
+                dHdDialog_c::startSe(6);
+                dHdDialog_c::startSe(3);
+                dComIfGp_setHeartColorChange(1);
+            } else {
+                dHdDialog_c::startSe(7);
+            }
+            return 0;
+        }
+        if (!dComIfGp_isHeartColorChange()) {
+            dHdDialog_c::startSe(0);
+            dHdDialog_c::startSe(5);
+            dHdDialog_c::startSe(2);
+            i_dialog->setText(dComIfGs_getHeroMode() ? 0x611 : 0x610);
+            i_dialog->setButtons(0x618, 0x619, 0x5F3, 1);
+            i_dialog->open(1);
+            i_dialog->setDelay(20);
+            return 1;
+        }
+        dHdDialog_c::startSe(5);
+        return setReaderMessage(i_dialog, 0x614);
+    }
+
+    if (dHdNfp_getKind() == dHdNfp_KIND_WOLF_LINK_e) {
+        if (dComIfG_getHdTrial() != NULL) {
+            // in the trial: the hearts that the figure has kept, once
+            if (i_dialog->getMessage() == 0x60D || i_dialog->getMessage() == 0x613 || i_dialog->getMessage() == 0x622 ||
+                i_dialog->getMessage() == 0x624)
+            {
+                return closeReader();
+            }
+
+            const nn::nfp::TagId* tag = dHdFigure_getTagId();
+            if (!dHdNfp_isSameTag(dHdNfp_getTagInfo()->mTagId, *tag)) {
+                dHdDialog_c::startSe(5);
+                return setReaderMessage(i_dialog, 0x622);
+            }
+
+            if (dComIfG_getHdTrial()->mFigureNum[0] < 0) {
+                dHdNfpData_c* data = dHdNfp_getQuickStart();
+                if (data->mLife <= 0) {
+                    dHdDialog_c::startSe(5);
+                    return setReaderMessage(i_dialog, 0x624);
+                }
+
+                int life = dComIfGs_getMaxLife() / 5 * 4 - dComIfGs_getLife();
+                if (life > data->mLife) {
+                    life = data->mLife;
+                }
+                dHdDialog_c::startSe(0);
+                dHdDialog_c::startSe(5);
+                i_collect->setHeartSe(life);
+                dComIfGs_setLife(dComIfGs_getLife() + life);
+                dComIfG_getHdTrial()->mFigureNum[0] = dMenu_Collect_getLosFloor();
+                return setReaderResult(i_dialog, 0x60D);
+            }
+            dHdDialog_c::startSe(5);
+            return setReaderMessage(i_dialog, 0x613);
+        }
+
+        if (dMenu_Collect_isNoFigure()) {
+            if (i_dialog->getMessage() == 0x5FA) {
+                return closeReader();
+            }
+            dHdDialog_c::startSe(5);
+            return setReaderMessage(i_dialog, 0x5FA);
+        }
+
+        // to the trial
+        dHdDialog_c::startSe(0);
+        dHdDialog_c::startSe(4);
+        dHdFigure_setStart();
+        i_collect->getCollect2D()->setSubWindowOpenCheck(9);
+        return 0;
+    }
+    return l_defaultCallback(i_dialog, i_collect);
+}
 
 static int l_explainCallback(dHdDialog_c* i_dialog, dMenu_Collect_c* i_collect) {
     dHdDialog_c::startSe(6);

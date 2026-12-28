@@ -339,3 +339,76 @@ u8 dTres_c::getTypeToTypeGroupNo(u8 i_type) {
     JUT_ASSERT(674, rt < TYPE_GROUP_ENUM_NUMBER);
     return rt;
 }
+
+// HD: new, the marks on the maps: whether the place of a mark is open yet
+bool dTres_isOpenPlaceIcon(const dTres_c::data_s* i_data) {
+    if (i_data == NULL || i_data->mType != 9) {
+        return false;
+    }
+
+    switch (i_data->mArg1) {
+    case 0:
+    case 1:
+    case 3:
+    case 5:
+    case 6:
+    case 7:
+        return dComIfGs_isDarkClearLV(2);
+    case 2:
+        return dComIfGs_isEventBit(0x0904);
+    case 4:
+        return dComIfGs_isEventBit(0x3880);
+    case 8:
+        return dComIfGs_isEventBit(0x2008);
+    case 9:
+        return dComIfGs_isEventBit(0x2320);
+    }
+    return false;
+}
+
+// HD: new, whether the mark of an event is to be seen: it can be done, and is not done yet
+bool dTres_isOpenEventIcon(const dTres_c::data_s* i_data) {
+    if (i_data == NULL || i_data->mType != 10) {
+        return false;
+    }
+
+    switch (i_data->mArg1) {
+    case 0:
+        return dComIfGs_isEventBit(0x2020) && !dComIfGs_isSaveSwitch(4, 0x33) && !dComIfGs_isEventBit(0x2520);
+    case 1:
+        return dComIfGs_isEventBit(0x2C10) && !dComIfGs_isSaveSwitch(4, 0x2A) && !dComIfGs_isEventBit(0x2940);
+    case 2:
+        return dComIfGs_isEventBit(0x2008) && !dComIfGs_isSaveSwitch(2, 0x5F) && !dComIfGs_isEventBit(0x4204);
+    case 3:
+        return dComIfGs_isEventBit(0x2004) && !dComIfGs_isSaveSwitch(3, 0x55) && !dComIfGs_isEventBit(0x2580);
+    case 4:
+        return dComIfGs_isEventBit(0x1320) && !dComIfGs_isEventBit(0x1540) && !dComIfGs_isEventBit(0x0880);
+    case 6:
+        return dComIfGs_isEventBit(0x0610) && !dComIfGs_isSaveSwitch(12, 2) && !dComIfGs_isEventBit(0x6104);
+    case 7:
+        return dComIfGs_isEventBit(0x2580) && !dComIfGs_isEventBit(0x6080);
+    case 8:
+        return dComIfGs_isEventBit(0x2580) && !dComIfGs_isEventBit(0x6040);
+    case 9:
+        return dComIfGs_isEventBit(0x2580) && !dComIfGs_isEventBit(0x6020);
+    case 10:
+        return dComIfGs_isEventBit(0x2580) && !dComIfGs_isEventBit(0x6010);
+    case 11:
+        return dComIfGs_isEventBit(0x2580) && !dComIfGs_isEventBit(0x6008);
+    case 12:
+        return dComIfGs_isEventBit(0x2580) && !dComIfGs_isEventBit(0x6204);
+    case 13:
+        return dComIfGs_isEventBit(0x0610) && !dComIfGs_isEventBit(0x0602) && !dComIfGs_isSaveVisitedRoom(0x16, 0x16);
+    case 14:
+        return dComIfGs_isEventBit(0x0780) && !dComIfGs_isEventBit(0x0701) && !dComIfGs_isSaveVisitedRoom(0x17, 1);
+    case 15:
+        return dComIfGs_isSaveSwitch(4, 0x33) && !dComIfGs_isEventBit(0x2520);
+    case 16:
+        return dComIfGs_isSaveSwitch(4, 0x2A) && !dComIfGs_isEventBit(0x2940);
+    case 17:
+        return dComIfGs_isSaveSwitch(2, 0x5F) && !dComIfGs_isEventBit(0x4204);
+    case 18:
+        return dComIfGs_isSaveSwitch(3, 0x55) && !dComIfGs_isEventBit(0x3120);
+    }
+    return false;
+}
