@@ -1,6 +1,7 @@
 #include "JSystem/JSystem.h" // IWYU pragma: keep
 
 #include "JSystem/J3DGraphAnimator/J3DJoint.h"
+#include "JSystem/J3DGraphLoader/J3DModelLoader.h"
 #include "JSystem/J3DGraphAnimator/J3DMaterialAnm.h"
 #include "JSystem/J3DGraphAnimator/J3DModel.h"
 #include "JSystem/J3DGraphBase/J3DDrawBuffer.h"
@@ -253,3 +254,11 @@ void J3DJoint::recursiveCalc() {
         joint->recursiveCalc();
     }
 }
+
+// HD: all kinds of calculation with a motion are made here
+template struct J3DMtxCalcAnimation<J3DMtxCalcAnimationAdaptorDefault<J3DMtxCalcCalcTransformBasic>, J3DMtxCalcJ3DSysInitBasic>;
+template struct J3DMtxCalcAnimation<J3DMtxCalcAnimationAdaptorDefault<J3DMtxCalcCalcTransformSoftimage>, J3DMtxCalcJ3DSysInitSoftimage>;
+template struct J3DMtxCalcAnimation<J3DMtxCalcAnimationAdaptorDefault<J3DMtxCalcCalcTransformMaya>, J3DMtxCalcJ3DSysInitMaya>;
+template struct J3DMtxCalcAnimation<J3DMtxCalcAnimationAdaptorSharedMotionT<J3DMtxCalcCalcTransformBasic>, J3DMtxCalcJ3DSysInitBasic>;
+template struct J3DMtxCalcAnimation<J3DMtxCalcAnimationAdaptorSharedMotionT<J3DMtxCalcCalcTransformSoftimage>, J3DMtxCalcJ3DSysInitSoftimage>;
+template struct J3DMtxCalcAnimation<J3DMtxCalcAnimationAdaptorSharedMotionT<J3DMtxCalcCalcTransformMaya>, J3DMtxCalcJ3DSysInitMaya>;
