@@ -1280,7 +1280,7 @@ def main():
     ap.add_argument("-v", action="store_true")
     ap.add_argument("--runs", type=int, default=200)
     ap.add_argument("--only")
-    ap.add_argument("--all", metavar="PART", help="every matched file whose path fits this pattern; results go to build/results.csv")
+    ap.add_argument("--all", metavar="PART", help="every source file whose path fits this pattern; results go to build/results.csv")
     ap.add_argument("files", nargs="*")
     a = ap.parse_args()
     global SHARED
@@ -1292,7 +1292,8 @@ def main():
         old = os.path.join(ROOT, "build", "results.csv")
         had = {r["file"] for r in csv.DictReader(open(old))} if os.path.exists(old) else set()
         had = {f for f in had if any(os.path.exists(os.path.join(d, f)) for d in (ROOT, os.path.join(ROOT, "..", "tp")))}
-        files = sorted(f for f in {f for f, _ in [*known[2], *HINTS]} | had if re.search(a.all, f))
+        own = {os.path.relpath(os.path.join(d, n), ROOT) for top in ("src", "libs") for d, _, names in os.walk(os.path.join(ROOT, top)) for n in names if n.endswith((".cpp", ".c"))}
+        files = sorted(f for f in {f for f, _ in [*known[2], *HINTS]} | had | own | set(refbuild.sources(())) if re.search(a.all, f))
     rows, count, bad, proved, placed = [], collections.Counter(), [], [], collections.defaultdict(collections.Counter)
     with multiprocessing.get_context("fork").Pool(min(len(files), int(os.environ.get("JOBS", 10)))) as pool:
         for path, r in pool.imap(safe, files):
