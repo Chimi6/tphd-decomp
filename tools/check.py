@@ -899,10 +899,10 @@ class Unit:
             mine = struct.unpack(f">{z // 4}I", self.image[o:o + (z & ~3)])
             if sum(1 for w in mine if w and not OURS <= w < UNKNOWN_DATA + 0x4000000) == 0:
                 continue
-            fits = []
+            fits, fixed = [], not self.obj.flags[s] & 1  # a constant of ours has its value in the file, not only after the start
             for lo in {x & ~0x3FF for x in near}:
                 for at in range(max(0x100D3B00, lo - 0x800), lo + 0x800, 4):
-                    b = DATA.get(at, z & ~3, "data") or DATA.get(at, z & ~3, "bss")
+                    b = DATA.get(at, z & ~3, "data") or not fixed and DATA.get(at, z & ~3, "bss")
                     if b and all(w == q or OURS <= w < UNKNOWN_DATA + 0x4000000 and 0x02000000 <= q < 0x10300000 for w, q in zip(mine, struct.unpack(f">{z // 4}I", b))):
                         fits.append(at)
             fits = [x for x in fits if not any(lo < x + z and x < hi for lo, hi in placed)]

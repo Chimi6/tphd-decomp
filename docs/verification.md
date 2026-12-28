@@ -147,7 +147,7 @@ While one of these functions is checked, nothing is built yet: the original's da
 anything but zero. (All other functions find the objects built.) So an object that ours does not build shows, also one that would be all zeros.
 A variable of ours that the compiler has filled itself, with no code for it, starts with that value on our side, for the original may
 build it now. Where such a variable lies is found by the class table in it, if the original has one object of that class only, or
-by its contents after the start, if they fit in one place only within 2 KB of what the start-up function names.
+by its contents after the start, if they fit in one place only within 2 KB of what the start-up function names. A constant of ours is never looked for in the memory that is empty in the file: it has its value there from the beginning.
 
 `tools/starts.py` finds the file: a start-up function is the last function of its file, so what lies between two of them belongs to one
 file that has one. That names the function; it counts only if the checker finds that it builds the same objects at the same
