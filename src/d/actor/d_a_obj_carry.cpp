@@ -1144,7 +1144,7 @@ BOOL daObjCarry_c::checkCarryOneHand() {
 }
 
 int daObjCarry_c::Create() {
-    scale.set(data().scale, data().scale, data().scale);
+    scale.setall(data().scale);
 
     fopAcM_SetMtx(this, mpModel->getBaseTRMtx());
     

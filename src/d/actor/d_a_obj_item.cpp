@@ -269,6 +269,13 @@ int daItem_c::_daItem_create() {
     }
 #endif
 
+    // HD: in the Hero mode the stages have their hearts only in these two places
+    if (isHeart(m_itemNo) && dComIfGs_getHeroMode() && strcmp(dComIfGp_getStartStageName(), "D_MN11A") != 0 &&
+        (strcmp(dComIfGp_getStartStageName(), "F_SP116") != 0 || dComIfGp_getStartStageRoomNo() != 2))
+    {
+        return cPhs_ERROR_e;
+    }
+
     mItemBitNo = daItem_prm::getItemBitNo(this);
     if (fopAcM_isItem(this, mItemBitNo)) {
         return cPhs_ERROR_e;
@@ -806,6 +813,13 @@ void daItem_c::itemGetNextExecute() {
             procInitSimpleGetDemo();
             itemGet();
             break;
+        default:
+            if (!isNoEntryItem(m_itemNo)) {
+                // "[daItem_c] Get process not defined[%d]\n"
+                OS_REPORT_ERROR("[daItem_c]ゲット処理が定義されていません[%d]\n", m_itemNo);
+                break;
+            }
+            // HD: the numbers without an item are taken like the rupees
         case dItemNo_BLUE_RUPEE_e:
         case dItemNo_YELLOW_RUPEE_e:
         case dItemNo_RED_RUPEE_e:
@@ -835,9 +849,6 @@ void daItem_c::itemGetNextExecute() {
         case dItemNo_BOOMERANG_e:
             procInitGetDemoEvent();
             break;
-        default:
-            // "[daItem_c] Get process not defined[%d]\n"
-            OS_REPORT_ERROR("[daItem_c]ゲット処理が定義されていません[%d]\n", m_itemNo);
         }
 
         fopAcM_onItem(this, mItemBitNo);
@@ -882,8 +893,6 @@ void daItem_c::itemGet() {
         mDoAud_seStart(Z2SE_RED_LUPY_GET, NULL, 0, 0);
         execItemGet(m_itemNo);
         break;
-    case dItemNo_BOOMERANG_e:
-        break;
     case dItemNo_ARROW_10_e:
     case dItemNo_ARROW_20_e:
     case dItemNo_ARROW_30_e:
@@ -891,7 +900,14 @@ void daItem_c::itemGet() {
     case dItemNo_PACHINKO_SHOT_e:
         mDoAud_seStart(Z2SE_CONSUMP_ITEM_GET, NULL, 0, 0);
         execItemGet(m_itemNo);
+        break;
     default:
+        if (isNoEntryItem(m_itemNo)) {  // HD: new
+            mDoAud_seStart(Z2SE_RED_LUPY_GET, NULL, 0, 0);
+            execItemGet(m_itemNo);
+            break;
+        }
+
         // "[daItem_c] Get process not defined[%d]\n"
         OS_REPORT_ERROR("[daItem_c]ゲット処理が定義されていません[%d]\n", m_itemNo);
         break;
