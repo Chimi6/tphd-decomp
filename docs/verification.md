@@ -35,6 +35,8 @@
    - Where the branch before the goal depends on no input but on how often a loop went round, the hunt turns the branch at which the loop
      was left, and goes on as long as the loop goes round more often. In the same way, a loop that passed the goal and was left later is made to go on.
    - What a call before has put into a place counts as its value there, not what the memory held at the start.
+   - Inputs that wait for their turn take at most about 100 MB for a function: beyond that a branch has only one waiting until others are used up. That
+     changes which inputs are tried, not how a run is compared.
    - A run is cut off after 60,000 instructions. If it got somewhere new by then, or if all memory was full of the same, it is made once more with
      2,000,000, when nothing else is left to try, at most eight times for a function and less if that takes long or does not help, so that loops over a thousand and more elements come to their end. It is compared like any other run: one that is
      still cut off counts for nothing.
