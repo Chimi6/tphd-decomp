@@ -16027,9 +16027,9 @@ address,file,name
 02B64C74,,_Z26GXHD_setDisplayListTexturePhim
 1011D4F8,src/d/actor/d_a_grass.cpp,_ZN15dGrass_packet_c14mInstanceCountE
 1011D4FC,src/d/actor/d_a_grass.cpp,_ZN16dFlower_packet_c14mInstanceCountE
-100E0FA0,src/d/actor/d_a_grass.cpp,l_kusa9q_matDL
-100E1040,src/d/actor/d_a_grass.cpp,l_kusa9q_l4_matDL
-100E10E0,src/d/actor/d_a_grass.cpp,l_Tengusa_matDL
+100E0FA0,src/d/actor/d_a_grass.cpp,l_Tengusa_matDL
+100E1040,src/d/actor/d_a_grass.cpp,l_kusa9q_matDL
+100E10E0,src/d/actor/d_a_grass.cpp,l_kusa9q_l4_matDL
 100E1880,src/d/actor/d_a_grass.cpp,l_matDL
 100E1920,src/d/actor/d_a_grass.cpp,l_matLight4DL
 100E2440,src/d/actor/d_a_grass.cpp,l_mat2DL
@@ -20869,3 +20869,4 @@ address,file,name
 02898C4C,src/d/actor/d_a_tag_camera.cpp,_ZN12_GLOBAL__N_118is_player_in_waterEv
 02898C90,src/d/actor/d_a_tag_camera.cpp,_ZN12_GLOBAL__N_121is_player_hugging_ealEv
 1009F004,,_ZN8dPaPoT_c16m_emitterTwoDataE
+100E0EC0,src/d/actor/d_a_grass.cpp,l_M_TenGusaDL

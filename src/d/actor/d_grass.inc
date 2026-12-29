@@ -470,22 +470,41 @@ dGrass_packet_c::dGrass_packet_c() {
         JUTTexture tex;
         tex.storeTIMG((ResTIMG*)dComIfG_getObjectRes("Always", 102), (u8)0);
         GXTexObj texObj = tex.getTexObj();
-        GXHD_setDisplayListTexture(l_kusa9q_matDL, GX_TEXMAP0, GXHD_findTexture(&texObj));
+        GXHD_setDisplayListTexture(l_Tengusa_matDL, GX_TEXMAP0, GXHD_findTexture(&texObj));
 
         int index = strcmp(dComIfGp_getStartStageName(), "F_SP108") == 0 ? 104 : 103;
         tex.storeTIMG((ResTIMG*)dComIfG_getObjectRes("Always", index), (u8)0);
         texObj = tex.getTexObj();
-        GXHD_setDisplayListTexture(l_kusa9q_l4_matDL, GX_TEXMAP0, GXHD_findTexture(&texObj));
+        GXHD_setDisplayListTexture(l_kusa9q_matDL, GX_TEXMAP0, GXHD_findTexture(&texObj));
         texObj = tex.getTexObj();
-        GXHD_setDisplayListTexture(l_Tengusa_matDL, GX_TEXMAP0, GXHD_findTexture(&texObj));
+        GXHD_setDisplayListTexture(l_kusa9q_l4_matDL, GX_TEXMAP0, GXHD_findTexture(&texObj));
     }
+}
+
+// HD: what one tuft of grass gives to the instanced draw
+struct dGrass_instance_c {
+    /* 0x00 */ Mtx m_modelMtx;
+    /* 0x30 */ GXColor m_ambCol;
+    /* 0x34 */ GXColorS10 m_tevCol1;
+    /* 0x3C */ GXColorS10 m_tevCol2;
+};
+
+static inline int getInstanceKind(dGrass_data_c* i_data) {
+    int kind = i_data->field_0x02 == -1 || i_data->field_0x02 == -2 ? 1 : 0;
+    if (i_data->field_0x05 > 3 && i_data->field_0x05 < 10) {
+        kind += 2;
+    }
+    return kind;
+}
+
+static inline void setInstances(dGrass_instance_c* i_instances, u32 i_num) {
+    GX2Invalidate(0x41, i_instances, i_num * sizeof(dGrass_instance_c));
+    GXHD_setInstanceArray(i_instances, sizeof(dGrass_instance_c));
+    GXHD_setInstancing(0x33, i_num);
 }
 
 void dGrass_packet_c::draw() {
     dScnKy_env_light_c* kankyo = dKy_getEnvlight();
-    cXyz spB4;
-    cXyz spA8;
-
     j3dSys.reinitGX();
     GXSetNumIndStages(0);
     dKy_setLight_again();
@@ -533,12 +552,12 @@ void dGrass_packet_c::draw() {
     GXSetArray(GX_VA_CLR0, mp_colors, sizeof(GXColor));
     GXSetArray(GX_VA_TEX0, mp_texCoords, 8);
 
-    GXColorS10 spA0 = {0, 0, 0, 0};
     GXColorS10 sp98 = {0, 0, 0, 0};
 
     dGrass_room_c* sp54 = m_room;
 
     f32 var_f31 = g_env_light.getDaytime();
+    GXLoadNrmMtxImm(j3dSys.getViewMtx(), 0);
     f32 var_f30;
     f32 var_f29;
     if (var_f31 >= 90.0f && var_f31 < 135.0f) {
@@ -587,8 +606,6 @@ void dGrass_packet_c::draw() {
                 sp98.a = 0x50;
             }
 
-            GFSetTevColorS10(GX_TEVREG1, sp98);
-
             if (dComIfGp_roomControl_getStatusRoomDt(i) != NULL) {
                 sp48 = dComIfGp_roomControl_getStatusRoomDt(i)->getLightVecInfoNum();
             }
@@ -609,45 +626,47 @@ void dGrass_packet_c::draw() {
                 }
             }
 
-            if (var_r29->field_0x05 <= 3 || var_r29->field_0x05 >= 10) {
-                if (sp48 <= 3) {
-                    GXCallDisplayList(mp_kusa9q_14_DL, m_kusa9q_DL_14_size);
-                } else {
-                    GXCallDisplayList(mp_kusa9q_DL, m_kusa9q_DL_size);
-                }
-            } else {
-                GXCallDisplayList(l_Tengusa_matDL, 0xA0);
-            }
-
-            GFSetTevColorS10(GX_TEVREG2, spA0);
-
             dKy_Global_amb_set(sp44);
             dKy_GfFog_tevstr_set(sp44);
             dKy_setLight_nowroom_grass(sp44->room_no, 0.0f);
 
             f32 temp1 = 0.001953125f; // fakematch
 
-#if DEBUG
-            camera_process_class* sp34 = dComIfGp_getCamera(0);
-            int sp30 = 0;
-            if (dCam_getBody() != NULL &&
-                (dCam_getBody()->Mode() == 7 || dCam_getBody()->Mode() == 8) &&
-                sp34 != NULL &&
-                dCam_getBody()->V() < -750.0f &&
-                var_r29->m_pos.abs(sp34->view.lookat.eye) < 200.0f) {
-                sp30 = 1;
+            // HD: close grass is left out while looking through the eyes of Link
+            camera_process_class* camera = dComIfGp_getCamera(0);
+            if (camera != NULL &&
+                !(dCam_getBody() != NULL &&
+                  (dCam_getBody()->Mode() == 7 || dCam_getBody()->Mode() == 8) &&
+                  dCam_getBody()->V() < -750.0f))
+            {
+                camera = NULL;
             }
-#endif
 
-            while (var_r29 != NULL) {
-                if (var_r29->field_0x05 <= 3 || var_r29->field_0x05 >= 10) {
-                    if (sp48 <= 2) {
-                        GXCallDisplayList(mp_kusa9q_14_DL, m_kusa9q_DL_14_size);
-                    } else {
-                        GXCallDisplayList(mp_kusa9q_DL, m_kusa9q_DL_size);
-                    }
-                } else {
-                    GXCallDisplayList(l_Tengusa_matDL, 0xA0);
+            // HD: one draw for all grass of the same kind: tall, cut, tall and cut "tengusa"
+            u32 max[4] = {0, 0, 0, 0};
+            for (dGrass_data_c* data = var_r29; data != NULL; data = data->mp_next) {
+                if (camera != NULL && data->m_pos.abs(camera->view.lookat.eye) < 200.0f) {
+                    continue;
+                }
+
+                if (!cLib_checkBit<u8>(data->field_0x01, 2)) {
+                    max[getInstanceKind(data)]++;
+                }
+            }
+
+            dGrass_instance_c* instances[4] = {NULL, NULL, NULL, NULL};
+            u32 num[4] = {0, 0, 0, 0};
+            for (int j = 0; j < 4; j++) {
+                if (max[j] != 0) {
+                    u32 size = max[j] * sizeof(dGrass_instance_c);
+                    instances[j] = (dGrass_instance_c*)GXHD_allocFrame(size, 0x40);
+                    DCZeroRange(instances[j], size);
+                }
+            }
+
+            for (; var_r29 != NULL; var_r29 = var_r29->mp_next) {
+                if (camera != NULL && var_r29->m_pos.abs(camera->view.lookat.eye) < 200.0f) {
+                    continue;
                 }
 
                 if (var_r29->field_0x02 <= -1) {
@@ -655,8 +674,6 @@ void dGrass_packet_c::draw() {
                 } else {
                     sp98.a = var_f29;
                 }
-
-                GFSetTevColorS10(GX_TEVREG1, sp98);
 
                 GXColor sp38;
 
@@ -669,7 +686,7 @@ void dGrass_packet_c::draw() {
                     sp38.g = ((var_r29->m_addCol >> 5) & 0x1F) * 2;
                     sp38.b = ((var_r29->m_addCol >> 0xA) & 0x1F) * 2;
 
-                    if (daPy_py_c::checkNowWolfPowerUp()) {
+                    if (daPy_py_c::checkNowWolfEyeUp()) {
                         f32 var_f26 = g_env_light.bg_amb_col[0].r / 255.0f;
                         f32 var_f1 = (((var_r29->m_addCol & 0x1F) * 2 + 0x10));
                         sp38.r = var_f1 * (var_f26 * 4.0f);
@@ -711,55 +728,60 @@ void dGrass_packet_c::draw() {
                     }
                 }
 
-                GXSetChanAmbColor(GX_COLOR0A0, sp38);
-
                 if (!cLib_checkBit<u8>(var_r29->field_0x01, 2)) {
-                    GXLoadPosMtxImm(var_r29->m_modelMtx, 0);
-                    GXLoadNrmMtxImm(j3dSys.getViewMtx(), 0);
-                    if (var_r29->field_0x05 <= 3 || var_r29->field_0x05 >= 10) {
-                        if (var_r29->field_0x02 < -1) {
-                            spA0.a = (-0x100 - ((var_r29->field_0x02 << 8) / 40));
-                            GFSetTevColorS10(GX_TEVREG2, spA0);
-
-                            if (var_r29->field_0x02 != -2) {
-                                GXCallDisplayList(mp_Mkusa_9q_DL, m_Mkusa_9q_DL_size);
-                            } else {
-                                GXCallDisplayList(mp_Mkusa_9q_cDL, m_Mkusa_9q_cDL_size);
-                            }
-
-                            spA0.a = 0;
-                            GFSetTevColorS10(GX_TEVREG2, spA0);
-                        } else if (var_r29->field_0x02 >= 0) {
-                            GXCallDisplayList(mp_Mkusa_9q_DL, m_Mkusa_9q_DL_size);
-                        } else {
-                            GXCallDisplayList(mp_Mkusa_9q_cDL, m_Mkusa_9q_cDL_size);
-                        }
-                    } else if (var_r29->field_0x02 < -1) {
-                        spA0.a = (-0x100 - ((var_r29->field_0x02 << 8) / 40));
-                        GFSetTevColorS10(GX_TEVREG2, spA0);
-
-                        if (var_r29->field_0x02 != -2) {
-                            GXCallDisplayList(l_M_TenGusaDL, 0xC0);
-                        } else {
-                            GXCallDisplayList(mp_Mkusa_9q_cDL, m_Mkusa_9q_cDL_size);
-                        }
- 
-                        spA0.a = 0;
-                        GFSetTevColorS10(GX_TEVREG2, spA0);
-                    } else if (var_r29->field_0x02 >= 0) {
-                        GXCallDisplayList(l_M_TenGusaDL, 0xC0);
-                    } else {
-                        GXCallDisplayList(mp_Mkusa_9q_cDL, m_Mkusa_9q_cDL_size);
+                    int kind = getInstanceKind(var_r29);
+                    dGrass_instance_c* instance = &instances[kind][num[kind]++];
+                    MTXCopy(var_r29->m_modelMtx, instance->m_modelMtx);
+                    instance->m_ambCol = sp38;
+                    instance->m_tevCol1 = sp98;
+                    instance->m_tevCol2.r = 0;
+                    instance->m_tevCol2.g = 0;
+                    instance->m_tevCol2.b = 0;
+                    instance->m_tevCol2.a = 0;
+                    if (var_r29->field_0x02 < -1) {
+                        instance->m_tevCol2.a = -0x100 - ((var_r29->field_0x02 << 8) / 40);
                     }
                 }
+            }
 
-                var_r29 = var_r29->mp_next;
+            if (num[0] != 0 || num[1] != 0) {
+                if (sp48 <= 2) {
+                    GXCallDisplayList(mp_kusa9q_14_DL, m_kusa9q_DL_14_size);
+                } else {
+                    GXCallDisplayList(mp_kusa9q_DL, m_kusa9q_DL_size);
+                }
+
+                if (num[0] != 0) {
+                    setInstances(instances[0], num[0]);
+                    GXCallDisplayList(mp_Mkusa_9q_DL, m_Mkusa_9q_DL_size);
+                }
+
+                if (num[1] != 0) {
+                    setInstances(instances[1], num[1]);
+                    GXCallDisplayList(mp_Mkusa_9q_cDL, m_Mkusa_9q_cDL_size);
+                }
+            }
+
+            if (num[2] != 0 || num[3] != 0) {
+                GXCallDisplayList(l_Tengusa_matDL, 0x80);
+
+                if (num[2] != 0) {
+                    setInstances(instances[2], num[2]);
+                    GXCallDisplayList(l_M_TenGusaDL, 0xC0);
+                }
+
+                if (num[3] != 0) {
+                    setInstances(instances[3], num[3]);
+                    GXCallDisplayList(mp_Mkusa_9q_cDL, m_Mkusa_9q_cDL_size);
+                }
             }
         }
         sp54++;
     }
 
     J3DShape::resetVcdVatCache();
+    GXHD_setInstanceArray(NULL, 0);
+    GXHD_setInstancing(0, 1);
 }
 
 void dGrass_packet_c::calc() {
