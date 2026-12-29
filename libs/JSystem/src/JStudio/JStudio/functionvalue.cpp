@@ -511,7 +511,8 @@ f64 TFunctionValue_transition::getValue(f64 param_1) {
         if (param_1 >= range_getEnd()) {
             return _50;
         }
-        int r28 = interpolate_get();
+        int r28;
+        r28 = interpolate_get();
         switch (r28) {
         case 0:
             goto ADJ_UNK3_label;

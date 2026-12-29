@@ -4901,19 +4901,23 @@ static void play_camera(dmg_rod_class* i_this) {
         sp70 = 1;
         cLib_addCalc2(&i_this->field_0x141c, 400.0f + BREG_F(7), 0.1f, (20.0f + YREG_F(8)) * i_this->camera_morf_rate);
 
-        f32 sp50 = i_this->field_0x13b0;
+        f32 sp50;
+        sp50 = i_this->field_0x13b0;
         sp50 *= -(3.0f + BREG_F(2));
 
         sp174 = actor->current.pos - player->current.pos;
-        f32 sp4C = sp174.abs();
+        f32 sp4C;
+        sp4C = sp174.abs();
         i_this->field_0x140c += sp50;
 
-        f32 sp48 = (15.0f - (0.015f * (sp4C - 500.0f)));
+        f32 sp48;
+        sp48 = (15.0f - (0.015f * (sp4C - 500.0f)));
         if (sp48 < 0.0f) {
             sp48 = 0.0f;
         }
 
-        f32 sp44 = 55.0f;
+        f32 sp44;
+        sp44 = 55.0f;
         if (i_this->field_0x140c > sp44) {
             i_this->field_0x140c = sp44;
         } else if (i_this->field_0x140c < (5.0f + sp48)) {
@@ -4927,7 +4931,8 @@ static void play_camera(dmg_rod_class* i_this) {
             cLib_addCalc2(&i_this->play_cam_fovy, i_this->field_0x140c, 0.1f, 3.0f + BREG_F(2));
         }
 
-        f32 sp40 = i_this->field_0x13ac;
+        f32 sp40;
+        sp40 = i_this->field_0x13ac;
         sp40 *= 1000.0f + BREG_F(3);
 
         ANGLE_ADD(i_this->field_0x141a, sp40);
@@ -4954,7 +4959,8 @@ static void play_camera(dmg_rod_class* i_this) {
         sp15C += player->current.pos;
         sp174 = actor->current.pos - sp15C;
 
-        s16 spC = (s16)cM_atan2s(sp174.x, sp174.z);
+        s16 spC;
+        spC = (s16)cM_atan2s(sp174.x, sp174.z);
         f32 sp3C;
         if (i_this->field_0x140c < (20.0f + AREG_F(19))) {
             sp3C = 700.0f;
@@ -4962,7 +4968,8 @@ static void play_camera(dmg_rod_class* i_this) {
             sp3C = 0.0f;
         }
 
-        f32 sp38 = 0.1f;
+        f32 sp38;
+        sp38 = 0.1f;
         if (i_this->field_0x1407 != 0) {
             cLib_addCalc2(&i_this->field_0x142c, sp3C, 0.3f, 200.0f);
             sp38 = 0.3f;
@@ -5034,7 +5041,8 @@ static void play_camera(dmg_rod_class* i_this) {
         MtxPosition(&sp174, &i_this->play_cam_eye);
         i_this->play_cam_eye += player->current.pos;
 
-        f32 sp30 = 0.0f;
+        f32 sp30;
+        sp30 = 0.0f;
         if (mgfish->mJointScale > 0.5f) {
             sp30 = mgfish->mJointScale - 0.5f;
         }
@@ -5065,7 +5073,8 @@ static void play_camera(dmg_rod_class* i_this) {
 
         cLib_addCalc2(&i_this->play_cam_fovy, 40.0f + DREG_F(6), 0.05f, 1.0f);
 
-        f32 sp2C = -20.0f + (20.0f * cM_ssin(i_this->counter * 700));
+        f32 sp2C;
+        sp2C = -20.0f + (20.0f * cM_ssin(i_this->counter * 700));
         actor->eyePos.y = actor->current.pos.y + sp2C;
         if (TREG_S(7) != 0) {
             camera_process_class* sp28 = dComIfGp_getCamera(0);
@@ -5606,7 +5615,8 @@ static void play_camera_u(dmg_rod_class* i_this) {
         dMw_offMenuRing();
         i_this->play_cam_fovy = 55.0f;
 
-        camera_class* sp10 = (camera_class*)dComIfGp_getCamera(0);
+        camera_class* sp10;
+        sp10 = (camera_class*)dComIfGp_getCamera(0);
         camera->mCamera.SetTrimSize(1);
 
         i_this->play_cam_eye = sp10->view.lookat.eye;
@@ -5783,8 +5793,10 @@ static void play_camera_u(dmg_rod_class* i_this) {
             return;
         }
 
-        csXyz pl_angle(i_this->field_0x14fc, player->shape_angle.y, 0);
-        daPy_getPlayerActorClass()->setPlayerPosAndAngle(&player->current.pos, &pl_angle);
+        {
+            csXyz pl_angle(i_this->field_0x14fc, player->shape_angle.y, 0);
+            daPy_getPlayerActorClass()->setPlayerPosAndAngle(&player->current.pos, &pl_angle);
+        }
         i_this->field_0xf78 = 0.1f;
 
         cMtx_YrotS(*calc_mtx, player->shape_angle.y);
@@ -5838,7 +5850,8 @@ static void play_camera_u(dmg_rod_class* i_this) {
 
         actor->eyePos.y = actor->current.pos.y - 20.0f;
 
-        mg_fish_class* mgfish = (mg_fish_class*)mgfish_a;
+        mg_fish_class* mgfish;
+        mgfish = (mg_fish_class*)mgfish_a;
         if (i_this->play_cam_mode == 21 && i_this->play_cam_timer == 3 && mgfish->mGedouKind == 10) {
             spC0.set(3277.0f, player->current.pos.y, 13034.0f);
             daPy_getPlayerActorClass()->setPlayerPosAndAngle(&spC0, -0x5E4D, 0);

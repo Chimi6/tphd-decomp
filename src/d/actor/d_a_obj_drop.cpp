@@ -370,12 +370,14 @@ int daObjDrop_c::modeWait() {
     case 3:
         removeBodyEffect();
 
-        const s16 target_rel_angle[] = {-0x4000, 0x0000, 0x4000};
-        const s16 target_angle_x[] = {0x0000, 0x2000, 0x0000};
+        {
+            const s16 target_rel_angle[] = {-0x4000, 0x0000, 0x4000};
+            const s16 target_angle_x[] = {0x0000, 0x2000, 0x0000};
 
-        for (int i = 0; i < 3; i++) {
-            mTargetAngle[i].x = target_angle_x[i];
-            mTargetRelAngle[i] = target_rel_angle[i];
+            for (int i = 0; i < 3; i++) {
+                mTargetAngle[i].x = target_angle_x[i];
+                mTargetRelAngle[i] = target_rel_angle[i];
+            }
         }
 
         mModeAction = 4;

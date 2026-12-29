@@ -80,7 +80,7 @@ void mDoPrintf_vprintf_Interrupt(char const* fmt, va_list args) {
     if (!data_80450BB5) {
         data_80450BB5 = true;
         uintptr_t var_r29 = (uintptr_t)&mDoPrintf_FiberStack + sizeof(mDoPrintf_FiberStack);
-        OSSwitchFiberEx((uintptr_t)fmt, (uintptr_t)args, 0, 0, (uintptr_t)vprintf,
+        OSSwitchFiberEx((uintptr_t)fmt, *(uintptr_t*)&args, 0, 0, (uintptr_t)vprintf,
                         var_r29);
         data_80450BB5 = false;
     }

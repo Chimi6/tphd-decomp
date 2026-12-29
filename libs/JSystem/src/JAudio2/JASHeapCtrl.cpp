@@ -289,7 +289,7 @@ void JASGenericMemPool::free(void* ptr, u32 param_1) {
     freeMemCount++;
 }
 
-uintptr_t JASKernel::sAramBase;
+u32 JASKernel::sAramBase;
 
 JKRHeap* JASKernel::sSystemHeap;
 
@@ -314,7 +314,7 @@ JASMemChunkPool<1024, JASThreadingModel::ObjectLevelLockable>* JASKernel::getCom
 
 JASHeap JASKernel::audioAramHeap;
 
-void JASKernel::setupAramHeap(uintptr_t param_0, u32 param_1) {
+void JASKernel::setupAramHeap(u32 param_0, u32 param_1) {
     sAramBase = param_0;
     audioAramHeap.initRootHeap((void*)sAramBase, param_1);
 }

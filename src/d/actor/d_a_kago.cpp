@@ -2628,7 +2628,8 @@ bool daKago_c::executeFirstDemo() {
             8, 0x100, 0x10);
 
         // adding braces to the switch case for this decl regresses debug match
-        s16 targetYaw = cLib_targetAngleY(&current.pos, &playerPos) - shape_angle.y;
+        s16 targetYaw;
+        targetYaw = cLib_targetAngleY(&current.pos, &playerPos) - shape_angle.y;
         cLib_addCalcAngleS(
             &mHeadRotY, targetYaw / 4,
             8, 0x100, 0x10);

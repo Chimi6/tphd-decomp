@@ -1588,7 +1588,7 @@ static f32 mirrorX(f32 i_x) {
     return g_mapNotMirrored ? i_x : -i_x;
 }
 
-static f32 lerp(f32 i_from, f32 i_to, f32 i_rate) {
+static f32 mapLerp(f32 i_from, f32 i_to, f32 i_rate) {
     if (i_rate <= 0.0f) {
         return i_from;
     }
@@ -1894,9 +1894,9 @@ void dMap_c::_move(f32 i_centerX, f32 i_centerZ, int i_roomNo, f32 param_3) {
     } else if (zoom > 1) {
         zoom = 1;
     }
-    mDispCmPerTexel = field_0x58 * lerp(scale[zoom], scale[zoom + 1], mZoomRate - (f32)zoom);
-    mDispCenterX = lerp(mCenterX, i_centerX, mZoomRate);
-    mDispCenterZ = lerp(mCenterZ, i_centerZ, mZoomRate);
+    mDispCmPerTexel = field_0x58 * mapLerp(scale[zoom], scale[zoom + 1], mZoomRate - (f32)zoom);
+    mDispCenterX = mapLerp(mCenterX, i_centerX, mZoomRate);
+    mDispCenterZ = mapLerp(mCenterZ, i_centerZ, mZoomRate);
 
     f32 goal = (u32)mZoom;
     if (mZoomRate != goal) {

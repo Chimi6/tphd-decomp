@@ -629,7 +629,8 @@ Z2SoundHandlePool* Z2CreatureEnemy::startCollisionSE(u32 hitID, u32 mapinfo) {
         case 0x20:
         case 0x24:
             field_0xa3 = 1;
-            u8 var1 = Z2Param::ENDING_BLOW_VOL_LOWER_TIME;
+            u8 var1;
+            var1 = Z2Param::ENDING_BLOW_VOL_LOWER_TIME;
             if (hitID == Z2SE_HIT_SWORD || hitID == Z2SE_HIT_SWORD_STAB || hitID == Z2SE_HIT_WOLFBITE) {
                 var1 = 20;
             }

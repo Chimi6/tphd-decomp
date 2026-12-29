@@ -1525,7 +1525,8 @@ void daE_WW_c::executeMoveOut() {
             mActionMode = ACTION_MODE_16;
             field_0x728 = 60;
 
-            s16 player_angle = fopAcM_searchPlayerAngleY(this);
+            s16 player_angle;
+            player_angle = fopAcM_searchPlayerAngleY(this);
             if ((s16)(cLib_targetAngleY(&current.pos, &field_0x668) - player_angle) < 0) {
                 field_0x6cc = 0x2000;
             } else {
