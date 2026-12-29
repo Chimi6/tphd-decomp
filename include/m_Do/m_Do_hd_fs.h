@@ -35,6 +35,8 @@ s32 FSOpenFile(FSClient* client, FSCmdBlock* block, const char* path, const char
 s32 FSGetStatFile(FSClient* client, FSCmdBlock* block, s32 handle, FSStat* stat, u32 errorFlags);
 s32 FSReadFile(FSClient* client, FSCmdBlock* block, void* buffer, u32 size, u32 count, s32 handle, u32 flags,
                u32 errorFlags);
+s32 FSWriteFile(FSClient* client, FSCmdBlock* block, const void* buffer, u32 size, u32 count, s32 handle, u32 flags,
+                u32 errorFlags);
 s32 FSCloseFile(FSClient* client, FSCmdBlock* block, s32 handle, u32 errorFlags);
 }
 

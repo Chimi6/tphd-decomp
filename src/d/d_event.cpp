@@ -18,7 +18,7 @@
 #include "SSystem/SComponent/c_counter.h"
 #include <cstring>
 
-void func_0291AF90();  // HD: empty
+void func_0291AF90() {}  // HD: empty
 
 namespace {
 static u8 event_debug_evnt() {

@@ -7,6 +7,7 @@
 
 #include "m_Do/m_Do_MemCardRWmng.h"
 #include "m_Do/m_Do_MemCard.h"
+#include "m_Do/m_Do_hd_fs.h"
 #include "JSystem/JUtility/JUTTexture.h"
 #include "d/d_com_inf_game.h"
 #include "d/d_save.h"
@@ -478,6 +479,32 @@ s32 mDoMemCdRWm_convertGameData(void* data, u32 size) {
         size = SLOTFILE_SIZE;
     }
     return size;
+}
+
+/* HD: errors that the system does not show itself, but gives back */
+#define FS_ERROR_FLAG_DATA 0x1C0
+
+static BOOL sIsRestored;
+
+/* HD: both give 0 when everything was written or read */
+s32 mDoMemCdRWm_StoreNAND(s32 handle, FSClient* client, FSCmdBlock* block, void* data, u32 size) {
+    s32 ret = FSWriteFile(client, block, data, 1, size, handle, 0, FS_ERROR_FLAG_DATA);
+    if (ret == (s32)size) {
+        ret = 0;
+    }
+    return ret;
+}
+
+s32 mDoMemCdRWm_RestoreNAND(s32 handle, FSClient* client, FSCmdBlock* block, void* data, u32 size) {
+    s32 ret = FSReadFile(client, block, data, 1, size, handle, 0, FS_ERROR_FLAG_DATA);
+    if (ret != (s32)size && size == SLOTFILE_SIZE && ret > 0) {
+        ret = mDoMemCdRWm_convertGameData(data, ret);
+    }
+    if (ret == (s32)size) {
+        sIsRestored = TRUE;
+        ret = 0;
+    }
+    return ret;
 }
 
 /* HD: the options that all three files share have a sum of their own at the end */

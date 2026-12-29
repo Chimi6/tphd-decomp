@@ -21036,3 +21036,4 @@ address,file,name
 02B14470,,_ZN8JMessage10TProcessor13on_select_endEv
 02AD8BE8,,_Z15fpcNdRq_ExecuteP19node_create_request
 0290A74C,,_ZN13dComIfG_inf_c2ctEv
+10187EF0,src/m_Do/m_Do_MemCardRWmng.cpp,_ZL11sIsRestored
