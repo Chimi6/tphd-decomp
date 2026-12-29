@@ -1287,11 +1287,11 @@ void check(const Fn& fn, int runs, bool verbose) {
             return false; };
         for (int i : todo) if (exact(i) || search(i)) { onward = h; return; } };
     for (int i = 0;; i++) {
-        Input in; bool have = false, drawn = false; Goal goal{-1, {}}; if (!lengths.empty()) { in = lengths.front(); lengths.pop_front(); have = drawn = true; }
+        Input in; bool have = false, drawn = false; Goal goal{-1, {}};
         const bool more = tried < runs * 4;  // of the runs that are not aimed at a branch
         auto random = [&] { if (!have && more && seeds < runs) { in = {}; in.seed = ++seeds; in.mutate = seeds % 3 == 0; if (auto q = scenes.find(fn.a); q != scenes.end() && seeds % 4) in.scene = &q->second[seeds % q->second.size()]; have = true; tried++; } };
         auto queued = [&] { if (!have && more && !queue.empty()) { in = queue.front(); queue.pop_front(); have = true; tried++; } };
-        if (drawn) aimed++; else if (!mended.empty() && working()) { in = mended.front(); mended.pop_front(); have = true; aimed++; } else if (i % 4 == 0) random(); else if (i % 4 == 1) queued();
+        if (!mended.empty() && working()) { in = mended.front(); mended.pop_front(); have = true; aimed++; } else if (i % 4 == 0) random(); else if (i % 4 == 1) queued();
         if (!have && working()) { auto best = goals.end(); int n = TRIES; for (auto q = goals.begin(); q != goals.end();) { if (q->second.empty() || (q->first.first ? eb : ea).count(q->first.second)) { q = goals.erase(q); continue; } if (tries[q->first] < n) { n = tries[q->first]; best = q; } ++q; }
             if (best != goals.end()) { goal = best->first; in = best->second.front(); best->second.pop_front(); tries[goal]++; have = true; aimed++; } }
         random(); queued();
@@ -1311,6 +1311,7 @@ void check(const Fn& fn, int runs, bool verbose) {
             extra = std::max(extra, WORK * 2 / 5);
             if (working()) { auto best = moved.end(); int n = 24; for (auto q = moved.begin(); q != moved.end();) { if (q->second.empty() || (q->first.first ? eb : ea).count(q->first.second)) { q = moved.erase(q); continue; } if (moves[q->first] < n) { n = moves[q->first]; best = q; } ++q; }
                 if (best != moved.end()) { goal = best->first; in = best->second.front(); best->second.pop_front(); moves[goal]++; have = true; aimed++; } } }
+        if (!have && !lengths.empty()) { in = lengths.front(); lengths.pop_front(); have = drawn = true; aimed++; }  // last, so that they take nothing from the others
         if (!have) break;
         for (int again = 0, stale = 0;; again++) {
             Machine a(in, false, fn.a, fn.sa, expand), b(in, true, fn.b, fn.sb, expand); b.local = locals; b.local.erase(fn.b); a.lengthy = b.lengthy = drawn; std::set<u32> s1, s2; std::set<std::pair<u32, int>> f1, f2; a.edges = &ea; b.edges = &eb; a.fresh = &f1; b.fresh = &f2; a.seen = &s1; b.seen = &s2; static const bool flow = getenv("FLOW"); std::set<u32> t1, t2; if (flow) a.sane = &t1, b.sane = &t2; vector<Machine::Event> trail, aside; if (hunt) { a.trail = &trail, b.trail = &aside; if (goal.first) std::swap(a.trail, b.trail); a.longer = b.longer = hunt->longer; } start(a, fn); start(b, fn); b.run(fn.b); if (b.retry && bools.size() + floats.size() < 20000) { again--; continue; } a.ours = &b.calls; a.run(fn.a); if (a.retry && floats.size() < 20000) { again--; continue; } { u64 n = a.steps + b.steps + 10000 + 200 * (a.pages.size() + b.pages.size()); if (drawn) { prolonged += n; n = 10000; if (prolonged > WORK / 16) { skipped++; faults["too long"]++; break; } } /* only a few of them */ if (hunt) hunting += n; else work += n; if (in.mended) mending += n; if (hunt) follow(a, b, trail, (goal.first ? f2 : f1).count(goal.second) > 0); }
@@ -1331,7 +1332,7 @@ void check(const Fn& fn, int runs, bool verbose) {
             auto inside = [&] { if (a.objects_for.empty() || in.mended >= 40 || mending >= WORK / 2) { repair(true); return; } Input n = in; n.mutate = false; n.mended++; for (auto& w : a.objects_for) if (w.more.empty()) n.set.insert_or_assign(w.key, w.value); else for (auto& [q, v] : w.more) n.set[q] = v; mended.push_front(n); };  // the same with objects where the original read outside the memory
             if (a.fault.empty() != b.fault.empty() && a.fault != "too long" && b.fault != "too long") { size_t upto; std::map<std::string, int> none; Diff x; bool v = false; if (undefined(a, b, fn, upto, none) && upto != ~0ull && compare(a, b, fn, x, approx, v, upto)) { skipped++; faults["the way depends on a register the original never set"]++; break; } if (stray()) { leave(); skipped++; faults["the original read where the console has no memory"]++; inside(); break; } why = "original: " + (a.fault.empty() ? "fine" : a.fault) + "; ours: " + (b.fault.empty() ? "fine" : b.fault); goto fail; }
             // it got somewhere new, but was cut off: the same run once more with time for long loops
-            if ((a.fault == "too long" || b.fault == "too long") && (a.fault.empty() || a.fault == "too long") && (b.fault.empty() || b.fault == "too long")) { if (drawn) lengthy += 4; else if (lengthy < 8 && prolonged < WORK / 40 && (anything() || in.filled)) { lengthy++; lengths.push_back(in); } }
+            if ((a.fault == "too long" || b.fault == "too long") && (a.fault.empty() || a.fault == "too long") && (b.fault.empty() || b.fault == "too long")) { if (drawn) lengthy += 4; else if (lengths.size() + lengthy < 8 && (anything() || in.filled)) { lengthy++; lengths.push_back(in); } }
             if ((a.fault == "too long" || b.fault == "too long") && !drawn) repair(false);
             if (cut) { skipped++; faults[a.fault]++; }
             else if (!b.fault.empty()) { skipped++; faults["ours: " + b.fault]++; }
