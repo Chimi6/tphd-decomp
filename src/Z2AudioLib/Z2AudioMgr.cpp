@@ -97,6 +97,7 @@ void Z2AudioMgr::init(JKRSolidHeap* heap, u32 memSize, void* baaData, JKRArchive
     Z2AudioCS::newSpkSoundMemPool();
 
     JASPoolAllocObject<Z2SoundHandlePool>::newMemPool(0x4e);
+    JASAudioThread::waitInit();  // HD
     OS_REPORT("[Z2AudioMgr::init]before Create Section: %d\n", heap->getFreeSize());
 
     JAUSectionHeap* sectionHeap = JAUNewSectionHeap(true);

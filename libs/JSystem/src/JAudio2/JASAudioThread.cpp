@@ -52,6 +52,11 @@ void JASAudioThread::DSPCallback(void*) {
     getInstance()->sendMessage((void*)AUDIOMSG_DSP);
 }
 
+// HD: until the thread has set up the sound
+void JASAudioThread::waitInit() {
+    OSWaitEvent(&sInitEvent);
+}
+
 void JASAudioThread::DMACallback(AXDeviceFinalMixData* mix) {
     JASDriver::updateTvDac(mix);
     JASDriver::updateDacCallback();

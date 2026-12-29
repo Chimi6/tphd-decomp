@@ -21037,3 +21037,10 @@ address,file,name
 02AD8BE8,,_Z15fpcNdRq_ExecuteP19node_create_request
 0290A74C,,_ZN13dComIfG_inf_c2ctEv
 10187EF0,src/m_Do/m_Do_MemCardRWmng.cpp,_ZL11sIsRestored
+02B0AEAC,,_ZN14JASAudioThread8waitInitEv
+02B03ACC,,_ZN16JAISeCategoryMgr19JAISeMgr_freeAllSe_Ev
+02B04660,,_ZN8JAISeMgr6mixOutEv
+02B04888,,_ZN8JAISeMgr9freeAllSeEv
+02B04CA0,,_ZN8JAISeMgr11reportAllSeEv
+02B0B2D0,,_ZN9JASDriver12waitSubFrameEv
+1012DC40,src/Z2AudioLib/Z2SoundMgr.cpp,_ZL13l_stopStepMax

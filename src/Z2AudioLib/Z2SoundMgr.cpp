@@ -336,7 +336,11 @@ void Z2SoundMgr::stopSoundID(JAISoundID soundID) {
     streamMgr_.stopSoundID(soundID);
 }
 
+// HD: so many steps may a stop take, then the sounds are thrown away
+static int l_stopStepMax = 120;
+
 void Z2SoundMgr::stopSync() {
+    int step = 0;
     stop();
     while (seMgr_.getNumActiveSe() > 0 || seqMgr_.getNumActiveSeqs() > 0) {
         calc();
@@ -345,6 +349,15 @@ void Z2SoundMgr::stopSync() {
         }
         mixOut();
         JASDriver::waitSubFrame();
+
+        step++;
+        if (step == l_stopStepMax) {
+            OSReport("Z2SoundMgr::stopSync() appears to be stuck after %d steps: %d sounds, %d sequences\n",
+                     l_stopStepMax, seMgr_.getNumActiveSe(), seqMgr_.getNumActiveSeqs());
+            seMgr_.reportAllSe();
+            OSReport("\n");
+            seMgr_.freeAllSe();
+        }
     }
 }
 

@@ -41,6 +41,7 @@ struct JASAudioThread : public JKRThread, public JASGlobalInstance<JASAudioThrea
     static void padDMACallback(AXDeviceFinalMixData*);  // HD: new
     static void wakeCallback(void*);  // HD: new
     static void DSPCallback(void*);
+    static void waitInit();  // HD: new
     virtual ~JASAudioThread() {}
 
     static JASAudioThread* getThreadPointer() { return getInstance(); }
