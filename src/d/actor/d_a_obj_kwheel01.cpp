@@ -12,6 +12,7 @@
 #include "d/actor/d_a_obj_kwheel00.h"
 #include "d/d_bg_w.h"
 #include "d/d_com_inf_game.h"
+#include "d/d_hd_trial.h"
 
 static int daObjKWheel01_create1st(daObjKWheel01_c*);
 static int daObjKWheel01_MoveBGDelete(daObjKWheel01_c*);
@@ -208,7 +209,30 @@ static void* searchKWheel00(void* param_0, void* i_this) {
 int daObjKWheel01_c::Execute(Mtx** i_mtx) {
     eventUpdate();
 
-    if (getSwNo() == 0xFF) {
+    if (dComIfG_getHdTrial() != NULL) {
+        // HD: in the Cave of Shadows the wheel turns by itself while its switch is on. Six more bits
+        // of the parameters say how fast, and the bit at 8 only gives the direction.
+        int speedRate = fopAcM_GetParamBit(this, 17, 6);
+        f32 rate = speedRate == 0x3F ? 1.0f : (f32)speedRate;
+        mYAngularVelocity = abs(mYAngularVelocity);
+
+        if (getSwNo() != 0xFF && fopAcM_isSwitch(this, getSwNo())) {
+            s16 target = (int)(64.0f * rate);
+            mYAngularVelocity += 2;
+            if (mYAngularVelocity > target) {
+                mYAngularVelocity = target;
+            }
+        } else {
+            mYAngularVelocity -= 2;
+            if (mYAngularVelocity < 0) {
+                mYAngularVelocity = 0;
+            }
+        }
+
+        mYAngularVelocity = (int)(mYAngularVelocity * (getArg0() ? 1.0f : -1.0f));
+        current.angle.y += mYAngularVelocity;
+        shape_angle.y = current.angle.y;
+    } else if (getSwNo() == 0xFF) {
         daObjKWheel00_c* const foundKWheel00 = static_cast<daObjKWheel00_c*>(fopAcM_Search(searchKWheel00, this));
         if (foundKWheel00) {
             if (getArg0()) {
