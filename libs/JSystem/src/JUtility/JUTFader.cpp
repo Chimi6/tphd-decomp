@@ -125,3 +125,32 @@ void JUTFader::setStatus(JUTFader::EStatus i_status, int param_1) {
 }
 
 JUTFader::~JUTFader() {}
+
+// HD: new (name is a guess). Draws the fader for the GamePad as control() will draw it next, without
+// counting on.
+void dHdFader_drawPad(JUTFader* i_fader) {
+    JUtility::TColor color = i_fader->mColor;
+    u32 status = i_fader->mEStatus == 0 ? i_fader->field_0x24 : i_fader->mStatus;
+
+    switch (status) {
+    case 1:
+    case 4:
+        return;
+    case 0:
+        color.a = 0xFF;
+        break;
+    case 2:
+        color.a = 0xFF - (i_fader->field_0xa * 0xFF + 0xFF) / i_fader->field_0x8;
+        break;
+    case 3:
+        color.a = (i_fader->field_0xa * 0xFF + 0xFF) / i_fader->field_0x8;
+        break;
+    }
+
+    if (color.a != 0) {
+        J2DOrthoGraph orthograph(0.0f, 0.0f, 640.0f, 456.0f, -1.0f, 1.0f);
+        orthograph.setPort();
+        orthograph.setColor(color);
+        orthograph.fillBox(i_fader->mBox);
+    }
+}
