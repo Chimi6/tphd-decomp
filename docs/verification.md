@@ -54,6 +54,7 @@
    the callee's code (`Peek` in the engine) says which bytes that are, through its own calls three deep. Compared are bytes
    both sides have written since the function began and no other callee can have changed since, and words that the original has set and ours never did.
    What only the original left unset does not count, and where the callee's code cannot be followed nothing is said to be read.
+   The same goes for the function that is checked: if it has more than eight float arguments, each side finds the rest on the stack in its own form, with the same values.
 8. A run is left out, not counted as equal, if the original itself loses its return address in it and ours does not: the made-up
    input led it past the end of a table on its stack, which no real input does. The other way round it is a difference.
 
