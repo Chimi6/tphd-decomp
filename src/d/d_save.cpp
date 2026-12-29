@@ -1571,13 +1571,13 @@ void dSv_save_c::init() {
 
 // HD: puts an end to all names of a file that was just loaded
 void dSv_save_c::initHd() {
-    mPlayer.mHorsePlace.mName[7] = 0;
-    mPlayer.mPlayerReturnPlace.mName[7] = 0;
-    mPlayer.mPlayerFieldLastStayInfo.mName[7] = 0;
-    mPlayer.mPlayerLastMarkInfo.mName[7] = 0;
+    const_cast<char*>(mPlayer.getHorsePlace().getStageName())[7] = 0;
+    mPlayer.getPlayerReturnPlace().getName()[7] = 0;
+    mPlayer.getPlayerFieldLastStayInfo().getName()[7] = 0;
+    const_cast<char*>(mPlayer.getPlayerLastMarkInfo().getName())[7] = 0;
     mSavePoint.mStageName[7] = 0;
-    mPlayer.mPlayerInfo.unk36 = 0;
-    mPlayer.mPlayerInfo.unk53 = 0;
+    mPlayer.getPlayerInfo().getPlayerName()[16] = 0;  // the byte behind the 16 letters
+    mPlayer.getPlayerInfo().getHorseName()[16] = 0;
 }
 
 dSv_memory2_c* dSv_save_c::getSave2(int i_stage2No) {

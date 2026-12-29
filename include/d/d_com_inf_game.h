@@ -886,7 +886,6 @@ public:
     void setLanguage(u8 i_language) { mItemInfo.mLanguage = i_language; }  // HD
     u8 getLanguage() { return mItemInfo.mLanguage; }  // HD
     u32 getRegion() { return mItemInfo.mRegion; }     // HD
-    void setRegion(u32 i_region) { mItemInfo.mRegion = i_region; }  // HD
     JKRExpHeap* getExpHeap2D() { return mItemInfo.mExpHeap2D; }
     void setExpHeap2D(void* heap) { mItemInfo.mExpHeap2D = (JKRExpHeap*)heap; }
     JKRExpHeap* getSubExpHeap2D(int idx) { return mItemInfo.mSubExpHeap2D[idx]; }

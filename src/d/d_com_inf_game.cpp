@@ -1206,10 +1206,8 @@ void dComIfG_inf_c::anmCsr_c::draw(f32 param_1, f32 param_2) {
 
 void dComIfG_inf_c::ct() {
     mFadeBrightness = 255;
-    #if DEBUG
-    mIsDebugMode = 0;
-    #endif
     play.ct();
+    mpHdTrial = NULL;  // HD
     mWorldDark = 0;
     field_0x1ddfa = -1;
     mPolyDamageOff = false;
@@ -1219,6 +1217,8 @@ void dComIfG_inf_c::ct() {
     field_0x1ddfc = 0;
     field_0x1de09 = 0xFF;
     field_0x1de0a = 0xFF;
+    mIsDebugMode = 0;
+    field_hd_0x1e658 = 0;
 }
 
 #if PLATFORM_WII || PLATFORM_SHIELD
@@ -3154,5 +3154,5 @@ int dHdController_c::getRequest() {
 }
 
 void dComIfGp_setRegion(int i_region) {
-    g_dComIfG_gameInfo.play.setRegion(i_region);
+    g_dComIfG_gameInfo.play.mItemInfo.mRegion = i_region;
 }
