@@ -15,6 +15,15 @@ struct J2DTextureSRTInfo {
     /* 0x08 */ f32 mRotationDeg;
     /* 0x0C */ f32 mTranslationX;
     /* 0x10 */ f32 mTranslationY;
+
+    // HD: new
+    bool operator==(const J2DTextureSRTInfo& other) const {
+        return mScaleX == other.mScaleX &&
+               mScaleY == other.mScaleY &&
+               mRotationDeg == other.mRotationDeg &&
+               mTranslationX == other.mTranslationX &&
+               mTranslationY == other.mTranslationY;
+    }
 };  // Size: 0x14
 
 /**
@@ -43,6 +52,16 @@ struct J2DTexMtxInfo {
         return *this;
     }
 
+
+    // HD: new
+    bool operator==(const J2DTexMtxInfo& other) const {
+        return mCenter.x == other.mCenter.x &&
+               mCenter.y == other.mCenter.y &&
+               mCenter.z == other.mCenter.z &&
+               mTexMtxType == other.mTexMtxType &&
+               mTexMtxDCC == other.mTexMtxDCC &&
+               mTexSRTInfo == other.mTexSRTInfo;
+    }
 };  // Size: 0x24
 
 extern J2DTexMtxInfo const j2dDefaultTexMtxInfo;
@@ -93,6 +112,7 @@ extern const J2DIndTexOrderInfo j2dDefaultIndTexOrderNull;
  */
 class J2DIndTexOrder {
 public:
+    friend struct J2DIndInitData;  // HD
     J2DIndTexOrder() {
         mInfo = j2dDefaultIndTexOrderNull;
     }
@@ -137,6 +157,7 @@ extern J2DIndTexMtxInfo const j2dDefaultIndTexMtxInfo;
  */
 class J2DIndTexMtx {
 public:
+    friend struct J2DIndInitData;  // HD
     J2DIndTexMtx() {
         mIndTexMtxInfo = j2dDefaultIndTexMtxInfo;
     }
@@ -181,6 +202,7 @@ extern const J2DIndTexCoordScaleInfo j2dDefaultIndTexCoordScaleInfo;
  */
 class J2DIndTexCoordScale {
 public:
+    friend struct J2DIndInitData;  // HD
     ~J2DIndTexCoordScale() {}
     J2DIndTexCoordScale() {
         mInfo = j2dDefaultIndTexCoordScaleInfo;
@@ -245,6 +267,7 @@ extern const J2DIndTevStageInfo j2dDefaultIndTevStageInfo;
  */
 class J2DIndTevStage {
 public:
+    friend struct J2DIndInitData;  // HD
     void load(u8);
     J2DIndTevStage() {
         mFlags = J2DCalcIndTevStage(j2dDefaultIndTevStageInfo);
@@ -285,6 +308,13 @@ struct J2DTexCoordInfo {
         mTexGenMtx = other.mTexGenMtx;
         return *this;
     }
+
+    // HD: new
+    bool operator==(const J2DTexCoordInfo& other) const {
+        return mTexGenType == other.mTexGenType &&
+               mTexGenSrc == other.mTexGenSrc &&
+               mTexGenMtx == other.mTexGenMtx;
+    }
 };
 
 extern J2DTexCoordInfo const j2dDefaultTexCoordInfo[8];
@@ -295,6 +325,7 @@ extern J2DTexCoordInfo const j2dDefaultTexCoordInfo[8];
  */
 class J2DTexCoord {
 public:
+    friend struct J2DMaterialInitData;  // HD
     inline J2DTexCoord() {
         mTexCoordInfo = j2dDefaultTexCoordInfo[0];
     }
@@ -327,6 +358,13 @@ struct J2DTevOrderInfo {
         mTexMap = other.mTexMap;
         mColor = other.mColor;
         return *this;
+    }
+
+    // HD: new
+    bool operator==(const J2DTevOrderInfo& other) const {
+        return mTexCoord == other.mTexCoord &&
+               mTexMap == other.mTexMap &&
+               mColor == other.mColor;
     }
 };
 
@@ -402,6 +440,16 @@ extern const J2DTevSwapModeInfo j2dDefaultTevSwapMode;
  */
 class J2DTevStage {
 public:
+    // HD: new
+    bool operator==(const J2DTevStage& other) const {
+        return field_0x1 == other.field_0x1 &&
+               field_0x2 == other.field_0x2 &&
+               field_0x3 == other.field_0x3 &&
+               field_0x5 == other.field_0x5 &&
+               field_0x6 == other.field_0x6 &&
+               field_0x7 == other.field_0x7;
+    }
+
     J2DTevStage(J2DTevStageInfo const& param_0) {
         setTevStageInfo(param_0);
         setTevSwapModeInfo(j2dDefaultTevSwapMode);
@@ -577,6 +625,11 @@ extern const u8 j2dDefaultTevSwapTableID;
 
 class J2DTevSwapModeTable {
 public:
+    // HD: new
+    bool operator==(const J2DTevSwapModeTable& other) const {
+        return mIdx == other.mIdx;
+    }
+
     J2DTevSwapModeTable() { mIdx = j2dDefaultTevSwapTableID; }
     J2DTevSwapModeTable(const J2DTevSwapModeTableInfo& info) {
         mIdx = J2DCalcTevSwapTable(info.field_0x0, info.field_0x1, info.field_0x2, info.field_0x3);
@@ -625,6 +678,12 @@ extern const J2DColorChanInfo j2dDefaultColorChanInfo;
  */
 class J2DColorChan {
 public:
+    friend struct J2DMaterialInitData;  // HD
+    // HD: new
+    bool operator==(const J2DColorChan& other) const {
+        return mColorChan == other.mColorChan;
+    }
+
     J2DColorChan() {
         setColorChanInfo(j2dDefaultColorChanInfo);
     }

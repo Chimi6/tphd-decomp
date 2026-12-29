@@ -57,6 +57,14 @@ struct J2DGXColorS10 : public GXColorS10 {
         a = other.a;
         return *this;
     }
+
+    // HD: new
+    bool operator==(const J2DGXColorS10& other) const {
+        return r == other.r &&
+               g == other.g &&
+               b == other.b &&
+               a == other.a;
+    }
 };
 
 struct J2DTevSwapModeInfo;
@@ -872,6 +880,11 @@ struct J2DAlphaComp {
     /* 0x0 */ u16 mAlphaCmp;
     /* 0x2 */ u8 mRef0;
     /* 0x3 */ u8 mRef1;
+
+    // HD: new
+    bool operator==(const J2DAlphaComp& other) const {
+        return mAlphaCmp == other.mAlphaCmp;
+    }
 };
 
 /**
@@ -890,6 +903,14 @@ struct J2DBlendInfo {
     /* 0x1 */ u8 mSrcFactor;
     /* 0x2 */ u8 mDstFactor;
     /* 0x3 */ u8 mOp;
+
+    // HD: new
+    bool operator==(const J2DBlendInfo& other) const {
+        return mType == other.mType &&
+               mSrcFactor == other.mSrcFactor &&
+               mDstFactor == other.mDstFactor &&
+               mOp == other.mOp;
+    }
 };
 
 extern const J2DBlendInfo j2dDefaultBlendInfo;
@@ -916,6 +937,7 @@ struct J2DBlend {
  */
 class J2DPEBlock {
 public:
+    friend struct J2DMaterialInitData;  // HD
     J2DPEBlock() { J2DPEBlock::initialize(); }
     ~J2DPEBlock() {}
 
@@ -1015,6 +1037,7 @@ public:
  * 
  */
 class J2DTexGenBlock {
+    friend struct J2DMaterialInitData;  // HD
 private:
     /* 0x00 */ u32 mTexGenNum;
     /* 0x04 */ J2DTexCoord mTexGenCoord[8];
@@ -1060,6 +1083,7 @@ public:
  * 
  */
 class J2DColorBlock {
+    friend struct J2DMaterialInitData;  // HD
 private:
     /* 0x00 */ JUtility::TColor mMatColor[2];
     /* 0x08 */ u8 mColorChanNum;
