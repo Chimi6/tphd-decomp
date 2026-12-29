@@ -8224,7 +8224,7 @@ address,file,name
 10115700,src/d/actor/d_a_obj_rope_bridge.cpp,_ZL11l_brgDzbIdx
 100761EC,src/d/actor/d_a_obj_rope_bridge.cpp,_ZL11l_heap_size
 10115660,src/d/actor/d_a_obj_rope_bridge.cpp,_ZL9l_sph_src
-10144080,src/d/actor/d_a_obj_rotBridge.cpp,_ZL5l_HIO
+10144084,src/d/actor/d_a_obj_rotBridge.cpp,_ZL5l_HIO
 1011726C,src/d/actor/d_a_obj_sWallShutter.cpp,_ZL12l_resNameIdx
 10115FC0,src/d/actor/d_a_obj_sekizoa.cpp,_ZL13l_resNameList
 10116560,src/d/actor/d_a_obj_sekizoa.cpp,_ZZN15daObj_Sekizoa_c17afterSetMotionAnmEiifiE10btkAnmData
@@ -20868,7 +20868,6 @@ address,file,name
 1007B230,src/d/actor/d_a_obj_swpush.cpp,_ZZN11daObjSwpush5Act_c12Mthd_ExecuteEvE9demo_proc
 1007B258,src/d/actor/d_a_obj_swpush.cpp,_ZZN11daObjSwpush5Act_c12Mthd_ExecuteEvE9mode_proc
 028D5E40,,_ZN6dBgWSv11CopyBackVtxEv
-028349C8,src/d/actor/d_a_obj_swpush.cpp,_ZN11daObjSwpush5Act_c15create_res_loadEv
 02834D40,src/d/actor/d_a_obj_swpush.cpp,_ZN11daObjSwpush5Act_c17check_ride_coupleEs
 1010BD7C,src/d/actor/d_a_obj_balloon.cpp,_ZN12_GLOBAL__N_112m_combo_typeE
 1010BD74,src/d/actor/d_a_obj_balloon.cpp,_ZN12_GLOBAL__N_113m_combo_countE
