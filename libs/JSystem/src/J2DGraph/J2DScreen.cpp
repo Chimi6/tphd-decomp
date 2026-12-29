@@ -420,6 +420,34 @@ void* J2DScreen::getNameResource(char const* resName) {
     return res;
 }
 
+// HD: new
+void J2DScreen::clearAnmColor() {
+    for (u16 i = 0; i < mMaterialNum; i++) {
+        mMaterials[i].setAnimation((J2DAnmColor*)NULL);
+    }
+}
+
+// HD: new
+void J2DScreen::clearAnmTexPattern() {
+    for (u16 i = 0; i < mMaterialNum; i++) {
+        mMaterials[i].setAnimation((J2DAnmTexPattern*)NULL);
+    }
+}
+
+// HD: new
+void J2DScreen::clearAnmTextureSRT() {
+    for (u16 i = 0; i < mMaterialNum; i++) {
+        mMaterials[i].setAnimation((J2DAnmTextureSRTKey*)NULL);
+    }
+}
+
+// HD: new
+void J2DScreen::clearAnmTevReg() {
+    for (u16 i = 0; i < mMaterialNum; i++) {
+        mMaterials[i].setAnimation((J2DAnmTevRegKey*)NULL);
+    }
+}
+
 void J2DScreen::animation() {
     animationPane(mTransform);
 
