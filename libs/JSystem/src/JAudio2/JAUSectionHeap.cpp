@@ -324,6 +324,50 @@ bool JAUSection::loadWaveArc(u32 param_0, u32 param_1) {
     return false;
 }
 
+// HD: new, loads all archives of a wave bank
+bool JAUSection::loadWaveBank(u32 i_waveBank) {
+    if (data_.registeredWaveBankTables.test(i_waveBank)) {
+        JASWaveBank* waveBank = sectionHeap_->getWaveBankTable().getWaveBank(i_waveBank);
+        if (waveBank) {
+            for (u32 i = 0; i < waveBank->getArcCount(); i++) {
+                waveBank->getWaveArc(i)->load(NULL);
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+// HD: new
+bool JAUSection::eraseWaveArc(u32 i_waveBank, u32 i_arcMask) {
+    if (data_.registeredWaveBankTables.test(i_waveBank)) {
+        JASWaveBank* waveBank = sectionHeap_->getWaveBankTable().getWaveBank(i_waveBank);
+        if (waveBank) {
+            for (u32 i = 0; i < waveBank->getArcCount(); i++) {
+                if (i_arcMask & 1 << i) {
+                    waveBank->getWaveArc(i)->erase();
+                }
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+// HD: new
+bool JAUSection::eraseWaveBank(u32 i_waveBank) {
+    if (data_.registeredWaveBankTables.test(i_waveBank)) {
+        JASWaveBank* waveBank = sectionHeap_->getWaveBankTable().getWaveBank(i_waveBank);
+        if (waveBank) {
+            for (u32 i = 0; i < waveBank->getArcCount(); i++) {
+                waveBank->getWaveArc(i)->erase();
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
 JASBank* JAUSection::newBank(void const* param_0, u32 param_1) {
     JUT_ASSERT(647, isOpen());
     JUT_ASSERT(648, isBuilding());
@@ -413,6 +457,62 @@ JAUBankTable* JAUSection::endNewBankTable() {
     return r29;
 }
 
+// HD: new
+void JAUSection::deleteDisposers() {
+    JSULink<JAUDisposer_>* link = data_.field_0x8c.getLast();
+    while (link != NULL) {
+        JSULink<JAUDisposer_>* prev = link->getPrev();
+        delete link->getObject();
+        data_.field_0x8c.remove(link);
+        link = prev;
+    }
+}
+
+// HD: new, takes the banks and wave banks of this section out of the tables
+void JAUSection::releaseBanks() {
+    for (u32 i = 0; i < 255; i++) {
+        if (data_.registeredBankTables.test(i)) {
+            JASCriticalSection cs;
+            JASBank::sendDisposeMsg(JASDefaultBankTable::getInstance()->getBank(i));
+            JASDefaultBankTable::getInstance()->registBank(i, NULL);
+        }
+    }
+    for (u32 i = 0; i < 255; i++) {
+        if (data_.registeredWaveBankTables.test(i)) {
+            JASWaveBank* waveBank = sectionHeap_->getWaveBankTable().getWaveBank(i);
+            for (u32 j = 0; j < waveBank->getArcCount(); j++) {
+                waveBank->getWaveArc(j)->erase();
+            }
+            sectionHeap_->getWaveBankTable().registWaveBank(i, NULL);
+            data_.registeredWaveBankTables.reset(i);
+        }
+    }
+    data_.resetRegisteredBankTables();
+}
+
+// HD: new, false if the sequence of a block is still in use
+bool JAUSection::releaseStaticSeqData() {
+    bool released = true;
+    JSULink<JAUSeqDataBlock>* link = data_.field_0x28.getFirst();
+    while (link != NULL) {
+        JSULink<JAUSeqDataBlock>* next = link->getNext();
+        if (data_.field_0x00.removeSeqDataBlock(
+                link->getObject(), sectionHeap_->getSectionHeapData().seqDataUser))
+        {
+            data_.field_0x28.remove(link);
+        } else {
+            released = false;
+        }
+        link = next;
+    }
+    if (data_.field_0x80 != NULL) {
+        data_.field_0x80->releaseSeqData();
+        data_.field_0x80 = NULL;
+        sectionHeap_->sectionHeapData_.seSeqDataMgr_ = NULL;
+    }
+    return released;
+}
+
 JAUSectionHeap::TSectionHeapData::TSectionHeapData() {
     seSeqDataMgr_ = NULL;
     streamDataMgr_ = NULL;
@@ -431,6 +531,18 @@ void JAUSectionHeap::setSeqDataArchive(JKRArchive* param_0) {
 
 bool JAUSectionHeap::loadDynamicSeq(JAISoundID param_0, bool param_1) {
     return sectionHeapData_.seqDataBlocks.loadDynamicSeq(param_0, param_1, sectionHeapData_.seqDataUser);
+}
+
+// HD: new
+bool JAUSectionHeap::isWaveArcLoaded(u32 i_waveBank, u32 i_waveArc) {
+    JASWaveBank* waveBank = sectionHeapData_.waveBankTable.getWaveBank(i_waveBank);
+    if (waveBank != NULL) {
+        JASWaveArc* waveArc = waveBank->getWaveArc(i_waveArc);
+        if (waveArc != NULL && waveArc->getStatus() == 2) {
+            return true;
+        }
+    }
+    return false;
 }
 
 u32 JAUSectionHeap::releaseIdleDynamicSeqDataBlock() {
