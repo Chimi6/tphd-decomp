@@ -35,6 +35,10 @@
    - Where the branch before the goal depends on no input but on how often a loop went round, the hunt turns the branch at which the loop
      was left, and goes on as long as the loop goes round more often. In the same way, a loop that passed the goal and was left later is made to go on.
    - What a call before has put into a place counts as its value there, not what the memory held at the start.
+   - A run is cut off after 60,000 instructions. If it got somewhere new by then, or if all memory was full of the same, it is made once more with
+     2,000,000, when nothing else is left to try, at most eight times for a function and less if that takes long or does not help, so that loops over a thousand and more elements come to their end. It is compared like any other run: one that is
+     still cut off counts for nothing.
+   - Memory is also filled with 63 in every byte (one in 256 is 0, so that texts end): then a flag tested in any element of an array is set in all of them.
    A text that is made equal to a constant one is filled up to the end of its last word with what fills the constant: the original compares whole words.
    Numbers that lie among the addresses of the code but are not the start of a function (the ids of sounds) are tried like other numbers.
    These runs are compared like all others; code that the data flow below proves unreachable is not hunted.
@@ -109,6 +113,10 @@ through a pointer that is not a row of jumps, too many changes) nothing is left 
   than 500 combinations there, are taken together again; if that leaves something open, it is tried with 140 and 2,000, which only small functions
   can afford. Each try has a limit of work and of memory (about 100 MB), and proves nothing when it gets there.
   It is only made late, when the hunts have found nothing for a while, and not in the short runs that learn addresses. An instruction is unreachable if one of the two flows proves it.
+- A part of a function (see below) starts with what its caller passes: the ranges of the arguments r3 to r10 and f1 to f8, joined over all the calls of it. So
+  `this` is known not to be null in a constructor that was kept apart, and so are constant arguments. This holds only for a part that no other function calls, that does
+  not call itself and whose address appears nowhere else in the program, and only if the flow over the caller came to an end: the ranges of the caller hold for every
+  input, so there is no other way into the part. If one of the three is not certain, nothing is known about the arguments, as before.
 - What can only end in a read or write through null is no way of the game either, such as `p ? &p->x : nullptr` with the result used at once.
 - Two texts are compared word by word, and letter by letter where the words differ. If the constant ones end with the last byte of a
   word at that place, "the words differ but no letter does" cannot be.
@@ -143,7 +151,7 @@ While one of these functions is checked, nothing is built yet: the original's da
 anything but zero. (All other functions find the objects built.) So an object that ours does not build shows, also one that would be all zeros.
 A variable of ours that the compiler has filled itself, with no code for it, starts with that value on our side, for the original may
 build it now. Where such a variable lies is found by the class table in it, if the original has one object of that class only, or
-by its contents after the start, if they fit in one place only within 2 KB of what the start-up function names.
+by its contents after the start, if they fit in one place only within 2 KB of what the start-up function names. A constant of ours is never looked for in the memory that is empty in the file: it has its value there from the beginning.
 
 `tools/starts.py` finds the file: a start-up function is the last function of its file, so what lies between two of them belongs to one
 file that has one. That names the function; it counts only if the checker finds that it builds the same objects at the same
@@ -214,6 +222,8 @@ What is certainly no argument leaves no doubt:
 - When code of the original starts on our side, the registers that by its name and its instructions cannot be arguments get a marker value.
   A marker that reaches a call of that code is a leftover. Should the code use the register after all, the marker shows up as a difference.
 - The same goes for r4 and f1 after that code has called a function whose declaration says that it does not return anything there.
+- r4 gets no marker when the function of the original calls nothing and none of its instructions changes r4: the original's compiler knows that and keeps
+  a value there over the call. Our side then keeps its own r4, and a difference in it shows as in any other register.
 - Only runs that count as equal can leave a doubt: one that is left out, or repeated in another way, proves nothing either way.
 - The second argument of a destructor says whether to free the memory: only that bit is compared.
 
