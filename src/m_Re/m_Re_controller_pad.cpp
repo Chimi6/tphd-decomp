@@ -6,6 +6,7 @@
 #include "Z2AudioCS/Z2AudioCS.h"
 #include "d/actor/d_a_player.h"
 #include "d/d_com_inf_game.h"
+#include "d/d_map_gx.h"
 #include "m_Do/m_Do_Reset.h"
 #include "m_Do/m_Do_graphic.h"
 #include "m_Do/m_Do_hd_kpad.h"
@@ -1235,7 +1236,8 @@ void mReCPd::read() {
     for (u32 i = 0; i < WPAD_MAX_CONTROLLERS; i++, pad++) {
         dev_type = &m_pad[i].dev_type;
         m_pad[i].field_0x1dfc = mDoHdKpad_probe(i, dev_type);
-        if (m_pad[i].field_0x1dfc == 0 && *dev_type == WPAD_DEV_CORE) {
+        if (m_pad[i].field_0x1dfc == 0 &&
+            (*dev_type == WPAD_DEV_CORE || *dev_type == WPAD_DEV_MOTION_PLUS)) {  // HD: a Remote Plus too
             if (++m_pad[i].field_0x1df4 >= 20) {
                 m_pad[i].field_0x1df4 = 20;
             }
@@ -1279,7 +1281,8 @@ void mReCPd::read() {
         }
 
         if (m_pad[i].field_0x0 != 0) {
-            if (m_pad[i].field_0x1de4 != 1) {
+            // HD: or a Nunchuk on a Remote Plus
+            if (m_pad[i].field_0x1de4 != WPAD_DEV_FS && m_pad[i].field_0x1de4 != WPAD_DEV_MPLS_PT_FS) {
                 for (int j = 0; j < m_pad[i].field_0x0; j++) {
                     KPADStatusWii* status = &m_pad[i].field_0x4[j];
                     status->hold &= ~0x6000;
@@ -1318,12 +1321,14 @@ void mReCPd::read() {
             m_pad[i].calcDpdPlayCirPos();
             m_pad[i].calcDpdPlayBoxPos();
 
-            if (*dev_type == WPAD_DEV_FS) {
+            if (*dev_type == WPAD_DEV_FS || *dev_type == WPAD_DEV_MPLS_PT_FS) {
                 KPADEXStatus& ex_status = m_pad[i].field_0x4[0].ex_status;
 
-                m_pad[i].m_stick3D = ex_status.fs.stick;
-
-                m_pad[i].m_stick3D.x *= -1.0f;
+                // HD: these two only count in the mirrored world
+                if (!g_mapNotMirrored) {
+                    m_pad[i].m_stick3D.x = -ex_status.fs.stick.x;
+                    m_pad[i].m_stick3D.y = ex_status.fs.stick.y;
+                }
                 Vec2& stick = ex_status.fs.stick;
                 m_pad[i].m_stickValue = JMAFastSqrt(stick.x * stick.x + stick.y * stick.y);
                 m_pad[i].m_stickValue *= 1.0005003f;
@@ -1344,16 +1349,19 @@ void mReCPd::read() {
                     }
                 }
 
-                m_pad[i].m_stick3DAngle = m_pad[i].m_stickAngle;
-                m_pad[i].m_stick3DAngle *= -1;
+                if (!g_mapNotMirrored) {
+                    m_pad[i].m_stick3DAngle = -m_pad[i].m_stickAngle;
+                }
 
                 Pad::Acc* fs_acc = &m_pad[i].m_FSAcc;
                 calcUnderVec(fs_acc, getKPADFSAccValueMax(i));
                 m_pad[i].copyFSAcc();
                 fs_acc->calcSttsFs();
             } else {
-                m_pad[i].m_stick3D.x = 0.0f;
-                m_pad[i].m_stick3D.y = 0.0f;
+                if (!g_mapNotMirrored) {
+                    m_pad[i].m_stick3D.x = 0.0f;
+                    m_pad[i].m_stick3D.y = 0.0f;
+                }
                 m_pad[i].m_stickValue = 0.0f;
             }
         }
@@ -1374,8 +1382,10 @@ void mReCPd::read() {
                 m_pad[i].field_0x4[j].ex_status.fs.acc_speed = 0.0f;
             }
 
-            m_pad[i].m_stick3D.x = 0.0f;
-            m_pad[i].m_stick3D.y = 0.0f;
+            if (!g_mapNotMirrored) {
+                m_pad[i].m_stick3D.x = 0.0f;
+                m_pad[i].m_stick3D.y = 0.0f;
+            }
             m_pad[i].m_stickValue = 0.0f;
             m_pad[i].cleanTrig();
         }
