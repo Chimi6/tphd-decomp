@@ -9,6 +9,7 @@
 #include "d/actor/d_a_player.h"
 #include "f_op/f_op_camera_mng.h"
 #include "d/d_debug_viewer.h"
+#include "d/d_hd_poe.h"
 #include "f_op/f_op_actor_enemy.h"
 #include <cstring>
 
@@ -1336,3 +1337,97 @@ actor_process_profile_definition g_profile_E_HP = {
     /* Group        */ fopAc_ENEMY_e,
     /* Cull Type    */ fopAc_CULLBOX_CUSTOM_e,
 };
+
+// HD: from here on new, where the poes' souls are and which are missing. The Ghost Lantern and the maps ask.
+struct dHdPoe_place_c {
+    /* 0x00 */ const char* mStageName;
+    /* 0x04 */ int mRoomNo;
+    /* 0x08 */ int mLayer;  // -1: every layer
+    /* 0x0C */ int mRegion;  // of the field map, -1: none
+    /* 0x10 */ u32 mSaveTblNo;
+    /* 0x14 */ int mSwNo;
+};
+
+extern const dHdPoe_place_c l_poePlace[60];
+
+static bool dHdPoe_isFound(const dHdPoe_place_c* i_place) {
+    if (dStage_stagInfo_GetSaveTbl(dComIfGp_getStageStagInfo()) == i_place->mSaveTblNo) {
+        return dComIfGs_isSaveSwitch(i_place->mSwNo) != 0;
+    }
+    return dComIfGs_isSaveSwitch(i_place->mSaveTblNo, i_place->mSwNo) != 0;
+}
+
+void dHd_getStagePoeCount(const char* i_stage, int* o_found, int* o_all) {
+    *o_found = 0;
+    *o_all = 0;
+    for (int i = 0; i < 60; i++) {
+        if (stricmp(i_stage, l_poePlace[i].mStageName) == 0) {
+            *o_found += dHdPoe_isFound(&l_poePlace[i]);
+            (*o_all)++;
+        }
+    }
+}
+
+void dHd_getPoeCount(int i_region, int* o_found, int* o_all) {
+    *o_found = 0;
+    *o_all = 0;
+    if (i_region < 0) {
+        return;
+    }
+    for (int i = 0; i < 60; i++) {
+        if (l_poePlace[i].mRegion == i_region) {
+            *o_found += dHdPoe_isFound(&l_poePlace[i]);
+            (*o_all)++;
+        }
+    }
+}
+
+bool dHdPoe_isLeft(const char* i_stageName) {
+    for (int i = 0; i < 60; i++) {
+        if (stricmp(i_stageName, l_poePlace[i].mStageName) == 0 && !dHdPoe_isFound(&l_poePlace[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool dHdPoe_isLeft(const char* i_stageName, int i_roomNo, int i_layer) {
+    for (int i = 0; i < 60; i++) {
+        const dHdPoe_place_c* place = &l_poePlace[i];
+        const char* stageName = place->mStageName;
+        if (dHdPoe_isFound(place)) {
+            continue;
+        }
+
+        if (place->mRoomNo == i_roomNo && stricmp(i_stageName, stageName) == 0) {
+            if (strcmp(i_stageName, "F_SP128") == 0 &&
+                (!dComIfGs_isEventBit(0x2320) || !dComIfGs_isEventBit(0x5F80)))
+            {
+                continue;
+            }
+            if (place->mLayer < 0 || place->mLayer == i_layer) {
+                return true;
+            }
+            continue;
+        }
+
+        // the poes of three caves also count at the place of the entrance
+        if (strncmp(stageName, "D_SB", 3) != 0) {
+            continue;
+        }
+        if (strcmp(stageName + 4, "05") == 0) {
+            if (stricmp(i_stageName, "F_SP121") == 0 && i_roomNo == 10) {
+                return true;
+            }
+        } else if (strcmp(stageName + 4, "07") == 0) {
+            if (stricmp(i_stageName, "F_SP124") == 0 && i_roomNo == 0) {
+                return true;
+            }
+        } else if (strcmp(stageName + 4, "01") == 0) {
+            if (stricmp(i_stageName, "D_SB01") == 0) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
