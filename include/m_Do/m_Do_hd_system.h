@@ -14,31 +14,34 @@ struct mDoHdEvent {
 
 // HD: parts that have to do with the Wii U's system. The names are ours.
 
-// A thread that wants to be told when the game goes to the background or ends.
-class mDoHdThreadListener_c {
-public:
-    typedef void (*callback_func)(void*);
-
-    mDoHdThreadListener_c(callback_func i_callback, void* i_data);
-    ~mDoHdThreadListener_c();
-    static void wait();  // until the game is in the foreground again
-
-    static u8 sIsExit;
-    static u8 sIsPause;
-
-private:
-    /* 0x00 */ mDoHdThreadListener_c* mPrev;
-    /* 0x04 */ mDoHdThreadListener_c* mNext;
-    /* 0x08 */ void* mData;
-    /* 0x0C */ callback_func mCallback;
-};  // Size: 0x10
-
 // While one of these exists, a thread is in the middle of something that the background has to wait for.
 class mDoHdThreadBusy_c {
 public:
     mDoHdThreadBusy_c();
     ~mDoHdThreadBusy_c();
 };
+
+// A thread that wants to be told when the game goes to the background or ends.
+class mDoHdThreadListener_c : public mDoHdThreadBusy_c {
+public:
+    typedef void (*callback_func)(void*);
+
+    mDoHdThreadListener_c(callback_func i_callback, void* i_data);
+    ~mDoHdThreadListener_c();
+    static bool wait();  // until the game is in the foreground again
+
+    static void callAll();  // the game goes to the background
+
+    static u8 sIsExit;
+    static u8 sIsPause;
+    static mDoHdThreadListener_c* sFirst;
+
+private:
+    /* 0x00 */ mDoHdThreadListener_c* mPrev;
+    /* 0x04 */ mDoHdThreadListener_c* mNext;
+    /* 0x08 */ callback_func mCallback;
+    /* 0x0C */ void* mData;
+};  // Size: 0x10
 
 // The system's window for errors of the storage.
 class mDoHdErrorViewer_c {

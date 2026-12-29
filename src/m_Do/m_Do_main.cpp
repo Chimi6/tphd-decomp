@@ -60,7 +60,7 @@ void DVDHD_freeCache();
 void mDoHdStart_report(const char* i_name);
 void dHdFrame_start();
 void dHdFrame_wait();
-bool mDoHdProc_update(BOOL (*i_isReady)(), void* i_work);
+bool mDoHdProc_update(BOOL (*i_isReady)(void*), void* i_work);
 void dDebugAutoTest_start(const char* i_name);
 void OSReportDisable();
 extern "C" {
@@ -790,7 +790,7 @@ static void readPads() {
 }
 
 // HD: the HOME menu may open
-static BOOL isReady() {
+static BOOL isReady(void*) {
     return l_homeLock == 0;
 }
 
