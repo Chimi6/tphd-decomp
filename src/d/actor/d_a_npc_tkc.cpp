@@ -552,7 +552,9 @@ inline int daNpcTkc_c::drawDbgInfo() {
     return 0;
 }
 
-void daNpcTkc_c::reset() {
+inline void daNpcTkc_c::reset() {
+    static int const m_cameraItemNum[1] = {1};
+
     initialize();
     mpMatAnm->initialize();
     for (int i = 0; i < 1; i++) {
@@ -579,8 +581,16 @@ void daNpcTkc_c::reset() {
         current.pos = home.pos;
         setAngle(fopAcM_searchPlayerAngleY(this));
 
-        static int const m_cameraItemNum = 1;
-        dCam_getBody()->StartEventCamera(18, fopAcM_GetID(this), "Type", 1, &m_cameraItemNum, 0);
+        dCam_getBody()->StartEventCamera(18, fopAcM_GetID(this), "Type", 1, m_cameraItemNum, 0);
+    } else if (getType() == 5) {  // HD: placed before the player like type 2, without a camera of its own
+        daPy_py_c* player = daPy_getPlayerActorClass();
+        mDoMtx_stack_c::transS(*fopAcM_GetPosition_p(player));
+        mDoMtx_stack_c::YrotM(fopAcM_GetAngle_p(player)->y);
+        mDoMtx_stack_c::transM(0.0f, mpHIO->m.target_height * 0.3f + 112.0f, 50.0f);
+        mDoMtx_stack_c::multVecZero(&home.pos);
+        old.pos = home.pos;
+        current.pos = home.pos;
+        setAngle(fopAcM_searchPlayerAngleY(this));
     } else if (parentActorID == fpcM_ERROR_PROCESS_ID_e) {
         home.pos.y += mpHIO->m.target_height;
     } else {
@@ -605,7 +615,9 @@ void daNpcTkc_c::reset() {
     setAngle(current.angle.y);
     speedF = 0.0f;
     speed.setall(0.0f);
-    setMotionAnm(ANM_FLY, 0.0f);
+    if (getType() != 5) {  // HD
+        setMotionAnm(ANM_FLY, 0.0f);
+    }
 
     switch (getType()) {
         case TYPE_0:
@@ -626,6 +638,11 @@ void daNpcTkc_c::reset() {
         
         case TYPE_3:
             setAction(&daNpcTkc_c::follow);
+            scale.setall(1.0f);
+            break;
+
+        case 5:  // HD
+            setAction(&daNpcTkc_c::dungeonWarpTalk);
             scale.setall(1.0f);
             break;
 
@@ -1073,6 +1090,43 @@ void daNpcTkc_c::warpTalk() {
 
         default:
             JUT_ASSERT(1520, FALSE);
+            break;
+    }
+}
+
+// HD: asks whether to leave the dungeon and goes away again; Link's code reads the answer
+bool g_tkcDungeonWarp;  // true: the answer was no
+
+void daNpcTkc_c::dungeonWarpTalk() {
+    switch (mMode) {
+        case 0: {
+            daPy_py_c* player = daPy_getPlayerActorClass();
+            mDoMtx_stack_c::transS(player->eyePos);
+            mDoMtx_stack_c::YrotM(fopAcM_GetShapeAngle_p(player)->y);
+            mDoMtx_stack_c::transM(0.0f, 0.0f, 100.0f);
+            mDoMtx_stack_c::multVecZero(&field_0xd44);
+            initTalk(5, NULL);
+            mMsgTimer = 0;
+            setLookMode(LOOK_PLAYER);
+            mActorMngr[0].entry(daPy_getPlayerActorClass());
+            mMode = 2;
+            break;
+        }
+
+        case 2:
+            if (talkProc(NULL, TRUE, NULL)) {
+                int choice = mFlow.getChoiceNo();
+                g_tkcDungeonWarp = choice != 0;
+                OS_REPORT("子供二択分岐 %s\n", choice == 0 ? "はい" : "いいえ");
+                dComIfGp_getEvent()->reset(this);
+                fopAcM_delete(this);
+            }
+            break;
+
+        case 3:
+            if (!field_0x9ec) {
+                dComIfGp_event_reset();
+            }
             break;
     }
 }
