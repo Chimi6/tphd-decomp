@@ -52,24 +52,18 @@ public:
         return mScreen.search(i_tag);
     }
 
-    J2DPicture* getPicture(u64 i_tag) {
-        J2DPane* pane = getPane(i_tag);
-        JUT_ASSERT(1553, pane != NULL);
-        if (pane->getTypeID() != 0x12) {
-            return NULL;
-        }
-        return (J2DPicture*)pane;
-    }
+    J2DPicture* getPicture(u64 i_tag);
 
     J2DScreen* getScreen() { return &mScreen; }
 
-    void setPos(u64 param_1, f32 param_2, f32 param_3) {
-        J2DPane* pane = getPane(param_1);
-        if (pane != NULL) {
-            pane->translate(param_2, param_3);
-        }
-    }
+    class anm_c;
 
+    void setPos(u64 param_1, f32 param_2, f32 param_3);
+    // HD: new, nothing calls the next four (names are guesses)
+    bool setAnimation(u64 i_tag, anm_c* i_anm);
+    void clearAnimation(u64 i_tag, int i_kind);
+    void setScale(u64 i_tag, f32 i_scaleX, f32 i_scaleY);
+    void setWhiteColor(u64 i_tag, JUtility::TColor i_color);
     void setBlackColor(u64 i_tag, JUtility::TColor i_color);
 
     class anm_c {

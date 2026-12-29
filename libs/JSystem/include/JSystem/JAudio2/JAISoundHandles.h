@@ -1,0 +1,33 @@
+#ifndef JAISOUNDHANDLES_H
+#define JAISOUNDHANDLES_H
+
+#include "JSystem/JAudio2/JAISound.h"
+#include "JSystem/JUtility/JUTAssert.h"
+
+class JAISound;
+class JAISoundID;
+
+/**
+ * @ingroup jsystem-jaudio
+ * 
+ */
+class JAISoundHandles {
+public:
+    JAISoundHandles(JAISoundHandle* handle, int handleNum) {
+        handle_ = handle;
+        numHandles_ = handleNum;
+    };
+
+    JAISoundHandle& operator[](int n) { return handle_[n]; }
+
+    JAISoundHandle* getHandleSoundID(JAISoundID id);
+    JAISoundHandle* getFreeHandle();
+    JAISoundHandle* getHandleUserData(uintptr_t userData);  // HD: new
+    int getNumHandles() const { return numHandles_; }
+
+private:
+    JAISoundHandle* handle_;
+    int numHandles_;
+};
+
+#endif /* JAISOUNDHANDLES_H */

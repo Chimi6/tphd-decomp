@@ -876,6 +876,68 @@ void dDlst_blo_c::draw() {
     mScreen.draw(field_0x120, field_0x124, dComIfGp_getCurrentGrafPort());
 }
 
+// HD: these are functions of their own here, the reference has some of them in the header
+bool dDlst_blo_c::setAnimation(u64 i_tag, anm_c* i_anm) {
+    getPane(i_tag)->setAnimation((J2DAnmBase*)i_anm->field_0x4);
+    return true;
+}
+
+void dDlst_blo_c::clearAnimation(u64 i_tag, int i_kind) {
+    // the pane is taken for a screen of its own
+    J2DScreen* screen = (J2DScreen*)getPane(i_tag);
+    if (i_kind == KIND_TRANSFORM) {
+        screen->clearAnmTransform();
+    } else if (i_kind == KIND_COLOR) {
+        screen->clearAnmColor();
+    } else if (i_kind == KIND_TEX_PATTERN) {
+        screen->clearAnmTexPattern();
+    } else if (i_kind == KIND_TEXTURE_SRT) {
+        screen->clearAnmTextureSRT();
+    } else if (i_kind == KIND_TEV_REG) {
+        screen->clearAnmTevReg();
+    } else if (i_kind == KIND_VISIBILITY) {
+        screen->setAnimation((J2DAnmVisibilityFull*)NULL);
+    } else if (i_kind == KIND_VTX_COLOR) {
+        screen->setAnimation((J2DAnmVtxColor*)NULL);
+    }
+}
+
+void dDlst_blo_c::setPos(u64 param_1, f32 param_2, f32 param_3) {
+    J2DPane* pane = getPane(param_1);
+    if (pane != NULL) {
+        pane->translate(param_2, param_3);
+    }
+}
+
+void dDlst_blo_c::setScale(u64 i_tag, f32 i_scaleX, f32 i_scaleY) {
+    J2DPane* pane = getPane(i_tag);
+    if (pane != NULL) {
+        pane->scale(i_scaleX, i_scaleY);
+    }
+}
+
+J2DPicture* dDlst_blo_c::getPicture(u64 i_tag) {
+    J2DPane* pane = getPane(i_tag);
+    JUT_ASSERT(1553, pane != NULL);
+    if (pane->getTypeID() != 0x12) {
+        return NULL;
+    }
+    return (J2DPicture*)pane;
+}
+
+void dDlst_blo_c::setWhiteColor(u64 i_tag, JUtility::TColor i_color) {
+    getPicture(i_tag)->setWhite(i_color);
+}
+
+void dDlst_blo_c::setBlackColor(u64 i_tag, JUtility::TColor i_color) {
+    getPicture(i_tag)->setBlack(i_color);
+}
+
+void dDlst_blo_c::anm_c::remove() {
+    delete (J2DAnmBase*)field_0x4;
+    field_0x4 = NULL;
+}
+
 // stand-in for a function that pulls in a bunch of inline functions but was presumably stripped
 static void dummy_misc(J2DAnmBase* anmBase, J2DPicture* picture, J2DPane* pane, J2DScreen* screen) {
     delete anmBase;
