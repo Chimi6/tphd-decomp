@@ -20843,3 +20843,5 @@ address,file,name
 1014415C,src/d/actor/d_a_obj_sw.cpp,_ZGVZL11demo_cameraP12obj_sw_classE7l_throw
 10144160,src/d/actor/d_a_obj_sw.cpp,_ZZL11demo_cameraP12obj_sw_classE7l_throw
 100DD18D,src/d/actor/d_a_e_nz.cpp,_ZL13data_8072C454
+1010DF74,src/d/actor/d_a_obj_fchain.cpp,_ZZN13daObjFchain_c6createEvE8localVec
+101420A4,src/d/actor/d_a_obj_fchain.cpp,_ZGVZN13daObjFchain_c6createEvE8localVec
