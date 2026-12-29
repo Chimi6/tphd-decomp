@@ -14,6 +14,8 @@
 #include "d/d_camera.h"
 #include <cstring>
 
+void daNpcWrestler_registCutsceneUi();  // HD: d_a_npc_wrestler.cpp
+
 enum Bou_RES_File_ID {
     /* BCK */
     /* 0x06 */ BCK_BOU_F_TALK_A = 0x6,
@@ -1139,14 +1141,13 @@ bool daNpcBouS_c::talk(void* param_1) {
                         if (itemNo == 1) {
                             setAction(&daNpcBouS_c::instruction);
                         } else {
-                            parentActorID = fopAcM_createChild(fpcNm_NPC_WRESTLER_e, fopAcM_GetID(this),
+                            fopAcM_createChild(fpcNm_NPC_WRESTLER_e, fopAcM_GetID(this),
                                                (itemNo << 24) | (getArenaNo() | 0x700), &l_createPos, fopAcM_GetRoomNo(this),
                                                NULL, NULL, getType(), NULL);
                             setAngle(home.angle.y);
                             setAction(&daNpcBouS_c::wait);
-                            mMsgNo = 0;
-                            attention_info.flags = 0;
-                            eventInfo.offCondition(dEvtCnd_CANTALK_e);
+                            // HD: the message number, the attention flags and the talk condition stay as they are
+                            daNpcWrestler_registCutsceneUi();
                         }
                     } else {
                         setAction(&daNpcBouS_c::wait);
@@ -1552,7 +1553,7 @@ int daNpcBouS_c::EvCut_BousIntroSumo3(int i_staffId) {
                     if (itemNo == 1) {
                         setAction((&daNpcBouS_c::instruction));
                     } else {
-                        parentActorID = fopAcM_createChild(fpcNm_NPC_WRESTLER_e, fopAcM_GetID(this),
+                        fopAcM_createChild(fpcNm_NPC_WRESTLER_e, fopAcM_GetID(this),
                                             (itemNo << 24) | (getArenaNo() | 0x700), &l_createPos, fopAcM_GetRoomNo(this),
                                             NULL, NULL, getType(), NULL);
                         setAngle(home.angle.y);
