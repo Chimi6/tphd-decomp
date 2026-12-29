@@ -1236,6 +1236,8 @@ int daObjCarry_c::Create() {
         // empty
     }
 
+    mIsMirror = false;
+
     if (!CreateInitCall()) {
         return 0;
     }
@@ -3491,14 +3493,11 @@ void daObjCarry_c::bg_check() {
         }
 
         if (mType == TYPE_IRON_BALL) {
-            u32 sp2C;
             switch (dComIfG_Bgsp().GetPolyAtt0(mAcch.m_gnd)) {
             case 13:
-                sp2C = std::sqrt((speedF * speedF) + (speed.y * speed.y));
                 mDoAud_seStart(Z2SE_OBJ_IRONBALL_HIT_SNOW, &current.pos, std::fabs(temp_f30), 0);
                 break;
             case 8:
-                sp2C = std::sqrt((speedF * speedF) + (speed.y * speed.y));
                 mDoAud_seStart(Z2SE_OBJ_IRONBALL_HIT_ICE, &current.pos, std::fabs(temp_f30), 0);
                 break;
             default:

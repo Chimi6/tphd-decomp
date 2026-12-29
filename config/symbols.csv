@@ -4359,7 +4359,7 @@ address,file,name
 026B2B40,src/d/actor/d_a_npc_zrz.cpp,_ZN11daNpc_zrZ_c6createEv
 026B3398,src/d/actor/d_a_npc_zrz.cpp,_ZN11daNpc_zrZ_cD2Ev
 026D1E08,src/d/actor/d_a_obj_bosswarp.cpp,_ZN15daObjBossWarp_c10CreateHeapEv
-026E0548,src/d/actor/d_a_obj_carry.cpp,_ZN12daObjCarry_c4drawEv
+026E0548,src/d/actor/d_a_obj_carry.cpp,_ZL15daObjCarry_DrawP12daObjCarry_c
 026E2C10,src/d/actor/d_a_obj_carry.cpp,_ZN12daObjCarry_c7executeEv
 026E9E3C,src/d/actor/d_a_obj_catdoor.cpp,_ZL19daObjCatDoor_DeleteP14daObjCatDoor_c
 026EA01C,src/d/actor/d_a_obj_catdoor.cpp,_ZN14daObjCatDoor_c6createEv
@@ -8224,7 +8224,7 @@ address,file,name
 10115700,src/d/actor/d_a_obj_rope_bridge.cpp,_ZL11l_brgDzbIdx
 100761EC,src/d/actor/d_a_obj_rope_bridge.cpp,_ZL11l_heap_size
 10115660,src/d/actor/d_a_obj_rope_bridge.cpp,_ZL9l_sph_src
-10144088,src/d/actor/d_a_obj_rotBridge.cpp,_ZL5l_HIO
+10144080,src/d/actor/d_a_obj_rotBridge.cpp,_ZL5l_HIO
 1011726C,src/d/actor/d_a_obj_sWallShutter.cpp,_ZL12l_resNameIdx
 10115FC0,src/d/actor/d_a_obj_sekizoa.cpp,_ZL13l_resNameList
 10116560,src/d/actor/d_a_obj_sekizoa.cpp,_ZZN15daObj_Sekizoa_c17afterSetMotionAnmEiifiE10btkAnmData
@@ -20870,3 +20870,19 @@ address,file,name
 028D5E40,,_ZN6dBgWSv11CopyBackVtxEv
 028349C8,src/d/actor/d_a_obj_swpush.cpp,_ZN11daObjSwpush5Act_c15create_res_loadEv
 02834D40,src/d/actor/d_a_obj_swpush.cpp,_ZN11daObjSwpush5Act_c17check_ride_coupleEs
+1010BD7C,src/d/actor/d_a_obj_balloon.cpp,_ZN12_GLOBAL__N_112m_combo_typeE
+1010BD74,src/d/actor/d_a_obj_balloon.cpp,_ZN12_GLOBAL__N_113m_combo_countE
+1010BD78,src/d/actor/d_a_obj_balloon.cpp,_ZN12_GLOBAL__N_118m_combo_next_scoreE
+10140A9C,src/d/actor/d_a_obj_balloon.cpp,_ZL5l_HIO
+1014255C,src/d/actor/d_a_obj_gra2.cpp,_ZZN11daObj_GrA_c6setMtxEiE13aTrembleTrans
+10142610,src/d/actor/d_a_obj_gra2.cpp,_ZGVZN11daObj_GrA_c6setMtxEiE13aTrembleTrans
+10142538,src/d/actor/d_a_obj_gra2.cpp,_ZL12l_centerOfst
+0290D354,,_ZN12daObjCarry_c11setSaveFlagEv
+0290D364,,_ZN12daObjCarry_c11chkSaveFlagEv
+0290D370,,_ZN12daObjCarry_c6getPosEi
+0290D3D0,,_ZN12daObjCarry_c11chkSttsFlagEih
+0290D3F8,,_ZN12daObjCarry_c9getRoomNoEi
+10163F4C,,_ZN12daObjCarry_c4mPosE
+10163F30,,_ZN12daObjCarry_c9mSttsFlagE
+10163F38,,_ZN12daObjCarry_c7mRoomNoE
+1011D519,,_ZN12daObjCarry_c9mSaveFlagE
