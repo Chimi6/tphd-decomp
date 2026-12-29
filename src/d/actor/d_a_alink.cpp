@@ -104,7 +104,7 @@ void mDoLib_cursorTo2D(f32* io_x, f32* io_y);  // new in HD
 bool checkFreeAim();  // new in HD, in d_camera.cpp
 
 // HD: the actions of the input map that the player asks for
-extern bool g_tkcDungeonWarp;  // Ooccoo is taking Link out of the dungeon, set in d_a_npc_tkc.cpp
+extern bool g_tkcDungeonWarp;  // true: the player answered no to being taken out of the dungeon, set in d_a_npc_tkc.cpp
 
 static dInputAction_c l_playerMovementAction;
 static dInputAction_c l_swordAction;
