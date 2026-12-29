@@ -55,11 +55,11 @@ extern "C" {
 void GXHD_beginFrame();
 void GXHD_endFrame();
 void GXHD_exit();
+void DVDHD_freeCache();
 }
 void mDoHdStart_report(const char* i_name);
 void dHdFrame_start();
 void dHdFrame_wait();
-void dHdFont_finish();
 bool mDoHdProc_update(BOOL (*i_isReady)(), void* i_work);
 void dDebugAutoTest_start(const char* i_name);
 void OSReportDisable();
@@ -883,7 +883,7 @@ void main01(void) {
     dHdBootLogo_c::remove();
     dHdPadScreen_c::remove();
     mDoDvdThd::finish();
-    dHdFont_finish();
+    DVDHD_freeCache();
     mDoGph_finish();
     GXHD_exit();
     JKRThread* aram = JKRAram::getManager();

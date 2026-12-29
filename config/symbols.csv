@@ -10405,7 +10405,7 @@ address,file,name
 0200BD54,,_Z17mDoHdStart_reportPKc
 0200DB7C,,_Z14dHdFrame_startv
 0200DB80,,_Z13dHdFrame_waitv
-02BD4E1C,,_Z14dHdFont_finishv
+02BD4E1C,,DVDHD_freeCache
 02AECDA0,,_Z13mDoGph_finishv
 02AECD38,src/m_Do/m_Do_graphic.cpp,_ZL17freeEffectBuffersv
 02BEA308,,_Z16mDoHdProc_updatePFivEPv
@@ -20976,3 +20976,15 @@ address,file,name
 1009F004,,_ZN8dPaPoT_c16m_emitterTwoDataE
 100E0EC0,src/d/actor/d_a_grass.cpp,l_M_TenGusaDL
 0274CF24,src/d/actor/d_a_obj_item.cpp,_ZN8daItem_c8initFlagEv
+1012C75C,,DVDHD_stats
+1020DB98,,DVDHD_preloads
+1012C780,,DVDHD_sizeListName
+1012C784,,DVDHD_packedListName
+1012C788,,DVDHD_cachedListName
+1012C78C,,DVDHD_packedSuffix
+02BD4134,src/RVL_Wrap/dvd/DVDRegister.cpp,_ZL19stateChangeCallbackP8FSClienti
+02BD45D8,src/RVL_Wrap/dvd/DVDRegister.cpp,_ZL20preloadCloseCallbackP8FSClientP10FSCmdBlockiPv
+02BD45F0,src/RVL_Wrap/dvd/DVDRegister.cpp,_ZL19preloadReadCallbackP8FSClientP10FSCmdBlockiPv
+02BD4810,src/RVL_Wrap/dvd/DVDRegister.cpp,_ZL19preloadOpenCallbackP8FSClientP10FSCmdBlockiPv
+02BD4E90,,DVDHD_clearStats
+02BD4EB8,,DVDHD_getStat
