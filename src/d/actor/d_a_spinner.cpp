@@ -11,6 +11,8 @@
 #include "d/actor/d_a_mirror.h"
 #include "Z2AudioLib/Z2Instances.h"
 #include "SSystem/SComponent/c_math.h"
+#include "SSystem/SComponent/c_API_controller_pad.h"
+#include "d/d_hd_pad.h"
 #include "m_Do/m_Do_controller_pad.h"
 
 static u8 const lit_3768[12] = {
@@ -641,6 +643,8 @@ void daSpinner_c::clearSpreadEffect() {
     }
 }
 
+s16 dHdPad_getStickAngle(int i_pad);
+
 int daSpinner_c::execute() {
     if (mDeleteFlg) {
         clearSpreadEffect();
@@ -666,10 +670,10 @@ int daSpinner_c::execute() {
         if (mSpinnerTag != TAG_NONE || mpPathMove != NULL || (mJumpFlg && daAlink_c::checkStageName("D_MN10A") && dComIfGs_isZoneSwitch(6, dComIfGp_roomControl_getStayNo()) && dComIfGs_isZoneSwitch(7, dComIfGp_roomControl_getStayNo()))) {
             pad_stick_value = 0.0f;
         } else {
-            pad_stick_value = mDoCPd_c::getStickValue(PAD_1);
+            pad_stick_value = cAPICPad_VALUE_STICK(PAD_1);
         }
 
-        move_angle = (mDoCPd_c::getStickAngle3D(PAD_1) + 0x10000 + dCam_getControledAngleY(dComIfGp_getCamera(dComIfGp_getPlayerCameraID(0)))) - 0x8000;
+        move_angle = (dHdPad_getStickAngle(PAD_1) + 0x10000 + dCam_getControledAngleY(dComIfGp_getCamera(dComIfGp_getPlayerCameraID(0)))) - 0x8000;
 
         // HD: the button of the slot that has the spinner
         mTrigJump = player->itemTrigger();
