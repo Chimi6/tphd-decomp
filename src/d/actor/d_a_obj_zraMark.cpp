@@ -268,24 +268,18 @@ void daObjZraMark_c::col_set() {
                 informBlast();
                 break;
             case 1:
-                if (daPy_getPlayerActorClass()->checkCanoeSlider()) {
-                    mCcCyl.ClrTgHit();
-                    return;
-                }
-
-                if (mpHoz != NULL) {
+                // HD: on the canoe slider the mark breaks too, only without the sound and the flag
+                if (!daPy_getPlayerActorClass()->checkCanoeSlider() && mpHoz != NULL) {
                     mpHoz->setPotBreakFlag();
                 }
             case 2:
-                if (daPy_getPlayerActorClass()->checkCanoeSlider()) {
-                    mCcCyl.ClrTgHit();
-                    return;
+                if (!daPy_getPlayerActorClass()->checkCanoeSlider()) {
+                    Z2GetAudioMgr()->seStart(Z2SE_OBJ_SAMPLE_TSUBO_BRK, &pos, 0, 0, 1.0f, 1.0f, -1.0f,
+                                             -1.0f, 0);
                 }
 
                 onBlastFlag();
                 mCcCyl.OffTgSetBit();
-                Z2GetAudioMgr()->seStart(Z2SE_OBJ_SAMPLE_TSUBO_BRK, &pos, 0, 0, 1.0f, 1.0f, -1.0f,
-                                         -1.0f, 0);
             }
         } else {
             mSound.startCollisionSE(mCcCyl.GetTgHitObjHitSeID(1), 2, NULL);

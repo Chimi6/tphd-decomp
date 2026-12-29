@@ -819,8 +819,7 @@ void daObjStone_c::init_modeBreak() {
             field_0x0908 = 1;
         }
         mMode = 0;
-        field_0x0907 = 5;
-        fopAcM_delete(this);
+        field_0x0907 = 5;  // HD: only modeBreak deletes the stone, a frame later
     }
 }
 
