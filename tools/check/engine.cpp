@@ -193,9 +193,9 @@ struct Machine {
     u32 keptf = 0; u64 way = 0;  // the same for f14-f31; the way through the code: a number made from all jumps
     struct Walk { std::map<u32, int> limits; std::map<u32, u32> last; size_t hit = ~0ull; }; Walk* walk = nullptr;  // numbers read from memory that a loop counts to; where each store wrote last; the calls made before a store that went on from place to place wrote over such a number
     // Which address of the program a register was made from: 1 only its upper half, 2 the address itself, 3 something was added to it, 4 to the upper half
-    struct Root { u32 at = 0; u8 state = 0; }; struct Touch { u32 at, a; size_t before; bool local; };  // before: the number of calls made until then
+    struct Root { u32 at = 0; u8 state = 0; Origin by = {}; }; struct Touch { u32 at, a; size_t before; bool local; Origin by; };  // by: what was added  // before: the number of calls made until then
     struct Roots { std::array<Root, 32> r; vector<Touch> all; std::set<std::pair<u32, u32>> known; std::set<u32> named; /* addresses of data it has formed */ std::function<void(const Touch&)> told; }; Roots* bases = nullptr;
-    void touch(u32 at, u32 a) { if (bases->all.size() < 20000 && bases->known.insert({at, a}).second) bases->all.push_back({at, a, calls.size(), in_stack(at)}), bases->told(bases->all.back()); }
+    void touch(u32 at, u32 a, const Origin& by = {}) { if (bases->all.size() < 20000 && bases->known.insert({at, a}).second) bases->all.push_back({at, a, calls.size(), in_stack(at), by}), bases->told(bases->all.back()); }
     void trace(u32 w);
     void limit(const Origin& o) { if (walk && o.kind == 1 && !in_stack(o.a)) { walk->limits[o.a] = o.size; walk->last.clear(); } }
     void walks(u32 a, u32 n) { if (walk) [[unlikely]] walked(a, n); }
@@ -285,7 +285,7 @@ struct Machine {
     static u32 narrow(u32 v, int less) { switch (less) { case 1: return (v ^ v >> 16) & 1; case 2: return (u32)(s32)(int8_t)v; case 3: return v & 0xFF; case 4: return (u32)(s32)(int16_t)v; case 5: return v & 0xFFFF; } return v; }
     void call(u32 target, bool indirect) {
         if (auto q = alias.find(target); q != alias.end()) target = q->second;
-        if (bases) [[unlikely]] { for (int k = 3; k < 11; k++) if (bases->r[k].state == 3) touch(bases->r[k].at, r[k]); for (int k : {0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}) bases->r[k] = {}; }
+        if (bases) [[unlikely]] { for (int k = 3; k < 11; k++) if (bases->r[k].state == 3) touch(bases->r[k].at, r[k], bases->r[k].by); for (int k : {0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}) bases->r[k] = {}; }
         auto bi = builtins.find(target);
         if (bi != builtins.end()) { u32 keep = r[3], t1 = r[3], t2 = r[4]; builtin(bi->second); bool cmp = bi->second == "strcmp"; if (cmp || bi->second == "strlen" || bi->second == "strchr" || bi->second == "strrchr" || bi->second == "strncmp" || bi->second == "memcmp") keep = r[3]; clobber(target); r[3] = keep; og[3] = {}; if (cmp) { og[3].kind = 8; og[3].a = texts.size(); texts.push_back({t1, t2}); } return; }
         if ((target == 0x02B96030 || target == 0x02B96038) && !r[3]) { clobber(target); return; }  // delete of nothing
@@ -524,10 +524,10 @@ struct Machine {
 void Machine::trace(u32 w) {
     const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31, B = w >> 11 & 31, x = w >> 1 & 1023; const u32 imm = (u32)(s32)(int16_t)w; auto& q = bases->r;
     q[1] = {r[1], 1}; auto data = [&](const Root& o) { return o.state && (in_stack(o.at) || o.at >= 0x0FFF0000 && o.at < 0x10300000 || o.at >= 0x02FF0000 && o.at < 0x10000000); };
-    auto add = [&](Root o, u32 k, bool same) -> Root { switch (o.state) { case 1: if (!in_stack(o.at)) bases->named.insert(o.at + k); return {o.at + k, 2}; case 2: if (same) return {o.at, 3}; return {o.at + k, 2}; case 4: return {o.at + k, 3}; } return o; };
-    auto sum = [&](Root a, Root b) -> Root { const Root o = data(a) ? a : data(b) ? b : Root{}; return {o.at, (u8)(o.state == 1 ? 4 : o.state == 2 ? 3 : o.state)}; };
+    auto add = [&](Root o, u32 k, bool same) -> Root { switch (o.state) { case 1: if (!in_stack(o.at)) bases->named.insert(o.at + k); return {o.at + k, 2}; case 2: if (same) return {o.at, 3}; return {o.at + k, 2}; case 4: return {o.at + k, 3, o.by}; } return o; };
+    auto sum = [&](Root a, Root b) -> Root { const Root o = data(a) ? a : data(b) ? b : Root{}; return {o.at, (u8)(o.state == 1 ? 4 : o.state == 2 ? 3 : o.state), o.state > 2 ? o.by : og[data(a) ? B : A]}; };
     if (op >= 32 && op <= 57 || op == 60 || op == 61) {
-        const u32 k = op >= 56 ? (u32)((s32)(w << 20) >> 20) : imm; if (A) if (const Root o = q[A]; o.state >= 3) touch(o.state == 4 ? o.at + k : o.at, r[A] + k);
+        const u32 k = op >= 56 ? (u32)((s32)(w << 20) >> 20) : imm; if (A) if (const Root o = q[A]; o.state >= 3) touch(o.state == 4 ? o.at + k : o.at, r[A] + k, o.by);
         if (op == 46) for (int i = D; i < 32; i++) q[i] = {}; else if (op < 36 || op >= 40 && op < 44) q[D] = {};
         if (A && (op < 46 ? op & 1 : op >= 48 && op < 56 ? op & 1 : op == 57 || op == 61)) q[A] = add(q[A], k, true); return; }
     if (op == 15) { if (!A) q[D] = {imm << 16, 1}; else { const Root o = q[A]; q[D] = o.state == 1 ? Root{o.at + (imm << 16), 1} : o.state == 4 ? Root{o.at + (imm << 16), 4} : add(o, imm << 16, A == D); } return; }
@@ -539,7 +539,7 @@ void Machine::trace(u32 w) {
     if (x == 0 || x == 32 || x == 467 || x == 144 || x == 598 || x == 86 || x == 246 || x == 278 || x == 1014) return;
     const bool load = x == 23 || x == 55 || x == 87 || x == 119 || x == 279 || x == 311 || x == 343 || x == 375 || x == 20 || x == 790 || x == 534;
     if (load || x == 151 || x == 183 || x == 215 || x == 247 || x == 407 || x == 439 || x == 150 || x == 535 || x == 567 || x == 599 || x == 631 || x == 663 || x == 695 || x == 727 || x == 759 || x == 983) {
-        const Root o = sum(A ? q[A] : Root{}, q[B]); if (o.state == 3) touch(o.at, (A ? r[A] : 0) + r[B]);
+        const Root o = sum(A ? q[A] : Root{}, q[B]); if (o.state == 3) touch(o.at, (A ? r[A] : 0) + r[B], o.by);
         if (load) q[D] = {}; if (A && x & 32) q[A] = o; return; }
     if (x == 444 && D == B) { q[A] = q[D]; return; }
     switch (x & 511) { case 266: q[D] = sum(q[A], q[B]); return; case 40: case 235: case 104: case 10: case 8: case 138: case 136: case 202: case 200: case 234: case 232: case 491: case 459: case 75: case 11: q[D] = {}; return; }
@@ -820,7 +820,8 @@ std::pair<u32, u32> part_of(u32 a) { for (auto* all : {&objects, &fixed_parts}) 
 // whole frame is outside of the table, however long that is, and so is one behind the next variable whose address the original makes. For others, the first 16 bytes that the original has written behind the table show that it is
 // no longer than ours: ours has to have written each of these words too, as often as the original has. Of a longer table they would be the next element, which ours lacks.
 // Our compiler keeps a table that never changes among the constants, so then the other constants that ours has named by that time count too.
-size_t beyond_table(Machine& a, Machine& b, const Fn& fn) {
+// nearer: the same inputs with an index that stays inside, the first, the last and one between.
+size_t beyond_table(Machine& a, Machine& b, const Fn& fn, vector<Input>* nearer = nullptr) {
     struct Past { u32 at, size, by; bool local; vector<std::pair<u32, bool>> holds; std::map<u32, int> others; }; vector<Past> past; std::set<std::pair<u32, u32>> seen; size_t hit = ~0ull;
     const auto frame = frames.find(fn.b); Machine::Roots ra, rb; Machine c(b.in, true, fn.b, fn.sb, b.expand), d(a.in, false, fn.a, fn.sa, a.expand);
     auto written = [](Machine& m, u32 x) { return m.dirty(x) || m.dirty(x + 1) || m.dirty(x + 2) || m.dirty(x + 3); };
@@ -839,14 +840,16 @@ size_t beyond_table(Machine& a, Machine& b, const Fn& fn) {
     // the next address of a local variable that the original's code makes, seen from the end of this one: something else starts there
     vector<u32> made; for (u32 x = fn.a; x < fn.a + fn.sa; x += 4) if (const u32 w = d.fetch(x); w >> 26 == 14 && (w >> 16 & 31) == 1) made.push_back((u32)(s32)(int16_t)w);
     auto apart = [&](u32 at, u32 size, u32 a) { u32 next = STACK_TOP; for (u32 x : made) if (const u32 y = d.r[1] + x; y >= at + size) next = std::min(next, y); return a >= next || a < at && std::count(made.begin(), made.end(), at - d.r[1]); };
+    auto within = [&](const Machine::Touch& t, u32 size) { if (!nearer || !t.by.whole()) return; const u32 step = std::max(std::abs(t.by.mul), 1); if (step > size) return; const u32 n = size / step;
+        for (u32 i : std::set<u32>{0, n - 1, (u32)(mix(a.in.seed) % n)}) { Machine::Want w; w.edge = {0, 0}; if (!d.give(t.by, i * step, w, false, 0)) continue; Input z = a.in; z.mutate = false; if (w.more.empty()) z.set[w.key] = w.value; else for (auto& [k, v] : w.more) z.set[k] = v; nearer->push_back(z); } };
     ra.told = [&](const Machine::Touch& t) {
         if (hit == ~0ull) for (auto& p : past) { const u32 at = t.a - p.by; if (p.local && !t.local || t.at - at >= p.size) continue; bool good = true;
-            if (t.local) { if (p.holds.empty() || d.pc - fn.a >= fn.sa) continue; if (at & 3 || at < d.r[1] || at + p.size > STACK_TOP) continue; int set = 0; for (u32 k = 0; k < p.holds.size() && good; k++) if (written(d, at + 4 * k) && p.holds[k].second) { set++; good = alike(d.rd(at + 4 * k, 4), p.holds[k].first); } if (!good || set < 2) continue; if (t.a < d.r[1] || t.a >= STACK_TOP || apart(at, p.size, t.a)) { hit = t.before; return; }
+            if (t.local) { if (p.holds.empty() || d.pc - fn.a >= fn.sa) continue; if (at & 3 || at < d.r[1] || at + p.size > STACK_TOP) continue; int set = 0; for (u32 k = 0; k < p.holds.size() && good; k++) if (written(d, at + 4 * k) && p.holds[k].second) { set++; good = alike(d.rd(at + 4 * k, 4), p.holds[k].first); } if (!good || set < 2) continue; if (t.a < d.r[1] || t.a >= STACK_TOP || apart(at, p.size, t.a)) { hit = t.before; within(t, p.size); return; }
                 const bool above = t.a >= at && t.a < at + 0x80000000; const u32 lo = above ? at + p.size : std::max({t.a & ~3, d.r[1] + 8, at - 16}), hi = above ? std::min({(t.a & ~3) + 4, STACK_TOP, at + p.size + 16}) : at; std::set<u32> here; for (u32 x = lo; x < hi; x += 4) if (written(d, x)) if (const u32 v = d.rd(x, 4); !Machine::never_set(v)) here.insert(in_stack(v) ? STACK_TOP : v);
                 auto all = count(d, at, p.size); for (u32 v : here) if (all[v] > p.others[v]) good = false; }
             else { if (!std::binary_search(marks.begin(), marks.end(), at)) continue; auto next = std::lower_bound(marks.begin(), marks.end(), at + p.size); if (next == marks.end() || t.a >= at && t.a < *next) continue;
                 if (at != p.at) { good = lasting(at, p.size) && lasting(p.at, p.size) && !((at | p.at) & 3); for (u32 k = 0; k < p.size && good; k += 4) good = k + 4 <= p.size ? alike(word_at(at + k), word_at(p.at + k)) : d.rd(at + k, p.size - k) == d.rd(p.at + k, p.size - k); } }
-            if (good) { hit = t.before; return; } } };
+            if (good) { hit = t.before; within(t, p.size); return; } } };
     d.bases = &ra; d.ours = &c.calls; start(d, fn); d.run(fn.a); return hit; }
 
 // Which instructions of a function can never run, whatever the input is: a data flow over its code, see docs/verification.md.
@@ -1201,6 +1204,7 @@ void check(const Fn& fn, int runs, bool verbose) {
    
     typedef std::pair<int, std::pair<u32, int>> Goal; std::map<Goal, std::deque<Input>> goals; std::map<Goal, int> tries, again_at; std::map<Goal, std::deque<Input>> near, moved; std::map<Goal, int> moves; const int TRIES = 40;  // inputs made to reach a branch that never ran, by branch
     reasons.clear();
+    int inner = 0, past_table = 0;  // inputs made with an index inside its table; runs that went past the end of one
     int aimed = 0, seeds = 0, calmed = 0, lengthy = 0, uniform = 0; auto goals_met = [&] { for (auto* e : {&ea, &eb}) for (auto [at, way] : *e) if ((way == 0 || way == 1) && !e->count({at, !way})) return false; return true; }; u64 work = 0, mending = 0, prolonged = 0; const u64 WORK = 1000000ull * std::min(runs, 300);  /* about 2 seconds for 200 runs */ u64 gained = 0, extra = 0; size_t have_run = 0, before_uniform = 0; auto working = [&] { return work < WORK && work - gained < WORK / 5 + extra; }; int ok = 0, skipped = 0, tried = 0, excused = 0; bool approx = false, weak = false, vague = false; int order = 0; std::string why, first, other; std::map<std::string, int> faults; std::map<Goal, int> attempts;
     std::set<u32> named; { Input z; std::set<u32> e; Machine m(z, true, fn.b, fn.sb, e); u32 high[32] = {}; for (u32 p = fn.b; p < fn.b + fn.sb; p += 4) { const u32 w = m.fetch(p); const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31; if ((op == 12 || op == 13 || op == 14) && high[A]) named.insert(high[A] + (int16_t)w); if (op == 24 && high[D]) named.insert(high[D] | (w & 0xFFFF)); if (op == 15 && !A) high[D] = w << 16; else if (op != 16 && op != 11 && op != 10 && op < 36) high[D] = 0; } }
     std::map<u32, u32> twins;  // the address of a text or table in the original -> in ours
@@ -1401,7 +1405,7 @@ void check(const Fn& fn, int runs, bool verbose) {
             Diff d; bool cut = !a.fault.empty(), parted = false, past = false;
             // the original had read where the console has no memory, and all was equal until then: the game would have stopped
             auto stray = [&] { if (a.astray == ~0ull) return false; if (!shape.empty()) { a.log = shape; b.log = shape_b; } Diff x; bool near = false, v = false; return compare(a, b, fn, x, near, v, a.astray); };
-            auto wandered = [&] { const size_t n = beyond_table(a, b, fn); if (n == ~0ull) return false; if (!shape.empty()) { a.log = shape; b.log = shape_b; } Diff x; bool near = false, v = false; return compare(a, b, fn, x, near, v, n); };
+            auto wandered = [&] { vector<Input> z; const size_t n = beyond_table(a, b, fn, inner < 200 ? &z : nullptr); if (n == ~0ull) return false; if (!shape.empty()) { a.log = shape; b.log = shape_b; } Diff x; bool near = false, v = false; if (!compare(a, b, fn, x, near, v, n)) return false; for (auto& i : z) mended.push_back(i), inner++; past_table++; return true; };
             auto leave = [&] { if (!strayed++) { for (u32 p : outside) sa.erase(p), sb.erase(p); for (auto e : outer) ea.erase(e), eb.erase(e); } };  // from now on only runs without such a read show that code was compared
             auto settled = [&] {  // equal but for what the original makes of registers it has not set?
                 if (!shape.empty()) { a.log = shape; b.log = shape_b; } size_t upto; const bool any = undefined(a, b, fn, upto, unsettled); if (const size_t n = overrun(a, b, fn); n < upto) { upto = n; past = true; } if (!any && !past) return false;
@@ -1443,6 +1447,7 @@ void check(const Fn& fn, int runs, bool verbose) {
             else if (a.loose || b.loose || a.null_write || a.unset || a.nan || b.nan) {  // a difference would not have counted either
                 excused++; faults[a.null_write ? in.solid ? "equal, but wrote through null in spite of objects" : "equal, but wrote through null" : a.unset ? "equal, but compared an unset register" : a.loose || b.loose ? "equal, but read past a table" : "equal, but not-a-number"]++; if (a.null_write) repair(true); else if (a.nan || b.nan) soothe(); if (a.unset) goto aim; break; }
             else if (strayed && a.astray != ~0ull) { skipped++; faults["equal, but the original read where the console has no memory"]++; inside(); goto aim; }
+            else if (past_table && anything() && beyond_table(a, b, fn) != ~0ull) { skipped++; faults["equal, but both went past the end of a table"]++; goto aim; }
             else { ok++; clean += a.astray == ~0ull; weak |= vague; reasons.insert(doubts.begin(), doubts.end()); }  // only a run that counts can leave a doubt
             if (!cut && b.fault.empty()) { for (auto* m : {&a, &b}) if (m->sane) { sane.insert(m->sane->begin(), m->sane->end()); if (!m->wild) whole.insert(m->sane->begin(), m->sane->end()); }
                 if (a.astray != ~0ull) { for (u32 p : s1) if (!sa.count(p)) outside.insert(p); for (u32 p : s2) if (!sb.count(p)) outside.insert(p); for (auto& e : f1) if (!ea.count(e)) outer.insert(e); for (auto& e : f2) if (!eb.count(e)) outer.insert(e); }

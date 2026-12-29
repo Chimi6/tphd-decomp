@@ -87,7 +87,8 @@
      A local table lies in the frame, so what is outside of the original's whole frame is outside of the table. If a place in the frame lies in front of the next address,
      the first 16 bytes that the original has written behind the length of ours must be words that ours has written too, and as often: the next element of a longer table would not be.
    So a table of ours that is too short is still noticed: the original then reads the element we lack, in front of the next address, and that is a difference.
-   Code that ran only in such runs counts as not run.
+   Code that ran only in such runs counts as not run, also if the runs came out equal, once one had to be left out. After each, the same input is tried with the first, the last
+   and another index inside the table, so that what follows is compared with real elements.
 
 | State in `config/progress.csv` | Means |
 |---|---|
