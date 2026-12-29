@@ -815,6 +815,52 @@ u8 dMenu_Ring_c::getStickInfo(STControl* i_stick) {
     return 0;
 }
 
+// HD: new, nothing calls it (the name is a guess). How far the stick points away from a slot: 0 at
+// rest, 6 on the slot, else 1 to 4 by the angle; o_wait is set again only when it gets shorter.
+int dMenu_Ring_c::getStickDistance(STControl* i_stick, s16* o_wait, bool* o_negative, u8 i_slot) {
+    int distance = 0;
+
+    if (i_stick->getValueStick() >= 0.15f) {
+        s16 angle = i_stick->getAngleStick() - field_0x66e[i_slot];
+        f32 absAngle;
+        if (angle < 0) {
+            absAngle = -angle;
+        } else {
+            absAngle = angle;
+        }
+        *o_negative = angle < 0;
+
+        if (absAngle < field_0x664 * 0.5f) {
+            distance = 6;
+            *o_wait = 0;
+        } else if (absAngle < 8192.0f) {
+            distance = 1;
+            if (*o_wait == 0) {
+                *o_wait = 4;
+            }
+        } else if (absAngle < 16384.0f) {
+            distance = 2;
+            if (*o_wait == 0 || *o_wait > 3) {
+                *o_wait = 3;
+            }
+        } else if (absAngle < 24576.0f) {
+            distance = 3;
+            if (*o_wait == 0 || *o_wait > 2) {
+                *o_wait = 2;
+            }
+        } else {
+            distance = 4;
+            if (*o_wait == 0 || *o_wait > 1) {
+                *o_wait = 1;
+            }
+        }
+    } else {
+        *o_wait = 0;
+    }
+
+    return distance;
+}
+
 s16 dMenu_Ring_c::calcStickAngle(STControl* i_stick, u8 param_1) {
     s16 directionTrig = i_stick->getAngleStick();
     switch (param_1) {
@@ -1977,9 +2023,10 @@ void dMenu_Ring_c::clacEllipsePlotAverage(int param_0, f32 param_1, f32 param_2)
     f32 temp2;
     f32 fVar3;
 
-    f32* ptr = (f32*)operator new[](16000);
-    f32* ptr_00 = (f32*)operator new[](16000);
-    f32* ptr_01 = (f32*)operator new[](16000);
+    // HD: on the stack
+    f32 ptr[4000];
+    f32 ptr_00[4000];
+    f32 ptr_01[4000];
 
     f32 fVar9 = 0.0f;
     for (int i = 0; i <= 1000; i++) {
@@ -2031,9 +2078,6 @@ void dMenu_Ring_c::clacEllipsePlotAverage(int param_0, f32 param_1, f32 param_2)
         if (j >= param_0 - 1)
             break;
     }
-    operator delete[](ptr);
-    operator delete[](ptr_00);
-    operator delete[](ptr_01);
 }
 
 void dMenu_Ring_c::setCursorToSlot() {

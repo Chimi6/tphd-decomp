@@ -39,6 +39,7 @@ public:
     bool isClose();
     u8 getStickInfo(STControl*);
     s16 calcStickAngle(STControl*, u8);
+    int getStickDistance(STControl*, s16*, bool*, u8);  // HD: new
     void setRotate();
     void setItemScale(int, f32);
     void setButtonScale(int, f32);
