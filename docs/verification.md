@@ -38,7 +38,6 @@
    - A run is cut off after 60,000 instructions. If it got somewhere new by then, or if all memory was full of the same, it is made once more with
      2,000,000, when nothing else is left to try, at most eight times for a function and less if that takes long or does not help, so that loops over a thousand and more elements come to their end. It is compared like any other run: one that is
      still cut off counts for nothing.
-   - Memory is also filled with 63 in every byte (one in 256 is 0, so that texts end): then a flag tested in any element of an array is set in all of them.
    A text that is made equal to a constant one is filled up to the end of its last word with what fills the constant: the original compares whole words.
    Numbers that lie among the addresses of the code but are not the start of a function (the ids of sounds) are tried like other numbers.
    These runs are compared like all others; code that the data flow below proves unreachable is not hunted.
