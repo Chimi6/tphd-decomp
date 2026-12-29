@@ -481,3 +481,68 @@ void dHdController_c::updateMotor() {
         mpWiiMote->updateMotor();
     }
 }
+
+// Asks the controllers one by one: the first of them gives its newest state, without a new poll.
+class ActionChecker : public SRInput::Controller_HybridALL {
+public:
+    virtual ~ActionChecker() {}
+    virtual int getKind() { return dHdController_c::HYBRID_ALL_e; }
+    virtual bool isConnected() { return true; }
+    virtual void read(dInputMap_c* i_map, SRInput::Button* i_buttons, int i_buttonNum, SRInput::Axis* i_axes,
+                      int i_axisNum, f32 i_time) {
+        if (mpDRC != NULL && mpDRC->mStatusNum >= 0) {
+            mpDRC->apply(mpDRC->mStatus, i_buttons, i_buttonNum, i_axes, i_axisNum);
+            i_map->update(0.0f);
+        } else if (mpPro != NULL && mpPro->mStatusNum >= 0) {
+            mpPro->apply(mpPro->mStatus, i_buttons, i_buttonNum, i_axes, i_axisNum);
+            i_map->update(0.0f);
+        } else if (mpWiiMote != NULL && mpWiiMote->mStatusNum >= 0) {
+            mpWiiMote->apply(mpWiiMote->mStatus, i_buttons, i_buttonNum, i_axes, i_axisNum);
+            i_map->update(0.0f);
+        }
+    }
+    virtual void poll() {}
+};
+
+// Which controller holds the button of this action? The map gets its own controller back afterwards.
+int dHdController_findUser(dHdController_c* i_controller, dInputState_c* i_state) {
+    dInputMap_c* map = g_inputMaps[0];
+    ActionChecker checker;
+    SRInput::Controller* old = map->setController(&checker);
+    int user = dHdController_c::NONE_e;
+
+    if (i_controller->mpDRC != NULL && i_controller->mpDRC->mStatusNum >= 0) {
+        checker.setDRC(i_controller->mpDRC);
+        map->read(0.0f);
+        checker.setDRC(NULL);
+        if (i_state->checkHold()) {
+            user = dHdController_c::DRC_e;
+            map->setController(old);
+            map->read(0.0f);
+            return user;
+        }
+    }
+    if (i_controller->mpPro != NULL && i_controller->mpPro->mStatusNum >= 0) {
+        checker.setPro(i_controller->mpPro);
+        map->read(0.0f);
+        checker.setPro(NULL);
+        if (i_state->checkHold()) {
+            user = dHdController_c::HYBRID_PRO_e;
+            map->setController(old);
+            map->read(0.0f);
+            return user;
+        }
+    }
+    if (i_controller->mpWiiMote != NULL && i_controller->mpWiiMote->mStatusNum >= 0) {
+        checker.setWiiMote(i_controller->mpWiiMote);
+        map->read(0.0f);
+        checker.setWiiMote(NULL);
+        if (i_state->checkHold()) {
+            user = dHdController_c::WIIMOTE_e;
+        }
+    }
+
+    map->setController(old);
+    map->read(0.0f);
+    return user;
+}

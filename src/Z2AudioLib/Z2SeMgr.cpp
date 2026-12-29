@@ -113,6 +113,13 @@ void Z2SeMgr::decrCrowdSize() {
         mCrowdSize = 0;
 }
 
+void Z2SeMgr::startSpeakerSe(int i_no) {
+    JAISoundHandle* handle = mSoundHandles.getFreeHandle();
+    if (handle != NULL) {
+        Z2SoundStarter::getInstance()->startSound(JAISoundID(0xA0000 + i_no), handle, NULL);
+    }
+}
+
 bool Z2SeMgr::seStart(JAISoundID soundID, const Vec* posPtr, u32 param_2, s8 reverb,
                       f32 pitch, f32 volume, f32 pan, f32 dolby, u8 param_8) {
     if (soundID == 0xFFFFFFFF) {

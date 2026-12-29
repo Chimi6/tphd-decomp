@@ -454,6 +454,32 @@ void mDoMemCdRWm_SetCheckSumGameData(u8* data, u8 dataNum) {
     *(u64*)(file_ptr + (SAVEDATA_SIZE - sizeof(u64))) = checksum;
 }
 
+/* HD: what the sum becomes when zeros follow the data */
+static u64 mDoMemCdRWm_ExtendCheckSumGameData(u64 checksum, u32 size) {
+    u32 high = checksum >> 32;
+    u32 low = checksum;
+    for (u32 i = 0; i < size; i++) {
+        low += ~0;
+    }
+
+    u64 tmp = high;
+    return tmp << 32 | low;
+}
+
+/* HD: the files of the first version end before the used figures; gives the new size */
+s32 mDoMemCdRWm_convertGameData(void* data, u32 size) {
+    const u32 oldSize = offsetof(dSv_save_c, mTagUse);
+    if (size == OLD_SLOTFILE_SIZE) {
+        u64* oldSum = (u64*)((u8*)data + oldSize);
+        u64 checksum = *oldSum;
+        memset(oldSum, 0, SLOTFILE_SIZE - oldSize);
+        *(u64*)((u8*)data + (SLOTFILE_SIZE - sizeof(u64))) =
+            mDoMemCdRWm_ExtendCheckSumGameData(checksum, SLOTFILE_SIZE - sizeof(u64) - oldSize);
+        size = SLOTFILE_SIZE;
+    }
+    return size;
+}
+
 /* HD: the options that all three files share have a sum of their own at the end */
 void mDoMemCdRWm_SetCheckSumCommonData(void* data) {
     *(u64*)((u8*)data + COMMONDATA_SIZE) = mDoMemCdRWm_CalcCheckSumGameData(data, COMMONDATA_SIZE);

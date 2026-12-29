@@ -11,6 +11,7 @@
 #include "d/actor/d_a_alink.h"
 #include "d/d_com_inf_game.h"
 #include "d/d_hd_nfp.h"
+#include "d/d_hd_screen.h"
 #include "d/d_item.h"
 #include "d/d_map_path_dmap.h"
 #include "d/d_menu_fmap.h"
@@ -3096,6 +3097,17 @@ GXColor g_whiteColor = {255, 255, 255, 255};
 
 GXColor g_saftyWhiteColor = {160, 160, 160, 255};
 
+// HD: a figure can give the hearts another colour; the damage counts twice then
+static bool l_heartColorChange;
+
+void dComIfGp_setHeartColorChange(bool i_change) {
+    l_heartColorChange = i_change;
+}
+
+bool dComIfGp_isHeartColorChange() {
+    return l_heartColorChange;
+}
+
 f32 dComIfGp_magnifyDamage(f32 i_rate) {
     if (dComIfGs_getHeroMode()) {
         i_rate += i_rate;
@@ -3128,4 +3140,19 @@ const nn::nfp::TagId* dHdFigure_getTagId() {
 
 dHdFigureStart_c* dHdFigure_getStart() {
     return &l_figureStart;
+}
+
+// HD: the controller that is chosen when the next scene begins
+static s8 l_controllerRequest;
+
+void dHdController_c::setRequest(int i_type) {
+    l_controllerRequest = i_type;
+}
+
+int dHdController_c::getRequest() {
+    return l_controllerRequest;
+}
+
+void dComIfGp_setRegion(int i_region) {
+    g_dComIfG_gameInfo.play.setRegion(i_region);
 }

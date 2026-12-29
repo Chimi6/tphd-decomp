@@ -35,7 +35,6 @@ int dHd_getDrawScreen();
 void func_02BDE9C8(bool);
 void dHdScreen_keepTV();   // 02AECDC4, 02AECE30: the picture behind the menus
 void dHdScreen_keepPad();
-void dHdAud_startSpeakerSe(Z2AudioMgr* i_mgr, int i_no);  // from the speaker of the GamePad
 void dHdFader_drawPad(JUTFader* i_fader);  // the state of the TV's fader, without counting on
 void dHdError_setResult(const nn::Result& i_result);
 
@@ -646,23 +645,23 @@ void dHdDialog_c::startSe(int i_no) {
     l_seNo = i_no;
     switch (i_no) {
     case 0:
-        dHdAud_startSpeakerSe(Z2AudioMgr::mAudioMgrPtr, 0);
+        Z2AudioMgr::mAudioMgrPtr->startSpeakerSe(0);
         l_seTimer = 20;
         break;
     case 1:
-        dHdAud_startSpeakerSe(Z2AudioMgr::mAudioMgrPtr, 1);
+        Z2AudioMgr::mAudioMgrPtr->startSpeakerSe(1);
         l_seTimer = 20;
         break;
     case 2:
-        dHdAud_startSpeakerSe(Z2AudioMgr::mAudioMgrPtr, 2);
+        Z2AudioMgr::mAudioMgrPtr->startSpeakerSe(2);
         l_seTimer = 50;
         break;
     case 3:
-        dHdAud_startSpeakerSe(Z2AudioMgr::mAudioMgrPtr, 4);
+        Z2AudioMgr::mAudioMgrPtr->startSpeakerSe(4);
         l_seTimer = 80;
         break;
     case 4:
-        dHdAud_startSpeakerSe(Z2AudioMgr::mAudioMgrPtr, 5);
+        Z2AudioMgr::mAudioMgrPtr->startSpeakerSe(5);
         l_seTimer = 90;
         break;
     case 5:

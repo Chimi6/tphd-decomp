@@ -1569,6 +1569,17 @@ void dSv_save_c::init() {
     memset(mReserve2, 0, sizeof(mReserve2));
 }
 
+// HD: puts an end to all names of a file that was just loaded
+void dSv_save_c::initHd() {
+    mPlayer.mHorsePlace.mName[7] = 0;
+    mPlayer.mPlayerReturnPlace.mName[7] = 0;
+    mPlayer.mPlayerFieldLastStayInfo.mName[7] = 0;
+    mPlayer.mPlayerLastMarkInfo.mName[7] = 0;
+    mSavePoint.mStageName[7] = 0;
+    mPlayer.mPlayerInfo.unk36 = 0;
+    mPlayer.mPlayerInfo.unk53 = 0;
+}
+
 dSv_memory2_c* dSv_save_c::getSave2(int i_stage2No) {
     JUT_ASSERT(4117, 0 <= i_stage2No && i_stage2No < STAGE2_MAX);
     return &mSave2[i_stage2No];

@@ -16,6 +16,7 @@
 
 // HD: the sizes of the files
 #define SLOTFILE_SIZE       0xE00
+#define OLD_SLOTFILE_SIZE   0xA00  // before there were figures
 #define SLOTFILE_CHECK_SIZE 0x400  // enough to show the slot
 #define COMMONFILE_SIZE     0x200
 #define COMMONDATA_SIZE     0x1F8

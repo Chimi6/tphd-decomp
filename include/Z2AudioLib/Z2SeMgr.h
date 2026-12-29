@@ -61,6 +61,7 @@ public:
     void modHeightAtCamera(const Vec**);
     void incrCrowdSize();
     void decrCrowdSize();
+    void startSpeakerSe(int i_no);  // HD: new, a sound for the speakers of the GamePad
     bool seStart(JAISoundID soundID, const Vec* posPtr, u32, s8 reverb,
                                 f32 pitch, f32 volume, f32 pan, f32 dolby, u8);
     bool seStartLevel(JAISoundID soundID, const Vec* posPtr, u32, s8 reverb,
