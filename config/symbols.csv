@@ -21044,3 +21044,14 @@ address,file,name
 02B04CA0,,_ZN8JAISeMgr11reportAllSeEv
 02B0B2D0,,_ZN9JASDriver12waitSubFrameEv
 1012DC40,src/Z2AudioLib/Z2SoundMgr.cpp,_ZL13l_stopStepMax
+0247F384,src/d/actor/d_a_movie_player.cpp,_ZL23daMP_Get_MovieRestFramev
+0247F3AC,src/d/actor/d_a_movie_player.cpp,_ZL27daMP_Set_PercentMovieVolumef
+0247F3B0,src/d/actor/d_a_movie_player.cpp,_ZL27daMP_THPPlayerGetTotalFramev
+0247F3B8,src/d/actor/d_a_movie_player.cpp,_ZL18daMP_THPPlayerPlayv
+0247F3CC,src/d/actor/d_a_movie_player.cpp,_ZL18daMP_THPPlayerStopv
+0247F3DC,src/d/actor/d_a_movie_player.cpp,_ZL19daMP_THPPlayerPausev
+0247F3E4,src/d/actor/d_a_movie_player.cpp,_ZL22daMP_ActivePlayer_Drawv
+0247F494,,_ZN6daMP_c13daMP_c_FinishEv
+0247F588,src/d/actor/d_a_movie_player.cpp,_GLOBAL__sub_I_d_a_movie_player.cpp
+0290D108,,_ZN6daMP_c24daMP_c_Get_MovieRestFrameEv
+1011D50C,,_ZN6daMP_c7m_myObjE
