@@ -2706,13 +2706,8 @@ static void lure_hit(dmg_rod_class* i_this, mg_fish_class* i_mg_fish) {
                     i_this->timers[7] = WREG_S(9) + 10;
                     i_this->field_0x141c = i_this->field_0x1420 = 400.0f;
 
-                    if (i_this->field_0x140c < 20.0f + AREG_F(19)) {
-                        if ((s16)(sp18->shape_angle.y - daAlink_getAlinkActorClass()->getFishingRodAngleY()) < 0) {
-                            i_this->field_0x141a = 0x1000;
-                        } else {
-                            i_this->field_0x141a = -0x1000;
-                        }
-                    } else if (i_this->field_0x141a > 0) {
+                    // HD: always follows the rod, whatever side it was on before
+                    if ((s16)(sp18->shape_angle.y - daAlink_getAlinkActorClass()->getFishingRodAngleY()) < 0) {
                         i_this->field_0x141a = 0x1000;
                     } else {
                         i_this->field_0x141a = -0x1000;

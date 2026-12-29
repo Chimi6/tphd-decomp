@@ -20845,3 +20845,6 @@ address,file,name
 100DD18D,src/d/actor/d_a_e_nz.cpp,_ZL13data_8072C454
 1010DF74,src/d/actor/d_a_obj_fchain.cpp,_ZZN13daObjFchain_c6createEvE8localVec
 101420A4,src/d/actor/d_a_obj_fchain.cpp,_ZGVZN13daObjFchain_c6createEvE8localVec
+10134D58,src/d/actor/d_a_b_oh.cpp,_ZL5Cinit
+101389DC,src/d/actor/d_a_mg_rod.cpp,_ZL5henna
+101389E0,src/d/actor/d_a_mg_rod.cpp,_ZL13data_804BBBD4
