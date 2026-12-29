@@ -74,6 +74,18 @@
    0x00100000 to 0xFFF00000 before, where the console has no memory, the game would have stopped there: what comes before is compared, then the run is left out and the search goes on with
    objects in place of the null pointers. That only ours reads there is no excuse. From the first such run on, only runs in which the original
    stays inside the memory show that an instruction was compared; what had run only in others counts as not run. If no such run was equal, the proof is `weak`.
+12. A made-up index can lead past the end of a table. There lies another variable, and our compiler puts others there. So when a run differs, both sides run
+   once more and are watched: for each register it is known from which address of the program or of the stack it was made. If the original reads, writes or passes a
+   place outside of a table, only what comes before is compared, and the search goes on: `[both went past the end of a table x21]`. For that, all of this has to be so:
+   - Ours goes past the end of the same table to the same place, counted from its start. A test of the index that only one side makes, another index or another
+     size of the elements is a difference as before.
+   - It is the same table: at the same address, or with the same contents over the whole length of ours.
+   - The place is outside of the original's table too. How long ours is, our object file says, or for a local variable the compiler (`-Rpass-analysis=stack-frame-layout`).
+     Of the original's it is known where its program names the next address behind the length of ours: something else starts there, and only places behind that count.
+     A local table lies in the frame, so what is outside of the original's whole frame is outside of the table. If a place in the frame lies in front of the next address,
+     the first 16 bytes that the original has written behind the length of ours must be words that ours has written too, and as often: the next element of a longer table would not be.
+   So a table of ours that is too short is still noticed: the original then reads the element we lack, in front of the next address, and that is a difference.
+   Code that ran only in such runs counts as not run.
 
 | State in `config/progress.csv` | Means |
 |---|---|

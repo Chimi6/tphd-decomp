@@ -28,7 +28,7 @@ import scenes
 WORK = os.path.join(ROOT, "build", "check")
 OURS, UNKNOWN_CODE, UNKNOWN_DATA = 0x03000000, 0x03800000, 0x0C000000  # within reach of a call
 HELPERS = 0x02C42EFC, 0x02C43288  # the compiler's routines that save and restore registers
-FORMAT = 59  # of the cached units: raise it when compile_unit or Types changes
+FORMAT = 60  # of the cached units: raise it when compile_unit or Types changes
 MESSAGES = {"OSReport", "OSReport_Error", "OSReport_Warning", "OSReport_FatalError", "OSReport_System", "OSVReport", "_Z9JUTReportiiPKcz", "printf",
             "__cxa_atexit"}  # debug messages, and destructors the game never gets to: no part of the comparison
 RUNTIME = MESSAGES | {"memcpy", "__memcpy", "memset", "memmove", "PSMTXCopy", "strcmp", "strcpy", "strcat", "strlen", "strchr", "strrchr", "strncmp", "strncpy", "memcmp"}  # done by the engine itself: often built into the caller
@@ -270,10 +270,17 @@ def compile_unit(path, extra=()):
     join_starts(out + ".ll")
     filled = filled_at_start(out + ".ll")
     mark_calls(out + ".ll")
-    subprocess.run([*refbuild.CLANG, "--target=powerpc-unknown-eabi", "-mcpu=750", "-O2", "-ffunction-sections", "-fdata-sections", "-Wno-everything", "-mllvm", "-ppc-global-merge=false",
-                    "-c", out + ".ll", "-o", out + ".o"], check=True)
+    r = subprocess.run([*refbuild.CLANG, "--target=powerpc-unknown-eabi", "-mcpu=750", "-O2", "-ffunction-sections", "-fdata-sections", "-Wno-everything", "-mllvm", "-ppc-global-merge=false",
+                        "-Rpass-analysis=stack-frame-layout", "-fno-caret-diagnostics", "-c", out + ".ll", "-o", out + ".o"], stderr=subprocess.PIPE, text=True, errors="replace")
+    if r.returncode:
+        raise SystemExit("does not compile: " + path + "\n" + r.stderr[-3000:])
     made = Obj(out + ".o"), Types(out + ".ll").sigs
     made[0].filled = filled
+    made[0].frames = {}  # function -> where its local variables lie, counted from the caller's stack pointer, and how long they are
+    for part in r.stderr.split("\nFunction: ")[1:]:
+        found = re.findall(r"Offset: \[SP-(\d+)\], Type: Variable, Align: \d+, Size: (\d+)", part)
+        if found:
+            made[0].frames[part.split("\n", 1)[0].strip()] = [(int(x), int(z)) for x, z in found]
     os.remove(out + ".ll")
     pickle.dump(made, open(cache, "wb"))
     return out, *made
@@ -770,7 +777,7 @@ class Unit:
 
     def job(self, size, only, runs, verbose, builtins):
         lines = [f"runs {runs}", "helper %X %X" % HELPERS] + (["verbose"] if verbose else []) + (["wide"] if self.wide else [])
-        lines += IMAGES() + [f"begun {0x100D3B00 + 375456:X} {os.path.join(WORK, 'bss.bin')} {os.path.join(WORK, 'mask.bin')}"]
+        lines += IMAGES() + [f"begun {0x100D3B00 + 375456:X} {os.path.join(WORK, 'bss.bin')} {os.path.join(WORK, 'mask.bin')}", f"marks {os.path.join(WORK, 'marks.txt')}"]
         if "_Z24fopAcM_getProcNameStringPK10fopAc_ac_c" in self.code:  # only makes text for messages
             lines.append(f"builtin {self.code['_Z24fopAcM_getProcNameStringPK10fopAc_ac_c']:X} OSReport")
         lines += [f"builtin {x} OSReport" for x in ("2B9DB5C", "2BEA8D0", "2C3F2FC", "2AF437C", "2AF4460", "2AF42A8", "2C3C924")]  # JUTReport, what turns its text into Unicode, printf, OSReport_Error, _Warning, _FatalError, the list of what to destroy at the end of the program
@@ -845,6 +852,8 @@ class Unit:
                 kinds, ret, rs, *_ = self.sigs.get(n, ("", "v", 4))
                 todo.append(n)
                 lines.append(f"fn {n} {a:X} {size[a]:X} {at:X} {z:X} {kinds or '-'} {ret} {rs}")
+                if n in self.obj.frames:
+                    lines.append(f"frame {at:X} " + " ".join(f"{x:X} {y:X}" for x, y in self.obj.frames[n]))
                 for words in scenes.scenes(n):  # inputs that random numbers never form
                     lines.append(f"scene {a:X} " + " ".join(f"{k:X} {v:X}" for k, v in words.items()))
         open(self.out + ".job", "w").write("\n".join(lines) + "\n")
@@ -1314,6 +1323,11 @@ def prepare():
             open(p, "wb").write(rpx.by_name["." + s].data)
     if not os.path.exists(os.path.join(WORK, "first.bin")):  # the data as it is in the file; data.bin gets what the start-up functions write
         open(os.path.join(WORK, "first.bin"), "wb").write(rpx.by_name[".data"].data)
+    out = os.path.join(WORK, "marks.txt")
+    if not os.path.exists(out):  # every address of data that the program names: a variable ends before the next one
+        marks = {t for s in ("text", "rodata", "data") for _, _, t, _ in rpx.relocations("." + s) if 0x10000000 <= t < 0x10300000}
+        open(f"{out}.{os.getpid()}", "w").writelines(f"{a:X}\n" for a in sorted(marks))
+        os.replace(f"{out}.{os.getpid()}", out)
     size = dict(json.load(open(os.path.join(ROOT, "build", "functions.json"))))
     out = os.path.join(WORK, "homes2.json")
     matched = os.path.join(ROOT, "build", "matches.csv")
