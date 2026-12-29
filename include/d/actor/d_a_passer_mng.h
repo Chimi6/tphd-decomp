@@ -269,8 +269,7 @@ private:
     /* 0x580 */ int dayOfWeek;
     /* 0x584 */ int currentChildIndex;
     /* 0x588 */ s16 npcId;
-    /* 0x58A */ s16 field_0x58a[5];
-    /* 0x594 */ s16 field_0x594;
+    /* 0x58A */ s16 field_0x58a[6];
     /* 0x596 */ u8 field_0x596;
     /* 0x597 */ u8 field_0x597;
     };
