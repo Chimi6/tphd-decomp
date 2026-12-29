@@ -540,6 +540,14 @@ void daNpc_Uri_c::setParam() {
     attention_info.distances[fopAc_attn_TALK_e] = attention_info.distances[fopAc_attn_LOCK_e];
     attention_info.distances[fopAc_attn_SPEAK_e] = daNpcT_getDistTableIdx(sVar7, sVar6);
     attention_info.flags = (fopAc_AttnFlag_SPEAK_e | fopAc_AttnFlag_TALK_e);
+
+    // HD: the wolf cannot speak to her in this room of the village in layer 1
+    if (daPy_getPlayerActorClass()->checkWolf() && strcmp(dComIfGp_getStartStageName(), "F_SP103") == 0 &&
+        dComIfGp_roomControl_getStayNo() == 0 && dComIfG_play_c::getLayerNo(0) == 1)
+    {
+        attention_info.flags = 0;
+    }
+
     scale.set(mpHIO->m.common.scale, mpHIO->m.common.scale, mpHIO->m.common.scale);
     mCcStts.SetWeight(mpHIO->m.common.weight);
     mCylH = mpHIO->m.common.height;
