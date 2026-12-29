@@ -453,3 +453,8 @@ void mDoMemCdRWm_SetCheckSumGameData(u8* data, u8 dataNum) {
     u64 checksum = mDoMemCdRWm_CalcCheckSumGameData(file_ptr, (SAVEDATA_SIZE - sizeof(u64)));
     *(u64*)(file_ptr + (SAVEDATA_SIZE - sizeof(u64))) = checksum;
 }
+
+/* HD: the options that all three files share have a sum of their own at the end */
+void mDoMemCdRWm_SetCheckSumCommonData(void* data) {
+    *(u64*)((u8*)data + COMMONDATA_SIZE) = mDoMemCdRWm_CalcCheckSumGameData(data, COMMONDATA_SIZE);
+}

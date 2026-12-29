@@ -5329,6 +5329,28 @@ void dFile_select_c::reloadWait() {
     }
 }
 
+// HD: back from the question whether the name is right
+void dFile_select_c::nameInputCancelMove() {
+    bool isHeaderTxtChange = headerTxtChangeAnm();
+    bool isYesnoMenuMove = yesnoMenuMoveAnm();
+    bool isNameMove = nameMoveAnm();
+    bool isModoruTxtDisp = modoruTxtDispAnm();
+    bool isMsgMove = msgMoveAnm();
+    if (isHeaderTxtChange && isYesnoMenuMove && isNameMove && isModoruTxtDisp && isMsgMove) {
+        yesnoCursorShow();
+        mDataSelProc = DATASELPROC_YES_NO_SELECT;
+    }
+}
+
+dDlst_FileSelPo_c::dDlst_FileSelPo_c() {
+    JUtility::TColor black(0, 0, 0, 0);
+    JUtility::TColor white(0, 0, 0, 0xFF);
+    ResTIMG* timg = (ResTIMG*)dComIfGp_getMain2DArchive()->getResource('TIMG', "tt_block8x8.bti");
+    mpBlackPict = new J2DPicture(timg);
+    mpBlackPict->setBlackWhite(black, white);
+    mBlackAlpha = 0;
+}
+
 void dFile_select_c::stampMove() {
     switch (mpStamp->mStatus) {
     case 0:

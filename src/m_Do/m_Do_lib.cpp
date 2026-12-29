@@ -161,3 +161,8 @@ static void dummy() {
     mat->getTevKColor(0);
     mDoLib_clipper::clip(j3dSys.getViewMtx(), (Vec){}, 0.0f);
 }
+
+// HD: stretches the height by the shape of the picture
+void mDoLib_cursorTo2D(f32* io_x, f32* io_y) {
+    *io_y *= mDoGph_gInf_c::getWidthF() / mDoGph_gInf_c::getHeightF();
+}

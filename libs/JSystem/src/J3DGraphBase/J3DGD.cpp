@@ -667,3 +667,12 @@ void J3DFifoLoadTexCached(GXTexMapID id, u32 tmem_even, GXTexCacheSize size_even
         J3DFifoLoadBPCmd(BP_TEX_CACHE_ODD(tmem_odd >> 5, size_odd + 3, size_odd + 3, J3DTexImage2Ids[id]));
     }
 }
+
+/* HD: writes the number of a texture into a display list */
+void GXHD_setDisplayListTexture(u8* o_displayList, int i_texMapID, u32 i_texture) {
+    o_displayList[0] = 0x61;
+    o_displayList[1] = J3DGDTexImage3Ids[i_texMapID];
+    o_displayList[2] = i_texture >> 16;
+    o_displayList[3] = i_texture >> 8;
+    o_displayList[4] = i_texture;
+}

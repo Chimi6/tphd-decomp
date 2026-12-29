@@ -412,3 +412,17 @@ bool dTres_isOpenEventIcon(const dTres_c::data_s* i_data) {
     }
     return false;
 }
+
+// HD: two chests are only shown on the maps once their room was entered
+bool dTres_isOpenSwitchIcon(int i_saveTbl, int i_swBit) {
+    if (i_saveTbl == 2) {
+        if (i_swBit == 0x78) {
+            return dComIfGs_isSaveVisitedRoom(0x16, 0x16) != FALSE;
+        }
+    } else if (i_saveTbl == 3) {
+        if (i_swBit == 0x16) {
+            return dComIfGs_isSaveVisitedRoom(0x17, 1) != FALSE;
+        }
+    }
+    return true;
+}

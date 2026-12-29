@@ -3,6 +3,7 @@
 
 #include <revolution/mtx.h>
 #include "m_Do/m_Do_hd_vpad.h"
+#include "SSystem/SComponent/c_API_controller_pad.h"
 
 #define RECPD_SAMPLING_BUF_COUNT 16
 
@@ -168,15 +169,15 @@ public:
     static u32 getTrig(u32 i_pad) { return getPad(i_pad).field_0x4[0].trig; }
     static u32 getHold(u32 i_pad) { return getPad(i_pad).field_0x4[0].hold; }
 
-    static u32 getHoldA(u32 i_pad);
+    static u32 getHoldA(u32 i_pad) { return cAPICPad_A_BUTTON(i_pad); }
     static u32 getHoldRight(u32 i_pad) { return getHold(i_pad) & WPAD_BUTTON_RIGHT; }
     static u32 getHoldLeft(u32 i_pad) { return getHold(i_pad) & WPAD_BUTTON_LEFT; }
     static u32 getHoldUp(u32 i_pad) { return getHold(i_pad) & WPAD_BUTTON_UP; }
-    static u32 getTrigA(u32 i_pad);
-    static u32 getTrigR(u32 i_pad);
-    static u32 getTrigY(u32 i_pad);
-    static u32 getTrigX(u32 i_pad);
-    static u32 getTrigZ(u32 i_pad);
+    static u32 getTrigA(u32 i_pad) { return cAPICPad_A_TRIGGER(i_pad); }
+    static u32 getTrigR(u32 i_pad) { return cAPICPad_R_TRIGGER(i_pad); }
+    static u32 getTrigY(u32 i_pad) { return cAPICPad_Y_TRIGGER(i_pad); }
+    static u32 getTrigX(u32 i_pad) { return cAPICPad_X_TRIGGER(i_pad); }
+    static u32 getTrigZ(u32 i_pad) { return cAPICPad_Z_TRIGGER(i_pad); }
     static u32 getTrigRight(u32 i_pad) { return getTrig(i_pad) & WPAD_BUTTON_RIGHT; }
     static u32 getTrigLeft(u32 i_pad) { return getTrig(i_pad) & WPAD_BUTTON_LEFT; }
 

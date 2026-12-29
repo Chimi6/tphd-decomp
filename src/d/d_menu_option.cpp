@@ -37,10 +37,6 @@ struct dInputPad_c {
 dInputPad_c* dInputMap_getPad(dInputMap_c* i_map);
 
 // the four directions of the pad: they always say 0
-int func_02BEBC88(int);
-int func_02BEBC90(int);
-int func_02BEBC98(int);
-int func_02BEBCA0(int);
 
 dMenu_OptionRow::dMenu_OptionRow(int i_index, int i_value, u32 i_nameID, const u32* i_valueID,
                                  J2DScreen* i_screen, dMsgString_c* i_string) {
@@ -415,8 +411,8 @@ void dMenu_Option_c::_move() {
     if (mDoGph_gInf_c::getFader()->getStatus() == 1) {
         if (dMw_A_TRIGGER() && mProcess != PROC_CHANGE_e && mProcess != PROC_END_e &&
             mReCPd::getTrigStart(PAD_1) == 0 && mReCPd::getTrigB(PAD_1) == 0 &&
-            func_02BEBC88(PAD_1) == 0 && func_02BEBC90(PAD_1) == 0 &&
-            func_02BEBC98(PAD_1) == 0 && func_02BEBCA0(PAD_1) == 0)
+            cAPICPad_UP_TRIGGER(PAD_1) == 0 && cAPICPad_DOWN_TRIGGER(PAD_1) == 0 &&
+            cAPICPad_LEFT_TRIGGER(PAD_1) == 0 && cAPICPad_RIGHT_TRIGGER(PAD_1) == 0)
         {
             mProcess = PROC_END_e;
             mIsSave = 1;
@@ -429,8 +425,8 @@ void dMenu_Option_c::_move() {
 
         if (isBack && mProcess != PROC_CHANGE_e && mProcess != PROC_END_e &&
             mReCPd::getTrigStart(PAD_1) == 0 && mReCPd::getTrigA(PAD_1) == 0 &&
-            func_02BEBC88(PAD_1) == 0 && func_02BEBC90(PAD_1) == 0 &&
-            func_02BEBC98(PAD_1) == 0 && func_02BEBCA0(PAD_1) == 0)
+            cAPICPad_UP_TRIGGER(PAD_1) == 0 && cAPICPad_DOWN_TRIGGER(PAD_1) == 0 &&
+            cAPICPad_LEFT_TRIGGER(PAD_1) == 0 && cAPICPad_RIGHT_TRIGGER(PAD_1) == 0)
         {
             mIsSave = 0;
             mProcess = PROC_END_e;

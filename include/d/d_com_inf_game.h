@@ -1,6 +1,7 @@
 #ifndef D_COM_D_COM_INF_GAME_H
 #define D_COM_D_COM_INF_GAME_H
 
+#include "SSystem/SComponent/c_API_controller_pad.h"
 #include "d/d_hd_trial.h"
 #include "d/d_attention.h"
 #include "d/d_cc_s.h"
@@ -882,6 +883,7 @@ public:
     bool show2dCheck() { return mItemInfo.mShow2D; }
     void show2dOn() { mItemInfo.mShow2D = 1; }
     void show2dOff() { mItemInfo.mShow2D = 0; }
+    void setLanguage(u8 i_language) { mItemInfo.mLanguage = i_language; }  // HD
     u8 getLanguage() { return mItemInfo.mLanguage; }  // HD
     u32 getRegion() { return mItemInfo.mRegion; }     // HD
     JKRExpHeap* getExpHeap2D() { return mItemInfo.mExpHeap2D; }
@@ -1115,11 +1117,11 @@ u32 dComIfG_getRodTrigA(u32 i_padNo);
 u32 dComIfG_getHoldX(u32 i_padNo);
 u32 dComIfG_getHoldY(u32 i_padNo);
 u32 dComIfG_getHoldZ(u32 i_padNo);
-u32 dComIfG_getHoldL(u32 i_padNo);
+inline u32 dComIfG_getHoldL(u32 i_padNo) { return cAPICPad_L_BUTTON(i_padNo); }
 u32 dComIfG_getTrigX(u32 i_padNo);
 u32 dComIfG_getTrigY(u32 i_padNo);
 u32 dComIfG_getTrigZ(u32 i_padNo);
-u32 dComIfG_getTrigL(u32 i_padNo);
+inline u32 dComIfG_getTrigL(u32 i_padNo) { return cAPICPad_L_TRIGGER(i_padNo); }
 
 // HD: twice the damage in the Hero mode, once more while the hearts have another colour
 f32 dComIfGp_magnifyDamage(f32 i_rate);

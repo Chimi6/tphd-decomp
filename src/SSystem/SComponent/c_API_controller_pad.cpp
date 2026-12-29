@@ -7,6 +7,7 @@
 #include "m_Do/m_Do_controller_pad.h"
 #include "d/d_hd_pad.h"
 #include "global.h"
+#include "d/d_map_gx.h"
 
 #if PLATFORM_WII
 #include "m_Re/m_Re_controller_pad.h"
@@ -52,7 +53,7 @@ u32 cAPICPad_L_BUTTON(u32 i_padNo) {
 }
 
 u32 cAPICPad_A_BUTTON(u32 i_padNo) {
-    return mReCPd::getHoldA(i_padNo);
+    return mReCPd::getHold(i_padNo) & WPAD_BUTTON_A;
 }
 
 u32 cAPICPad_B_BUTTON(u32 i_padNo) {
@@ -100,7 +101,7 @@ u32 cAPICPad_L_TRIGGER(u32 i_padNo) {
 }
 
 u32 cAPICPad_A_TRIGGER(u32 i_padNo) {
-    return mReCPd::getTrigA(i_padNo);
+    return mReCPd::getTrig(i_padNo) & WPAD_BUTTON_A;
 }
 
 u32 cAPICPad_B_TRIGGER(u32 i_padNo) {
@@ -140,6 +141,10 @@ s16 cAPICPad_ANGLE_STICK(u32 i_padNo) {
 }
 
 s16 cAPICPad_ANGLE_STICK_3D(u32 i_padNo) {
+    // HD: the turned angle belongs to the mirrored world, which is chosen while the game runs
+    if (g_mapNotMirrored) {
+        return mReCPd::getPad(i_padNo).m_stickAngle;
+    }
     return mReCPd::getFSStickAngle3DRev(i_padNo);
 }
 

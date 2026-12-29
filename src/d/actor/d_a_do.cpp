@@ -18,7 +18,6 @@
 #include <cstring>
 
 // HD: the GamePad has no such button, always 0
-u32 dHdPad_getHoldR(int i_pad);
 
 static bool noFallCheck;
 static bool hio_set;
@@ -1800,7 +1799,7 @@ static void action(do_class* i_this) {
     i_this->mTargetAngleY = fopAcM_searchPlayerAngleY(_this);
 
     i_this->field_0x658 = fabsf(player->eyePos.y - player->current.pos.y);
-    if (!dHdPad_getHoldR(PAD_1) || fabsf(_this->current.pos.y - player->current.pos.y) > 50.0f) {
+    if (!cAPICPad_R_BUTTON(PAD_1) || fabsf(_this->current.pos.y - player->current.pos.y) > 50.0f) {
         i_this->field_0x658 = 300.0f;
     }
     i_this->field_0x658 *= 0.6f;

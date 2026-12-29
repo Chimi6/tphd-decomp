@@ -747,7 +747,6 @@ void daE_GI_c::executeBiteDamage() {
     }
 }
 
-s16 dHdPad_getStickAngle(int i_pad);  // to d_hd_pad.h
 
 void daE_GI_c::PushButtonCount() {
     if (mPlayerStunTimer != 0) {
@@ -766,7 +765,7 @@ void daE_GI_c::PushButtonCount() {
         mPushButtonCount &= 1;
     }
 
-    mPrevStickAngle = dHdPad_getStickAngle(0);
+    mPrevStickAngle = cAPICPad_ANGLE_STICK_3D(0);
 }
 
 void daE_GI_c::action() {

@@ -48,3 +48,32 @@ GXTexWrapMode GXGetTexObjWrapT(const GXTexObj* i_tex) {
 u32 GXGetTexObjTlut(const GXTexObj* i_tex) { return ((const GXHD_TexObj*)i_tex)->image & 0x1F; }
 
 }
+
+/* there is no list of commands of the game's own: GX2 has one, see GXHD_init */
+extern "C" void GXHD_init();
+extern "C" GXFifoObj* GXInit(void* i_base, u32 i_size) {
+    GXHD_init();
+    return NULL;
+}
+
+extern "C" void GXGetGPStatus(GXBool* o_overhi, GXBool* o_underlow, GXBool* o_readIdle, GXBool* o_cmdIdle,
+                              GXBool* o_brkpt) {
+    *o_overhi = GX_FALSE;
+    *o_underlow = GX_FALSE;
+    *o_readIdle = GX_FALSE;
+    *o_cmdIdle = GX_FALSE;
+    *o_brkpt = GX_FALSE;
+}
+
+extern "C" f32 GXGetYScaleFactor(u16 i_efbHeight, u16 i_xfbHeight) {
+    return (f32)i_xfbHeight / (f32)i_efbHeight;
+}
+
+extern "C" u16 GXGetNumXfbLines(u16 i_efbHeight, f32 i_scale) {
+    return (f32)i_efbHeight * i_scale;
+}
+
+/* another matrix for a texture coordinate, from a display list */
+extern "C" void GXHD_setTexCoordMtx(u32 i_coord, u32 i_mtx) {
+    GXHD_store(GXHD_texGen[i_coord].mtx, i_mtx, GXHD_shaderDirty);
+}

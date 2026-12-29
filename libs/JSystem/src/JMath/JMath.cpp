@@ -47,6 +47,13 @@ void JMAVECScaleAdd(const Vec* vec1, const Vec* vec2, Vec* dst, f32 scale) {
 }
 
 // HD: goes through a matrix
+// HD: new
+void JMAVECLerp(const Vec* i_a, const Vec* i_b, Vec* o_out, f32 i_rate) {
+    o_out->x = (i_b->x - i_a->x) * i_rate + i_a->x;
+    o_out->y = (i_b->y - i_a->y) * i_rate + i_a->y;
+    o_out->z = (i_b->z - i_a->z) * i_rate + i_a->z;
+}
+
 void JMAMTXApplyScale(const Mtx src, Mtx dst, f32 xScale, f32 yScale, f32 zScale) {
     Mtx scale;
     MTXScale(scale, xScale, yScale, zScale);

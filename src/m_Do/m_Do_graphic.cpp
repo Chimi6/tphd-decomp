@@ -2196,3 +2196,24 @@ int mDoGph_finish() {
     freeEffectBuffers();
     return 1;
 }
+
+extern "C" void GXHD_drawColorCopy(GX2ColorBuffer* i_src, GX2Texture* i_dst, bool i_mirror, int);
+extern "C" GX2ColorBuffer GXHD_padColorBuffer;
+
+// HD: keeps the picture that a dialog is drawn over: the TV's
+void dHdScreen_keepTV() {
+    if (!func_02BDE9B0() && !func_02BDE9BC() && dHd_getDrawScreen() == 0) {
+        GXHD_setDrawScreen(2);
+        GXHD_drawColorCopy(&GXHD_mainColorBuffer, (GX2Texture*)&l_effectColorBuffer, false, 0);
+        GXHD_setDrawScreen(0);
+    }
+}
+
+// the kept picture becomes the GamePad's
+void dHdScreen_keepPad() {
+    if (!func_02BDE9B0() && !func_02BDE9BC() && dHd_getDrawScreen() == 1) {
+        GXHD_setDrawScreen(2);
+        GXHD_drawColorCopy(&l_effectColorBuffer, (GX2Texture*)&GXHD_padColorBuffer, false, 0);
+        GXHD_setDrawScreen(1);
+    }
+}

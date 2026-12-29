@@ -17,6 +17,7 @@
 #include "d/d_menu_window_HIO.h"
 #include "d/d_meter2_info.h"
 #include "d/d_meter_HIO.h"
+#include "d/d_msg_class.h"
 #include "d/d_simple_model.h"
 #include "d/d_timer.h"
 #include "f_op/f_op_msg_mng.h"
@@ -2530,6 +2531,13 @@ void dComIfG_playerStatusD_pre_clear() {
 
 BOOL dComIfG_isSceneResetButton() {
     return mDoCPd_c::getHoldL(PAD_1) && mDoCPd_c::getHoldR(PAD_1) && mDoCPd_c::getTrigZ(PAD_1);
+}
+
+// HD: the language can change while the game runs
+void dComIfGp_setLanguage(u8 i_language) {
+    dMsgLineInfo_set(i_language);
+    g_drawHIO.changeLanguage(i_language);
+    g_dComIfG_gameInfo.play.setLanguage(i_language);
 }
 
 u32 dComIfG_getTrigA(u32 i_padNo) {
