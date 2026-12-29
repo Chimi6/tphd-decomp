@@ -13,6 +13,7 @@
 #include <cstring>
 #include "JSystem/JUtility/JUTTexture.h"
 #include "RVL_Wrap/GXHD.h"
+#include "RVL_Wrap/GXHD.h"
 
 #include "d/actor/d_grass.inc" // IWYU pragma: keep
 #include "d/actor/d_flower.inc"
@@ -85,9 +86,9 @@ void daGrass_c::deleteGrass() {
 dGrass_packet_c::~dGrass_packet_c() {
     // HD: the textures are taken out of the display lists again
     if (--mInstanceCount == 0) {
+        GXHD_setDisplayListTexture(l_Tengusa_matDL, GX_TEXMAP0, 0xFFFFFF);
         GXHD_setDisplayListTexture(l_kusa9q_matDL, GX_TEXMAP0, 0xFFFFFF);
         GXHD_setDisplayListTexture(l_kusa9q_l4_matDL, GX_TEXMAP0, 0xFFFFFF);
-        GXHD_setDisplayListTexture(l_Tengusa_matDL, GX_TEXMAP0, 0xFFFFFF);
     }
 }
 

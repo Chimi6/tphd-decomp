@@ -749,7 +749,12 @@ static void damage_check(e_rdb_class* i_this) {
                     if (i_this->mAnm == e_rdb_class::BCK_RB_DOWN || i_this->mAnm == e_rdb_class::BCK_RB_DOWN_WAIT) {
                         sp44.x = 0.0f + YREG_F(7);
                         sp44.y = 120.0f + YREG_F(8);
-                        sp44.z = 190.0f + YREG_F(9);
+                        // HD: nearer when hit from behind
+                        if (abs((s16)(a_this->shape_angle.y - i_this->mAngleToPlayer)) < 0x4000) {
+                            sp44.z = 190.0f + YREG_F(9);
+                        } else {
+                            sp44.z = 50.0f + YREG_F(9);
+                        }
                         MtxPosition(&sp44, &sp38);
                         sp38 += a_this->current.pos;
                     } else if (daPy_getPlayerActorClass()->getCutType() ==

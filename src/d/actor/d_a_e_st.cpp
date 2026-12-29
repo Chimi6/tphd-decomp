@@ -862,7 +862,8 @@ static void e_st_shoot(e_st_class* i_this) {
             i_this->mAngleFromPlayer = pl_angle_get(i_this);
             int frame = i_this->mpModelMorf->getFrame();
 
-            if (frame >= 0x1E && frame <= 0x2A) {
+            // HD: no thread in the Cave of Shadows
+            if (frame >= 0x1E && frame <= 0x2A && dComIfG_getHdTrial() == NULL) {
                 for (int i = 0; i < TREG_S(2) + 5; i++) {
                     fopAcM_createChild(fpcNm_E_ST_LINE_e, fopAcM_GetID(a_this), i_this->mParameters,
                                        &i_this->field_0x704, fopAcM_GetRoomNo(a_this), NULL, NULL, -1, NULL);

@@ -10,6 +10,7 @@
 #include "d/actor/d_a_mg_rod.h"
 #include "d/actor/d_a_obj_kbox.h"
 #include "d/actor/d_a_player.h"
+#include "m_Re/m_Re_controller_pad.h"
 
 enum Action {
     /* 0x0 */ ACT_MOVE,
@@ -612,7 +613,7 @@ static void e_sg_kamu(e_sg_class* i_this) {
             i_this->mSound.startCreatureSound(Z2SE_EN_SG_BITE, 0, -1);
         }
 
-        if (mDoCPd_c::getTrigA(0)) {
+        if (mReCPd::getTrigA(0)) {
             i_this->mKamuTimer++;
         }
 

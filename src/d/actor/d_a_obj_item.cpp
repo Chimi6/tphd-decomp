@@ -1150,6 +1150,11 @@ void daItem_c::initFlag() {
         setFlag(FLAG_NO_TIMER_e);
         clrFlag(FLAG_UNK_2_e);
         break;
+    case 10:  // HD: thrown like the first kinds, but it stays
+        clrFlag(FLAG_NO_MOVE_e);
+        setFlag(FLAG_NO_TIMER_e);
+        setFlag(FLAG_UNK_2_e);
+        break;
     case TYPE_SIMPLE_GET_e:
         break;
     }
