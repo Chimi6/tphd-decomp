@@ -20870,3 +20870,4 @@ address,file,name
 02898C90,src/d/actor/d_a_tag_camera.cpp,_ZN12_GLOBAL__N_121is_player_hugging_ealEv
 1009F004,,_ZN8dPaPoT_c16m_emitterTwoDataE
 100E0EC0,src/d/actor/d_a_grass.cpp,l_M_TenGusaDL
+0274CF24,src/d/actor/d_a_obj_item.cpp,_ZN8daItem_c8initFlagEv
