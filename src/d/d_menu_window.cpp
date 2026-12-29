@@ -34,8 +34,6 @@
 #include "m_Do/m_Do_Reset.h"
 #include "JSystem/JAudio2/JAISoundChild.h"  // HD
 
-int func_02BEBC88(int);   // HD: the pad's "up"
-bool func_02BEBC40(int);  // HD: tells a touch from a button, it seems
 
 // HD: starts the game of a slot from the pause menu; the name is ours
 void dScnName_openGame(u8 i_dataNo, bool i_isSaved);
@@ -155,11 +153,57 @@ private:
 };
 
 BOOL dMw_UP_TRIGGER() {
-    return func_02BEBC88(0) != 0;
+    return cAPICPad_UP_TRIGGER(0) != 0;
 }
 
 BOOL dMw_DOWN_TRIGGER() {
     return FALSE;  // HD: not used any more
+}
+
+// HD: the menus' own set of actions is on top while one of them is open
+void dMw_openMenuUi() {
+    static dInputContextRef_c l_context("MenuGeneric");
+    g_inputMaps[0]->enter(&l_context);
+}
+
+void dMw_closeMenuUi() {
+    static dInputContextRef_c l_context("MenuGeneric");
+    g_inputMaps[0]->leave(&l_context);
+}
+
+bool dHdPad_isMenuLeft() {
+    static dInputAction_c l_action("MenuLeft");
+    return l_action.get()->checkTrig();
+}
+
+bool dHdPad_isMenuRight() {
+    static dInputAction_c l_action("MenuRight");
+    return l_action.get()->checkTrig();
+}
+
+bool dHdPad_isMenuUp() {
+    static dInputAction_c l_action("MenuUp");
+    return l_action.get()->checkTrig();
+}
+
+bool dHdPad_isMenuDown() {
+    static dInputAction_c l_action("MenuDown");
+    return l_action.get()->checkTrig();
+}
+
+bool dHdPad_isMenuPageLeft() {
+    static dInputAction_c l_action("MenuPageLeft");
+    return l_action.get()->checkTrig();
+}
+
+bool dHdPad_isMenuPageRight() {
+    static dInputAction_c l_action("MenuPageRight");
+    return l_action.get()->checkTrig();
+}
+
+bool dHdPad_isExitMenu() {
+    static dInputAction_c l_action("Exit Menu");
+    return l_action.get()->checkTrig();
 }
 
 BOOL dMw_LEFT_TRIGGER() {
@@ -791,7 +835,7 @@ void dMw_c::key_wait_proc() {
             mMenuProc = INSECT_AGITHA_OPEN1;
             dMeter2Info_resetPauseStatus();
         } else if ((dMw_START_TRIGGER() || quick_save || mStampNotice || field_hd_0x166) &&
-                   (!dMw_A_TRIGGER() || (dMw_A_TRIGGER() && func_02BEBC40(0))) &&
+                   (!dMw_A_TRIGGER() || (dMw_A_TRIGGER() && cAPICPad_B_BUTTON(0))) &&
                    (dMeter2Info_getMapStatus() == 0 || dMeter2Info_getMapStatus() == 1) &&
                    dMeter2Info_isWindowAccept(3) &&
                    !dComIfGp_isEnableNextStage())

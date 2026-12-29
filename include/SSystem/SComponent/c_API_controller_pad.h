@@ -35,7 +35,7 @@ struct interface_of_controller_pad {
 void cAPICPad_recalibrate(void);
 u32 cAPICPad_ANY_BUTTON(u32 param_0);
 
-#if PLATFORM_WII
+// HD: as on the Wii
 bool cAPICPad_isConnect(u32 i_padNo);
 u32 cAPICPad_BUTTON(u32 i_padNo);
 u32 cAPICPad_Z_BUTTON(u32 i_padNo);
@@ -72,6 +72,5 @@ f32 cAPICPad_VALUE_SUBSTICK(u32 i_padNo);
 s16 cAPICPad_ANGLE_SUBSTICK(u32 i_padNo);
 f32 cAPICPad_L_ANALOG(u32 i_padNo);
 f32 cAPICPad_R_ANALOG(u32 i_padNo);
-#endif
 
 #endif

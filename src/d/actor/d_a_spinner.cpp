@@ -643,7 +643,6 @@ void daSpinner_c::clearSpreadEffect() {
     }
 }
 
-s16 dHdPad_getStickAngle(int i_pad);
 
 int daSpinner_c::execute() {
     if (mDeleteFlg) {
@@ -673,7 +672,7 @@ int daSpinner_c::execute() {
             pad_stick_value = cAPICPad_VALUE_STICK(PAD_1);
         }
 
-        move_angle = (dHdPad_getStickAngle(PAD_1) + 0x10000 + dCam_getControledAngleY(dComIfGp_getCamera(dComIfGp_getPlayerCameraID(0)))) - 0x8000;
+        move_angle = (cAPICPad_ANGLE_STICK_3D(PAD_1) + 0x10000 + dCam_getControledAngleY(dComIfGp_getCamera(dComIfGp_getPlayerCameraID(0)))) - 0x8000;
 
         // HD: the button of the slot that has the spinner
         mTrigJump = player->itemTrigger();

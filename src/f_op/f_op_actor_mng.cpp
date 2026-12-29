@@ -1851,6 +1851,27 @@ fopAc_ac_c* fopAcM_myRoomSearchEnemy(s8 roomNo) {
     return (fopAc_ac_c*)fpcM_JudgeInLayer(fpcM_LayerID(roomProc), enemySearchJugge, NULL);
 }
 
+// HD: like enemySearchJugge, without the enemies that are falling fast or have fallen far below their place
+static void* enemySearchJuggeLos(void* i_actor, void* i_data) {
+    if (i_actor != NULL && fopAcM_IsActor(i_actor) && fopAcM_GetGroup((fopAc_ac_c*)i_actor) == fopAc_ENEMY_e) {
+        fopAc_ac_c* actor = (fopAc_ac_c*)i_actor;
+        if (actor->speed.y > -10.0f && actor->current.pos.y > actor->home.pos.y - 5000.0f) {
+            return i_actor;
+        }
+    }
+    return NULL;
+}
+
+fopAc_ac_c* fopAcM_myRoomSearchEnemyLos(s8 roomNo) {
+    scene_class* roomProc = fopScnM_SearchByID(dStage_roomControl_c::getStatusProcID(roomNo));
+    daPy_py_c* player = (daPy_py_c*)dComIfGp_getPlayer(0);
+    fopAc_ac_c* actor = fopAcM_SearchByID(player->getGrabActorID());
+    if (actor != NULL && fopAcM_GetGroup(actor) == fopAc_ENEMY_e) {
+        return actor;
+    }
+    return (fopAc_ac_c*)fpcM_JudgeInLayer(fpcM_LayerID(roomProc), enemySearchJuggeLos, NULL);
+}
+
 void dummyStatusCheck(int i_roomNo, u8 i_flag) {
     dComIfGp_roomControl_checkStatusFlag(i_roomNo, i_flag);
 }

@@ -328,3 +328,9 @@ void dLib_time_c::startTime() {
         m_timeStopped = false;
     }
 }
+
+char* copyString(char* o_dst, const char* i_src, int i_size) {
+    memcpy(o_dst, i_src, i_size - 1);
+    o_dst[i_size - 1] = '\0';
+    return o_dst;
+}

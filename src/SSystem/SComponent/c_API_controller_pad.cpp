@@ -52,7 +52,7 @@ u32 cAPICPad_L_BUTTON(u32 i_padNo) {
 }
 
 u32 cAPICPad_A_BUTTON(u32 i_padNo) {
-    return mReCPd::getHoldA(i_padNo);
+    return mReCPd::getHold(i_padNo) & WPAD_BUTTON_A;
 }
 
 u32 cAPICPad_B_BUTTON(u32 i_padNo) {
@@ -100,7 +100,7 @@ u32 cAPICPad_L_TRIGGER(u32 i_padNo) {
 }
 
 u32 cAPICPad_A_TRIGGER(u32 i_padNo) {
-    return mReCPd::getTrigA(i_padNo);
+    return mReCPd::getTrig(i_padNo) & WPAD_BUTTON_A;
 }
 
 u32 cAPICPad_B_TRIGGER(u32 i_padNo) {

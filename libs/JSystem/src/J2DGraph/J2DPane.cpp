@@ -925,3 +925,16 @@ static void dummy(J2DPane* pane) {
     pane->setConnectParent(false);
     pane->setCullBack(false);
 }
+
+/* HD: new */
+bool J2DPane::removeChild(J2DPane* child) {
+    if (child == NULL) {
+        return false;
+    }
+    bool result = mPaneTree.removeChild(&child->mPaneTree);
+    if (result) {
+        child->add(-mBounds.i.x, -mBounds.i.y);
+        child->calcMtx();
+    }
+    return result;
+}

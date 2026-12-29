@@ -18,8 +18,6 @@
 #include "d/d_camera.h"
 #include <cstring>
 
-int func_02BEBC88(int);  // HD: the pad's "up", always 0
-int func_02BEBC90(int);  // HD: the pad's "down", always 0
 
 bool dMeterMap_c::isEnableDispMap() {
     bool minimapEnable = false;
@@ -373,7 +371,7 @@ void dMeterMap_c::ctrlShowMap() {
                     dMeter2Info_set2DVibration();
                 }
             }
-        } else if (!func_02BEBC88(PAD_1) && !func_02BEBC90(PAD_1)) {
+        } else if (!cAPICPad_UP_TRIGGER(PAD_1) && !cAPICPad_DOWN_TRIGGER(PAD_1)) {
             keyCheck();
         }
 

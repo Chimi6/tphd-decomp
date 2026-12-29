@@ -4,6 +4,7 @@
 #include <revolution/kpad.h>
 #include "m_Re/m_Re_controller_pad.h"
 #include "d/d_menu_window.h"  // dMw_A_TRIGGER, dMw_B_TRIGGER
+#include "SSystem/SComponent/c_API_controller_pad.h"
 
 // HD: the menus ask for actions of the GamePad's layout by name instead of for buttons
 
@@ -15,17 +16,17 @@ bool dHdPad_isMenuPageLeft();
 bool dHdPad_isMenuPageRight();
 bool dHdPad_isExitMenu();
 
-u32 dHdPad_getHoldX(int i_pad);
-u32 dHdPad_getHoldY(int i_pad);
-u32 dHdPad_getHoldZ(int i_pad);
+inline u32 dHdPad_getHoldX(int i_pad) { return cAPICPad_X_BUTTON(i_pad); }
+inline u32 dHdPad_getHoldY(int i_pad) { return cAPICPad_Y_BUTTON(i_pad); }
+inline u32 dHdPad_getHoldZ(int i_pad) { return cAPICPad_Z_BUTTON(i_pad); }
 
 // the parts of the GameCube pad the GamePad has not, always 0
-f32 dHdPad_getSubStickX(int i_pad);
-f32 dHdPad_getSubStickY(int i_pad);
-f32 dHdPad_getSubStickValue(int i_pad);
-s16 dHdPad_getSubStickAngle(int i_pad);
-f32 dHdPad_getAnalogL(int i_pad);
-f32 dHdPad_getAnalogR(int i_pad);
+inline f32 dHdPad_getSubStickX(int i_pad) { return cAPICPad_X_SUBSTICK(i_pad); }
+inline f32 dHdPad_getSubStickY(int i_pad) { return cAPICPad_Y_SUBSTICK(i_pad); }
+inline f32 dHdPad_getSubStickValue(int i_pad) { return cAPICPad_VALUE_SUBSTICK(i_pad); }
+inline s16 dHdPad_getSubStickAngle(int i_pad) { return cAPICPad_ANGLE_SUBSTICK(i_pad); }
+inline f32 dHdPad_getAnalogL(int i_pad) { return cAPICPad_L_ANALOG(i_pad); }
+inline f32 dHdPad_getAnalogR(int i_pad) { return cAPICPad_R_ANALOG(i_pad); }
 
 inline BOOL dHdPad_isMotionEnable(int i_pad) { return mReCPd::chkDpdOk(i_pad); }
 inline const Vec2& dHdPad_getMotion(int i_pad) { return mReCPd::getDpdPlayBoxPos(i_pad); }
