@@ -35,6 +35,11 @@
    - Where the branch before the goal depends on no input but on how often a loop went round, the hunt turns the branch at which the loop
      was left, and goes on as long as the loop goes round more often. In the same way, a loop that passed the goal and was left later is made to go on.
    - What a call before has put into a place counts as its value there, not what the memory held at the start.
+   - Inputs that wait for their turn take at most about 100 MB for a function: beyond that a branch has only one waiting until others are used up. That
+     changes which inputs are tried, not how a run is compared.
+   - A run is cut off after 60,000 instructions. If it got somewhere new by then, or if all memory was full of the same, it is made once more with
+     2,000,000, when nothing else is left to try, at most eight times for a function and less if that takes long or does not help, so that loops over a thousand and more elements come to their end. It is compared like any other run: one that is
+     still cut off counts for nothing.
    A text that is made equal to a constant one is filled up to the end of its last word with what fills the constant: the original compares whole words.
    Numbers that lie among the addresses of the code but are not the start of a function (the ids of sounds) are tried like other numbers.
    These runs are compared like all others; code that the data flow below proves unreachable is not hunted.
@@ -51,6 +56,7 @@
    the callee's code (`Peek` in the engine) says which bytes that are, through its own calls three deep. Compared are bytes
    both sides have written since the function began and no other callee can have changed since, and words that the original has set and ours never did.
    What only the original left unset does not count, and where the callee's code cannot be followed nothing is said to be read.
+   The same goes for the function that is checked: if it has more than eight float arguments, each side finds the rest on the stack in its own form, with the same values.
 8. A run is left out, not counted as equal, if the original itself loses its return address in it and ours does not: the made-up
    input led it past the end of a table on its stack, which no real input does. The other way round it is a difference.
 
@@ -70,6 +76,19 @@
    0x00100000 to 0xFFF00000 before, where the console has no memory, the game would have stopped there: what comes before is compared, then the run is left out and the search goes on with
    objects in place of the null pointers. That only ours reads there is no excuse. From the first such run on, only runs in which the original
    stays inside the memory show that an instruction was compared; what had run only in others counts as not run. If no such run was equal, the proof is `weak`.
+12. A made-up index can lead past the end of a table. There lies another variable, and our compiler puts others there. So when a run differs, both sides run
+   once more and are watched: for each register it is known from which address of the program or of the stack it was made. If the original reads, writes or passes a
+   place outside of a table, only what comes before is compared, and the search goes on: `[both went past the end of a table x21]`. For that, all of this has to be so:
+   - Ours goes past the end of the same table to the same place, counted from its start. A test of the index that only one side makes, another index or another
+     size of the elements is a difference as before.
+   - It is the same table: at the same address, or with the same contents over the whole length of ours.
+   - The place is outside of the original's table too. How long ours is, our object file says, or for a local variable the compiler (`-Rpass-analysis=stack-frame-layout`).
+     Of the original's it is known where its program names the next address behind the length of ours: something else starts there, and only places behind that count.
+     A local table lies in the frame, so what is outside of the original's whole frame is outside of the table. If a place in the frame lies in front of the next address,
+     the first 16 bytes that the original has written behind the length of ours must be words that ours has written too, and as often: the next element of a longer table would not be.
+   So a table of ours that is too short is still noticed: the original then reads the element we lack, in front of the next address, and that is a difference.
+   Code that ran only in such runs counts as not run, also if the runs came out equal, once one had to be left out. After each, the same input is tried with the first, the last
+   and another index inside the table, so that what follows is compared with real elements.
 
 | State in `config/progress.csv` | Means |
 |---|---|
@@ -109,6 +128,10 @@ through a pointer that is not a row of jumps, too many changes) nothing is left 
   than 500 combinations there, are taken together again; if that leaves something open, it is tried with 140 and 2,000, which only small functions
   can afford. Each try has a limit of work and of memory (about 100 MB), and proves nothing when it gets there.
   It is only made late, when the hunts have found nothing for a while, and not in the short runs that learn addresses. An instruction is unreachable if one of the two flows proves it.
+- A part of a function (see below) starts with what its caller passes: the ranges of the arguments r3 to r10 and f1 to f8, joined over all the calls of it. So
+  `this` is known not to be null in a constructor that was kept apart, and so are constant arguments. This holds only for a part that no other function calls, that does
+  not call itself and whose address appears nowhere else in the program, and only if the flow over the caller came to an end: the ranges of the caller hold for every
+  input, so there is no other way into the part. If one of the three is not certain, nothing is known about the arguments, as before.
 - What can only end in a read or write through null is no way of the game either, such as `p ? &p->x : nullptr` with the result used at once.
 - Two texts are compared word by word, and letter by letter where the words differ. If the constant ones end with the last byte of a
   word at that place, "the words differ but no letter does" cannot be.
@@ -143,7 +166,7 @@ While one of these functions is checked, nothing is built yet: the original's da
 anything but zero. (All other functions find the objects built.) So an object that ours does not build shows, also one that would be all zeros.
 A variable of ours that the compiler has filled itself, with no code for it, starts with that value on our side, for the original may
 build it now. Where such a variable lies is found by the class table in it, if the original has one object of that class only, or
-by its contents after the start, if they fit in one place only within 2 KB of what the start-up function names.
+by its contents after the start, if they fit in one place only within 2 KB of what the start-up function names. A constant of ours is never looked for in the memory that is empty in the file: it has its value there from the beginning.
 
 `tools/starts.py` finds the file: a start-up function is the last function of its file, so what lies between two of them belongs to one
 file that has one. That names the function; it counts only if the checker finds that it builds the same objects at the same
@@ -214,6 +237,8 @@ What is certainly no argument leaves no doubt:
 - When code of the original starts on our side, the registers that by its name and its instructions cannot be arguments get a marker value.
   A marker that reaches a call of that code is a leftover. Should the code use the register after all, the marker shows up as a difference.
 - The same goes for r4 and f1 after that code has called a function whose declaration says that it does not return anything there.
+- r4 gets no marker when the function of the original calls nothing and none of its instructions changes r4: the original's compiler knows that and keeps
+  a value there over the call. Our side then keeps its own r4, and a difference in it shows as in any other register.
 - Only runs that count as equal can leave a doubt: one that is left out, or repeated in another way, proves nothing either way.
 - The second argument of a destructor says whether to free the memory: only that bit is compared.
 
