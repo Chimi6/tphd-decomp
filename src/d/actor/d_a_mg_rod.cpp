@@ -6198,8 +6198,11 @@ static int dmg_rod_Execute(dmg_rod_class* i_this) {
 
         s16 spC;
         s16 spA = 0;
-        if (i_this->action <= ACTION_LURE_STANDBY) {
+        if (i_this->action == ACTION_LURE_ONBOAT) {
             spA = -0x4000;
+        } else if (i_this->action == ACTION_LURE_STANDBY) {
+            // HD: the other way round while standing by
+            spA = 0x4000;
         }
 
         if (i_this->play_cam_mode >= 950 && i_this->play_cam_mode < 1000) {
