@@ -291,7 +291,7 @@ struct Machine {
             const bool all = !e || e->writes.all(); if (all) forget(p, std::min(p + 0x400, STACK_TOP), 1); else if (e->writes.any()) for (u32 j = 0; j < Peek::MOST && p + j < STACK_TOP; j++) if (e->writes[j]) forget(p + j, p + j + 1, 1); }
         if (pc == 0x02C3C5C8 && c.r[0] == 9) c.r[0] = 8;  // new T[0]: the original asks for at least one byte behind the count
         Origin arg_origin[16]; for (int k = 0; k < 8; k++) { arg_origin[k] = og[3 + k]; arg_origin[8 + k] = of[1 + k]; }
-        u32 n = calls.size(); calls.push_back(c); if (n > 500) steps += n / 5;  /* what a call costs grows with the number of calls before it */ u64 h = mix(in.seed * 1000003 + n);
+        u32 n = calls.size(); calls.push_back(c); if (n > 500) steps += lengthy ? n / 5 : 100;  /* what a call costs grows with the number of calls before it */ u64 h = mix(in.seed * 1000003 + n);
         auto s = sigs.find(target);
         if (s != sigs.end()) {  // what the callee can read through its arguments, as it is now
             for (int k = 8; k < s->second.g; k++) calls.back().stack.push_back(rd(r[1] + 8 + 4 * (k - 8), 4));
@@ -1123,7 +1123,7 @@ void check(const Fn& fn, int runs, bool verbose) {
    
     typedef std::pair<int, std::pair<u32, int>> Goal; std::map<Goal, std::deque<Input>> goals; std::map<Goal, int> tries, again_at; std::map<Goal, std::deque<Input>> near, moved; std::map<Goal, int> moves; const int TRIES = 40;  // inputs made to reach a branch that never ran, by branch
     reasons.clear();
-    int aimed = 0, seeds = 0, calmed = 0, lengthy = 0, uniform = 0; auto goals_met = [&] { for (auto* e : {&ea, &eb}) for (auto [at, way] : *e) if ((way == 0 || way == 1) && !e->count({at, !way})) return false; return true; }; u64 work = 0, mending = 0, prolonged = 0; const u64 WORK = 1000000ull * std::min(runs, 300);  /* about 2 seconds for 200 runs */ u64 gained = 0, extra = 0; size_t have_run = 0, before_uniform = 0; auto working = [&] { return work < WORK && work - gained < WORK / 5 + extra; }; int ok = 0, skipped = 0, tried = 0, excused = 0; bool approx = false, weak = false, vague = false; int order = 0; std::string why, first, other; std::map<std::string, int> faults; std::map<Goal, int> attempts;
+    int aimed = 0, seeds = 0, calmed = 0, lengthy = 0, uniform = 0, flags = 0; auto goals_met = [&] { for (auto* e : {&ea, &eb}) for (auto [at, way] : *e) if ((way == 0 || way == 1) && !e->count({at, !way})) return false; return true; }; u64 work = 0, mending = 0, prolonged = 0; const u64 WORK = 1000000ull * std::min(runs, 300);  /* about 2 seconds for 200 runs */ u64 gained = 0, extra = 0; size_t have_run = 0, before_uniform = 0; auto working = [&] { return work < WORK && work - gained < WORK / 5 + extra; }; int ok = 0, skipped = 0, tried = 0, excused = 0; bool approx = false, weak = false, vague = false; int order = 0; std::string why, first, other; std::map<std::string, int> faults; std::map<Goal, int> attempts;
     std::set<u32> named; { Input z; std::set<u32> e; Machine m(z, true, fn.b, fn.sb, e); u32 high[32] = {}; for (u32 p = fn.b; p < fn.b + fn.sb; p += 4) { const u32 w = m.fetch(p); const int op = w >> 26, D = w >> 21 & 31, A = w >> 16 & 31; if ((op == 12 || op == 13 || op == 14) && high[A]) named.insert(high[A] + (int16_t)w); if (op == 24 && high[D]) named.insert(high[D] | (w & 0xFFFF)); if (op == 15 && !A) high[D] = w << 16; else if (op != 16 && op != 11 && op != 10 && op < 36) high[D] = 0; } }
     std::map<u32, u32> twins;  // the address of a text or table in the original -> in ours
     auto foreign = [&](u32 v) { if (v >= 0x02000000 && v < 0x03000000 && !func_size.count(v)) return false;  /* a number such as the id of a sound: only the start of a function is an address there */ return image_at(v) && (!named.count(v) || v >= 0x03000000 && v < 0x04000000); };  // an address of the program that our code does not use: it may have another one for the same thing
@@ -1301,16 +1301,17 @@ void check(const Fn& fn, int runs, bool verbose) {
             for (auto q = near.begin(); q != near.end() && !have;) { if (q->second.empty() || (q->first.first ? eb : ea).count(q->first.second) || again_at[q->first] >= 24) { q = near.erase(q); continue; }
                 int& n = again_at[q->first]; in = q->second[n % q->second.size()]; in.mutate = false; in.seed += 10000000ull * ++n; have = true; aimed++; }
             }
-        if (!have && uniform < 14 && !goals_met()) {  // then what counts how often something is so: calls that all return the same, memory full of the same
-            if (!uniform) before_uniform = have_run; in = {}; in.seed = 77 + uniform; in.answer = 1 + uniform % 2; in.filled = uniform < 12 ? uniform / 2 % 3 : 3; uniform++; have = true; aimed++; if (!extra) extra = WORK / 50; }
-        if (!have && uniform && uniform <= 14) {  // did that lead on? then the counts next to the constants the function compares with, too
-            uniform = 15; std::set<u32> near_to; if (have_run > before_uniform) for (u32 p = fn.a; p < fn.a + fn.sa; p += 4) { const u32 w = Machine(in, false, fn.a, fn.sa, expand).fetch(p); if ((w >> 26 == 10 || w >> 26 == 11) && (w & 0xFFFF) > 1 && (w & 0xFFFF) < 400 && near_to.size() < 6) near_to.insert(w & 0xFFFF); }
+        if (!have && uniform < 12 && !goals_met()) {  // then what counts how often something is so: calls that all return the same, memory full of the same
+            if (!uniform) before_uniform = have_run; in = {}; in.seed = 77 + uniform; in.answer = 1 + uniform % 2; in.filled = uniform / 2 % 3; uniform++; have = true; aimed++; if (!extra) extra = WORK / 50; }
+        if (!have && uniform && uniform <= 12) {  // did that lead on? then the counts next to the constants the function compares with, too
+            uniform = 13; std::set<u32> near_to; if (have_run > before_uniform) for (u32 p = fn.a; p < fn.a + fn.sa; p += 4) { const u32 w = Machine(in, false, fn.a, fn.sa, expand).fetch(p); if ((w >> 26 == 10 || w >> 26 == 11) && (w & 0xFFFF) > 1 && (w & 0xFFFF) < 400 && near_to.size() < 6) near_to.insert(w & 0xFFFF); }
             for (u32 v : near_to) for (u32 k = v - 2; k < v + 5; k++) { Input l; l.seed = 90 + k; l.answer = 1; l.most = k; mended.push_back(l); }
             if (!mended.empty()) { in = mended.front(); mended.pop_front(); have = true; aimed++; extra = std::max(extra, WORK / 10); } }
         if (!have && !moved.empty()) {  // then those that need a call to change something
             extra = std::max(extra, WORK * 2 / 5);
             if (working()) { auto best = moved.end(); int n = 24; for (auto q = moved.begin(); q != moved.end();) { if (q->second.empty() || (q->first.first ? eb : ea).count(q->first.second)) { q = moved.erase(q); continue; } if (moves[q->first] < n) { n = moves[q->first]; best = q; } ++q; }
                 if (best != moved.end()) { goal = best->first; in = best->second.front(); best->second.pop_front(); moves[goal]++; have = true; aimed++; } } }
+        if (!have && flags < 2 && !goals_met()) { in = {}; in.seed = 89 + flags; in.answer = 1 + flags++; in.filled = 3; have = true; aimed++; }  // memory full of flags that are set
         if (!have && !lengths.empty()) { in = lengths.front(); lengths.pop_front(); have = drawn = true; aimed++; }  // last, so that they take nothing from the others
         if (!have) break;
         for (int again = 0, stale = 0;; again++) {
