@@ -2,6 +2,7 @@
 
 #include "d/actor/d_a_obj_sekizoa.h"
 #include "Z2AudioLib/Z2Instances.h"
+#include "d/actor/d_a_mirror.h"
 #include "d/actor/d_a_obj_sekidoor.h"
 #include "d/actor/d_a_obj_smtile.h"
 #include "d/actor/d_a_tag_evtarea.h"
@@ -176,6 +177,7 @@ int daObj_Sekizoa_c::create() {
 
     mType = getType();
     mTwilight = 0;
+    field_0x117B = 0;  // HD: entered for the mirror as well
 
     int ret = loadRes(l_loadResPtrnList[mType], (const char**)l_resNameList);
     if (ret == cPhs_COMPLEATE_e) {
@@ -220,6 +222,11 @@ int daObj_Sekizoa_c::create() {
         mCreating = true;
         Execute();
         mCreating = false;
+
+        // HD: in this room of the sacred grove the statues are entered for the mirror
+        if (strcmp(dComIfGp_getStartStageName(), "F_SP117") == 0 && dComIfGp_getStartStageRoomNo() == 2) {
+            field_0x117B = 1;
+        }
     }
     return ret;
 }
@@ -336,7 +343,17 @@ int daObj_Sekizoa_c::Draw() {
     {
         temp_int = 1;
     }
-    return daNpcT_c::draw(0, 0, mRealShadowSize, NULL, 0.0f, temp_int, (mType == TYPE_6), 0);
+    int ret = daNpcT_c::draw(0, 0, mRealShadowSize, NULL, 0.0f, temp_int, (mType == TYPE_6), 0);
+
+    if (field_0x117B != 0 && ret != 0) {
+        daMirror_c::entry(mpMorf[0]->getModel());
+
+        if (mpMcaMorf != NULL && field_0x1179 != 0) {
+            daMirror_c::entry(mpMcaMorf->getModel());
+        }
+    }
+
+    return ret;
 }
 
 int daObj_Sekizoa_c::createHeapCallBack(fopAc_ac_c* i_this) {
