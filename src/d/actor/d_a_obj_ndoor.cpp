@@ -146,5 +146,5 @@ actor_process_profile_definition g_profile_OBJ_NDOOR = {
     /* Actor SubMtd */ &l_daObj_Ndoor_Method,
     /* Status       */ fopAcStts_UNK_0x40000_e | fopAcStts_CULL_e,
     /* Group        */ fopAc_ACTOR_e,
-    /* Cull Type    */ fopAc_CULLBOX_0_e,
+    /* Cull Type    */ fopAc_CULLBOX_CUSTOM_e,  // HD
 };

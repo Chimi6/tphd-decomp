@@ -882,7 +882,7 @@ actor_process_profile_definition g_profile_E_RB = {
     /* Leaf SubMtd  */ &g_fopAc_Method.base,
     /* Draw Prio    */ fpcDwPi_E_RB_e,
     /* Actor SubMtd */ &l_daE_RB_Method,
-    /* Status       */ fopAcStts_UNK_0x10000000_e | fopAcStts_UNK_0x40000_e | fopAcStts_CULL_e | fopAcStts_UNK_0x20_e,
+    /* Status       */ fopAcStts_UNK_0x10000000_e | fopAcStts_UNK_0x40000_e | fopAcStts_CULL_e,  // HD
     /* Group        */ fopAc_ENEMY_e,
     /* Cull Type    */ fopAc_CULLBOX_0_e,
 };

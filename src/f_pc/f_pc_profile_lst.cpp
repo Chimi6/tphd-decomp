@@ -7,6 +7,8 @@
 #include "JSystem/JAudio2/JAISoundChild.h"  // HD
 #include "Z2AudioLib/Z2SoundHandles.h"  // HD
 
+extern process_profile_definition g_profile_LOAD_SCENE;  // HD
+
 process_profile_definition* g_fpcPfLst_ProfileList[] = {
     &g_profile_OVERLAP0,
     &g_profile_OVERLAP1,
@@ -23,6 +25,7 @@ process_profile_definition* g_fpcPfLst_ProfileList[] = {
     &g_profile_OPENING_SCENE,
     &g_profile_NAME_SCENE,
     &g_profile_NAMEEX_SCENE,
+    &g_profile_LOAD_SCENE,  // HD
     &g_profile_WARNING_SCENE,
     &g_profile_WARNING2_SCENE,
     &g_profile_OVERLAP2,
