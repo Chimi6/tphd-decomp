@@ -3490,6 +3490,11 @@ public:
     virtual void skipPortalObjWarp();
     virtual BOOL checkTreasureRupeeReturn(int i_itemNo) const;
     virtual bool checkPointSubWindowMode() const;  // HD: new here
+    // HD: new
+    virtual const char* hd_020CFE48();
+    virtual void hd_020CE894();
+    virtual void hd_020CDC48();
+    virtual bool hd_020D3520();
     virtual bool getDpdFarFlg() const { return mDpdFarFlg; }  // HD: new here
     virtual void cancelGoronThrowEvent();
     virtual cXyz* getHookshotTopPos();

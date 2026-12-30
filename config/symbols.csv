@@ -5185,7 +5185,7 @@ address,file,name
 020D3D5C,,_ZNK9daAlink_c18checkBeeChildDrinkEv
 020CEC64,,_ZN9daAlink_c17skipPortalObjWarpEv
 020CEDA4,,_ZNK9daAlink_c24checkTreasureRupeeReturnEi
-020CFE48,,_ZN9daPy_py_c11hd_020CFE48Ev
+020CFE48,,_ZN9daAlink_c11hd_020CFE48Ev
 020D3B68,,_ZN9daAlink_c13setSumouReadyEP10fopAc_ac_c
 020D337C,,_ZN9daAlink_c27checkAcceptDungeonWarpAlinkEi
 020D33C4,,_ZNK9daAlink_c15getSumouCounterEv
@@ -5221,11 +5221,11 @@ address,file,name
 020D3D64,,_ZN9daAlink_c15getWolfHowlMgrPEv
 020D3D6C,,_ZNK9daAlink_c25checkWolfHowlSuccessAnimeEv
 020CE7EC,,_ZN9daAlink_c18checkCopyRodTopUseEv
-020CE894,,_ZN9daPy_py_c11hd_020CE894Ev
+020CE894,,_ZN9daAlink_c11hd_020CE894Ev
 020D3CF8,,_ZNK9daAlink_c17checkCopyRodEquipEv
 020D3C58,,_ZNK9daAlink_c16checkCutJumpModeEv
-020CDC48,,_ZN9daPy_py_c11hd_020CDC48Ev
-020D3520,,_ZN9daPy_py_c11hd_020D3520Ev
+020CDC48,,_ZN9daAlink_c11hd_020CDC48Ev
+020D3520,,_ZN9daAlink_c11hd_020D3520Ev
 10134048,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c14setGrabItemPosEvE16grabCarryOffset0
 10134358,src/d/actor/d_a_alink.cpp,_ZGVZN9daAlink_c14setGrabItemPosEvE16grabCarryOffset0
 10134054,src/d/actor/d_a_alink.cpp,_ZZN9daAlink_c14setGrabItemPosEvE16grabCarryOffset1
@@ -21055,3 +21055,10 @@ address,file,name
 0247F588,src/d/actor/d_a_movie_player.cpp,_GLOBAL__sub_I_d_a_movie_player.cpp
 0290D108,,_ZN6daMP_c24daMP_c_Get_MovieRestFrameEv
 1011D50C,,_ZN6daMP_c7m_myObjE
+100E0D00,src/d/actor/d_a_grass.cpp,l_M_Kusa_9qDL
+100E0DE0,src/d/actor/d_a_grass.cpp,l_M_Kusa_9q_cDL
+100E1640,src/d/actor/d_a_grass.cpp,l_J_hana00DL
+100E17A0,src/d/actor/d_a_grass.cpp,l_J_hana00_cDL
+100E20E0,src/d/actor/d_a_grass.cpp,l_J_hana01DL
+100E2220,src/d/actor/d_a_grass.cpp,l_J_hana01_c_00DL
+100E2300,src/d/actor/d_a_grass.cpp,l_J_hana01_c_01DL

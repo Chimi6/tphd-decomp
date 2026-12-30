@@ -449,10 +449,9 @@ BOOL mDoMemCdRWm_TestCheckSumGameData(void* data) {
     return checksum == *(u64*)(file_ptr + (SLOTFILE_SIZE - sizeof(u64)));
 }
 
-void mDoMemCdRWm_SetCheckSumGameData(u8* data, u8 dataNum) {
-    u8* file_ptr = data + (dataNum * SAVEDATA_SIZE);
-    u64 checksum = mDoMemCdRWm_CalcCheckSumGameData(file_ptr, (SAVEDATA_SIZE - sizeof(u64)));
-    *(u64*)(file_ptr + (SAVEDATA_SIZE - sizeof(u64))) = checksum;
+/* HD: one slot at a time */
+void mDoMemCdRWm_SetCheckSumGameData(u8* data) {
+    *(u64*)(data + (SLOTFILE_SIZE - sizeof(u64))) = mDoMemCdRWm_CalcCheckSumGameData(data, SLOTFILE_SIZE - sizeof(u64));
 }
 
 /* HD: what the sum becomes when zeros follow the data */
@@ -510,4 +509,9 @@ s32 mDoMemCdRWm_RestoreNAND(s32 handle, FSClient* client, FSCmdBlock* block, voi
 /* HD: the options that all three files share have a sum of their own at the end */
 void mDoMemCdRWm_SetCheckSumCommonData(void* data) {
     *(u64*)((u8*)data + COMMONDATA_SIZE) = mDoMemCdRWm_CalcCheckSumGameData(data, COMMONDATA_SIZE);
+}
+
+BOOL mDoMemCdRWm_TestCheckSumCommonData(void* data) {
+    u64 checksum = mDoMemCdRWm_CalcCheckSumGameData(data, COMMONDATA_SIZE);
+    return checksum == *(u64*)((u8*)data + COMMONDATA_SIZE);
 }

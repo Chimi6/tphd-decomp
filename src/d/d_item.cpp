@@ -2099,6 +2099,11 @@ BOOL isHeart(u8 i_itemNo) {
     return is_heart;
 }
 
+/* HD: new, the numbers that had no item before belong to the stamps */
+BOOL isStamp(u8 i_itemNo) {
+    return isNoEntryItem(i_itemNo);
+}
+
 BOOL isInsect(u8 i_itemNo) {
     BOOL is_insect = false;
 

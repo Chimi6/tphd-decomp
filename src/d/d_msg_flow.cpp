@@ -79,6 +79,7 @@ void dMsgFlow_c::init(fopAc_ac_c* i_partner, int i_flowID, int param_2, fopAc_ac
     }
 }
 
+#if !TPHD  // HD has no use for it
 void dMsgFlow_c::initWord(fopAc_ac_c* i_partner, const char* i_word, u8 i_outputType, int param_3, fopAc_ac_c** param_4) {
     int flowID = 0x1324;
     dMsgObject_setWord(i_word);
@@ -92,6 +93,7 @@ void dMsgFlow_c::initWord(fopAc_ac_c* i_partner, const char* i_word, u8 i_output
 
     init(i_partner, flowID, param_3, param_4);
 }
+#endif
 
 int dMsgFlow_c::checkOpenDoor(fopAc_ac_c* i_speaker_p, int* param_2) {
     if (dMsgObject_isTalkNowCheck()) {

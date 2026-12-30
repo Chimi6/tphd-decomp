@@ -38,7 +38,6 @@ struct FSClient;
 struct FSCmdBlock;
 s32 mDoMemCdRWm_StoreNAND(s32 handle, FSClient* client, FSCmdBlock* block, void* data, u32 size);
 s32 mDoMemCdRWm_RestoreNAND(s32 handle, FSClient* client, FSCmdBlock* block, void* data, u32 size);
-void mDoMemCdRWm_SetCheckSumGameData(u8* data, u8 dataNum);
 
 #if PLATFORM_WII || PLATFORM_SHIELD
 s32 mDoMemCdRWm_RestoreNAND(NANDFileInfo* param_0, void* param_1, u32 param_2);

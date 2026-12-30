@@ -846,7 +846,7 @@ public:
     /* vt 0X20C */ virtual u8 checkBeeChildDrink() const { return FALSE; }
     /* vt 0X210 */ virtual void skipPortalObjWarp() {}
     /* vt 0X214 */ virtual BOOL checkTreasureRupeeReturn(int) const { return FALSE; }
-    virtual int hd_020CFE48();  // HD: new, a large switch over the player's procedure
+    virtual const char* hd_020CFE48() { return NULL; }  // HD: new, the name of the procedure. Nothing calls it
     /* vt 0X218 */ virtual void setSumouReady(fopAc_ac_c*) {}
     /* vt 0X21C */ virtual bool checkAcceptDungeonWarpAlink(int) { return FALSE; }
     /* vt 0X220 */ virtual s16 getSumouCounter() const { return 0; }
@@ -882,11 +882,11 @@ public:
     /* vt 0X298 */ virtual Z2WolfHowlMgr* getWolfHowlMgrP() { return NULL; }
     /* vt 0X29C */ virtual BOOL checkWolfHowlSuccessAnime() const { return FALSE; }
     /* vt 0X2A0 */ virtual BOOL checkCopyRodTopUse() { return FALSE; }
-    virtual void hd_020CE894();  // HD: new
+    virtual void hd_020CE894() {}  // HD: new, takes the aiming cursor away
     /* vt 0X2A4 */ virtual bool checkCopyRodEquip() const { return FALSE; }
     /* vt 0X2A8 */ virtual BOOL checkCutJumpMode() const { return FALSE; }
-    virtual void hd_020CDC48();  // HD: new
-    virtual bool hd_020D3520();  // HD: new
+    virtual void hd_020CDC48() {}  // HD: new
+    virtual bool hd_020D3520() { return false; }  // HD: new, on the ground and in no special mode
 
     f32 getSpeedF() const { return speedF; }
     f32 getYPos() const { return current.pos.y; }

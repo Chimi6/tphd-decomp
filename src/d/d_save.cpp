@@ -17,6 +17,7 @@
 #include "d/d_save.h"
 #include "d/d_save_init.h"
 #include "f_op/f_op_scene_mng.h"
+#include "m_Do/m_Do_MemCard.h"
 #include <cstdio>
 #include <cstring>
 
@@ -2012,6 +2013,11 @@ int dSv_info_c::initdata_to_card(char* i_cardPtr, int i_dataNum) {
 
     printf("INIT size:%d\n", (int)(i_cardPtr - var_r30));
     return 0;
+}
+
+/* HD: the data that all slots share, as it is without a file */
+void initCommonData(void* o_buffer) {
+    memset(o_buffer, 0, COMMONDATA_SIZE);
 }
 
 #if DEBUG

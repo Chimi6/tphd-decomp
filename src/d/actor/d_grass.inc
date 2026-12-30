@@ -452,9 +452,9 @@ dGrass_packet_c::dGrass_packet_c() {
     mp_colors = (GXColor*)l_color;
     mp_texCoords = (Vec*)l_texCoord;
     mp_kusa9q_DL = l_kusa9q_matDL;
-    m_kusa9q_DL_size = 0xA0;
+    m_kusa9q_DL_size = 0x80;  // HD
     mp_kusa9q_14_DL = l_kusa9q_l4_matDL;
-    m_kusa9q_DL_14_size = 0xA0;
+    m_kusa9q_DL_14_size = 0x80;  // HD
     mp_Mkusa_9q_DL = l_M_Kusa_9qDL;
     m_Mkusa_9q_DL_size = 0xC0;
     mp_Mkusa_9q_cDL = l_M_Kusa_9q_cDL;

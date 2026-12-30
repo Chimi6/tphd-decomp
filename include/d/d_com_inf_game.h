@@ -760,6 +760,7 @@ public:
         mItemInfo.mCStickDirection = direction;
         mItemInfo.mCStickSetFlag = flag;
     }
+    bool isHdSetFlag(u8 flag) { return (mItemInfo.mHdSetFlag & flag) ? true : false; }  // HD: new
     u8 getCStickStatusForce() { return mItemInfo.mCStickStatusForce; }
     u8 getCStickDirectionForce() { return mItemInfo.mCStickDirectionForce; }
     u8 getCStickSetFlagForce() { return mItemInfo.mCStickSetFlagForce; }
@@ -3969,6 +3970,11 @@ inline u8 dComIfGp_getCStickDirection() {
 
 inline bool dComIfGp_isCStickSetFlag(u8 flag) {
     return g_dComIfG_gameInfo.play.isCStickSetFlag(flag);
+}
+
+// HD: new
+inline bool dComIfGp_isHdSetFlag(u8 flag) {
+    return g_dComIfG_gameInfo.play.isHdSetFlag(flag);
 }
 
 inline void dComIfGp_setCStickStatus(u8 status, u8 direction, u8 flag) {

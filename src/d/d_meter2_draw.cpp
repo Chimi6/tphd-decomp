@@ -2737,6 +2737,34 @@ void dMeter2Draw_c::drawButtonS(u8 i_action) {
     }
 }
 
+void dMeter2Draw_c::drawButtonNun(u8 i_action) {
+    getActionString(i_action, 1, &mEmphasisNun);
+    if (i_action != 0) {
+        mEmphasisNun = 7;
+    }
+}
+
+void dMeter2Draw_c::drawButtonRemo(u8 i_action) {
+    getActionString(i_action, 1, &mEmphasisRemo);
+    if (i_action != 0) {
+        mEmphasisRemo = 7;
+    }
+}
+
+void dMeter2Draw_c::drawButtonNunZ(u8 i_action) {
+    getActionString(i_action, 1, &mEmphasisNunZ);
+    if (i_action != 0) {
+        mEmphasisNunZ = 7;
+    }
+}
+
+void dMeter2Draw_c::drawButtonNunC(u8 i_action) {
+    getActionString(i_action, 1, &mEmphasisNunC);
+    if (i_action != 0) {
+        mEmphasisNunC = 7;
+    }
+}
+
 void dMeter2Draw_c::drawButtonBin(u8 i_action) {
     int bottle_num = 0;
     for (int i = 0; i < 4; i++) {
@@ -2750,6 +2778,14 @@ void dMeter2Draw_c::drawButtonBin(u8 i_action) {
         if (i_action != 0) {
             mEmphasisBin = 7;
         }
+    }
+}
+
+/* HD: new */
+void dMeter2Draw_c::drawButtonHd(u8 i_action) {
+    getActionString(i_action, 1, &mEmphasisHd);
+    if (dComIfGp_isHdSetFlag(2) || dComIfGp_isHdSetFlag(4)) {
+        mEmphasisHd = 7;
     }
 }
 
